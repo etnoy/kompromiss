@@ -1,0 +1,961 @@
+@import "tailwindcss" source(none);
+@import "./lib/styles/kumo.css";
+
+@source "./";
+@source "../../../../node_modules/kumo-svelte/dist/components/{button,badge,banner,loader}";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+@theme inline {
+  --font-sans: var(
+    --ha-font-family-body,
+    Roboto,
+    "Noto Sans",
+    ui-sans-serif,
+    system-ui,
+    sans-serif
+  );
+}
+
+/*
+ * Kumo roles on Home Assistant's theme variables. HA switches these for light,
+ * dark and custom themes, so the panel follows whatever theme the user picked.
+ * Kumo's own neutrals fill the roles HA has no variable for; data-mode on
+ * .kmp-root selects their light or dark values.
+ */
+.kmp-root {
+  /* Chart series, validated as a set for colour vision deficiency on both
+     surfaces. Each colour always means the same quantity. */
+  --kmp-indoor: #257de0;
+  --kmp-sent: #6a4ce2;
+  --kmp-heat: #f47230;
+  --kmp-price: #00b894;
+  --kmp-ink-muted: var(--secondary-text-color, #666);
+  --kmp-grid: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 9%,
+    transparent
+  );
+  --kmp-axis: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 24%,
+    transparent
+  );
+
+  --color-kumo-canvas: var(--primary-background-color, #fafafa);
+  --color-kumo-base: var(--card-background-color, #fff);
+  --color-kumo-control: var(--card-background-color, #fff);
+  --color-kumo-elevated: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 3%,
+    var(--card-background-color, #fff)
+  );
+  --color-kumo-recessed: var(--secondary-background-color, #e5e5e5);
+  --color-kumo-tint: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 6%,
+    var(--card-background-color, #fff)
+  );
+  --color-kumo-fill: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 9%,
+    var(--card-background-color, #fff)
+  );
+  --color-kumo-brand: var(--primary-color, #03a9f4);
+  --color-kumo-brand-hover: color-mix(
+    in oklch,
+    var(--primary-color, #03a9f4),
+    black 12%
+  );
+  --color-kumo-line: var(--divider-color, rgb(0 0 0 / 12%));
+  --color-kumo-hairline: color-mix(
+    in srgb,
+    var(--divider-color, rgb(0 0 0 / 12%)) 70%,
+    transparent
+  );
+  --color-kumo-focus: var(--primary-color, #03a9f4);
+  --color-kumo-danger: var(--error-color, #db4437);
+  --color-kumo-danger-tint: color-mix(
+    in srgb,
+    var(--error-color, #db4437) 12%,
+    transparent
+  );
+  --color-kumo-warning: var(--warning-color, #ffa600);
+  --color-kumo-warning-tint: color-mix(
+    in srgb,
+    var(--warning-color, #ffa600) 12%,
+    transparent
+  );
+  --color-kumo-success: var(--success-color, #43a047);
+  --color-kumo-success-tint: color-mix(
+    in srgb,
+    var(--success-color, #43a047) 14%,
+    transparent
+  );
+  --color-kumo-info: var(--info-color, #039be5);
+  --color-kumo-info-tint: color-mix(
+    in srgb,
+    var(--info-color, #039be5) 12%,
+    transparent
+  );
+
+  --text-color-kumo-default: var(--primary-text-color, #212121);
+  --text-color-kumo-strong: var(--primary-text-color, #212121);
+  --text-color-kumo-subtle: var(--secondary-text-color, #727272);
+  --text-color-kumo-inverse: var(--text-primary-color, #fff);
+  --text-color-kumo-brand: var(--primary-color, #03a9f4);
+  --text-color-kumo-link: var(--primary-color, #03a9f4);
+  --text-color-kumo-danger: var(--error-color, #db4437);
+  --text-color-kumo-warning: var(--warning-color, #ffa600);
+  --text-color-kumo-success: var(--success-color, #43a047);
+  --text-color-kumo-info: var(--info-color, #039be5);
+
+  display: contents;
+}
+
+@layer base {
+  :host {
+    display: block;
+    min-height: 100%;
+    background: var(--primary-background-color, #fafafa);
+    color: var(--primary-text-color, #212121);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  p,
+  li {
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    color: var(--text-color-kumo-strong);
+  }
+
+  h2 {
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+
+  h3 {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  h4 {
+    font-size: 0.875rem;
+  }
+
+  small,
+  .hint {
+    color: var(--text-color-kumo-subtle);
+  }
+
+  label {
+    font-weight: 500;
+  }
+
+  /* Native buttons that are not Kumo components get Kumo's secondary look. */
+  button:not([data-kumo-part]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-kumo-base);
+    color: var(--text-color-kumo-default);
+    box-shadow:
+      0 0 0 1px var(--color-kumo-line),
+      0 1px 2px 0 rgb(0 0 0 / 5%);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms;
+  }
+
+  button:not([data-kumo-part]):not(:disabled):hover {
+    background: var(--color-kumo-tint);
+  }
+
+  button.primary {
+    background: var(--color-kumo-brand);
+    color: var(--text-primary-color, #fff);
+    box-shadow: 0 0 0 1px
+      color-mix(in oklch, var(--color-kumo-brand), black 10%);
+  }
+
+  button.primary:not(:disabled):hover {
+    background: var(--color-kumo-brand-hover);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-kumo-focus);
+    outline-offset: 2px;
+  }
+
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea {
+    min-height: 2.25rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-kumo-control);
+    color: var(--text-color-kumo-default);
+    box-shadow: 0 0 0 1px var(--color-kumo-line);
+  }
+
+  select {
+    appearance: auto;
+    padding-right: 0.5rem;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-color-kumo-subtle);
+    opacity: 0.8;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: none;
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-content: center;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    background: var(--color-kumo-control);
+    box-shadow: inset 0 0 0 1px
+      var(--color-kumo-interact, var(--color-kumo-line));
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    border-radius: 0.25rem;
+  }
+
+  input[type="radio"] {
+    border-radius: 999px;
+  }
+
+  input[type="checkbox"]:checked {
+    background: var(--color-kumo-brand)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 100% no-repeat;
+    box-shadow: none;
+  }
+
+  input[type="radio"]:checked {
+    box-shadow: inset 0 0 0 5px var(--color-kumo-brand);
+  }
+
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* A checkbox drawn as a switch, for settings that turn a feature on. */
+  input[type="checkbox"].switch {
+    width: 2rem;
+    height: 1.125rem;
+    border-radius: 999px;
+    background: var(--color-kumo-fill);
+    box-shadow: inset 0 0 0 1px var(--color-kumo-line);
+    place-content: center start;
+    padding: 0 2px;
+    transition: background-color 150ms;
+  }
+
+  input[type="checkbox"].switch::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+    transition: transform 150ms;
+  }
+
+  input[type="checkbox"].switch:checked {
+    background: var(--color-kumo-brand);
+    box-shadow: none;
+  }
+
+  input[type="checkbox"].switch:checked::before {
+    transform: translateX(0.875rem);
+  }
+
+  fieldset {
+    min-width: 0;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .error,
+  [aria-invalid="true"] {
+    color: var(--text-color-kumo-danger);
+  }
+
+  input[aria-invalid="true"],
+  select[aria-invalid="true"],
+  textarea[aria-invalid="true"] {
+    box-shadow: 0 0 0 1px var(--color-kumo-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.kmp-root[data-mode="dark"] {
+  --kmp-indoor: #338ced;
+  --kmp-sent: #9887ef;
+  --kmp-heat: #e76624;
+  --kmp-price: #00a888;
+}
+
+@media (forced-colors: active) {
+  .kmp-root {
+    --kmp-indoor: CanvasText;
+    --kmp-sent: Highlight;
+    --kmp-heat: CanvasText;
+    --kmp-price: CanvasText;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Panel shell
+   ------------------------------------------------------------------------ */
+
+.kmp-app {
+  min-height: 100vh;
+  background: var(--color-kumo-canvas);
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--header-height, 56px);
+  padding: 0 1rem 0 0.25rem;
+  background: var(--app-header-background-color, var(--primary-color, #03a9f4));
+  color: var(--app-header-text-color, var(--text-primary-color, #fff));
+  border-bottom: var(--app-header-border-bottom, none);
+}
+
+.kmp-toolbar h1 {
+  flex: 1 1 auto;
+  margin-left: 0.5rem;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 6rem;
+}
+
+.kmp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+/* Segmented view switcher. */
+nav {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 0.625rem;
+  background: var(--color-kumo-recessed);
+  box-shadow: inset 0 0 0 1px var(--color-kumo-hairline);
+}
+
+nav button,
+nav button:not([data-kumo-part]) {
+  min-height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-color-kumo-subtle);
+}
+
+nav button:not(:disabled):hover {
+  background: transparent;
+  color: var(--text-color-kumo-default);
+}
+
+nav button[aria-current="page"],
+nav button[aria-current="page"]:not(:disabled):hover {
+  background: var(--color-kumo-base);
+  color: var(--text-color-kumo-strong);
+  box-shadow:
+    0 0 0 1px var(--color-kumo-line),
+    0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.kmp-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-state {
+  display: grid;
+  place-items: center;
+  gap: 0.75rem;
+  min-height: 40vh;
+  color: var(--text-color-kumo-subtle);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Forecast: the sentence doubles as the legend for the two outdoor series.
+   ------------------------------------------------------------------------ */
+
+.kmp-hero {
+  max-width: 44rem;
+  margin-bottom: 2rem;
+}
+
+.kmp-hero p {
+  margin: 0;
+  color: var(--text-color-kumo-strong);
+  font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: normal;
+}
+
+.kmp-hero p + p {
+  margin-top: 0.5rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+
+.kmp-value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kmp-value.mark {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+
+.kmp-value[data-series="sent"] {
+  text-decoration-color: var(--kmp-sent);
+}
+
+.kmp-value[data-series="measured"] {
+  text-decoration-color: var(--kmp-ink-muted);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+}
+
+.kmp-value[data-series="indoor"] {
+  text-decoration-color: var(--kmp-indoor);
+}
+
+.kmp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0 0 1.25rem;
+}
+
+.kmp-facts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.kmp-facts dt {
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+.kmp-facts dd {
+  margin: 0;
+  color: var(--text-color-kumo-strong);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.kmp-facts .kmp-solved {
+  align-self: flex-end;
+  margin-left: auto;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Forecast chart
+   ------------------------------------------------------------------------ */
+
+.kmp-chart {
+  position: relative;
+  padding: 1.25rem 1.25rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  box-shadow: 0 0 0 1px var(--color-kumo-hairline);
+  touch-action: pan-y;
+}
+
+.kmp-chart:focus-visible {
+  outline: 2px solid var(--color-kumo-focus);
+  outline-offset: 2px;
+}
+
+.kmp-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.kmp-chart-head h2 {
+  font-size: 1rem;
+}
+
+.kmp-chart-head small {
+  font-size: 0.8125rem;
+}
+
+.kmp-panel + .kmp-panel {
+  margin-top: 0.875rem;
+}
+
+.kmp-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  padding-left: var(--kmp-gutter, 3rem);
+}
+
+.kmp-panel-head h3 {
+  margin-right: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.kmp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.75rem;
+}
+
+.kmp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kmp-key {
+  display: inline-block;
+  width: 1rem;
+  border-top: 2px solid currentColor;
+}
+
+.kmp-key.dashed {
+  border-top-style: dashed;
+}
+
+.kmp-key.dotted {
+  border-top-style: dotted;
+}
+
+.kmp-key.block {
+  height: 0.625rem;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.kmp-panel svg {
+  display: block;
+  overflow: visible;
+}
+
+.kmp-panel svg text {
+  fill: var(--text-color-kumo-subtle);
+  font-size: 11px;
+}
+
+.kmp-note {
+  margin: 0.375rem 0 0;
+  padding-left: var(--kmp-gutter, 3rem);
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+.kmp-tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 13rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-kumo-base);
+  box-shadow:
+    0 0 0 1px var(--color-kumo-line),
+    0 6px 16px rgb(0 0 0 / 14%);
+  pointer-events: none;
+  font-size: 0.8125rem;
+}
+
+.kmp-tooltip strong {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.kmp-tooltip dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.kmp-tooltip dt {
+  color: var(--text-color-kumo-strong);
+  font-weight: 600;
+  text-align: right;
+}
+
+.kmp-tooltip dd {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-table {
+  margin-top: 1rem;
+}
+
+.kmp-table summary {
+  display: inline-block;
+  color: var(--text-color-kumo-link);
+  font-size: 0.875rem;
+}
+
+.kmp-table-scroll {
+  max-height: 24rem;
+  margin-top: 0.75rem;
+  overflow: auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 1px var(--color-kumo-hairline);
+}
+
+.kmp-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.kmp-table th,
+.kmp-table td {
+  padding: 0.375rem 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kmp-table th:first-child,
+.kmp-table td:first-child {
+  text-align: left;
+}
+
+.kmp-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-kumo-elevated);
+  font-weight: 600;
+}
+
+.kmp-table tbody tr:nth-child(even) {
+  background: var(--color-kumo-elevated);
+}
+
+/* ---------------------------------------------------------------------------
+   Settings
+   ------------------------------------------------------------------------ */
+
+.kmp-settings {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.kmp-toc {
+  position: sticky;
+  top: calc(var(--header-height, 56px) + 1.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-toc button,
+.kmp-toc button:not([data-kumo-part]) {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 0.375rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+  text-align: left;
+}
+
+.kmp-toc button:not(:disabled):hover {
+  background: var(--color-kumo-tint);
+  color: var(--text-color-kumo-default);
+}
+
+.kmp-group {
+  scroll-margin-top: calc(var(--header-height, 56px) + 1rem);
+  padding-bottom: 2rem;
+}
+
+.kmp-group + .kmp-group {
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-kumo-hairline);
+}
+
+.kmp-group > header {
+  margin-bottom: 1.25rem;
+}
+
+.kmp-group > header p {
+  margin: 0.25rem 0 0;
+  max-width: 38rem;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.kmp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid transparent;
+}
+
+.kmp-field.changed {
+  border-left-color: var(--color-kumo-brand);
+}
+
+.kmp-field.wide {
+  grid-column: 1 / -1;
+}
+
+.kmp-field small {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.kmp-input {
+  display: flex;
+  align-items: stretch;
+  max-width: 14rem;
+  border-radius: 0.5rem;
+  background: var(--color-kumo-control);
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+}
+
+.kmp-input:focus-within {
+  box-shadow: 0 0 0 2px var(--color-kumo-focus);
+}
+
+.kmp-input input:not([type="checkbox"]) {
+  flex: 1 1 auto;
+  width: 100%;
+  box-shadow: none;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-input input:focus-visible {
+  outline: none;
+}
+
+.kmp-input span {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem 0 0.25rem;
+  color: var(--text-color-kumo-subtle);
+  white-space: nowrap;
+}
+
+.kmp-field.invalid .kmp-input {
+  box-shadow: 0 0 0 1px var(--color-kumo-danger);
+}
+
+.kmp-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.kmp-toggle input {
+  margin-top: 0.125rem;
+}
+
+.kmp-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kmp-curve {
+  grid-column: 1 / -1;
+  max-width: 30rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  box-shadow: 0 0 0 1px var(--color-kumo-hairline);
+}
+
+.kmp-curve h3 {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.kmp-curve svg text {
+  fill: var(--text-color-kumo-subtle);
+  font-size: 11px;
+}
+
+.kmp-savebar {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.625rem 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  box-shadow:
+    0 0 0 1px var(--color-kumo-line),
+    0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.kmp-savebar p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.kmp-savebar .error {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 760px) {
+  main {
+    padding: 1rem 1rem 7rem;
+  }
+
+  .kmp-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .kmp-toc {
+    display: none;
+  }
+
+  .kmp-chart {
+    padding: 1rem 0.75rem 0.5rem;
+  }
+
+  .kmp-facts .kmp-solved {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  .kmp-savebar {
+    right: 1rem;
+    left: 1rem;
+    bottom: 1rem;
+  }
+}
+
+.kmp-footnote {
+  max-width: 44rem;
+  margin-top: 2rem;
+}
+
+.kmp-plot {
+  position: relative;
+}
+
+.kmp-plot .kmp-tooltip {
+  top: 1.5rem;
+}

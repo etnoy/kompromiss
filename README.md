@@ -39,6 +39,26 @@ Also consider that having your heating system depend on Home Assistant and exter
 * Download the integration from HACS
 * Add the integration to Home Assistant
 
+# Admin panel
+Kompromiss adds a Kompromiss page to the Home Assistant sidebar for admins. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+
+# Development
+The panel is written in TypeScript and Svelte with Kumo components and Tailwind. The compiled JavaScript in `custom_components/kompromiss/frontend/dist` is committed, so HACS installs work without a build step. Rebuild it before every push; CI fails when it is out of date.
+
+The toolchain is pinned in `mise.toml` (Node 26, pnpm, Python):
+
+```sh
+mise install
+pnpm install
+pnpm run build       # compile the panel into frontend/dist
+pnpm run lint        # ESLint, then oxlint with the Cloudflare preset and anti-slop rules
+pnpm run typecheck
+pnpm test
+pnpm run build:check # fails if frontend/dist does not match the sources
+```
+
+Panel text lives in `frontend/src/lib/i18n/en.json` and `sv.json`. Add new keys to `en.json` first; a test checks that every language has the same keys and placeholders.
+
 # Technical notes
 There are tons of scientific papers on MPC control with 1R1C and similar thermal models. If you are an expert in this field, please give us your feedback.
 

@@ -1,0 +1,41 @@
+[tools]
+python = "3.14.8"
+node = "26.14.0"
+pnpm = "11.25.0"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.lint]
+description = "Lint Python, TypeScript and Svelte; check frontend types"
+run = [
+  "ruff check",
+  "pnpm run lint",
+  "pnpm run typecheck",
+]
+
+[tasks."lint-fix"]
+description = "Fix Python and frontend lint issues, rebuild assets and check types"
+run = [
+  "ruff check --fix",
+  "pnpm run lint:fix",
+  "pnpm run typecheck",
+]
+
+[tasks.format]
+description = "Check formatting across Python and frontend sources"
+run = [
+  "ruff format --check",
+  "pnpm run format:check",
+]
+
+[tasks."format-fix"]
+description = "Format Python and frontend sources"
+run = [
+  "ruff format",
+  "pnpm run format:fix",
+]
+
+[tasks.build]
+description = "Compile the panel and refresh the committed frontend/dist assets"
+run = "pnpm run build"

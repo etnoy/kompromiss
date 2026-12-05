@@ -1,0 +1,4 @@
+
+tests/frontend/generated/
+custom_components/kompromiss/frontend/dist/
+custom_components/kompromiss/frontend/src/lib/styles/kumo.css

@@ -49,6 +49,33 @@ class TemperatureController:
         self._price_area: str | None = None
         self._price_currency: str | None = None
         self._price_last_updated_at: float | None = None
+        self._solved_at: float | None = None
+
+    @property
+    def state(self) -> ControllerState:
+        """Return the latest controller state."""
+        return self._state
+
+    @property
+    def solved_at(self) -> float | None:
+        """Return the Unix time of the last completed regulation."""
+        return self._solved_at
+
+    @property
+    def price_control_enabled(self) -> bool:
+        return self._price_control_enabled
+
+    @property
+    def price_currency(self) -> str | None:
+        return self._price_currency
+
+    @property
+    def outdoor_temperature_entity_id(self) -> str:
+        return self._actual_outdoor_temperature_entity_id
+
+    @property
+    def indoor_temperature_entity_id(self) -> str:
+        return self._indoor_temperature_entity_id
 
     def async_subscribe_sensor(self, callback: Callable[[float | None], Any]) -> None:
         """Subscribe a sensor to state change notifications."""
@@ -134,6 +161,7 @@ class TemperatureController:
 
         await self._regulator.async_regulate()
         self._state = self._regulator.get_state()
+        self._solved_at = time.time()
 
         await self._notify_subscribers()
 

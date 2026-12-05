@@ -27,6 +27,8 @@ from ..const import (
     DEFAULT_HEAT_CURVE_SLOPE,
     DEFAULT_HEATER_THERMAL_POWER,
     DEFAULT_HEATER_TRANSFER_COEFFICIENT,
+    DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
+    DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
     DEFAULT_MAXIMUM_MEDIUM_RETURN_TEMPERATURE,
     DEFAULT_MEDIUM_THERMAL_CAPACITY,
     DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
@@ -78,12 +80,16 @@ class MPCParameters:
 
     # Comfort targets
     target_temperature: float = DEFAULT_TARGET_TEMPERATURE
-    lower_temperature_bound: float = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
+    minimum_indoor_temperature: float = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
 
     # MPC settings
     prediction_horizon: int = DEFAULT_PREDICTION_HORIZON
     time_step: float = DEFAULT_TIME_STEP
     outdoor_ramp_limit: float = DEFAULT_OUTDOOR_RAMP_LIMIT
+
+    # Range of the simulated outdoor temperature sent to the heat pump
+    lowest_simulated_temperature: float = DEFAULT_LOWEST_SIMULATED_TEMPERATURE
+    highest_simulated_temperature: float = DEFAULT_HIGHEST_SIMULATED_TEMPERATURE
 
     # MPC cost weights
     temperature_deviation_penalty: float = DEFAULT_TEMPERATURE_DEVIATION_PENALTY
@@ -314,7 +320,7 @@ class MPCRegulator(Regulator):
             constraints.append(
                 room_temps[step]
                 + slack_lower[step]
-                - self._parameters.lower_temperature_bound
+                - self._parameters.minimum_indoor_temperature
             )
             constraints_lower.append(0.0)
             constraints_upper.append(ca.inf)
@@ -533,8 +539,11 @@ class MPCRegulator(Regulator):
             ) / self._parameters.heat_curve_slope
 
             simulated_outdoor_temperature = max(
-                self.MINIMUM_SIMULATED_TEMPERATURE,
-                min(simulated_outdoor_temperature, self.MAXIMUM_SIMULATED_TEMPERATURE),
+                self._parameters.lowest_simulated_temperature,
+                min(
+                    simulated_outdoor_temperature,
+                    self._parameters.highest_simulated_temperature,
+                ),
             )
 
             outdoor_temperature_offset = (
