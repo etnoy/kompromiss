@@ -19,10 +19,13 @@ DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 100.0
 COMFORT_BAND_VIOLATION_PENALTY = "comfort_band_violation_penalty"
 DEFAULT_COMFORT_BAND_VIOLATION_PENALTY = 10000.0
 
+# A detached house losing 200 W per degree between indoors and outdoors
 THERMAL_RESISTANCE = "thermal_resistance"
 DEFAULT_THERMAL_RESISTANCE = 0.005
+# About 5.6 kWh per degree, so the house cools with a time constant of about
+# 28 hours (R * C) when the heat is off
 THERMAL_CAPACITANCE = "thermal_capacitance"
-DEFAULT_THERMAL_CAPACITANCE = 3.6e6
+DEFAULT_THERMAL_CAPACITANCE = 2.0e7
 
 ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
@@ -37,28 +40,8 @@ ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE = 8
 ELECTRICITY_PRICE_UPDATE_INTERVAL = 60 * 60  # 1 hour in seconds
 ELECTRICITY_PRICE_TIME_STEP = 900  # 15 minutes in seconds
 
-MEDIUM_TO_BUILDING_THERMAL_RESISTANCE = "medium_to_building_thermal_resistance"
-DEFAULT_MEDIUM_TO_BUILDING_THERMAL_RESISTANCE = 0.0035
-MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE = "medium_to_outdoor_thermal_resistance"
-DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE = 0.2
-MEDIUM_THERMAL_CAPACITY = "medium_thermal_capacity"
-DEFAULT_MEDIUM_THERMAL_CAPACITY = 2.5e5
-
 HEATER_THERMAL_POWER = "heater_thermal_power"
 DEFAULT_HEATER_THERMAL_POWER = 10000.0
-HEAT_CURVE_SLOPE = "heat_curve_slope"
-DEFAULT_HEAT_CURVE_SLOPE = -0.7
-HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
-DEFAULT_HEAT_CURVE_INTERCEPT = 35.0
-HEATER_TRANSFER_COEFFICIENT = "heater_transfer_coefficient"
-DEFAULT_HEATER_TRANSFER_COEFFICIENT = (
-    500.0  # W/K gain from return setpoint to medium heat
-)
-
-MINIMUM_MEDIUM_RETURN_TEMPERATURE = "minimum_medium_return_temperature"
-DEFAULT_MINIMUM_MEDIUM_RETURN_TEMPERATURE = 20.0
-MAXIMUM_MEDIUM_RETURN_TEMPERATURE = "maximum_medium_return_temperature"
-DEFAULT_MAXIMUM_MEDIUM_RETURN_TEMPERATURE = 65.0
 
 PREDICTION_HORIZON = "prediction_horizon"
 

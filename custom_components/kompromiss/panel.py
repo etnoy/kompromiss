@@ -47,8 +47,8 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         hass,
         frontend_url_path=DOMAIN,
         webcomponent_name="kompromiss-panel",
-        sidebar_title="Kompromiss",
-        sidebar_icon="mdi:heat-pump-outline",
+        # No sidebar entry. config_panel_domain puts an "Open Kompromiss"
+        # button on the integration's page under Devices & services instead.
         # A content hash keeps the entry module and relative imports on one
         # bundle, with a new URL whenever any shipped asset changes.
         module_url=f"{asset_url}/kompromiss-panel.js",

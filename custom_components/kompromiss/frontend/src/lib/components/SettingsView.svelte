@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Button } from "kumo-svelte/components/button";
-  import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatNumber } from "../format.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
@@ -9,7 +8,6 @@
   import {
     GROUPS,
     inGroup,
-    parseField,
     reviewDraft,
     toDraft,
     type Draft,
@@ -155,20 +153,6 @@
     }
   }
 
-  // The heat curve preview follows the draft as the user types.
-  function draftNumber(key: string) {
-    const definition = definitions.find((item) => item.key === key);
-    const raw = draft[key];
-
-    if (!definition || raw === undefined) {
-      return NaN;
-    }
-
-    const parsed = parseField(definition, raw);
-
-    return parsed.ok ? Number(parsed.value) : NaN;
-  }
-
   // Anchor links would change Home Assistant's URL, so scroll instead.
   function jump(group: string) {
     const section = form?.querySelector<HTMLElement>(`#kmp-group-${group}`);
@@ -232,16 +216,6 @@
               onchange={(value) => update(definition.key, value)}
             />
           {/each}
-          {#if group === "heat_pump"}
-            <HeatCurve
-              slope={draftNumber("heat_curve_slope")}
-              intercept={draftNumber("heat_curve_intercept")}
-              lowest={draftNumber("lowest_simulated_temperature")}
-              highest={draftNumber("highest_simulated_temperature")}
-              {t}
-              {locale}
-            />
-          {/if}
         </div>
       </section>
     {/each}

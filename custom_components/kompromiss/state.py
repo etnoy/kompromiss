@@ -14,9 +14,6 @@ class ControllerState:
         self.projected_indoor_temperature: list[dict[str, Any]] | None = None
         self.projected_thermal_power: list[dict[str, Any]] | None = None
         self.outdoor_temperature_offsets: list[dict[str, Any]] | None = None
-        self.medium_temperature: float | None = None
-        self.projected_medium_temperature: list[dict[str, Any]] | None = None
-        self.return_temperature_setpoint: float | None = None
         self.computation_time: float | None = None
         self.electricity_price: list[ElectricityPriceData] = []
 

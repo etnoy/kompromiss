@@ -48,7 +48,6 @@
           <th scope="col">{t("series_sent")}</th>
           <th scope="col">{t("series_offset")}</th>
           <th scope="col">{t("series_power")}</th>
-          <th scope="col">{t("series_medium")}</th>
           {#if showPrice}
             <th scope="col">{t("series_price")}</th>
           {/if}
@@ -62,7 +61,6 @@
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
             <td>{formatSigned(step.offset, locale)}&nbsp;°C</td>
             <td>{formatPower(step.power, locale)}</td>
-            <td>{formatTemperature(step.medium, locale)}</td>
             {#if showPrice}
               <td
                 >{formatNumber(

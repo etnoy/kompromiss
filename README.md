@@ -18,7 +18,7 @@ Also consider that having your heating system depend on Home Assistant and exter
 * By default: heat regulation in order to stabilize indoor temperature
 * If enabled, import nordpool electricity prices and optimize when heat is produced
 * Fully configurable: control parameters, thermal model, weights, prediction horizon etc.
-* Uses two chained 1R1C heat models where the medium flow temperature as well as the indoor temperature are taken into consideration
+* Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone
 
 # Roadmap ideas
 * Fail safe operation: if a sensor is unavailable or something goes wrong, the heat pump should automatically fall back on using the real outdoor sensor
@@ -38,9 +38,10 @@ Also consider that having your heating system depend on Home Assistant and exter
 * Add the repository to HACS
 * Download the integration from HACS
 * Add the integration to Home Assistant
+* Open Kompromiss from the integration's page under Settings, Devices & services, and choose your outdoor and indoor temperature sensors
 
 # Admin panel
-Kompromiss adds a Kompromiss page to the Home Assistant sidebar for admins. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor and indoor temperature sensors, listing each sensor with its current reading. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
 
 # Compatibility
 Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.

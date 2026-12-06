@@ -60,8 +60,8 @@ class TemperatureController:
     def __init__(
         self,
         hass: HomeAssistant,
-        actual_temperature_entity_id: str,
-        indoor_temperature_entity_id: str,
+        actual_temperature_entity_id: str | None,
+        indoor_temperature_entity_id: str | None,
     ):
         self._hass = hass
         self._actual_outdoor_temperature_entity_id = actual_temperature_entity_id
@@ -69,6 +69,7 @@ class TemperatureController:
         self._regulator: MPCRegulator = MPCRegulator()
         self._regulation_lock = asyncio.Lock()
         self._unsub = None
+        self._started = False
         self._unsub_dispatchers = []
         self._subscribers: list[Callable[[float | None], Any]] = []
         self._state = ControllerState()
@@ -99,11 +100,11 @@ class TemperatureController:
         return self._price_currency
 
     @property
-    def outdoor_temperature_entity_id(self) -> str:
+    def outdoor_temperature_entity_id(self) -> str | None:
         return self._actual_outdoor_temperature_entity_id
 
     @property
-    def indoor_temperature_entity_id(self) -> str:
+    def indoor_temperature_entity_id(self) -> str | None:
         return self._indoor_temperature_entity_id
 
     def async_subscribe_sensor(self, callback: Callable[[float | None], Any]) -> None:
@@ -143,11 +144,11 @@ class TemperatureController:
         steps.append(_step("plan", status, error=self._plan_error))
         return steps
 
-    def _sensor_step(self, step: str, entity_id: str) -> dict[str, Any]:
-        state = self._hass.states.get(entity_id)
+    def _sensor_step(self, step: str, entity_id: str | None) -> dict[str, Any]:
+        state = self._sensor_state(entity_id)
         if _temperature(state) is not None:
             status = "done"
-        elif state is None and self._hass.state is CoreState.running:
+        elif entity_id and state is None and self._hass.state is CoreState.running:
             # Every integration has loaded, so the entity is not coming.
             status = "failed"
         else:
@@ -165,16 +166,30 @@ class TemperatureController:
         for callback in self._subscribers:
             callback(self._state)
 
-    async def async_subscribe(self) -> None:
-        """Track sensor changes and plan from readings already available in HA."""
-        self._unsub = async_track_state_change_event(
-            self._hass,
-            [
+    def _sensor_state(self, entity_id: str | None) -> State | None:
+        return self._hass.states.get(entity_id) if entity_id else None
+
+    def _track_sensors(self) -> None:
+        if self._unsub:
+            self._unsub()
+            self._unsub = None
+        entity_ids = [
+            entity_id
+            for entity_id in (
                 self._actual_outdoor_temperature_entity_id,
                 self._indoor_temperature_entity_id,
-            ],
-            self._handle_state_change,
-        )
+            )
+            if entity_id
+        ]
+        if entity_ids:
+            self._unsub = async_track_state_change_event(
+                self._hass, entity_ids, self._handle_state_change
+            )
+
+    async def async_subscribe(self) -> None:
+        """Track sensor changes and plan from readings already available in HA."""
+        self._started = True
+        self._track_sensors()
         # During startup Nord Pool or a sensor's integration may still be
         # loading. Plan again once Home Assistant has started instead of
         # waiting for the next sensor change.
@@ -187,10 +202,21 @@ class TemperatureController:
     async def _async_started(self, _hass: HomeAssistant) -> None:
         await self._handle_state_change()
 
+    async def async_set_sensors(self, outdoor: str, indoor: str) -> None:
+        """Switch to other temperature sensors and plan from their readings."""
+        async with self._regulation_lock:
+            self._actual_outdoor_temperature_entity_id = outdoor
+            self._indoor_temperature_entity_id = indoor
+            if self._started:
+                self._track_sensors()
+            await self._regulate()
+
     def async_unsubscribe(self) -> None:
+        self._started = False
         if getattr(self, "_unsub", None):
             self._unsub()
             self._unsub = None
+        self._started = False
 
         # Unsubscribe from all dispatcher signals
         for unsub in self._unsub_dispatchers:
@@ -212,10 +238,10 @@ class TemperatureController:
         """Invoke the regulator to compute new simulated outdoor temperature."""
 
         self._state.actual_outdoor_temperature = _temperature(
-            self._hass.states.get(self._actual_outdoor_temperature_entity_id)
+            self._sensor_state(self._actual_outdoor_temperature_entity_id)
         )
         self._state.indoor_temperature = _temperature(
-            self._hass.states.get(self._indoor_temperature_entity_id)
+            self._sensor_state(self._indoor_temperature_entity_id)
         )
         if not self._state.is_valid():
             _LOGGER.debug("Controller state is not valid, skipping regulation")
@@ -282,7 +308,7 @@ class TemperatureController:
         """Update regulator parameters from config entry options."""
         async with self._regulation_lock:
             self._apply_options(options)
-            if self._unsub is not None:
+            if self._started:
                 await self._regulate()
 
     def _apply_options(self, options: dict) -> None:

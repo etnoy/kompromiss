@@ -101,10 +101,6 @@
       <dt>{t("fact_power")}</dt>
       <dd>{formatPower(now.power, locale)}</dd>
     </div>
-    <div>
-      <dt>{t("fact_medium")}</dt>
-      <dd>{formatTemperature(now.medium, locale)}</dd>
-    </div>
     <p class="kmp-solved">
       {#if snapshot.solved_at}
         {t("fact_solved", {

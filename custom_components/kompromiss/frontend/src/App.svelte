@@ -4,6 +4,7 @@
   import { Loader } from "kumo-svelte/components/loader";
   import ForecastView from "./lib/components/ForecastView.svelte";
   import SettingsView from "./lib/components/SettingsView.svelte";
+  import SetupView from "./lib/components/SetupView.svelte";
   import { hour12Preference } from "./lib/format.js";
   import { translator } from "./lib/i18n/translations.js";
   import type { PanelSession } from "./lib/session.js";
@@ -65,6 +66,10 @@
           <Loader />
           <p>{t("loading")}</p>
         </div>
+      {:else if !snapshot.sensors.outdoor || !snapshot.sensors.indoor}
+        {#key snapshot.entry_id}
+          <SetupView {session} {t} locale={language} />
+        {/key}
       {:else}
         <div class="kmp-bar">
           <nav aria-label={t("title")}>

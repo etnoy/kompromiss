@@ -1,6 +1,6 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/session.ts by pnpm run build. Do not edit.
 // Talks to the kompromiss/* websocket commands and keeps the latest snapshot.
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 // Home Assistant rejects websocket calls with plain { code, message } objects.
 function hasMessage(cause) {
   return (
@@ -95,6 +95,27 @@ export class PanelSession {
       );
     }
     return result;
+  }
+  async temperatureSensors() {
+    if (!this.connection) {
+      throw new Error("Not connected");
+    }
+    return this.connection.sendMessagePromise({
+      type: "kompromiss/temperature_sensors",
+    });
+  }
+  async saveSensors(outdoor, indoor) {
+    const connection = this.connection;
+    const entryId = get(this.state).selected;
+    if (!connection || !entryId) {
+      throw new Error("Not connected");
+    }
+    return connection.sendMessagePromise({
+      type: "kompromiss/save_sensors",
+      entry_id: entryId,
+      outdoor,
+      indoor,
+    });
   }
   async dispose() {
     this.generation++;

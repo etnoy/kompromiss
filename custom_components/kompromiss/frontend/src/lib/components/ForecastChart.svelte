@@ -483,8 +483,6 @@
               "series_power",
             )}
           </dd>
-          <dt>{formatTemperature(selected.medium, locale)}</dt>
-          <dd><span class="kmp-key"></span>{t("series_medium")}</dd>
           {#if selectedPrice !== undefined && selectedPrice !== null}
             <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
             <dd>

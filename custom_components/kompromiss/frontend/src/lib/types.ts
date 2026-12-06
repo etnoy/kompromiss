@@ -22,7 +22,6 @@ export interface PlanStep {
   start: string;
   end: string;
   indoor: number | null;
-  medium: number | null;
   power: number | null;
   simulated_outdoor: number | null;
   offset: number | null;
@@ -51,13 +50,13 @@ export interface Snapshot {
   title: string;
   solved_at: number | null;
   computation_ms: number | null;
-  sensors: { outdoor: string; indoor: string };
+  // Null until the sensors are chosen in the panel.
+  sensors: { outdoor: string | null; indoor: string | null };
   now: {
     indoor: number | null;
     outdoor: number | null;
     simulated_outdoor: number | null;
     offset: number | null;
-    medium: number | null;
     power: number | null;
   };
   plan: PlanStep[];
@@ -67,6 +66,19 @@ export interface Snapshot {
   settings: Record<string, SettingValue>;
   definitions: SettingDefinition[];
 }
+
+// A sensor that reports a temperature, offered when choosing sensors.
+export interface TemperatureSensor {
+  entity_id: string;
+  name: string;
+  state: string;
+  unit: string | null;
+  area: string | null;
+}
+
+export type SaveSensorsResult =
+  | { saved: true }
+  | { saved: false; field: "outdoor" | "indoor"; error: string };
 
 export interface EntrySummary {
   entry_id: string;
@@ -81,6 +93,8 @@ export interface OutgoingMessage {
   type: string;
   entry_id?: string;
   settings?: Record<string, SettingValue>;
+  outdoor?: string;
+  indoor?: string;
 }
 
 export interface Connection {

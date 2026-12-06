@@ -36,6 +36,9 @@ async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
     entry = await setup(hass)
     panel = hass.data[frontend.DATA_PANELS][DOMAIN]
     assert panel.require_admin
+    # Reached from the integration's page, not the sidebar.
+    assert panel.sidebar_title is None
+    assert panel.config_panel_domain == DOMAIN
     assert panel.config["_panel_custom"]["name"] == "kompromiss-panel"
 
     assert await hass.config_entries.async_remove(entry.entry_id)
@@ -202,6 +205,78 @@ async def test_a_sensor_that_does_not_exist_is_reported(hass):
         "entity_id": INDOOR,
         "state": None,
     }
+
+
+async def test_adding_kompromiss_asks_for_nothing(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    assert result["type"] == "create_entry"
+    assert result["data"] == {}
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller.outdoor_temperature_entity_id is None
+    assert controller.solved_at is None
+
+
+async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
+    hass.states.async_set(
+        OUTDOOR, "-2.0", {"device_class": "temperature", "unit_of_measurement": "°C"}
+    )
+    hass.states.async_set(INDOOR, "20.5", {"unit_of_measurement": "°C"})
+    hass.states.async_set("sensor.humidity", "40", {"unit_of_measurement": "%"})
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    entry = hass.config_entries.async_get_entry(result["result"].entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": "kompromiss/temperature_sensors"})
+    sensors = (await receive(client))["result"]
+    assert [sensor["entity_id"] for sensor in sensors] == [INDOOR, OUTDOOR]
+    assert sensors[1]["state"] == "-2.0"
+
+    await client.send_json(
+        {"id": 2, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    snapshot = (await receive(client))["event"]
+    assert snapshot["sensors"] == {"outdoor": None, "indoor": None}
+
+    save = {"type": "kompromiss/save_sensors", "entry_id": entry.entry_id}
+    await client.send_json({"id": 3, **save, "outdoor": OUTDOOR, "indoor": OUTDOOR})
+    assert (await receive(client))["result"] == {
+        "saved": False,
+        "field": "indoor",
+        "error": "same_sensor",
+    }
+
+    await client.send_json(
+        {"id": 4, **save, "outdoor": OUTDOOR, "indoor": "sensor.humidity"}
+    )
+    assert (await receive(client))["result"]["error"] == "not_a_sensor"
+
+    await client.send_json({"id": 5, **save, "outdoor": OUTDOOR, "indoor": INDOOR})
+    response = None
+    while response is None or response.get("id") != 5 or "result" not in response:
+        response = await receive(client)
+    assert response["result"] == {"saved": True}
+    assert entry.data == {
+        const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
+        const.INDOOR_TEMPERATURE_SENSOR: INDOOR,
+    }
+
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller.solved_at is not None
+
+    # The new sensors are followed from now on.
+    hass.states.async_set(INDOOR, "21.0", {"unit_of_measurement": "°C"})
+    await hass.async_block_till_done()
+    assert controller.state.indoor_temperature == 21.0
 
 
 async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):

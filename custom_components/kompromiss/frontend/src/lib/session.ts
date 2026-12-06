@@ -1,12 +1,14 @@
 // Talks to the kompromiss/* websocket commands and keeps the latest snapshot.
 
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 import type {
   Connection,
   EntrySummary,
   SaveResult,
+  SaveSensorsResult,
   SettingValue,
   Snapshot,
+  TemperatureSensor,
 } from "./types.js";
 
 export type SessionStatus = "loading" | "ready" | "empty" | "error";
@@ -133,6 +135,32 @@ export class PanelSession {
     }
 
     return result;
+  }
+
+  async temperatureSensors() {
+    if (!this.connection) {
+      throw new Error("Not connected");
+    }
+
+    return this.connection.sendMessagePromise<TemperatureSensor[]>({
+      type: "kompromiss/temperature_sensors",
+    });
+  }
+
+  async saveSensors(outdoor: string, indoor: string) {
+    const connection = this.connection;
+    const entryId = get(this.state).selected;
+
+    if (!connection || !entryId) {
+      throw new Error("Not connected");
+    }
+
+    return connection.sendMessagePromise<SaveSensorsResult>({
+      type: "kompromiss/save_sensors",
+      entry_id: entryId,
+      outdoor,
+      indoor,
+    });
   }
 
   async dispose() {
