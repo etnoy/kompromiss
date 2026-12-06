@@ -43,6 +43,7 @@
     "node": ">=26.14.0"
   },
   "dependencies": {
+    "effect": "4.2.0",
     "kumo-svelte": "0.19.1",
     "svelte": "5.57.2"
   }

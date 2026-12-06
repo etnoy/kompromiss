@@ -1,6 +1,7 @@
 // Draft handling for the settings form. Inputs hold text until saved, so a
 // half-typed number never reaches Home Assistant.
 
+import * as Result from "effect/Result";
 import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
 
 export const GROUPS: readonly SettingGroup[] = [
@@ -28,11 +29,10 @@ export type FieldError =
   | "lowest_above_highest"
   | "required_for_price";
 
-export type Parsed =
-  { ok: true; value: SettingValue } | { ok: false; error: FieldError };
+export type Parsed = Result.Result<SettingValue, FieldError>;
 
 export function toDraft(
-  settings: Record<string, SettingValue>,
+  settings: Readonly<Record<string, SettingValue>>,
   definitions: readonly SettingDefinition[],
 ): Draft {
   const draft: Draft = {};
@@ -51,37 +51,37 @@ export function parseField(
   raw: DraftValue,
 ): Parsed {
   if (definition.kind === "boolean") {
-    return { ok: true, value: raw === true };
+    return Result.succeed(raw === true);
   }
 
   const text = String(raw).trim();
 
   if (definition.kind === "text") {
-    return { ok: true, value: text };
+    return Result.succeed(text);
   }
 
   if (text === "") {
-    return { ok: false, error: "required" };
+    return Result.fail("required");
   }
 
   // Accept a decimal comma, which most of the Nordic locales type.
   const value = Number(text.replace(",", ".").replace("−", "-"));
 
   if (!Number.isFinite(value)) {
-    return { ok: false, error: "not_a_number" };
+    return Result.fail("not_a_number");
   }
 
   if (definition.kind === "integer" && !Number.isSafeInteger(value)) {
-    return { ok: false, error: "whole_number" };
+    return Result.fail("whole_number");
   }
 
   if (definition.minimum !== null && value < definition.minimum) {
-    return { ok: false, error: "too_low" };
+    return Result.fail("too_low");
   }
 
   return definition.maximum !== null && value > definition.maximum
-    ? { ok: false, error: "too_high" }
-    : { ok: true, value };
+    ? Result.fail("too_high")
+    : Result.succeed(value);
 }
 
 export interface DraftReview {
@@ -92,7 +92,7 @@ export interface DraftReview {
 // Compare the draft with saved settings. Only fields that differ are sent.
 export function reviewDraft(
   draft: Draft,
-  saved: Record<string, SettingValue>,
+  saved: Readonly<Record<string, SettingValue>>,
   definitions: readonly SettingDefinition[],
 ): DraftReview {
   const changes: Record<string, SettingValue> = {};
@@ -107,13 +107,13 @@ export function reviewDraft(
 
     const parsed = parseField(definition, raw);
 
-    if (!parsed.ok) {
-      errors[definition.key] = parsed.error;
+    if (Result.isFailure(parsed)) {
+      errors[definition.key] = parsed.failure;
       continue;
     }
 
-    if (parsed.value !== (saved[definition.key] ?? definition.default)) {
-      changes[definition.key] = parsed.value;
+    if (parsed.success !== (saved[definition.key] ?? definition.default)) {
+      changes[definition.key] = parsed.success;
     }
   }
 
@@ -128,7 +128,9 @@ export function reviewDraft(
 
 // The same combination rules as validate_settings in settings.py, so the form
 // flags them before saving.
-export function crossFieldErrors(values: Record<string, SettingValue>) {
+export function crossFieldErrors(
+  values: Readonly<Record<string, SettingValue>>,
+) {
   const errors: Record<string, FieldError> = {};
 
   if (

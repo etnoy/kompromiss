@@ -27,13 +27,13 @@ function run_all(arr) {
   }
 }
 function deferred() {
-  var resolve;
+  var resolve3;
   var reject;
-  var promise = new Promise((res, rej) => {
-    resolve = res;
+  var promise3 = new Promise((res, rej) => {
+    resolve3 = res;
     reject = rej;
   });
-  return { promise, resolve, reject };
+  return { promise: promise3, resolve: resolve3, reject };
 }
 function fallback(value, fallback2, lazy = false) {
   return value === void 0
@@ -628,41 +628,41 @@ function invariant(condition, message) {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/context.js
-function get_parent_context(context) {
-  let parent = context.p;
+function get_parent_context(context3) {
+  let parent = context3.p;
   while (parent !== null && parent.c === null) {
     parent = parent.p;
   }
   return parent?.c ?? null;
 }
-function get_or_init_context_map(context, name) {
-  if (context === null) {
+function get_or_init_context_map(context3, name) {
+  if (context3 === null) {
     lifecycle_outside_component(name);
   }
-  return (context.c ??= new Map(get_parent_context(context) || void 0));
+  return (context3.c ??= new Map(get_parent_context(context3) || void 0));
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/context.js
 var component_context = null;
-function set_component_context(context) {
-  component_context = context;
+function set_component_context(context3) {
+  component_context = context3;
 }
 var dev_stack = null;
 function set_dev_stack(stack2) {
   dev_stack = stack2;
 }
 var dev_current_component_function = null;
-function set_dev_current_component_function(fn) {
-  dev_current_component_function = fn;
+function set_dev_current_component_function(fn2) {
+  dev_current_component_function = fn2;
 }
 function getContext(key2) {
   const context_map = get_or_init_context_map(component_context, "getContext");
-  const result =
+  const result2 =
     /** @type {T} */
     context_map.get(key2);
-  return result;
+  return result2;
 }
-function setContext(key2, context) {
+function setContext(key2, context3) {
   const context_map = get_or_init_context_map(component_context, "setContext");
   if (async_mode_flag) {
     var flags2 =
@@ -676,10 +676,10 @@ function setContext(key2, context) {
       set_context_after_init();
     }
   }
-  context_map.set(key2, context);
-  return context;
+  context_map.set(key2, context3);
+  return context3;
 }
-function push(props, runes = false, fn) {
+function push(props, runes = false, fn2) {
   component_context = {
     p: component_context,
     i: false,
@@ -693,26 +693,26 @@ function push(props, runes = false, fn) {
     l: legacy_mode_flag && !runes ? { s: null, u: null, $: [] } : null,
   };
   if (dev_fallback_default) {
-    component_context.function = fn;
-    dev_current_component_function = fn;
+    component_context.function = fn2;
+    dev_current_component_function = fn2;
   }
 }
 function pop(component2) {
-  var context =
+  var context3 =
     /** @type {ComponentContext} */
     component_context;
-  var effects = context.e;
+  var effects = context3.e;
   if (effects !== null) {
-    context.e = null;
-    for (var fn of effects) {
-      create_user_effect(fn);
+    context3.e = null;
+    for (var fn2 of effects) {
+      create_user_effect(fn2);
     }
   }
   if (component2 !== void 0) {
-    context.x = component2;
+    context3.x = component2;
   }
-  context.i = true;
-  component_context = context.p;
+  context3.i = true;
+  component_context = context3.p;
   if (dev_fallback_default) {
     dev_current_component_function = component_context?.function ?? null;
   }
@@ -736,14 +736,14 @@ function run_micro_tasks() {
   micro_tasks = [];
   run_all(tasks);
 }
-function queue_micro_task(fn) {
+function queue_micro_task(fn2) {
   if (micro_tasks.length === 0 && !is_flushing_sync) {
     var tasks = micro_tasks;
     queueMicrotask(() => {
       if (tasks === micro_tasks) run_micro_tasks();
     });
   }
-  micro_tasks.push(fn);
+  micro_tasks.push(fn2);
 }
 function flush_tasks() {
   while (micro_tasks.length > 0) {
@@ -809,13 +809,13 @@ function add_form_reset_listener() {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
-function without_reactive_context(fn) {
+function without_reactive_context(fn2) {
   var previous_reaction = active_reaction;
   var previous_effect = active_effect;
   set_active_reaction(null);
   set_active_effect(null);
   try {
-    return fn();
+    return fn2();
   } finally {
     set_active_reaction(previous_reaction);
     set_active_effect(previous_effect);
@@ -823,13 +823,13 @@ function without_reactive_context(fn) {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/async.js
-function flatten(blockers, sync, async2, fn) {
+function flatten(blockers, sync4, async2, fn2) {
   const d = is_runes() ? derived : derived_safe_equal;
   var pending2 = blockers.filter((b) => !b.settled);
-  var deriveds = sync.map(d);
+  var deriveds = sync4.map(d);
   if (dev_fallback_default) {
     deriveds.forEach((d2, i) => {
-      d2.label = sync[i]
+      d2.label = sync4[i]
         .toString()
         .replace("() => ", "")
         .replaceAll("$.eager(() => ", "$state.eager(")
@@ -837,7 +837,7 @@ function flatten(blockers, sync, async2, fn) {
     });
   }
   if (async2.length === 0 && pending2.length === 0) {
-    fn(deriveds);
+    fn2(deriveds);
     return;
   }
   var parent =
@@ -856,7 +856,7 @@ function flatten(blockers, sync, async2, fn) {
     }
     restore();
     try {
-      fn([...deriveds, ...async3]);
+      fn2([...deriveds, ...async3]);
     } catch (error) {
       invoke_error_boundary(error, parent);
     }
@@ -867,7 +867,7 @@ function flatten(blockers, sync, async2, fn) {
     blocker_promise.then(() => finish([])).finally(decrement_pending);
     return;
   }
-  function run3() {
+  function run4() {
     Promise.all(async2.map((expression) => async_derived(expression)))
       .then(finish)
       .catch((error) => invoke_error_boundary(error, parent))
@@ -880,11 +880,11 @@ function flatten(blockers, sync, async2, fn) {
         return;
       }
       restore();
-      run3();
+      run4();
       unset_context();
     });
   } else {
-    run3();
+    run4();
   }
 }
 function capture() {
@@ -949,7 +949,7 @@ function set_reactivity_loss_tracker(v) {
 }
 var recent_async_deriveds = /* @__PURE__ */ new Set();
 // @__NO_SIDE_EFFECTS__
-function derived(fn) {
+function derived(fn2) {
   var flags2 = DERIVED | DIRTY;
   if (active_effect !== null) {
     active_effect.f |= EFFECT_PRESERVED;
@@ -960,7 +960,7 @@ function derived(fn) {
     effects: null,
     equals,
     f: flags2,
-    fn,
+    fn: fn2,
     reactions: null,
     rv: 0,
     v:
@@ -977,14 +977,14 @@ function derived(fn) {
 }
 var OBSOLETE = /* @__PURE__ */ Symbol("obsolete");
 // @__NO_SIDE_EFFECTS__
-function async_derived(fn, label, location) {
+function async_derived(fn2, label, location) {
   let parent =
     /** @type {Effect | null} */
     active_effect;
   if (parent === null) {
     async_derived_orphan();
   }
-  var promise =
+  var promise3 =
     /** @type {Promise<V>} */
     /** @type {unknown} */
     void 0;
@@ -992,7 +992,7 @@ function async_derived(fn, label, location) {
     /** @type {V} */
     UNINITIALIZED,
   );
-  if (dev_fallback_default) signal.label = label ?? fn.toString();
+  if (dev_fallback_default) signal.label = label ?? fn2.toString();
   var should_suspend = !active_reaction;
   var deferreds = /* @__PURE__ */ new Set();
   async_effect(() => {
@@ -1007,9 +1007,9 @@ function async_derived(fn, label, location) {
       };
     }
     var d = deferred();
-    promise = d.promise;
+    promise3 = d.promise;
     try {
-      Promise.resolve(fn())
+      Promise.resolve(fn2())
         .then(d.resolve, (e) => {
           if (e !== STALE_REACTION) d.reject(e);
         })
@@ -1105,26 +1105,26 @@ function async_derived(fn, label, location) {
   return new Promise((fulfil) => {
     function next2(p) {
       function go() {
-        if (p === promise) {
+        if (p === promise3) {
           fulfil(signal);
         } else {
-          next2(promise);
+          next2(promise3);
         }
       }
       p.then(go, go);
     }
-    next2(promise);
+    next2(promise3);
   });
 }
 // @__NO_SIDE_EFFECTS__
-function user_derived(fn) {
-  const d = /* @__PURE__ */ derived(fn);
+function user_derived(fn2) {
+  const d = /* @__PURE__ */ derived(fn2);
   if (!async_mode_flag) push_reaction_value(d);
   return d;
 }
 // @__NO_SIDE_EFFECTS__
-function derived_safe_equal(fn) {
-  const signal = /* @__PURE__ */ derived(fn);
+function derived_safe_equal(fn2) {
+  const signal = /* @__PURE__ */ derived(fn2);
   signal.equals = safe_equals;
   return signal;
 }
@@ -1383,17 +1383,17 @@ var Batch = class _Batch {
    * @param {Effect} effect
    * @param {(e: Effect) => void} callback
    */
-  unskip_effect(effect2, callback = (e) => this.schedule(e)) {
+  unskip_effect(effect2, callback3 = (e) => this.schedule(e)) {
     var tracked = this.#skipped_branches.get(effect2);
     if (tracked) {
       this.#skipped_branches.delete(effect2);
       for (var e of tracked.d) {
         set_signal_status(e, DIRTY);
-        callback(e);
+        callback3(e);
       }
       for (e of tracked.m) {
         set_signal_status(e, MAYBE_DIRTY);
-        callback(e);
+        callback3(e);
       }
     }
     this.#unskipped_branches.add(effect2);
@@ -1500,7 +1500,7 @@ var Batch = class _Batch {
     }
     this.#dirty_effects.clear();
     this.#maybe_dirty_effects.clear();
-    for (const fn of this.#commit_callbacks) fn(this);
+    for (const fn2 of this.#commit_callbacks) fn2(this);
     this.#commit_callbacks.clear();
     previous_batch = this;
     flush_queued_effects(render_effects);
@@ -1713,7 +1713,7 @@ var Batch = class _Batch {
     }
   }
   discard() {
-    for (const fn of this.#discard_callbacks) fn(this);
+    for (const fn2 of this.#discard_callbacks) fn2(this);
     this.#discard_callbacks.clear();
     for (const deferred2 of this.async_deriveds.values()) {
       deferred2.reject(OBSOLETE);
@@ -1866,12 +1866,12 @@ var Batch = class _Batch {
     maybe_dirty_effects.clear();
   }
   /** @param {(batch: Batch) => void} fn */
-  oncommit(fn) {
-    this.#commit_callbacks.add(fn);
+  oncommit(fn2) {
+    this.#commit_callbacks.add(fn2);
   }
   /** @param {(batch: Batch) => void} fn */
-  ondiscard(fn) {
-    this.#discard_callbacks.add(fn);
+  ondiscard(fn2) {
+    this.#discard_callbacks.add(fn2);
   }
   settled() {
     return (this.#deferred ??= deferred()).promise;
@@ -1955,23 +1955,23 @@ var Batch = class _Batch {
     this.linked = false;
   }
 };
-function flushSync(fn) {
+function flushSync(fn2) {
   var was_flushing_sync = is_flushing_sync;
   var prev_previous_batch = previous_batch;
   previous_batch = null;
   is_flushing_sync = true;
   try {
-    var result;
-    if (fn) {
+    var result2;
+    if (fn2) {
       flushSync();
-      result = fn();
+      result2 = fn2();
     }
     while (true) {
       flush_tasks();
       if (current_batch === null) {
         return (
           /** @type {T} */
-          result
+          result2
         );
       }
       current_batch.flush();
@@ -1986,18 +1986,18 @@ function infinite_loop_guard() {
     var updates = /* @__PURE__ */ new Map();
     for (const source2 of /** @type {Batch} */
     current_batch.current.keys()) {
-      for (const [stack2, update2] of source2.updated ?? []) {
+      for (const [stack2, update3] of source2.updated ?? []) {
         var entry = updates.get(stack2);
         if (!entry) {
-          entry = { error: update2.error, count: 0 };
+          entry = { error: update3.error, count: 0 };
           updates.set(stack2, entry);
         }
-        entry.count += update2.count;
+        entry.count += update3.count;
       }
     }
-    for (const update2 of updates.values()) {
-      if (update2.error) {
-        console.error(update2.error);
+    for (const update3 of updates.values()) {
+      if (update3.error) {
+        console.error(update3.error);
       }
     }
   }
@@ -2370,18 +2370,18 @@ function proxy(value) {
   var stack2 =
     dev_fallback_default && tracing_mode_flag ? get_error("created at") : null;
   var parent_version = update_version;
-  var with_parent = (fn) => {
+  var with_parent = (fn2) => {
     if (update_version === parent_version) {
-      return fn();
+      return fn2();
     }
     var reaction = active_reaction;
     var version2 = update_version;
     set_active_reaction(null);
     set_update_version(parent_version);
-    var result = fn();
+    var result2 = fn2();
     set_active_reaction(reaction);
     set_update_version(version2);
-    return result;
+    return result2;
   };
   if (is_proxied_array) {
     sources.set(
@@ -2635,8 +2635,8 @@ var ARRAY_MUTATING_METHODS = /* @__PURE__ */ new Set([
   "splice",
   "unshift",
 ]);
-function inspectable_array(array) {
-  return new Proxy(array, {
+function inspectable_array(array2) {
+  return new Proxy(array2, {
     get(target, prop2, receiver) {
       var value = Reflect.get(target, prop2, receiver);
       if (
@@ -2647,11 +2647,11 @@ function inspectable_array(array) {
       ) {
         return value;
       }
-      return function (...args) {
+      return function (...args2) {
         set_eager_effects_deferred();
-        var result = value.apply(this, args);
+        var result2 = value.apply(this, args2);
         flush_eager_effects();
-        return result;
+        return result2;
       };
     },
   });
@@ -2850,19 +2850,19 @@ function should_defer_append() {
     active_effect.f;
   return (flags2 & REACTION_RAN) !== 0;
 }
-function create_element(tag2, namespace, is2) {
+function create_element(tag2, namespace, is3) {
   if (namespace == null || namespace === NAMESPACE_HTML) {
     return (
       /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-      is2
-        ? document.createElement(tag2, { is: is2 })
+      is3
+        ? document.createElement(tag2, { is: is3 })
         : document.createElement(tag2)
     );
   }
   return (
     /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-    is2
-      ? document.createElementNS(namespace, tag2, { is: is2 })
+    is3
+      ? document.createElementNS(namespace, tag2, { is: is3 })
       : document.createElementNS(namespace, tag2)
   );
 }
@@ -2939,11 +2939,11 @@ function get_adjustments(error, effect2) {
   var indent = is_firefox ? "  " : "	";
   var component_stack = `
 ${indent}in ${effect2.fn?.name || "<unknown>"}`;
-  var context = effect2.ctx;
-  while (context !== null) {
+  var context3 = effect2.ctx;
+  while (context3 !== null) {
     component_stack += `
-${indent}in ${context.function?.[FILENAME].split("/").pop()}`;
-    context = context.p;
+${indent}in ${context3.function?.[FILENAME].split("/").pop()}`;
+    context3 = context3.p;
   }
   return {
     message:
@@ -2991,7 +2991,7 @@ function push_effect(effect2, parent_effect) {
     parent_effect.last = effect2;
   }
 }
-function create_effect(type, fn) {
+function create_effect(type, fn2) {
   var parent = active_effect;
   if (dev_fallback_default) {
     while (parent !== null && (parent.f & EAGER_EFFECT) !== 0) {
@@ -3007,7 +3007,7 @@ function create_effect(type, fn) {
     nodes: null,
     f: type | DIRTY | CONNECTED,
     first: null,
-    fn,
+    fn: fn2,
     last: null,
     next: null,
     parent,
@@ -3028,7 +3028,7 @@ function create_effect(type, fn) {
     } else {
       Batch.ensure().schedule(effect2);
     }
-  } else if (fn !== null) {
+  } else if (fn2 !== null) {
     try {
       update_effect(effect2);
     } catch (e2) {
@@ -3073,16 +3073,16 @@ function create_effect(type, fn) {
 function effect_tracking() {
   return active_reaction !== null && !untracking;
 }
-function teardown(fn) {
+function teardown(fn2) {
   const effect2 = create_effect(RENDER_EFFECT, null);
   set_signal_status(effect2, CLEAN);
-  effect2.teardown = fn;
+  effect2.teardown = fn2;
   return effect2;
 }
-function user_effect(fn) {
+function user_effect(fn2) {
   validate_effect("$effect");
   if (dev_fallback_default) {
-    define_property(fn, "name", {
+    define_property(fn2, "name", {
       value: "$effect",
     });
   }
@@ -3095,36 +3095,36 @@ function user_effect(fn) {
     component_context !== null &&
     !component_context.i;
   if (defer) {
-    var context =
+    var context3 =
       /** @type {ComponentContext} */
       component_context;
-    (context.e ??= []).push(fn);
+    (context3.e ??= []).push(fn2);
   } else {
-    return create_user_effect(fn);
+    return create_user_effect(fn2);
   }
 }
-function create_user_effect(fn) {
-  return create_effect(EFFECT | USER_EFFECT, fn);
+function create_user_effect(fn2) {
+  return create_effect(EFFECT | USER_EFFECT, fn2);
 }
-function user_pre_effect(fn) {
+function user_pre_effect(fn2) {
   validate_effect("$effect.pre");
   if (dev_fallback_default) {
-    define_property(fn, "name", {
+    define_property(fn2, "name", {
       value: "$effect.pre",
     });
   }
-  return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
+  return create_effect(RENDER_EFFECT | USER_EFFECT, fn2);
 }
-function effect_root(fn) {
+function effect_root(fn2) {
   Batch.ensure();
-  const effect2 = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
+  const effect2 = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn2);
   return () => {
     destroy_effect(effect2);
   };
 }
-function component_root(fn) {
+function component_root(fn2) {
   Batch.ensure();
-  const effect2 = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
+  const effect2 = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn2);
   return (options = {}) => {
     return new Promise((fulfil) => {
       if (options.outro) {
@@ -3139,38 +3139,38 @@ function component_root(fn) {
     });
   };
 }
-function effect(fn) {
-  return create_effect(EFFECT, fn);
+function effect(fn2) {
+  return create_effect(EFFECT, fn2);
 }
-function async_effect(fn) {
-  return create_effect(ASYNC | EFFECT_PRESERVED, fn);
+function async_effect(fn2) {
+  return create_effect(ASYNC | EFFECT_PRESERVED, fn2);
 }
-function render_effect(fn, flags2 = 0) {
-  return create_effect(RENDER_EFFECT | flags2, fn);
+function render_effect(fn2, flags2 = 0) {
+  return create_effect(RENDER_EFFECT | flags2, fn2);
 }
-function template_effect(fn, sync = [], async2 = [], blockers = []) {
-  flatten(blockers, sync, async2, (values) => {
+function template_effect(fn2, sync4 = [], async2 = [], blockers = []) {
+  flatten(blockers, sync4, async2, (values) => {
     create_effect(RENDER_EFFECT, () => {
-      fn(...values.map(get));
+      fn2(...values.map(get));
     });
   });
 }
-function block(fn, flags2 = 0) {
-  var effect2 = create_effect(BLOCK_EFFECT | flags2, fn);
+function block(fn2, flags2 = 0) {
+  var effect2 = create_effect(BLOCK_EFFECT | flags2, fn2);
   if (dev_fallback_default) {
     effect2.dev_stack = dev_stack;
   }
   return effect2;
 }
-function managed(fn, flags2 = 0) {
-  var effect2 = create_effect(MANAGED_EFFECT | flags2, fn);
+function managed(fn2, flags2 = 0) {
+  var effect2 = create_effect(MANAGED_EFFECT | flags2, fn2);
   if (dev_fallback_default) {
     effect2.dev_stack = dev_stack;
   }
   return effect2;
 }
-function branch(fn) {
-  return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn);
+function branch(fn2) {
+  return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn2);
 }
 function execute_effect_teardown(effect2) {
   var teardown2 = effect2.teardown;
@@ -3280,22 +3280,22 @@ function unlink_effect(effect2) {
     if (parent.last === effect2) parent.last = prev;
   }
 }
-function pause_effect(effect2, callback, destroy = true) {
+function pause_effect(effect2, callback3, destroy = true) {
   var transitions = [];
   effect2.f |= PAUSED;
   pause_children(effect2, transitions, true);
-  var fn = () => {
+  var fn2 = () => {
     if (destroy) destroy_effect(effect2);
-    if (callback) callback();
+    if (callback3) callback3();
   };
   var remaining = transitions.length;
   if (remaining > 0) {
-    var check = () => --remaining || fn();
+    var check = () => --remaining || fn2();
     for (var transition2 of transitions) {
       transition2.out(check);
     }
   } else {
-    fn();
+    fn2();
   }
 }
 function pause_children(effect2, transitions, local) {
@@ -3505,10 +3505,10 @@ function update_reaction(reaction) {
   }
   try {
     reaction.f |= REACTION_IS_UPDATING;
-    var fn =
+    var fn2 =
       /** @type {Function} */
       reaction.fn;
-    var result = fn();
+    var result2 = fn2();
     reaction.f |= REACTION_RAN;
     var deps = update_dependencies(reaction);
     if (
@@ -3556,7 +3556,7 @@ function update_reaction(reaction) {
     if ((reaction.f & ERROR_VALUE) !== 0) {
       reaction.f ^= ERROR_VALUE;
     }
-    return result;
+    return result2;
   } catch (error) {
     update_dependencies(reaction);
     return handle_error(error);
@@ -3865,11 +3865,11 @@ function depends_on_old_values(derived3) {
   }
   return false;
 }
-function untrack(fn) {
+function untrack(fn2) {
   var previous_untracking = untracking;
   try {
     untracking = true;
-    return fn();
+    return fn2();
   } finally {
     untracking = previous_untracking;
   }
@@ -4066,8 +4066,8 @@ function delegate(events) {
   for (var i = 0; i < events.length; i++) {
     all_registered_events.add(events[i]);
   }
-  for (var fn of root_event_handles) {
-    fn(events);
+  for (var fn2 of root_event_handles) {
+    fn2(events);
   }
 }
 var last_propagated_event = null;
@@ -4647,7 +4647,7 @@ var Boundary = class {
    * @template T
    * @param {() => T} fn
    */
-  #run(fn) {
+  #run(fn2) {
     var previous_effect = active_effect;
     var previous_reaction = active_reaction;
     var previous_ctx = component_context;
@@ -4656,7 +4656,7 @@ var Boundary = class {
     set_component_context(this.#effect.ctx);
     try {
       Batch.ensure();
-      return fn();
+      return fn2();
     } finally {
       set_active_effect(previous_effect);
       set_active_reaction(previous_reaction);
@@ -4793,25 +4793,25 @@ var Boundary = class {
     };
     queue_micro_task(() => {
       if (this.#is_destroyed()) return;
-      var result;
+      var result2;
       try {
-        result = this.transform_error(error);
+        result2 = this.transform_error(error);
       } catch (e) {
         invoke_error_boundary(e, this.#effect && this.#effect.parent);
         return;
       }
       if (
-        result !== null &&
-        typeof result === "object" &&
-        typeof (/** @type {any} */ result.then) === "function"
+        result2 !== null &&
+        typeof result2 === "object" &&
+        typeof (/** @type {any} */ result2.then) === "function"
       ) {
-        result.then(
+        result2.then(
           handle_error_result,
           /** @param {unknown} e */
           (e) => invoke_error_boundary(e, this.#effect && this.#effect.parent),
         );
       } else {
-        handle_error_result(result);
+        handle_error_result(result2);
       }
     });
   }
@@ -4889,7 +4889,15 @@ function hydrate(component2, options) {
 var listeners = /* @__PURE__ */ new Map();
 function _mount(
   Component,
-  { target, anchor, props = {}, events, context, intro = true, transformError },
+  {
+    target,
+    anchor,
+    props = {},
+    events,
+    context: context3,
+    intro = true,
+    transformError,
+  },
 ) {
   init_operations();
   var component2 = void 0;
@@ -4906,7 +4914,7 @@ function _mount(
         var ctx =
           /** @type {ComponentContext} */
           component_context;
-        if (context) ctx.c = context;
+        if (context3) ctx.c = context3;
         if (events) {
           props.$$events = events;
         }
@@ -4994,10 +5002,10 @@ function _mount(
 }
 var mounted_components = /* @__PURE__ */ new WeakMap();
 function unmount(component2, options) {
-  const fn = mounted_components.get(component2);
-  if (fn) {
+  const fn2 = mounted_components.get(component2);
+  if (fn2) {
     mounted_components.delete(component2);
-    return fn(options);
+    return fn2(options);
   }
   if (dev_fallback_default) {
     lifecycle_double_unmount();
@@ -5128,24 +5136,24 @@ var BranchManager = class {
    * @param {any} key
    * @param {null | ((target: TemplateNode) => void)} fn
    */
-  ensure(key2, fn) {
+  ensure(key2, fn2) {
     var batch =
       /** @type {Batch} */
       current_batch;
     var defer = should_defer_append();
-    if (fn && !this.#onscreen.has(key2) && !this.#offscreen.has(key2)) {
+    if (fn2 && !this.#onscreen.has(key2) && !this.#offscreen.has(key2)) {
       if (defer) {
         var fragment = document.createDocumentFragment();
         var target = create_text();
         fragment.append(target);
         this.#offscreen.set(key2, {
-          effect: branch(() => fn(target)),
+          effect: branch(() => fn2(target)),
           fragment,
         });
       } else {
         this.#onscreen.set(
           key2,
-          branch(() => fn(this.anchor)),
+          branch(() => fn2(this.anchor)),
         );
       }
     }
@@ -5177,7 +5185,7 @@ var BranchManager = class {
 };
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
-function if_block(node, fn, elseif = false) {
+function if_block(node, fn2, elseif = false) {
   var marker;
   if (hydrating) {
     marker = hydrate_node;
@@ -5185,7 +5193,7 @@ function if_block(node, fn, elseif = false) {
   }
   var branches = new BranchManager(node);
   var flags2 = elseif ? EFFECT_TRANSPARENT : 0;
-  function update_branch(key2, fn2) {
+  function update_branch(key2, fn3) {
     if (hydrating) {
       var data = read_hydration_instruction(
         /** @type {TemplateNode} */
@@ -5196,18 +5204,18 @@ function if_block(node, fn, elseif = false) {
         set_hydrate_node(anchor);
         branches.anchor = anchor;
         set_hydrating(false);
-        branches.ensure(key2, fn2);
+        branches.ensure(key2, fn3);
         set_hydrating(true);
         return;
       }
     }
-    branches.ensure(key2, fn2);
+    branches.ensure(key2, fn3);
   }
   block(() => {
     var has_branch = false;
-    fn((fn2, key2 = 0) => {
+    fn2((fn3, key2 = 0) => {
       has_branch = true;
-      update_branch(key2, fn2);
+      update_branch(key2, fn3);
     });
     if (!has_branch) {
       update_branch(-1, null);
@@ -5343,11 +5351,11 @@ function each(
       return;
     }
     state2.pending.delete(batch);
-    var array = get(each_array);
+    var array2 = get(each_array);
     state2.fallback = fallback2;
-    reconcile(state2, array, anchor, flags2, get_key);
+    reconcile(state2, array2, anchor, flags2, get_key);
     if (fallback2 !== null) {
-      if (array.length === 0) {
+      if (array2.length === 0) {
         if ((fallback2.f & EFFECT_OFFSCREEN) === 0) {
           resume_effect(fallback2);
         } else {
@@ -5365,10 +5373,10 @@ function each(
     state2.pending.delete(batch);
   }
   var effect2 = block(() => {
-    var array =
+    var array2 =
       /** @type {V[]} */
       get(each_array);
-    var length = array.length;
+    var length = array2.length;
     let mismatch = false;
     if (hydrating) {
       var is_else = read_hydration_instruction(anchor) === HYDRATION_START_ELSE;
@@ -5395,7 +5403,7 @@ function each(
         mismatch = true;
         set_hydrating(false);
       }
-      var value = array[index2];
+      var value = array2[index2];
       var key2 = get_key(value, index2);
       if (dev_fallback_default) {
         var key_again = get_key(value, index2);
@@ -5440,7 +5448,7 @@ function each(
     }
     if (length > keys.size) {
       if (dev_fallback_default) {
-        validate_each_keys(array, get_key);
+        validate_each_keys(array2, get_key);
       } else {
         each_key_duplicate("", "", "");
       }
@@ -5486,12 +5494,12 @@ function skip_to_branch(effect2) {
   }
   return effect2;
 }
-function reconcile(state2, array, anchor, flags2, get_key) {
+function reconcile(state2, array2, anchor, flags2, get_key) {
   var is_animated = (flags2 & EACH_IS_ANIMATED) !== 0;
-  var length = array.length;
+  var length = array2.length;
   var items = state2.items;
   var current = skip_to_branch(state2.effect.first);
-  var seen2;
+  var seen3;
   var prev = null;
   var to_animate;
   var matched = [];
@@ -5502,7 +5510,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
   var i;
   if (is_animated) {
     for (i = 0; i < length; i += 1) {
-      value = array[i];
+      value = array2[i];
       key2 = get_key(value, i);
       effect2 = /** @type {EachItem} */ items.get(key2).e;
       if ((effect2.f & EFFECT_OFFSCREEN) === 0) {
@@ -5512,7 +5520,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
     }
   }
   for (i = 0; i < length; i += 1) {
-    value = array[i];
+    value = array2[i];
     key2 = get_key(value, i);
     effect2 = /** @type {EachItem} */ items.get(key2).e;
     if (state2.outrogroups !== null) {
@@ -5550,7 +5558,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
       }
     }
     if (effect2 !== current) {
-      if (seen2 !== void 0 && seen2.has(effect2)) {
+      if (seen3 !== void 0 && seen3.has(effect2)) {
         if (matched.length < stashed.length) {
           var start = stashed[0];
           var j;
@@ -5561,7 +5569,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
             move(matched[j], start, anchor);
           }
           for (j = 0; j < stashed.length; j += 1) {
-            seen2.delete(stashed[j]);
+            seen3.delete(stashed[j]);
           }
           link(state2, a.prev, b.next);
           link(state2, prev, a);
@@ -5572,7 +5580,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
           matched = [];
           stashed = [];
         } else {
-          seen2.delete(effect2);
+          seen3.delete(effect2);
           move(effect2, current, anchor);
           link(state2, effect2.prev, effect2.next);
           link(
@@ -5588,7 +5596,7 @@ function reconcile(state2, array, anchor, flags2, get_key) {
       matched = [];
       stashed = [];
       while (current !== null && current !== effect2) {
-        (seen2 ??= /* @__PURE__ */ new Set()).add(current);
+        (seen3 ??= /* @__PURE__ */ new Set()).add(current);
         stashed.push(current);
         current = skip_to_branch(current.next);
       }
@@ -5613,10 +5621,10 @@ function reconcile(state2, array, anchor, flags2, get_key) {
       state2.outrogroups = null;
     }
   }
-  if (current !== null || seen2 !== void 0) {
+  if (current !== null || seen3 !== void 0) {
     var to_destroy = [];
-    if (seen2 !== void 0) {
-      for (effect2 of seen2) {
+    if (seen3 !== void 0) {
+      for (effect2 of seen3) {
         if ((effect2.f & INERT) === 0) {
           to_destroy.push(effect2);
         }
@@ -5717,11 +5725,11 @@ function link(state2, prev, next2) {
     next2.prev = prev;
   }
 }
-function validate_each_keys(array, key_fn) {
+function validate_each_keys(array2, key_fn) {
   const keys = /* @__PURE__ */ new Map();
-  const length = array.length;
+  const length = array2.length;
   for (let i = 0; i < length; i++) {
-    const key2 = key_fn(array[i], i);
+    const key2 = key_fn(array2[i], i);
     if (keys.has(key2)) {
       const a = String(keys.get(key2));
       const b = String(i);
@@ -5734,7 +5742,7 @@ function validate_each_keys(array, key_fn) {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
-function snippet(node, get_snippet, ...args) {
+function snippet(node, get_snippet, ...args2) {
   var branches = new BranchManager(node);
   block(() => {
     const snippet2 = get_snippet() ?? null;
@@ -5743,7 +5751,7 @@ function snippet(node, get_snippet, ...args) {
     }
     branches.ensure(
       snippet2,
-      snippet2 && ((anchor) => snippet2(anchor, ...args)),
+      snippet2 && ((anchor) => snippet2(anchor, ...args2)),
     );
   }, EFFECT_TRANSPARENT);
 }
@@ -5886,19 +5894,19 @@ function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attachments.js
 function attach(node, get_fn) {
-  var fn = void 0;
+  var fn2 = void 0;
   var e;
   managed(() => {
-    if (fn !== (fn = get_fn())) {
+    if (fn2 !== (fn2 = get_fn())) {
       if (e) {
         destroy_effect(e);
         e = null;
       }
-      if (fn) {
+      if (fn2) {
         e = branch(() => {
           effect(() =>
             /** @type {(node: Element) => void} */
-            fn(node),
+            fn2(node),
           );
         });
       }
@@ -5935,10 +5943,10 @@ function clsx2(value) {
   }
 }
 var whitespace = [..." 	\n\r\f\xA0\v\uFEFF"];
-function to_class(value, hash2, directives) {
+function to_class(value, hash3, directives) {
   var classname = value == null ? "" : "" + value;
-  if (hash2) {
-    classname = classname ? classname + " " + hash2 : hash2;
+  if (hash3) {
+    classname = classname ? classname + " " + hash3 : hash3;
   }
   if (directives) {
     for (var key2 of Object.keys(directives)) {
@@ -6064,12 +6072,12 @@ function to_style(value, styles) {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/class.js
-function set_class(dom, is_html, value, hash2, prev_classes, next_classes) {
+function set_class(dom, is_html, value, hash3, prev_classes, next_classes) {
   var prev =
     /** @type {any} */
     dom[CLASS_CACHE];
   if (hydrating || prev !== value || prev === void 0) {
-    var next_class_name = to_class(value, hash2, next_classes);
+    var next_class_name = to_class(value, hash3, next_classes);
     if (!hydrating || next_class_name !== dom.getAttribute("class")) {
       if (next_class_name == null) {
         dom.removeAttribute("class");
@@ -6130,11 +6138,11 @@ function set_style(dom, value, prev_styles, next_styles) {
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
-function set_selected(option, selected) {
+function set_selected(option2, selected) {
   if (selected) {
-    if (!option.hasAttribute("selected")) option.setAttribute("selected", "");
+    if (!option2.hasAttribute("selected")) option2.setAttribute("selected", "");
   } else {
-    option.removeAttribute("selected");
+    option2.removeAttribute("selected");
   }
 }
 function set_default_select_value(select, value) {
@@ -6150,10 +6158,10 @@ function apply_default_select_value(select, preserve) {
   if (multiple && !is_array(values)) return;
   var index2 = select.selectedIndex;
   var selected = preserve && multiple ? new Set(select.selectedOptions) : null;
-  for (var option of select.options) {
-    var option_value = get_option_value(option);
+  for (var option2 of select.options) {
+    var option_value = get_option_value(option2);
     set_selected(
-      option,
+      option2,
       multiple
         ? /** @type {any[]} */
           values.includes(option_value)
@@ -6162,9 +6170,9 @@ function apply_default_select_value(select, preserve) {
   }
   if (!preserve) return;
   if (selected !== null) {
-    for (option of select.options) {
-      var was_selected = selected.has(option);
-      if (option.selected !== was_selected) option.selected = was_selected;
+    for (option2 of select.options) {
+      var was_selected = selected.has(option2);
+      if (option2.selected !== was_selected) option2.selected = was_selected;
     }
   } else if (select.selectedIndex !== index2) {
     select.selectedIndex = index2;
@@ -6178,15 +6186,15 @@ function select_option(select, value, mounting = false) {
     if (!is_array(value)) {
       return select_multiple_invalid_value();
     }
-    for (var option of select.options) {
-      option.selected = value.includes(get_option_value(option));
+    for (var option2 of select.options) {
+      option2.selected = value.includes(get_option_value(option2));
     }
     return;
   }
-  for (option of select.options) {
-    var option_value = get_option_value(option);
+  for (option2 of select.options) {
+    var option_value = get_option_value(option2);
     if (is(option_value, value)) {
-      option.selected = true;
+      option2.selected = true;
       return;
     }
   }
@@ -6219,11 +6227,11 @@ function init_select(select) {
     observer.disconnect();
   });
 }
-function get_option_value(option) {
-  if ("__value" in option) {
-    return option.__value;
+function get_option_value(option2) {
+  if ("__value" in option2) {
+    return option2.__value;
   } else {
-    return option.value;
+    return option2.value;
   }
 }
 function is_selectedcontent_mutation(entry) {
@@ -6559,21 +6567,21 @@ function set_attributes(
 }
 function attribute_effect(
   element2,
-  fn,
-  sync = [],
+  fn2,
+  sync4 = [],
   async2 = [],
   blockers = [],
   css_hash,
   should_remove_defaults = false,
   skip_warning = false,
 ) {
-  flatten(blockers, sync, async2, (values) => {
+  flatten(blockers, sync4, async2, (values) => {
     var prev = void 0;
     var effects = {};
     var is_select = element2.nodeName === SELECT_TAG;
     var inited = false;
     managed(() => {
-      var next2 = fn(...values.map(get));
+      var next2 = fn2(...values.map(get));
       var current = set_attributes(
         element2,
         prev,
@@ -6593,19 +6601,19 @@ function attribute_effect(
           select_option(select2, next2.value);
         }
       }
-      for (let symbol of Object.getOwnPropertySymbols(effects)) {
-        if (!next2[symbol]) destroy_effect(effects[symbol]);
+      for (let symbol4 of Object.getOwnPropertySymbols(effects)) {
+        if (!next2[symbol4]) destroy_effect(effects[symbol4]);
       }
-      for (let symbol of Object.getOwnPropertySymbols(next2)) {
-        var n = next2[symbol];
+      for (let symbol4 of Object.getOwnPropertySymbols(next2)) {
+        var n = next2[symbol4];
         if (
-          symbol.description === ATTACHMENT_KEY &&
-          (!prev || n !== prev[symbol])
+          symbol4.description === ATTACHMENT_KEY &&
+          (!prev || n !== prev[symbol4])
         ) {
-          if (effects[symbol]) destroy_effect(effects[symbol]);
-          effects[symbol] = branch(() => attach(element2, () => n));
+          if (effects[symbol4]) destroy_effect(effects[symbol4]);
+          effects[symbol4] = branch(() => attach(element2, () => n));
         }
-        current[symbol] = n;
+        current[symbol4] = n;
       }
       prev = current;
     });
@@ -6771,7 +6779,7 @@ function is_bound_this(bound_value, element_or_component) {
 }
 function bind_this(
   element_or_component = mark_as_component(),
-  update2,
+  update3,
   get_value,
   get_parts,
 ) {
@@ -6789,12 +6797,12 @@ function bind_this(
       parts = get_parts?.() || [];
       untrack(() => {
         if (!is_bound_this(get_value(...parts), element_or_component)) {
-          update2(element_or_component, ...parts);
+          update3(element_or_component, ...parts);
           if (
             old_parts &&
             is_bound_this(get_value(...old_parts), element_or_component)
           ) {
-            update2(null, ...old_parts);
+            update3(null, ...old_parts);
           }
         }
       });
@@ -6810,7 +6818,7 @@ function bind_this(
       }
       const teardown2 = () => {
         if (parts && is_bound_this(get_value(...parts), element_or_component)) {
-          update2(null, ...parts);
+          update3(null, ...parts);
         }
       };
       const original_teardown = p.teardown;
@@ -6824,15 +6832,15 @@ function bind_this(
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/utils.js
-function subscribe_to_store(store, run3, invalidate) {
+function subscribe_to_store(store, run4, invalidate) {
   if (store == null) {
-    run3(void 0);
+    run4(void 0);
     if (invalidate) invalidate(void 0);
     return noop;
   }
   const unsub = untrack(() =>
     store.subscribe(
-      run3,
+      run4,
       // @ts-expect-error
       invalidate,
     ),
@@ -6863,21 +6871,21 @@ function writable(value, start = noop) {
       }
     }
   }
-  function update2(fn) {
+  function update3(fn2) {
     set2(
-      fn(
+      fn2(
         /** @type {T} */
         value,
       ),
     );
   }
-  function subscribe(run3, invalidate = noop) {
-    const subscriber = [run3, invalidate];
+  function subscribe(run4, invalidate = noop) {
+    const subscriber = [run4, invalidate];
     subscribers.add(subscriber);
     if (subscribers.size === 1) {
-      stop = start(set2, update2) || noop;
+      stop = start(set2, update3) || noop;
     }
-    run3(
+    run4(
       /** @type {T} */
       value,
     );
@@ -6889,7 +6897,7 @@ function writable(value, start = noop) {
       }
     };
   }
-  return { set: set2, update: update2, subscribe };
+  return { set: set2, update: update3, subscribe };
 }
 function get2(store) {
   let value;
@@ -6899,11 +6907,11 @@ function get2(store) {
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
 var is_store_binding = false;
-function capture_store_binding(fn) {
+function capture_store_binding(fn2) {
   var previous_is_store_binding = is_store_binding;
   try {
     is_store_binding = false;
-    return [fn(), is_store_binding];
+    return [fn2(), is_store_binding];
   } finally {
     is_store_binding = previous_is_store_binding;
   }
@@ -7239,14 +7247,14 @@ var Svelte4Component = class {
    * @param {(...args: any[]) => any} callback
    * @returns {any}
    */
-  $on(event2, callback) {
+  $on(event2, callback3) {
     this.#events[event2] = this.#events[event2] || [];
-    const cb = (...args) => callback.call(this, ...args);
+    const cb = (...args2) => callback3.call(this, ...args2);
     this.#events[event2].push(cb);
     return () => {
       this.#events[event2] = this.#events[event2].filter(
         /** @param {any} fn */
-        (fn) => fn !== cb,
+        (fn2) => fn2 !== cb,
       );
     };
   }
@@ -7451,13 +7459,13 @@ if (typeof HTMLElement === "function") {
     }
   };
 }
-function get_custom_element_value(prop2, value, props_definition, transform) {
+function get_custom_element_value(prop2, value, props_definition, transform3) {
   const type = props_definition[prop2]?.type;
   value =
     type === "Boolean" && typeof value !== "boolean" ? value != null : value;
-  if (!transform || !props_definition[prop2]) {
+  if (!transform3 || !props_definition[prop2]) {
     return value;
-  } else if (transform === "toAttribute") {
+  } else if (transform3 === "toAttribute") {
     switch (type) {
       case "Object":
       case "Array":
@@ -7485,14 +7493,14 @@ function get_custom_element_value(prop2, value, props_definition, transform) {
   }
 }
 function get_custom_elements_slots(element2) {
-  const result = {};
+  const result2 = {};
   element2.childNodes.forEach((node) => {
-    result[
+    result2[
       /** @type {Element} node */
       node.slot || "default"
     ] = true;
   });
-  return result;
+  return result2;
 }
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/index-client.js
@@ -7528,11 +7536,11 @@ function fromStore(store) {
   let value =
     /** @type {V} */
     void 0;
-  const subscribe = createSubscriber((update2) => {
+  const subscribe = createSubscriber((update3) => {
     let ran = false;
     const unsubscribe = store.subscribe((v) => {
       value = v;
-      if (ran) update2();
+      if (ran) update3();
     });
     ran = true;
     return unsubscribe;
@@ -7869,9 +7877,9 @@ var createEngine = (T, validatorImpls, options = {}) => {
   const FULL_PREFIX = RAW_PREFIX === "" ? "" : RAW_PREFIX + ":";
   const FPL = FULL_PREFIX.length;
   const vCustom = (customValidatorNames2 ?? []).map((name) => {
-    const fn = validatorImpls && validatorImpls[name];
-    if (!fn) throw new Error("cn: missing validator " + name);
-    return fn;
+    const fn2 = validatorImpls && validatorImpls[name];
+    if (!fn2) throw new Error("cn: missing validator " + name);
+    return fn2;
   });
   const lengthUnitRegex =
     /\d+(%|px|r?em|[sdl]?v([hwib]|min|max)|pt|pc|in|cm|mm|cap|ch|ex|r?lh|cq(w|h|i|b|min|max))|\b(calc|min|max|clamp)\(.+\)|^0$/;
@@ -8003,9 +8011,9 @@ var createEngine = (T, validatorImpls, options = {}) => {
       ? orderSensitiveModifiers2.split(" ")
       : orderSensitiveModifiers2,
   );
-  const internSpan = (map, input, s, e, imp, make) => {
+  const internSpan = (map8, input, s, e, imp, make10) => {
     const h = (fnv(input, s, e) ^ (imp ? 2654435769 : 0)) | 0;
-    let bucket = map.get(h);
+    let bucket = map8.get(h);
     if (bucket !== void 0)
       outer: for (let b = 0; b < bucket.length; b++) {
         const en = bucket[b];
@@ -8014,9 +8022,9 @@ var createEngine = (T, validatorImpls, options = {}) => {
           if (en.k.charCodeAt(i) !== input.charCodeAt(s + i)) continue outer;
         return en.id;
       }
-    else map.set(h, (bucket = []));
+    else map8.set(h, (bucket = []));
     const k = input.slice(s, e);
-    const id = make(k);
+    const id = make10(k);
     bucket.push({
       k,
       imp,
@@ -8046,18 +8054,18 @@ var createEngine = (T, validatorImpls, options = {}) => {
     mods.push(raw.slice(start));
     let canonical = mods[0];
     if (mods.length > 1) {
-      const result = [];
+      const result2 = [];
       let segment = [];
       for (const mod of mods)
         if (mod.charCodeAt(0) === 91 || orderSensitive.has(mod)) {
           if (segment.length) {
-            result.push(...segment.sort());
+            result2.push(...segment.sort());
             segment = [];
           }
-          result.push(mod);
+          result2.push(mod);
         } else segment.push(mod);
-      if (segment.length) result.push(...segment.sort());
-      canonical = result.join(":");
+      if (segment.length) result2.push(...segment.sort());
+      canonical = result2.join(":");
     }
     const key2 = important ? canonical + " !" : canonical;
     let id = ctxByCanon.get(key2);
@@ -8139,7 +8147,7 @@ var createEngine = (T, validatorImpls, options = {}) => {
     claimEpochs[idx] = epoch;
     return 0;
   };
-  const resolveAt = (input, bs, endPos, nodeAt, ckptAt) => {
+  const resolveAt2 = (input, bs, endPos, nodeAt, ckptAt) => {
     if (
       endPos - bs >= 2 &&
       input.charCodeAt(bs) === 91 &&
@@ -8387,18 +8395,18 @@ var createEngine = (T, validatorImpls, options = {}) => {
       let hasPostfix = false;
       if (postfixEnd >= 0) {
         hasPostfix = true;
-        gid = resolveAt(input, bs, postfixEnd, slashNode, slashCkpt);
+        gid = resolveAt2(input, bs, postfixEnd, slashNode, slashCkpt);
         if (gid !== EXTERNAL && gid < GROUP_COUNT2 && postfixLookupSet[gid]) {
-          const gidFull = resolveAt(input, bs, be, endNode, ckptTop);
+          const gidFull = resolveAt2(input, bs, be, endNode, ckptTop);
           if (gidFull !== EXTERNAL && gidFull !== gid) {
             gid = gidFull;
             hasPostfix = false;
           }
         } else if (gid === EXTERNAL) {
-          gid = resolveAt(input, bs, be, endNode, ckptTop);
+          gid = resolveAt2(input, bs, be, endNode, ckptTop);
           hasPostfix = false;
         }
-      } else gid = resolveAt(input, bs, be, endNode, ckptTop);
+      } else gid = resolveAt2(input, bs, be, endNode, ckptTop);
       let ctxId = 0;
       let flags2 = 0;
       if (gid === EXTERNAL) tokGid[t2] = EXTERNAL;
@@ -8500,7 +8508,7 @@ var createEngine = (T, validatorImpls, options = {}) => {
   const door = new Int32Array(DOOR_SIZE * 2);
   let doorBase = 0;
   let doorEpoch = 1;
-  let cache = /* @__PURE__ */ Object.create(null);
+  let cache2 = /* @__PURE__ */ Object.create(null);
   let prevCache = /* @__PURE__ */ Object.create(null);
   let cacheMap = /* @__PURE__ */ new Map();
   let prevCacheMap = /* @__PURE__ */ new Map();
@@ -8512,31 +8520,31 @@ var createEngine = (T, validatorImpls, options = {}) => {
     doorMarks = 0;
   };
   const mergeCached = (input) => {
-    let merged = cache[input];
+    let merged = cache2[input];
     if (merged !== void 0) return merged;
-    const hash2 = spanHash(input, 0, input.length);
-    const slot2 = (hash2 & 16383) + doorBase;
+    const hash3 = spanHash(input, 0, input.length);
+    const slot2 = (hash3 & 16383) + doorBase;
     const wasSeen =
-      door[slot2] === (hash2 ^ doorEpoch) ||
-      door[slot2 ^ DOOR_SIZE] === (hash2 ^ (doorEpoch - 1));
+      door[slot2] === (hash3 ^ doorEpoch) ||
+      door[slot2 ^ DOOR_SIZE] === (hash3 ^ (doorEpoch - 1));
     if (wasSeen) {
       merged = prevCache[input];
       if (merged !== void 0) {
-        cache[input] = merged;
+        cache2[input] = merged;
         return merged;
       }
     }
     merged = mergeClassList(input);
     if (wasSeen) {
-      cache[input] = merged;
+      cache2[input] = merged;
       if (++cacheCount > cacheSize) {
         cacheCount = 0;
-        prevCache = cache;
-        cache = /* @__PURE__ */ Object.create(null);
+        prevCache = cache2;
+        cache2 = /* @__PURE__ */ Object.create(null);
         rotateDoor();
       }
     } else {
-      door[slot2] = hash2 ^ doorEpoch;
+      door[slot2] = hash3 ^ doorEpoch;
       if (++doorMarks > DOOR_SIZE) rotateDoor();
     }
     return merged;
@@ -8544,11 +8552,11 @@ var createEngine = (T, validatorImpls, options = {}) => {
   const mergeCachedMap = (input) => {
     let merged = cacheMap.get(input);
     if (merged !== void 0) return merged;
-    const hash2 = spanHash(input, 0, input.length);
-    const slot2 = (hash2 & 16383) + doorBase;
+    const hash3 = spanHash(input, 0, input.length);
+    const slot2 = (hash3 & 16383) + doorBase;
     const wasSeen =
-      door[slot2] === (hash2 ^ doorEpoch) ||
-      door[slot2 ^ DOOR_SIZE] === (hash2 ^ (doorEpoch - 1));
+      door[slot2] === (hash3 ^ doorEpoch) ||
+      door[slot2 ^ DOOR_SIZE] === (hash3 ^ (doorEpoch - 1));
     if (wasSeen) {
       merged = prevCacheMap.get(input);
       if (merged !== void 0) {
@@ -8566,20 +8574,20 @@ var createEngine = (T, validatorImpls, options = {}) => {
         rotateDoor();
       }
     } else {
-      door[slot2] = hash2 ^ doorEpoch;
+      door[slot2] = hash3 ^ doorEpoch;
       if (++doorMarks > DOOR_SIZE) rotateDoor();
     }
     return merged;
   };
   const seenBefore = (input) => {
-    const hash2 = spanHash(input, 0, input.length);
-    const slot2 = (hash2 & 16383) + doorBase;
+    const hash3 = spanHash(input, 0, input.length);
+    const slot2 = (hash3 & 16383) + doorBase;
     if (
-      door[slot2] === (hash2 ^ doorEpoch) ||
-      door[slot2 ^ DOOR_SIZE] === (hash2 ^ (doorEpoch - 1))
+      door[slot2] === (hash3 ^ doorEpoch) ||
+      door[slot2 ^ DOOR_SIZE] === (hash3 ^ (doorEpoch - 1))
     )
       return true;
-    door[slot2] = hash2 ^ doorEpoch;
+    door[slot2] = hash3 ^ doorEpoch;
     if (++doorMarks > DOOR_SIZE) rotateDoor();
     return false;
   };
@@ -8592,13 +8600,13 @@ var createEngine = (T, validatorImpls, options = {}) => {
             return merged !== void 0 ? merged : mergeCachedMap(input);
           }
         : mergeCached;
-  const merge = function () {
+  const merge3 = function () {
     return arguments.length === 1 && typeof arguments[0] === "string"
       ? mergeString(arguments[0])
       : mergeString(twJoin.apply(null, arguments));
   };
   return {
-    merge,
+    merge: merge3,
     mergeString,
     seenBefore: cacheSize === 0 ? () => false : seenBefore,
     mergeUncached: mergeClassList,
@@ -8633,10 +8641,10 @@ var resolveValue = (v, clsxMode) => {
   }
   return out;
 };
-var joinArgs = (args, clsxMode) => {
+var joinArgs = (args2, clsxMode) => {
   let s = "";
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
+  for (let i = 0; i < args2.length; i++) {
+    const a = args2[i];
     if (!a) continue;
     const r2 = typeof a === "string" ? a : resolveValue(a, clsxMode);
     if (r2) {
@@ -8664,7 +8672,7 @@ var wrapClsx = (mergeString, fresh) => {
   let churnOwn = [];
   let churnVal = [];
   let churnTick = 0;
-  const churnLookup = (key2, own, join) => {
+  const churnLookup = (key2, own, join2) => {
     if (churnKey === null) {
       churnKey = new Array(CHURN_SIZE).fill("");
       churnOwn = new Array(CHURN_SIZE).fill("");
@@ -8675,7 +8683,7 @@ var wrapClsx = (mergeString, fresh) => {
       return churnVal[way0];
     if (churnKey[way0 | 1] === key2 && churnOwn[way0 | 1] === own)
       return churnVal[way0 | 1];
-    const merged = mergeString(join ? own + " " + key2 : key2);
+    const merged = mergeString(join2 ? own + " " + key2 : key2);
     const slot2 =
       churnKey[way0] === ""
         ? way0
@@ -8685,7 +8693,7 @@ var wrapClsx = (mergeString, fresh) => {
     churnVal[slot2] = merged;
     return merged;
   };
-  const match3 = (e, v0, v1, v2) => {
+  const match32 = (e, v0, v1, v2) => {
     let k = 0;
     if (v0) {
       if (v0 !== e.a0) return false;
@@ -8844,11 +8852,11 @@ var wrapClsx = (mergeString, fresh) => {
       const lh2 = lastHit;
       if (lh2 !== null) {
         const pred = lh2.n;
-        if (pred !== null && match3(pred, v0, v1, v2)) {
+        if (pred !== null && match32(pred, v0, v1, v2)) {
           lastHit = pred;
           return pred.r;
         }
-        if (lh2 !== pred && match3(lh2, v0, v1, v2)) return lh2.r;
+        if (lh2 !== pred && match32(lh2, v0, v1, v2)) return lh2.r;
       }
       if (nArgs === 2 && typeof v1 === "string" && v1 !== "") {
         const bucket = argCache.get(v0);
@@ -8912,8 +8920,8 @@ var twMerge = instance.merge;
 
 // node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/context.js
 var BANNER_ACTION_CONTEXT = /* @__PURE__ */ Symbol("kumo-banner-action");
-function setBannerActionContext(context) {
-  setContext(BANNER_ACTION_CONTEXT, context);
+function setBannerActionContext(context3) {
+  setContext(BANNER_ACTION_CONTEXT, context3);
 }
 function getBannerActionContext() {
   return (
@@ -10079,9 +10087,9 @@ var Banner2 = Object.assign(Banner, {
 });
 
 // custom_components/kompromiss/frontend/src/lib/chart.ts
-function linear(domain, range) {
+function linear(domain, range2) {
   const [d0, d1] = domain;
-  const [r0, r1] = range;
+  const [r0, r1] = range2;
   const span = d1 - d0 || 1;
   return (value) => r0 + ((value - d0) / span) * (r1 - r0);
 }
@@ -10135,7 +10143,7 @@ function segments(plan, pick) {
   }));
 }
 function priceSegments(prices, windowStart, windowEnd) {
-  const result = [];
+  const result2 = [];
   for (const [index2, point] of prices.entries()) {
     const start = Date.parse(point.start);
     const next2 = prices[index2 + 1];
@@ -10148,13 +10156,13 @@ function priceSegments(prices, windowStart, windowEnd) {
     if (end <= windowStart || start >= windowEnd) {
       continue;
     }
-    result.push({
+    result2.push({
       start: Math.max(start, windowStart),
       end: Math.min(end, windowEnd),
       value: point.price,
     });
   }
-  return result;
+  return result2;
 }
 function definedValues(items) {
   const values = [];
@@ -11720,6 +11728,1646 @@ function ForecastView($$anchor, $$props) {
   pop();
 }
 
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
+var pipeArguments = (self2, args2) => {
+  let ret = self2;
+  for (let i = 0; i < args2.length; i++) ret = args2[i](ret);
+  return ret;
+};
+var Prototype = {
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+var Class = /* @__PURE__ */ (function () {
+  function PipeableBase() {}
+  PipeableBase.prototype = Prototype;
+  return PipeableBase;
+})();
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Function.js
+var dual = function (arity, body) {
+  switch (arity) {
+    case 0:
+    case 1:
+      throw new RangeError(`Invalid arity ${arity}`);
+    case 2:
+      return function (a, b) {
+        if (arguments.length >= 2) {
+          return body(a, b);
+        }
+        return function (self2) {
+          return body(self2, a);
+        };
+      };
+    case 3:
+      return function (a, b, c) {
+        if (arguments.length >= 3) {
+          return body(a, b, c);
+        }
+        return function (self2) {
+          return body(self2, a, b);
+        };
+      };
+  }
+  return function () {
+    if (
+      typeof arity === "function" ? arity(arguments) : arguments.length >= arity
+    ) {
+      return body.apply(this, arguments);
+    }
+    const args2 = Array.prototype.slice.call(arguments);
+    return (self2) => body(self2, ...args2);
+  };
+};
+var identity = (a) => a;
+var constant = (value) => () => value;
+var constTrue = /* @__PURE__ */ constant(true);
+var constFalse = /* @__PURE__ */ constant(false);
+var constUndefined = /* @__PURE__ */ constant(void 0);
+var constVoid = constUndefined;
+function flow(ab, bc, cd, de, ef, fg, gh, hi, ij) {
+  switch (arguments.length) {
+    case 1:
+      return ab;
+    case 2:
+      return function () {
+        return bc(ab.apply(this, arguments));
+      };
+    case 3:
+      return function () {
+        return cd(bc(ab.apply(this, arguments)));
+      };
+    case 4:
+      return function () {
+        return de(cd(bc(ab.apply(this, arguments))));
+      };
+    case 5:
+      return function () {
+        return ef(de(cd(bc(ab.apply(this, arguments)))));
+      };
+    case 6:
+      return function () {
+        return fg(ef(de(cd(bc(ab.apply(this, arguments))))));
+      };
+    case 7:
+      return function () {
+        return gh(fg(ef(de(cd(bc(ab.apply(this, arguments)))))));
+      };
+    case 8:
+      return function () {
+        return hi(gh(fg(ef(de(cd(bc(ab.apply(this, arguments))))))));
+      };
+    case 9:
+      return function () {
+        return ij(hi(gh(fg(ef(de(cd(bc(ab.apply(this, arguments)))))))));
+      };
+  }
+  return;
+}
+function memoize(f) {
+  const cache2 = /* @__PURE__ */ new WeakMap();
+  return (a) => {
+    const cached2 = cache2.get(a);
+    if (cached2 !== void 0) return cached2;
+    const result2 = f(a);
+    cache2.set(a, result2);
+    return result2;
+  };
+}
+function memoizeIdempotent(f) {
+  const cache2 = /* @__PURE__ */ new WeakMap();
+  return (a) => {
+    const cached2 = cache2.get(a);
+    if (cached2 !== void 0) return cached2;
+    const result2 = f(a);
+    cache2.set(a, result2);
+    if (result2 !== a) {
+      cache2.set(result2, result2);
+    }
+    return result2;
+  };
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
+function ownEnumerableKeys(self2) {
+  const keys = Object.keys(self2);
+  for (const key2 of Object.getOwnPropertySymbols(self2)) {
+    if (Object.prototype.propertyIsEnumerable.call(self2, key2)) {
+      keys.push(key2);
+    }
+  }
+  return keys;
+}
+function assignProperty(self2, key2, value) {
+  if (key2 === "__proto__") {
+    Object.defineProperty(self2, key2, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  } else {
+    self2[key2] = value;
+  }
+}
+function assignProperties(self2, source2) {
+  if (!Object.hasOwn(source2, "__proto__")) {
+    Object.assign(self2, source2);
+    return;
+  }
+  for (const key2 of ownEnumerableKeys(source2)) {
+    assignProperty(self2, key2, source2[key2]);
+  }
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
+var errorSiteKeys = [
+  "line",
+  "column",
+  "sourceURL",
+  "originalLine",
+  "originalColumn",
+];
+var ownKeys = (obj) => {
+  const names = Object.getOwnPropertyNames(obj);
+  const syms = Object.getOwnPropertySymbols(obj);
+  return syms.length > 0 ? [...names, ...syms] : names;
+};
+var getAllObjectKeys = (obj) => {
+  const own = ownKeys(obj);
+  const proto = Object.getPrototypeOf(obj);
+  if (proto === Object.prototype || proto === null) return own;
+  const keys = new Set(own);
+  if (obj instanceof Error) {
+    keys.delete("stack");
+    for (const key2 of errorSiteKeys) {
+      if (!Object.prototype.propertyIsEnumerable.call(obj, key2))
+        keys.delete(key2);
+    }
+  }
+  let current = proto;
+  while (current !== null && current !== Object.prototype) {
+    for (const key2 of ownKeys(current)) keys.add(key2);
+    current = Object.getPrototypeOf(current);
+  }
+  if (
+    typeof obj.constructor === "function" &&
+    proto === obj.constructor.prototype
+  ) {
+    keys.delete("constructor");
+  }
+  return keys;
+};
+var byReferenceInstances = /* @__PURE__ */ new WeakSet();
+var objectKind = (u) =>
+  Array.isArray(u)
+    ? 5
+    : ArrayBuffer.isView(u)
+      ? u instanceof DataView
+        ? 7
+        : 6
+      : Object.getPrototypeOf(u) === Object.prototype
+        ? 0
+        : u instanceof Date
+          ? 1
+          : u instanceof RegExp
+            ? 2
+            : u instanceof Map
+              ? 3
+              : u instanceof Set
+                ? 4
+                : u instanceof ArrayBuffer
+                  ? 8
+                  : typeof SharedArrayBuffer !== "undefined" &&
+                      u instanceof SharedArrayBuffer
+                    ? 9
+                    : 0;
+var toBytes = (u, kind) => {
+  try {
+    return kind === 7
+      ? new Uint8Array(u.buffer, u.byteOffset, u.byteLength)
+      : new Uint8Array(u);
+  } catch {
+    return void 0;
+  }
+};
+var backEdges = 0;
+var addBackEdge = () => {
+  backEdges++;
+};
+var hashCache = /* @__PURE__ */ new WeakMap();
+var mix = (h) => {
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822507);
+  h ^= h >>> 13;
+  h = Math.imul(h, 3266489909);
+  return h ^ (h >>> 16);
+};
+var combine = (self2, b) =>
+  mix(Math.imul(self2, 2654435761) + Math.imul(b, 2246822507));
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/predicate.js
+var hasProperty = (self2, property) =>
+  ((typeof self2 === "object" && self2 !== null) ||
+    typeof self2 === "function") &&
+  property in self2;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Hash.js
+var symbol = "~effect/Hash";
+var hash2 = (self2) => {
+  switch (typeof self2) {
+    case "number":
+      return number(self2);
+    case "bigint":
+      return string(self2.toString(10));
+    case "string":
+      return string(self2);
+    case "function":
+    case "object": {
+      if (self2 === null) {
+        break;
+      }
+      const kind = objectKind(self2);
+      if (kind === 1) {
+        if (Number.isNaN(self2.getTime())) {
+          return string("Invalid Date");
+        }
+        return string(self2.toISOString());
+      } else if (kind === 2) {
+        return string(self2.toString());
+      } else {
+        if (byReferenceInstances.has(self2)) {
+          return random(self2);
+        }
+        const cached2 = hashCache.get(self2);
+        if (cached2 !== void 0) {
+          return cached2;
+        }
+        if (visitedObjects.has(self2)) {
+          addBackEdge();
+          return string("[Circular]");
+        }
+        visitedObjects.add(self2);
+        const seen3 = backEdges;
+        let h;
+        try {
+          if (isHash(self2)) {
+            h = self2[symbol]();
+          } else if (typeof self2 === "function") {
+            h = random(self2);
+          } else if (kind >= 7) {
+            const bytes = toBytes(self2, kind);
+            h = bytes === void 0 ? random(self2) : hashIndexed(bytes);
+          } else if (kind >= 5) {
+            h = hashIndexed(self2);
+          } else if (kind === 3) {
+            h = hashUnordered(mapSeed, self2, hashMapEntry);
+          } else if (kind === 4) {
+            h = hashUnordered(setSeed, self2, hashSetElement);
+          } else {
+            h = structure(self2);
+          }
+        } finally {
+          visitedObjects.delete(self2);
+        }
+        if (seen3 === backEdges) {
+          hashCache.set(self2, h);
+        }
+        return h;
+      }
+    }
+  }
+  return optimize(mix(string(String(self2))));
+};
+var random = (self2) => {
+  let h = randomHashCache.get(self2);
+  if (h === void 0) {
+    randomHashCache.set(
+      self2,
+      (h = optimize((Math.random() * 4294967296) | 0)),
+    );
+  }
+  return h;
+};
+var combine2 = /* @__PURE__ */ dual(2, combine);
+var optimize = (n) => (n & 3221225471) | ((n >>> 1) & 1073741824);
+var isHash = (u) => hasProperty(u, symbol) && typeof u[symbol] === "function";
+var float64 = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(8));
+var number = (n) => {
+  const h = n | 0;
+  if (h === n) {
+    return optimize(h);
+  }
+  float64.setFloat64(0, n !== n ? NaN : n);
+  return optimize(combine(float64.getInt32(0), float64.getInt32(4)));
+};
+var string = (str) => {
+  let h = 5381,
+    i = str.length;
+  while (i) {
+    h = (h * 33) ^ str.charCodeAt(--i);
+  }
+  return optimize(h);
+};
+var structureKeys = (o, keys) =>
+  hashUnordered(12289, keys, (key2) => combine(hash2(key2), hash2(o[key2])));
+var structure = (o) => structureKeys(o, getAllObjectKeys(o));
+var hashUnordered = (seed, iter, f) => {
+  let h = seed;
+  for (const element2 of iter) {
+    h ^= f(element2);
+  }
+  return optimize(h);
+};
+var array = (arr) => {
+  let h = 6151;
+  for (const element2 of arr) {
+    h = combine(h, hash2(element2));
+  }
+  return optimize(h);
+};
+var hashIndexed = (arr) => {
+  let h = 6151;
+  for (let i = 0; i < arr.length; i++) {
+    h = combine(h, hash2(arr[i]));
+  }
+  return optimize(h);
+};
+var mapSeed = /* @__PURE__ */ string("Map");
+var setSeed = /* @__PURE__ */ string("Set");
+var hashMapEntry = ([k, v]) => combine(hash2(k), hash2(v));
+var hashSetElement = (element2) => combine(setSeed, hash2(element2));
+var randomHashCache = /* @__PURE__ */ new WeakMap();
+var visitedObjects = /* @__PURE__ */ new WeakSet();
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Equal.js
+var symbol2 = "~effect/Equal";
+function equals3() {
+  if (arguments.length === 1) {
+    return (self2) => compareBoth(self2, arguments[0]);
+  }
+  return compareBoth(arguments[0], arguments[1]);
+}
+function compareBoth(self2, that) {
+  if (self2 == null || that == null) return self2 === that;
+  const selfType = typeof self2;
+  if (selfType !== "object" && selfType !== "function") {
+    return self2 === that || (self2 !== self2 && that !== that);
+  }
+  if (self2 === that) {
+    if (pathLeft.length > 0 && !hashCache.has(self2)) hash2(self2);
+    return true;
+  }
+  if (
+    selfType !== typeof that ||
+    byReferenceInstances.has(self2) ||
+    byReferenceInstances.has(that)
+  ) {
+    return false;
+  }
+  return compareObjects(self2, that);
+}
+function compareObjects(self2, that) {
+  const depth = pathLeft.length;
+  const prev = seen2.get(self2);
+  if (prev === that) return true;
+  let known;
+  if (!depth || prev !== void 0) {
+    known = results.get(self2);
+    const cached2 = known?.get(that);
+    if (cached2 !== void 0) return cached2;
+  }
+  let revisited = false;
+  for (let i = depth; i-- > 0;) {
+    const sameLeft = pathLeft[i] === self2;
+    if (sameLeft || pathRight[i] === that) {
+      addBackEdge();
+      if (sameLeft && pathRight[i] === that) return true;
+      revisited = true;
+    }
+  }
+  if (revisited && hash2(self2) !== hash2(that)) return false;
+  const seenBack = backEdges;
+  pathLeft.push(self2);
+  pathRight.push(that);
+  let result2;
+  try {
+    result2 = compareStructure(self2, that);
+  } finally {
+    pathLeft.pop();
+    pathRight.pop();
+    if (!depth) seen2.clear();
+  }
+  if (seenBack !== backEdges) return result2 && hash2(self2) === hash2(that);
+  if (depth && prev === void 0) {
+    if (result2) seen2.set(self2, that);
+  } else {
+    if (!known) results.set(self2, (known = /* @__PURE__ */ new WeakMap()));
+    known.set(that, result2);
+  }
+  return result2;
+}
+var pathLeft = [];
+var pathRight = [];
+var seen2 = /* @__PURE__ */ new Map();
+var results = /* @__PURE__ */ new WeakMap();
+function compareStructure(self2, that) {
+  const selfHash = hashCache.get(self2);
+  if (selfHash !== void 0 && selfHash !== (hashCache.get(that) ?? selfHash))
+    return false;
+  const kind = objectKind(self2);
+  if (kind === 1 || kind === 2) {
+    if (objectKind(that) !== kind) return false;
+    if (kind === 2) return self2.toString() === that.toString();
+    if (hash2(self2) !== hash2(that)) return false;
+    const a = self2.getTime();
+    const b = that.getTime();
+    return a === b || (a !== a && b !== b);
+  }
+  const bothEquals = isEqual(self2);
+  if (
+    bothEquals !== isEqual(that) ||
+    (typeof self2 === "function" && !bothEquals)
+  ) {
+    return false;
+  }
+  if (
+    (bothEquals || isHash(self2) || isHash(that)) &&
+    hash2(self2) !== hash2(that)
+  ) {
+    return false;
+  }
+  if (bothEquals) {
+    return self2[symbol2](that);
+  }
+  if (kind !== objectKind(that)) {
+    return false;
+  }
+  if (kind >= 7) {
+    const selfBytes = toBytes(self2, kind);
+    const thatBytes = toBytes(that, kind);
+    return (
+      selfBytes !== void 0 &&
+      thatBytes !== void 0 &&
+      compareTypedArrays(selfBytes, thatBytes)
+    );
+  } else if (kind === 5) {
+    return compareArrays(self2, that);
+  } else if (kind === 6) {
+    return (
+      self2.byteLength === that.byteLength && compareTypedArrays(self2, that)
+    );
+  } else if (kind === 3) {
+    return (
+      self2.size === that.size &&
+      compareHashed(self2, that, entryHash, equalEntries)
+    );
+  } else if (kind === 4) {
+    return (
+      self2.size === that.size && compareHashed(self2, that, hash2, compareBoth)
+    );
+  }
+  return compareRecords(self2, that);
+}
+function compareArrays(self2, that) {
+  if (self2.length !== that.length) {
+    return false;
+  }
+  for (let i = 0; i < self2.length; i++) {
+    if (!compareBoth(self2[i], that[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+function compareTypedArrays(self2, that) {
+  if (self2.length !== that.length) {
+    return false;
+  }
+  for (let i = 0; i < self2.length; i++) {
+    if (self2[i] !== that[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+function compareRecords(self2, that) {
+  const selfKeys = getAllObjectKeys(self2);
+  const thatKeys = getAllObjectKeys(that);
+  const thatIsSet = thatKeys instanceof Set;
+  if (
+    (selfKeys instanceof Set ? selfKeys.size : selfKeys.length) !==
+    (thatIsSet ? thatKeys.size : thatKeys.length)
+  ) {
+    return false;
+  }
+  for (const key2 of selfKeys) {
+    if (
+      !(thatIsSet ? thatKeys.has(key2) : Object.hasOwn(that, key2)) ||
+      !compareBoth(self2[key2], that[key2])
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+function compareHashed(self2, that, hashOf, equivalent) {
+  const groups = /* @__PURE__ */ new Map();
+  let remaining = 0;
+  for (const item of that) {
+    const h = hashOf(item);
+    const group = groups.get(h);
+    if (group) group.push(item);
+    else groups.set(h, [item]);
+    remaining++;
+  }
+  outer: for (const item of self2) {
+    const group = groups.get(hashOf(item));
+    if (group) {
+      for (let i = 0; i < group.length; i++) {
+        if (equivalent(item, group[i])) {
+          group[i] = group[group.length - 1];
+          group.pop();
+          remaining--;
+          continue outer;
+        }
+      }
+    }
+    return false;
+  }
+  return remaining === 0;
+}
+var entryHash = (entry) => hash2(entry[0]);
+var equalEntries = (self2, that) =>
+  compareBoth(self2[0], that[0]) && compareBoth(self2[1], that[1]);
+var isEqual = (u) =>
+  hasProperty(u, symbol2) && typeof u[symbol2] === "function";
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
+function isString(input) {
+  return typeof input === "string";
+}
+function isNumber(input) {
+  return typeof input === "number";
+}
+function isBoolean(input) {
+  return typeof input === "boolean";
+}
+function isSymbol(input) {
+  return typeof input === "symbol";
+}
+function isPropertyKey(u) {
+  return isString(u) || isNumber(u) || isSymbol(u);
+}
+function isFunction(input) {
+  return typeof input === "function";
+}
+function isNotNullish(input) {
+  return input != null;
+}
+function isUnknown(_) {
+  return true;
+}
+function isObjectKeyword(input) {
+  return (typeof input === "object" && input !== null) || isFunction(input);
+}
+var hasProperty2 = /* @__PURE__ */ dual(2, hasProperty);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Redactable.js
+var symbolRedactable = /* @__PURE__ */ Symbol.for("~effect/Redactable");
+var isRedactable = (u) => hasProperty2(u, symbolRedactable);
+function redact(u) {
+  if (isRedactable(u)) return getRedacted(u);
+  return u;
+}
+function getRedacted(redactable) {
+  return redactable[symbolRedactable](
+    globalThis[currentFiberTypeId]?.context ?? emptyContext,
+  );
+}
+var currentFiberTypeId = "~effect/Fiber/currentFiber";
+var emptyMap = /* @__PURE__ */ new Map();
+var emptyContext = {
+  "~effect/Context": {},
+  base: emptyMap,
+  depth: 0,
+  mapUnsafe: emptyMap,
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Formatter.js
+function format(input, options) {
+  const space = options?.space ?? 0;
+  const ancestors = /* @__PURE__ */ new WeakSet();
+  const gap = !space
+    ? ""
+    : typeof space === "number"
+      ? " ".repeat(space)
+      : space;
+  const ind = (d) => gap.repeat(d);
+  const wrap = (v, body) => {
+    const ctor = v?.constructor;
+    return ctor && ctor !== Object.prototype.constructor && ctor.name
+      ? `${ctor.name}(${body})`
+      : body;
+  };
+  const ownKeys2 = (o) => {
+    try {
+      return Reflect.ownKeys(o);
+    } catch {
+      return ["[ownKeys threw]"];
+    }
+  };
+  function recur(v, d = 0) {
+    try {
+      return recurUnsafe(v, d);
+    } catch {
+      if ((typeof v === "object" && v !== null) || typeof v === "function")
+        ancestors.delete(v);
+      return "[inspection threw]";
+    }
+  }
+  function recurUnsafe(v, d = 0) {
+    if (typeof v === "string") return JSON.stringify(v);
+    if (
+      typeof v === "number" ||
+      v == null ||
+      typeof v === "boolean" ||
+      typeof v === "symbol"
+    )
+      return String(v);
+    if (typeof v === "bigint") return String(v) + "n";
+    if (typeof v === "object" || typeof v === "function") {
+      if (ancestors.has(v)) return CIRCULAR;
+      ancestors.add(v);
+      let output;
+      if (symbolRedactable in v) {
+        output = recur(getRedacted(v), d);
+      } else if (Array.isArray(v)) {
+        output =
+          !gap || v.length <= 1
+            ? `[${v.map((x) => recur(x, d)).join(",")}]`
+            : `[
+${ind(d + 1)}${v.map((x) => recur(x, d + 1)).join(",\n" + ind(d + 1))}
+${ind(d)}]`;
+      } else if (v instanceof Date) {
+        output = formatDate(v);
+      } else if (
+        !options?.ignoreToString &&
+        hasProperty(v, "toString") &&
+        typeof v["toString"] === "function" &&
+        v["toString"] !== Object.prototype.toString &&
+        v["toString"] !== Array.prototype.toString
+      ) {
+        const s = safeToString(v);
+        output =
+          v instanceof Error && v.cause !== void 0
+            ? `${s} (cause: ${recur(v.cause, d)})`
+            : s;
+      } else if (Symbol.iterator in v) {
+        output = `${v.constructor.name}(${recur(Array.from(v), d)})`;
+      } else {
+        const keys = ownKeys2(v);
+        if (!gap || keys.length <= 1) {
+          const body = `{${keys.map((k) => `${formatPropertyKey(k)}:${recur(safeGet(v, k), d)}`).join(",")}}`;
+          output = wrap(v, body);
+        } else {
+          const body = `{
+${keys.map((k) => `${ind(d + 1)}${formatPropertyKey(k)}: ${recur(safeGet(v, k), d + 1)}`).join(",\n")}
+${ind(d)}}`;
+          output = wrap(v, body);
+        }
+      }
+      ancestors.delete(v);
+      return output;
+    }
+    return String(v);
+  }
+  return recur(input, 0);
+}
+var CIRCULAR = "[Circular]";
+function formatPropertyKey(name) {
+  return typeof name === "string" ? JSON.stringify(name) : String(name);
+}
+function formatPath(path) {
+  return path.map((key2) => `[${formatPropertyKey(key2)}]`).join("");
+}
+function formatDate(date) {
+  try {
+    return date.toISOString();
+  } catch {
+    return "Invalid Date";
+  }
+}
+function safeToString(input) {
+  try {
+    const s = input.toString();
+    return typeof s === "string" ? s : String(s);
+  } catch {
+    return "[toString threw]";
+  }
+}
+function safeGet(input, key2) {
+  try {
+    return input[key2];
+  } catch {
+    return "[property access threw]";
+  }
+}
+function formatJson(input, options) {
+  const ancestors = [];
+  let sources;
+  return (
+    JSON.stringify(
+      input,
+      function (key2, value) {
+        const original = Object.getOwnPropertyDescriptor(
+          sources?.get(this) ?? this,
+          key2,
+        )?.value;
+        const redacted = hasProperty(original, symbolRedactable)
+          ? redact(original)
+          : redact(value);
+        if (typeof redacted === "bigint") {
+          return format(redacted);
+        }
+        if (typeof redacted !== "object" || redacted === null) {
+          return redacted;
+        }
+        const current =
+          redacted instanceof Error && !hasProperty(redacted, "toJSON")
+            ? {
+                ...redacted,
+                name: redacted.name,
+                message: redacted.message,
+              }
+            : redacted;
+        while (
+          ancestors.length > 0 &&
+          ancestors[ancestors.length - 1] !== this
+        ) {
+          ancestors.pop();
+        }
+        if (ancestors.includes(redacted)) {
+          return void 0;
+        }
+        ancestors.push(redacted);
+        if (current !== redacted) {
+          ancestors.push(current);
+        }
+        if (!hasGetter(current) || isJsonPrimitiveWrapper(current)) {
+          return current;
+        }
+        const view = redactingView(current);
+        (sources ??= /* @__PURE__ */ new WeakMap()).set(view, current);
+        ancestors.push(view);
+        return view;
+      },
+      options?.space,
+    ) ?? "null"
+  );
+}
+var lookupGetter = Object.prototype.__lookupGetter__;
+function hasGetter(object) {
+  const keys = Object.getOwnPropertyNames(object);
+  for (let i = 0; i < keys.length; i++) {
+    const getter =
+      lookupGetter !== void 0
+        ? lookupGetter.call(object, keys[i])
+        : Object.getOwnPropertyDescriptor(object, keys[i])?.get;
+    if (getter !== void 0) {
+      return true;
+    }
+  }
+  return false;
+}
+function redactingView(object) {
+  const view = Array.isArray(object) ? [] : {};
+  const keys = Array.isArray(object)
+    ? Array.from(
+        {
+          length: object.length,
+        },
+        (_, i) => String(i),
+      )
+    : Object.keys(object);
+  for (const key2 of keys) {
+    Object.defineProperty(view, key2, {
+      enumerable: true,
+      get: () => {
+        const value = Reflect.get(object, key2);
+        return Object.getOwnPropertyDescriptor(object, key2)?.get !== void 0
+          ? redact(value)
+          : value;
+      },
+    });
+  }
+  return view;
+}
+function isJsonPrimitiveWrapper(object) {
+  for (const valueOf of [
+    Number.prototype.valueOf,
+    Boolean.prototype.valueOf,
+    String.prototype.valueOf,
+  ]) {
+    try {
+      Reflect.apply(valueOf, object, []);
+      return true;
+    } catch {}
+  }
+  return false;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Inspectable.js
+var NodeInspectSymbol = /* @__PURE__ */ Symbol.for(
+  "nodejs.util.inspect.custom",
+);
+var toJson = (input) => {
+  try {
+    input = redact(input);
+    if (
+      hasProperty2(input, "toJSON") &&
+      isFunction(input["toJSON"]) &&
+      input["toJSON"].length === 0
+    ) {
+      return input.toJSON();
+    } else if (Array.isArray(input)) {
+      return input.map(toJson);
+    }
+    return input;
+  } catch {
+    return "[toJSON threw]";
+  }
+};
+var toStringUnknown = (u, whitespace2 = 2) => {
+  if (typeof u === "string") {
+    return u;
+  }
+  try {
+    return typeof u === "object"
+      ? formatJson(u, {
+          space: whitespace2,
+        })
+      : format(u, {
+          space: whitespace2,
+        });
+  } catch {
+    return String(u);
+  }
+};
+var BaseProto = {
+  toJSON() {
+    return toJson(this);
+  },
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  },
+  toString() {
+    return format(this.toJSON());
+  },
+};
+var Class2 = class {
+  /**
+   * Node.js custom inspection method.
+   *
+   * **When to use**
+   *
+   * Use to expose the class JSON representation to Node.js inspection.
+   *
+   * @since 2.0.0
+   */
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  }
+  /**
+   * Returns a formatted string representation of this object.
+   *
+   * **When to use**
+   *
+   * Use to format the class JSON representation as a string.
+   *
+   * @since 2.0.0
+   */
+  toString() {
+    return format(this.toJSON());
+  }
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stackTraceLimit.js
+var isStackTraceLimitWritable = () => {
+  const desc = Object.getOwnPropertyDescriptor(Error, "stackTraceLimit");
+  if (desc === void 0) {
+    return Object.isExtensible(Error);
+  }
+  return Object.hasOwn(desc, "writable")
+    ? desc.writable === true
+    : desc.set !== void 0;
+};
+var canWriteStackTraceLimit = /* @__PURE__ */ isStackTraceLimitWritable();
+var getStackTraceLimit = () => Error.stackTraceLimit;
+var setStackTraceLimit = (value) => {
+  if (canWriteStackTraceLimit) {
+    Error.stackTraceLimit = value;
+  }
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Utils.js
+var SingleShotGen = class {
+  constructor(self2) {
+    this.value = self2;
+    this.done = false;
+  }
+  /**
+   * Yields the stored value once, then completes with the value sent back in.
+   *
+   * **When to use**
+   *
+   * Use to advance a `SingleShotGen` through its single yield and completion
+   * step.
+   *
+   * @since 2.0.0
+   */
+  next(a) {
+    if (this.done) {
+      this.value = a;
+      return this;
+    }
+    this.done = true;
+    return {
+      value: this.value,
+      done: false,
+    };
+  }
+};
+var pickInternalCall = () => {
+  const InternalTypeId = "~effect/Utils/internal";
+  const standard = {
+    [InternalTypeId]: (body) => {
+      return body();
+    },
+  };
+  const forced = {
+    [InternalTypeId]: (body) => {
+      try {
+        return body();
+      } finally {
+      }
+    },
+  };
+  const limit = getStackTraceLimit();
+  if (limit === 0) return forced[InternalTypeId];
+  setStackTraceLimit(2);
+  const error = standard[InternalTypeId](() => new Error());
+  setStackTraceLimit(limit);
+  return error.stack?.includes(InternalTypeId) === true
+    ? standard[InternalTypeId]
+    : forced[InternalTypeId];
+};
+var internalCall = /* @__PURE__ */ pickInternalCall();
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/core.js
+var EffectTypeId = `~effect/Effect`;
+var ExitTypeId = `~effect/Exit`;
+var effectVariance = {
+  _A: identity,
+  _E: identity,
+  _R: identity,
+};
+var identifier = `${EffectTypeId}/identifier`;
+var args = `${EffectTypeId}/args`;
+var evaluate = `${EffectTypeId}/evaluate`;
+var contA = `${EffectTypeId}/successCont`;
+var contE = `${EffectTypeId}/failureCont`;
+var contAll = `${EffectTypeId}/ensureCont`;
+var Yield = /* @__PURE__ */ Symbol.for("effect/Effect/Yield");
+var PipeInspectableProto = {
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+  toJSON() {
+    return {
+      ...this,
+    };
+  },
+  toString() {
+    return format(this.toJSON(), {
+      ignoreToString: true,
+      space: 2,
+    });
+  },
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  },
+};
+var StructuralProto = {
+  [symbol]() {
+    return structureKeys(this, ownEnumerableKeys(this));
+  },
+  [symbol2](that) {
+    const selfKeys = ownEnumerableKeys(this);
+    if (selfKeys.length !== ownEnumerableKeys(that).length) return false;
+    for (const key2 of selfKeys) {
+      if (
+        !Object.prototype.propertyIsEnumerable.call(that, key2) ||
+        !equals3(this[key2], that[key2])
+      ) {
+        return false;
+      }
+    }
+    return true;
+  },
+};
+var EffectProto = {
+  [EffectTypeId]: effectVariance,
+  ...PipeInspectableProto,
+  [Symbol.iterator]() {
+    return new SingleShotGen(this);
+  },
+};
+var isEffect = (u) => hasProperty(u, EffectTypeId);
+var isExit = (u) => hasProperty(u, ExitTypeId);
+var CauseTypeId = "~effect/Cause";
+var CauseReasonTypeId = "~effect/Cause/Reason";
+var isCause = (self2) => hasProperty(self2, CauseTypeId);
+var CauseImpl = class {
+  constructor(failures) {
+    this[CauseTypeId] = CauseTypeId;
+    this.reasons = failures;
+  }
+  pipe() {
+    return pipeArguments(this, arguments);
+  }
+  toJSON() {
+    return {
+      _id: "Cause",
+      reasons: this.reasons.map((f) => f.toJSON()),
+    };
+  }
+  toString() {
+    return `Cause(${format(this.reasons)})`;
+  }
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  }
+  [symbol2](that) {
+    return (
+      isCause(that) &&
+      this.reasons.length === that.reasons.length &&
+      this.reasons.every((e, i) => equals3(e, that.reasons[i]))
+    );
+  }
+  [symbol]() {
+    return array(this.reasons);
+  }
+};
+var annotationsMap = /* @__PURE__ */ new WeakMap();
+var annotateReasonMap = (reason, annotations, options) => {
+  if (annotations.size === 0) return reason;
+  const overwrite = options?.overwrite === true;
+  const newAnnotations = new Map(reason.annotations);
+  for (const [key2, value] of annotations) {
+    if (overwrite || !newAnnotations.has(key2)) {
+      newAnnotations.set(key2, value);
+    }
+  }
+  if (!overwrite && newAnnotations.size === reason.annotations.size)
+    return reason;
+  const self2 = Object.assign(
+    Object.create(Object.getPrototypeOf(reason)),
+    reason,
+  );
+  self2.annotations = newAnnotations;
+  return self2;
+};
+var ReasonBase = class {
+  constructor(_tag, annotations, originalError) {
+    if (
+      annotations !== constEmptyAnnotations &&
+      typeof originalError === "object" &&
+      originalError !== null &&
+      annotations.size > 0
+    ) {
+      const prevAnnotations = annotationsMap.get(originalError);
+      if (prevAnnotations) {
+        annotations = new Map([...prevAnnotations, ...annotations]);
+      }
+      annotationsMap.set(originalError, annotations);
+    }
+    this[CauseReasonTypeId] = CauseReasonTypeId;
+    this.annotations = annotations;
+    this._tag = _tag;
+  }
+  annotate(annotations, options) {
+    return annotateReasonMap(this, annotations.mapUnsafe, options);
+  }
+  pipe() {
+    return pipeArguments(this, arguments);
+  }
+  [NodeInspectSymbol]() {
+    return this.toString();
+  }
+};
+var constEmptyAnnotations = /* @__PURE__ */ new Map();
+var Fail = class extends ReasonBase {
+  constructor(error, annotations = constEmptyAnnotations) {
+    super("Fail", annotations, error);
+    this.error = error;
+  }
+  toString() {
+    return `Fail(${format(this.error)})`;
+  }
+  toJSON() {
+    return {
+      _tag: "Fail",
+      error: this.error,
+    };
+  }
+  [symbol2](that) {
+    return (
+      isFailReason(that) &&
+      equals3(this.error, that.error) &&
+      equals3(this.annotations, that.annotations)
+    );
+  }
+  [symbol]() {
+    const error = hash2(this.error);
+    return combine(combine(hash2(this.annotations), error), string(this._tag));
+  }
+};
+var causeFromReasons = (reasons) => new CauseImpl(reasons);
+var dedupeReasons = (self2, that) => {
+  const buckets = /* @__PURE__ */ new Map();
+  const out = [];
+  for (const reason of self2.concat(that)) {
+    const hash3 = hash2(reason);
+    const bucket = buckets.get(hash3);
+    if (bucket === void 0) {
+      buckets.set(hash3, [reason]);
+    } else if (bucket.some((previous) => equals3(previous, reason))) {
+      continue;
+    } else {
+      bucket.push(reason);
+    }
+    out.push(reason);
+  }
+  return out;
+};
+var causeCombine = /* @__PURE__ */ dual(2, (self2, that) => {
+  if (self2.reasons.length === 0) {
+    return that;
+  } else if (that.reasons.length === 0) {
+    return self2;
+  }
+  const reasons = dedupeReasons(self2.reasons, that.reasons);
+  return reasons.length === self2.reasons.length &&
+    reasons.every((reason, i) => reason === self2.reasons[i])
+    ? self2
+    : new CauseImpl(reasons);
+});
+var causeAddInterrupts = (self2, interrupts) => {
+  const reasons = self2.reasons.slice();
+  for (const reason of interrupts.reasons) {
+    if (
+      isInterruptReason(reason) &&
+      !reasons.some(
+        (r2) =>
+          isInterruptReason(r2) &&
+          r2.fiberId === reason.fiberId &&
+          r2.annotations === reason.annotations,
+      )
+    ) {
+      reasons.push(reason);
+    }
+  }
+  return reasons.length === self2.reasons.length
+    ? self2
+    : new CauseImpl(reasons);
+};
+var causeEmpty = /* @__PURE__ */ new CauseImpl([]);
+var causeFail = (error) => new CauseImpl([new Fail(error)]);
+var Die = class extends ReasonBase {
+  constructor(defect, annotations = constEmptyAnnotations) {
+    super("Die", annotations, defect);
+    this.defect = defect;
+  }
+  toString() {
+    return `Die(${format(this.defect)})`;
+  }
+  toJSON() {
+    return {
+      _tag: "Die",
+      defect: this.defect,
+    };
+  }
+  [symbol2](that) {
+    return (
+      isDieReason(that) &&
+      equals3(this.defect, that.defect) &&
+      equals3(this.annotations, that.annotations)
+    );
+  }
+  [symbol]() {
+    const defect = hash2(this.defect);
+    return combine(combine(hash2(this.annotations), defect), string(this._tag));
+  }
+};
+var causeDie = (defect) => new CauseImpl([new Die(defect)]);
+var causeAnnotateMap = (self2, annotations, options) => {
+  if (annotations.size === 0) return self2;
+  return new CauseImpl(
+    self2.reasons.map((f) => annotateReasonMap(f, annotations, options)),
+  );
+};
+var isFailReason = (self2) => self2._tag === "Fail";
+var isDieReason = (self2) => self2._tag === "Die";
+var isInterruptReason = (self2) => self2._tag === "Interrupt";
+function defaultEvaluate(_fiber) {
+  return exitDie(`Effect.evaluate: Not implemented`);
+}
+var makePrimitiveProto = (options) => ({
+  ...EffectProto,
+  toJSON() {
+    return {
+      _id: "Effect",
+      op: this[identifier],
+      ...(args in this
+        ? {
+            args: this[args],
+          }
+        : void 0),
+    };
+  },
+  [identifier]: options.op,
+  [evaluate]: options[evaluate] ?? defaultEvaluate,
+  [contA]: options[contA],
+  [contE]: options[contE],
+  [contAll]: options[contAll],
+});
+var makePrimitive = (options) => {
+  const Proto2 = makePrimitiveProto(options);
+  const PrimitiveImpl = function (value) {
+    this[args] = value;
+  };
+  PrimitiveImpl.prototype = Proto2;
+  return function (value) {
+    return new PrimitiveImpl(value);
+  };
+};
+var makeExit = (options) => {
+  const opHash = string(options.op);
+  const Proto2 = {
+    [ExitTypeId]: ExitTypeId,
+    _tag: options.op,
+    get [options.prop]() {
+      return this[args];
+    },
+    ...EffectProto,
+    [identifier]: options.op,
+    [evaluate]: options[evaluate],
+    toString() {
+      return `${options.op}(${format(this[args])})`;
+    },
+    toJSON() {
+      return {
+        _id: "Exit",
+        _tag: options.op,
+        [options.prop]: this[args],
+      };
+    },
+    [symbol2](that) {
+      return (
+        isExit(that) &&
+        that._tag === this._tag &&
+        equals3(this[args], that[args])
+      );
+    },
+    [symbol]() {
+      return combine(opHash, hash2(this[args]));
+    },
+  };
+  const ExitPrimitive = function (value) {
+    this[args] = value;
+  };
+  ExitPrimitive.prototype = Proto2;
+  return function (value) {
+    return new ExitPrimitive(value);
+  };
+};
+var exitSucceed = /* @__PURE__ */ makeExit({
+  op: "Success",
+  prop: "value",
+  [evaluate](fiber2) {
+    const cont = fiber2.getCont(contA);
+    return cont
+      ? cont[contA](this[args], fiber2, this)
+      : fiber2.yieldWith(this);
+  },
+});
+var StackTraceKey = "effect/Cause/StackTrace";
+var InterruptorStackTrace = {
+  key: "effect/Cause/InterruptorStackTrace",
+};
+var needsStackFrame = (cause) => {
+  for (let i = 0; i < cause.reasons.length; i++) {
+    if (!cause.reasons[i].annotations.has(StackTraceKey)) return true;
+  }
+  return false;
+};
+var exitFailCause = /* @__PURE__ */ makeExit({
+  op: "Failure",
+  prop: "cause",
+  [evaluate](fiber2) {
+    let cause = this[args];
+    let annotated = false;
+    if (fiber2.cache.stackFrame && needsStackFrame(cause)) {
+      cause = causeAnnotateMap(
+        cause,
+        /* @__PURE__ */ new Map([[StackTraceKey, fiber2.cache.stackFrame]]),
+      );
+      annotated = true;
+    }
+    let cont = fiber2.getCont(contE);
+    const interruptedCause = fiber2._interruptedCause;
+    if (interruptedCause && fiber2.interruptible) {
+      let skippedHandler = false;
+      while (cont && fiber2.interruptible) {
+        skippedHandler ||= identifier in cont;
+        cont = fiber2.getCont(contE);
+      }
+      if (skippedHandler) {
+        cause = causeFromReasons(
+          cause.reasons.filter((reason) => reason._tag !== "Fail"),
+        );
+      }
+      cause = causeAddInterrupts(cause, interruptedCause);
+      annotated = true;
+    }
+    return cont
+      ? cont[contE](cause, fiber2, annotated ? void 0 : this)
+      : fiber2.yieldWith(annotated ? exitFailCause(cause) : this);
+  },
+});
+var exitFail = (e) => exitFailCause(causeFail(e));
+var exitDie = (defect) => exitFailCause(causeDie(defect));
+var withFiber = /* @__PURE__ */ makePrimitive({
+  op: "WithFiber",
+  [evaluate](fiber2) {
+    return this[args](fiber2);
+  },
+});
+var withFiberSucceed = /* @__PURE__ */ makePrimitive({
+  op: "WithFiberSucceed",
+  [evaluate](fiber2) {
+    const value = this[args](fiber2);
+    const cont = fiber2.getCont(contA);
+    return cont
+      ? cont[contA](value, fiber2)
+      : fiber2.yieldWith(exitSucceed(value));
+  },
+});
+var YieldableError = /* @__PURE__ */ (function () {
+  class YieldableError2 extends globalThis.Error {}
+  const proto = /* @__PURE__ */ makePrimitiveProto({
+    op: "YieldableError",
+    [evaluate]() {
+      return exitFail(this);
+    },
+  });
+  delete proto.toString;
+  Object.assign(YieldableError2.prototype, proto);
+  return YieldableError2;
+})();
+var Error2 = /* @__PURE__ */ (function () {
+  const plainArgsSymbol = /* @__PURE__ */ Symbol.for(
+    "effect/Data/Error/plainArgs",
+  );
+  return class Base extends YieldableError {
+    constructor(args2) {
+      super(
+        args2?.message,
+        args2?.cause
+          ? {
+              cause: args2.cause,
+            }
+          : void 0,
+      );
+      if (args2) {
+        assignProperties(this, args2);
+        Object.defineProperty(this, plainArgsSymbol, {
+          value: args2,
+          enumerable: false,
+        });
+      }
+    }
+    toJSON() {
+      return {
+        ...this[plainArgsSymbol],
+        ...this,
+      };
+    }
+  };
+})();
+var TaggedError = (tag2) => {
+  class Base extends Error2 {
+    _tag = tag2;
+  }
+  Base.prototype.name = tag2;
+  return Base;
+};
+var NoSuchElementErrorTypeId = "~effect/Cause/NoSuchElementError";
+var NoSuchElementError = class
+  extends /* @__PURE__ */ TaggedError("NoSuchElementError")
+{
+  [NoSuchElementErrorTypeId] = NoSuchElementErrorTypeId;
+  constructor(message) {
+    super({
+      message,
+    });
+  }
+};
+var DoneTypeId = "~effect/Cause/Done";
+var isDone = (u) => hasProperty(u, DoneTypeId);
+var DoneVoid = {
+  [DoneTypeId]: DoneTypeId,
+  _tag: "Done",
+  value: void 0,
+};
+var Done = (value) => {
+  if (value === void 0) return DoneVoid;
+  return {
+    [DoneTypeId]: DoneTypeId,
+    _tag: "Done",
+    value,
+  };
+};
+var doneVoid = /* @__PURE__ */ exitFail(DoneVoid);
+var done = (value) => {
+  if (value === void 0) return doneVoid;
+  return exitFail(Done(value));
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
+var TypeId = "~effect/Option";
+var CommonProto = {
+  [TypeId]: {
+    _A: (_) => _,
+  },
+  ...PipeInspectableProto,
+  [Symbol.iterator]() {
+    return new SingleShotGen(this);
+  },
+};
+var SomeProto = /* @__PURE__ */ Object.defineProperty(
+  /* @__PURE__ */ Object.assign(/* @__PURE__ */ Object.create(CommonProto), {
+    _tag: "Some",
+    _op: "Some",
+    [symbol2](that) {
+      return isOption(that) && isSome(that) && equals3(this.value, that.value);
+    },
+    [symbol]() {
+      return combine2(hash2(this._tag))(hash2(this.value));
+    },
+    toString() {
+      return `some(${format(this.value)})`;
+    },
+    toJSON() {
+      return {
+        _id: "Option",
+        _tag: this._tag,
+        value: toJson(this.value),
+      };
+    },
+  }),
+  "valueOrUndefined",
+  {
+    get() {
+      return this.value;
+    },
+  },
+);
+var NoneHash = /* @__PURE__ */ hash2("None");
+var NoneProto = /* @__PURE__ */ Object.assign(
+  /* @__PURE__ */ Object.create(CommonProto),
+  {
+    _tag: "None",
+    _op: "None",
+    valueOrUndefined: void 0,
+    [symbol2](that) {
+      return isOption(that) && isNone(that);
+    },
+    [symbol]() {
+      return NoneHash;
+    },
+    toString() {
+      return `none()`;
+    },
+    toJSON() {
+      return {
+        _id: "Option",
+        _tag: this._tag,
+      };
+    },
+  },
+);
+var isOption = (input) => hasProperty2(input, TypeId);
+var isNone = (fa) => fa._tag === "None";
+var isSome = (fa) => fa._tag === "Some";
+var none = /* @__PURE__ */ Object.create(NoneProto);
+var SomeImpl = function (value) {
+  this.value = value;
+};
+SomeImpl.prototype = SomeProto;
+var some = (value) => new SomeImpl(value);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/result.js
+var TypeId2 = "~effect/Result";
+var CommonProto2 = {
+  [TypeId2]: {
+    /* v8 ignore next 2 */
+    _A: (_) => _,
+    _E: (_) => _,
+  },
+  ...PipeInspectableProto,
+  [Symbol.iterator]() {
+    return new SingleShotGen(this);
+  },
+};
+var SuccessProto = /* @__PURE__ */ Object.assign(
+  /* @__PURE__ */ Object.create(CommonProto2),
+  {
+    _tag: "Success",
+    _op: "Success",
+    [symbol2](that) {
+      return (
+        isResult(that) && isSuccess(that) && equals3(this.success, that.success)
+      );
+    },
+    [symbol]() {
+      return combine2(hash2(this._tag))(hash2(this.success));
+    },
+    toString() {
+      return `success(${format(this.success)})`;
+    },
+    toJSON() {
+      return {
+        _id: "Result",
+        _tag: this._tag,
+        success: toJson(this.success),
+      };
+    },
+  },
+);
+var FailureProto = /* @__PURE__ */ Object.assign(
+  /* @__PURE__ */ Object.create(CommonProto2),
+  {
+    _tag: "Failure",
+    _op: "Failure",
+    [symbol2](that) {
+      return (
+        isResult(that) && isFailure(that) && equals3(this.failure, that.failure)
+      );
+    },
+    [symbol]() {
+      return combine2(hash2(this._tag))(hash2(this.failure));
+    },
+    toString() {
+      return `failure(${format(this.failure)})`;
+    },
+    toJSON() {
+      return {
+        _id: "Result",
+        _tag: this._tag,
+        failure: toJson(this.failure),
+      };
+    },
+  },
+);
+var isResult = (input) => hasProperty2(input, TypeId2);
+var isFailure = (result2) => result2._tag === "Failure";
+var isSuccess = (result2) => result2._tag === "Success";
+var FailureImpl = function (failure) {
+  this.failure = failure;
+};
+FailureImpl.prototype = FailureProto;
+var fail = (failure) => new FailureImpl(failure);
+var SuccessImpl = function (success) {
+  this.success = success;
+};
+SuccessImpl.prototype = SuccessProto;
+var succeed = (success) => new SuccessImpl(success);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
+var succeed2 = succeed;
+var fail2 = fail;
+var isFailure2 = isFailure;
+var isSuccess2 = isSuccess;
+var match = /* @__PURE__ */ dual(2, (self2, { onFailure, onSuccess }) =>
+  isFailure2(self2) ? onFailure(self2.failure) : onSuccess(self2.success),
+);
+
 // custom_components/kompromiss/frontend/src/lib/components/HeatCurve.svelte
 var root8 = from_svg(
   `<line stroke="var(--kmp-grid)"></line><text dy="0.32em" text-anchor="end"> </text>`,
@@ -12244,8 +13892,8 @@ function translator(language) {
   return (key2, values) =>
     (localized[key2] ?? en_default[key2]).replaceAll(
       /\{(\w+)\}/g,
-      (match, name) =>
-        values && name in values ? String(values[name]) : match,
+      (match5, name) =>
+        values && name in values ? String(values[name]) : match5,
     );
 }
 function isMessageKey(key2) {
@@ -12426,28 +14074,28 @@ function toDraft(settings, definitions) {
 }
 function parseField(definition, raw) {
   if (definition.kind === "boolean") {
-    return { ok: true, value: raw === true };
+    return succeed2(raw === true);
   }
   const text2 = String(raw).trim();
   if (definition.kind === "text") {
-    return { ok: true, value: text2 };
+    return succeed2(text2);
   }
   if (text2 === "") {
-    return { ok: false, error: "required" };
+    return fail2("required");
   }
   const value = Number(text2.replace(",", ".").replace("\u2212", "-"));
   if (!Number.isFinite(value)) {
-    return { ok: false, error: "not_a_number" };
+    return fail2("not_a_number");
   }
   if (definition.kind === "integer" && !Number.isSafeInteger(value)) {
-    return { ok: false, error: "whole_number" };
+    return fail2("whole_number");
   }
   if (definition.minimum !== null && value < definition.minimum) {
-    return { ok: false, error: "too_low" };
+    return fail2("too_low");
   }
   return definition.maximum !== null && value > definition.maximum
-    ? { ok: false, error: "too_high" }
-    : { ok: true, value };
+    ? fail2("too_high")
+    : succeed2(value);
 }
 function reviewDraft(draft, saved, definitions) {
   const changes = {};
@@ -12458,12 +14106,12 @@ function reviewDraft(draft, saved, definitions) {
       continue;
     }
     const parsed = parseField(definition, raw);
-    if (!parsed.ok) {
-      errors[definition.key] = parsed.error;
+    if (isFailure2(parsed)) {
+      errors[definition.key] = parsed.failure;
       continue;
     }
-    if (parsed.value !== (saved[definition.key] ?? definition.default)) {
-      changes[definition.key] = parsed.value;
+    if (parsed.success !== (saved[definition.key] ?? definition.default)) {
+      changes[definition.key] = parsed.success;
     }
   }
   const resolved = { ...saved, ...changes };
@@ -12548,7 +14196,7 @@ function SettingsView($$anchor, $$props) {
       set(baseline, incoming, true);
     });
   });
-  function update2(key2, value) {
+  function update3(key2, value) {
     set(draft, { ...get(draft), [key2]: value }, true);
     set(savedNotice, false);
     set(saveError, null);
@@ -12600,22 +14248,22 @@ function SettingsView($$anchor, $$props) {
     set(saving, true);
     set(saveError, null);
     try {
-      const result = await $$props.session.save(get(review).changes);
-      if (result.saved) {
-        set(draft, toDraft(result.settings, get(definitions)), true);
-        set(baseline, result.settings, true);
+      const result2 = await $$props.session.save(get(review).changes);
+      if (result2.saved) {
+        set(draft, toDraft(result2.settings, get(definitions)), true);
+        set(baseline, result2.settings, true);
         set(savedNotice, true);
         return;
       }
-      const key2 = `error_${result.error}`;
-      const text2 = isMessageKey(key2) ? $$props.t(key2) : result.error;
-      if (result.field) {
+      const key2 = `error_${result2.error}`;
+      const text2 = isMessageKey(key2) ? $$props.t(key2) : result2.error;
+      if (result2.field) {
         set(
           serverErrors,
-          { ...get(serverErrors), [result.field]: text2 },
+          { ...get(serverErrors), [result2.field]: text2 },
           true,
         );
-        get(form)?.querySelector(`#kmp-${result.field}`)?.focus();
+        get(form)?.querySelector(`#kmp-${result2.field}`)?.focus();
       } else {
         set(saveError, $$props.t("save_failed", { error: text2 }), true);
       }
@@ -12638,7 +14286,7 @@ function SettingsView($$anchor, $$props) {
       return NaN;
     }
     const parsed = parseField(definition, raw);
-    return parsed.ok ? Number(parsed.value) : NaN;
+    return isSuccess2(parsed) ? Number(parsed.success) : NaN;
   }
   function jump(group) {
     const section = get(form)?.querySelector(`#kmp-group-${group}`);
@@ -12717,7 +14365,7 @@ function SettingsView($$anchor, $$props) {
               get locale() {
                 return $$props.locale;
               },
-              onchange: (value) => update2(get(definition).key, value),
+              onchange: (value) => update3(get(definition).key, value),
             });
           }
         },
@@ -13002,16 +14650,16 @@ function App($$anchor, $$props) {
             () => get(sessionState).entries,
             (entry) => entry.entry_id,
             ($$anchor4, entry) => {
-              var option = root_210();
-              var text_6 = only_child(option, true);
+              var option2 = root_210();
+              var text_6 = only_child(option2, true);
               var option_value = {};
               template_effect(() => {
                 set_text(text_6, get(entry).title);
                 if (option_value !== (option_value = get(entry).entry_id)) {
-                  option.value = (option.__value = option_value) ?? "";
+                  option2.value = (option2.__value = option_value) ?? "";
                 }
               });
-              append($$anchor4, option);
+              append($$anchor4, option2);
             },
           );
           reset(select);
@@ -16078,7 +17726,8095 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 `;
 
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Data.js
+var TaggedError2 = TaggedError;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
+var Prototype2 = (options) =>
+  makePrimitiveProto({
+    op: options.label,
+    [evaluate]: options.evaluate,
+  });
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
+var SchedulerKey = "effect/Scheduler";
+var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
+var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
+var TracerKey = "effect/Tracer";
+var ParentSpanKey = "effect/Tracer/ParentSpan";
+var TracerEnabledKey = "effect/References/TracerEnabled";
+var CurrentStackFrameKey = "effect/References/CurrentStackFrame";
+var CurrentLogLevelKey = "effect/References/CurrentLogLevel";
+var MinimumLogLevelKey = "effect/References/MinimumLogLevel";
+var FiberRuntimeMetricsKey = "effect/Metric/FiberRuntimeMetrics";
+var SupervisorKey = "effect/Supervisor";
+var defaultMaxOpsBeforeYield = 2048;
+var defaultPreventSchedulerYield = false;
+var defaultTracerEnabled = true;
+var defaultCurrentLogLevel = "Info";
+var defaultMinimumLogLevel = "Info";
+var runtimeKeys = [
+  SchedulerKey,
+  TracerKey,
+  TracerEnabledKey,
+  ParentSpanKey,
+  CurrentLogLevelKey,
+  MinimumLogLevelKey,
+  CurrentStackFrameKey,
+  FiberRuntimeMetricsKey,
+  SupervisorKey,
+  MaxOpsBeforeYieldKey,
+  PreventSchedulerYieldKey,
+];
+var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
+function make(compare) {
+  return (self2, that) => (self2 === that ? 0 : compare(self2, that));
+}
+var Number2 = /* @__PURE__ */ make((self2, that) => {
+  if (globalThis.Number.isNaN(self2) && globalThis.Number.isNaN(that)) return 0;
+  if (globalThis.Number.isNaN(self2)) return -1;
+  if (globalThis.Number.isNaN(that)) return 1;
+  return self2 < that ? -1 : 1;
+});
+var mapInput = /* @__PURE__ */ dual(2, (self2, f) =>
+  make((b1, b2) => self2(f(b1), f(b2))),
+);
+var isGreaterThan = (O) => dual(2, (self2, that) => O(self2, that) === 1);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Option.js
+var none2 = () => none;
+var some2 = some;
+var isNone2 = isNone;
+var isSome2 = isSome;
+var getOrElse = /* @__PURE__ */ dual(2, (self2, onNone) =>
+  isNone2(self2) ? onNone() : self2.value,
+);
+var getOrUndefined = /* @__PURE__ */ getOrElse(constUndefined);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
+var ServiceTypeId = "~effect/Context/Service";
+var Service = function () {
+  function KeyClass() {}
+  const self2 = KeyClass;
+  Object.setPrototypeOf(self2, ServiceProto);
+  const init2 = (key2, options) => {
+    self2.key = key2;
+    if (options?.defaultValue) {
+      self2[ReferenceTypeId] = ReferenceTypeId;
+      self2.defaultValue = options.defaultValue;
+    }
+    if (options?.make) {
+      self2.make = options.make;
+    }
+    if (options?.fiberCached) {
+      fiberCachedKeys.add(key2);
+    }
+    return self2;
+  };
+  return arguments.length > 0 ? init2(arguments[0], arguments[1]) : init2;
+};
+var ServiceProto = /* @__PURE__ */ Object.assign(
+  {
+    [ServiceTypeId]: ServiceTypeId,
+  },
+  /* @__PURE__ */ Prototype2({
+    label: "Service",
+    evaluate(fiber2) {
+      return exitSucceed(get3(fiber2.context, this));
+    },
+  }),
+  {
+    toJSON() {
+      return {
+        _id: "Service",
+        key: this.key,
+      };
+    },
+    of(self2) {
+      return self2;
+    },
+    context(self2) {
+      return make2(this, self2);
+    },
+    use(f) {
+      return withFiber((fiber2) => f(get3(fiber2.context, this)));
+    },
+    useSync(f) {
+      return withFiber((fiber2) => exitSucceed(f(get3(fiber2.context, this))));
+    },
+  },
+);
+var ReferenceTypeId = "~effect/Context/Reference";
+var TypeId3 = "~effect/Context";
+var FlattenAfterBaseHits = 8;
+var makeFlat = (cacheRoot, base, maxDepth) => {
+  const self2 = Object.create(Proto);
+  self2.cacheRoot = cacheRoot ?? {};
+  self2.base = base;
+  self2.depth = 0;
+  self2.maxDepth = maxDepth;
+  return self2;
+};
+var makeOverlay = (cacheRoot, base, overlay, depth, maxDepth) => {
+  const self2 = Object.create(OverlayProto);
+  self2.cacheRoot = cacheRoot ?? {};
+  self2.base = base;
+  self2.overlay = overlay;
+  self2.depth = depth;
+  self2._flat = void 0;
+  self2.baseHits = 0;
+  self2.maxDepth = maxDepth;
+  return self2;
+};
+var applyOverlays = (map8, overlay) => {
+  if (!overlay) return;
+  applyOverlays(map8, overlay.parent);
+  map8.set(overlay.key, overlay.value);
+};
+var replaceOverlay = (overlay, key2, value) => {
+  let target = overlay;
+  while (target !== void 0 && target.key !== key2) target = target.parent;
+  if (target === void 0) return void 0;
+  const replaced = {
+    key: key2,
+    value,
+    parent: target.parent,
+  };
+  let head3;
+  let tail;
+  for (let node = overlay; node !== target; node = node.parent) {
+    const copy2 = {
+      key: node.key,
+      value: node.value,
+      parent: replaced,
+    };
+    if (tail === void 0) head3 = copy2;
+    else tail.parent = copy2;
+    tail = copy2;
+  }
+  return head3 ?? replaced;
+};
+var flatten2 = (self2) => {
+  if (self2._flat) return self2._flat;
+  if (!self2.overlay) return (self2._flat = self2.base);
+  const map8 = new Map(self2.base);
+  applyOverlays(map8, self2.overlay);
+  return (self2._flat = map8);
+};
+var copyMap = (self2) => {
+  const map8 = new Map(self2._flat ?? self2.base);
+  if (!self2._flat) applyOverlays(map8, self2.overlay);
+  return map8;
+};
+var notFound = /* @__PURE__ */ Symbol();
+var lookup = (self2, key2) => {
+  const impl = self2;
+  if (impl.overlay !== void 0) return overlayLookup(impl, key2);
+  const value = impl.base.get(key2);
+  return value === void 0 && !impl.base.has(key2) ? notFound : value;
+};
+var overlayLookup = (self2, key2) => {
+  for (let overlay = self2.overlay; overlay; overlay = overlay.parent) {
+    if (overlay.key === key2) return overlay.value;
+  }
+  const value = self2.base.get(key2);
+  if (value === void 0 && !self2.base.has(key2)) return notFound;
+  if (
+    ++self2.baseHits >= self2.base.size &&
+    self2.baseHits >= FlattenAfterBaseHits
+  ) {
+    self2.base = self2.mapUnsafe;
+    self2.overlay = void 0;
+    self2.depth = 0;
+  }
+  return value;
+};
+var makeUnsafe = (mapUnsafe, options) => {
+  const maxDepth = options?.maxDepth;
+  return makeFlat(
+    void 0,
+    mapUnsafe,
+    Number.isInteger(maxDepth) && maxDepth >= 0 ? maxDepth : 8,
+  );
+};
+var Proto = {
+  get mapUnsafe() {
+    return this.base;
+  },
+  ...PipeInspectableProto,
+  [TypeId3]: {
+    _Services: identity,
+  },
+  toJSON() {
+    return {
+      _id: "Context",
+      services: Array.from(this.mapUnsafe, ([key2, value]) => ({
+        key: key2,
+        value,
+      })),
+    };
+  },
+  [symbol2](that) {
+    if (!isContext(that)) return false;
+    const self2 = this.mapUnsafe;
+    const other = that.mapUnsafe;
+    if (self2.size !== other.size) return false;
+    for (const [key2, value] of self2) {
+      if (!other.has(key2) || !equals3(value, other.get(key2))) return false;
+    }
+    return true;
+  },
+  [symbol]() {
+    return number(this.mapUnsafe.size);
+  },
+};
+var OverlayProto = /* @__PURE__ */ Object.create(Proto, {
+  mapUnsafe: {
+    get() {
+      return flatten2(this);
+    },
+    enumerable: true,
+    configurable: true,
+  },
+});
+var hasSameCache = (self2, that) => self2.cacheRoot === that.cacheRoot;
+var isContext = (u) => hasProperty(u, TypeId3);
+var isReference = (u) => !!u[ReferenceTypeId];
+var empty = () => emptyContext2;
+var emptyContext2 = /* @__PURE__ */ makeUnsafe(/* @__PURE__ */ new Map());
+var make2 = (key2, service3) =>
+  makeUnsafe(/* @__PURE__ */ new Map([[key2.key, service3]]));
+var add = /* @__PURE__ */ dual(3, (self2, key2, service3) =>
+  addUnsafe(self2, key2.key, service3),
+);
+var addUnsafe = (self2, key2, service3) => {
+  const impl = self2;
+  const cacheRoot = fiberCachedKeys.has(key2) ? void 0 : impl.cacheRoot;
+  const overlay = replaceOverlay(impl.overlay, key2, service3);
+  if (overlay !== void 0) {
+    return makeOverlay(
+      cacheRoot,
+      impl.base,
+      overlay,
+      impl.depth,
+      impl.maxDepth,
+    );
+  }
+  if (impl.depth >= impl.maxDepth) {
+    const map8 = copyMap(impl);
+    map8.set(key2, service3);
+    return makeFlat(cacheRoot, map8, impl.maxDepth);
+  }
+  return makeOverlay(
+    cacheRoot,
+    impl.base,
+    {
+      key: key2,
+      value: service3,
+      parent: impl.overlay,
+    },
+    impl.depth + 1,
+    impl.maxDepth,
+  );
+};
+var getOrUndefinedUnsafe = (self2, key2) => {
+  const value = lookup(self2, key2);
+  return value === notFound ? void 0 : value;
+};
+var getUnsafe = /* @__PURE__ */ dual(2, (self2, service3) => {
+  const value = lookup(self2, service3.key);
+  if (value === notFound) {
+    if (isReference(service3)) return getDefaultValue(service3);
+    throw serviceNotFoundError(service3);
+  }
+  return value;
+});
+var get3 = getUnsafe;
+var defaultValueCacheKey = "~effect/Context/defaultValue";
+var getDefaultValue = (ref) => {
+  if (defaultValueCacheKey in ref) {
+    return ref[defaultValueCacheKey];
+  }
+  return (ref[defaultValueCacheKey] = ref.defaultValue());
+};
+var getReferenceUnsafe = (self2, ref) => {
+  const value = lookup(self2, ref.key);
+  return value === notFound ? getDefaultValue(ref) : value;
+};
+var ServiceNotFoundErrorTypeId = "~effect/Context/ServiceNotFoundError";
+var serviceNotFoundError = (service3) => {
+  const error = Object.assign(
+    new Error(`Service not found${service3.key ? `: ${service3.key}` : ""}`),
+    {
+      key: service3.key,
+    },
+  );
+  Object.defineProperty(error, ServiceNotFoundErrorTypeId, {
+    value: ServiceNotFoundErrorTypeId,
+  });
+  if (error.stack) {
+    const lines = error.stack.split("\n");
+    lines.splice(1, 3);
+    error.stack = lines.join("\n");
+  }
+  return error;
+};
+var merge = /* @__PURE__ */ dual(2, (self2, that) => {
+  const impl = self2;
+  if (impl.overlay === void 0 && impl.base.size === 0) return that;
+  const right = that.mapUnsafe;
+  if (right.size === 0) return self2;
+  let cacheRoot = isContext(impl.cacheRoot) ? void 0 : impl.cacheRoot;
+  right.forEach((_, key2) => {
+    if (fiberCachedKeys.has(key2)) cacheRoot = void 0;
+  });
+  if (right.size <= impl.maxDepth) {
+    const entries = /* @__PURE__ */ new Map();
+    applyOverlays(entries, impl.overlay);
+    right.forEach((value, key2) => entries.set(key2, value));
+    let overlay;
+    for (const [key2, value] of entries) {
+      if (entries.size > impl.maxDepth || impl.base.has(key2)) {
+        overlay = void 0;
+        break;
+      }
+      overlay = {
+        key: key2,
+        value,
+        parent: overlay,
+      };
+    }
+    if (overlay)
+      return makeOverlay(
+        cacheRoot,
+        impl.base,
+        overlay,
+        entries.size,
+        impl.maxDepth,
+      );
+  }
+  const map8 = copyMap(impl);
+  right.forEach((value, key2) => map8.set(key2, value));
+  return makeFlat(cacheRoot, map8, impl.maxDepth);
+});
+var Reference = Service;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Duration.js
+var TypeId4 = "~effect/Duration";
+var bigint0 = /* @__PURE__ */ BigInt(0);
+var bigint1 = /* @__PURE__ */ BigInt(1);
+var bigint2 = /* @__PURE__ */ BigInt(2);
+var bigint10 = /* @__PURE__ */ BigInt(10);
+var bigint1e3 = /* @__PURE__ */ BigInt(1e3);
+var bigint1e6 = /* @__PURE__ */ BigInt(1e6);
+var bigint1e9 = /* @__PURE__ */ BigInt(1e9);
+var bigintNanosPerMinute = /* @__PURE__ */ BigInt(6e10);
+var bigintNanosPerHour = /* @__PURE__ */ BigInt(36e11);
+var bigintNanosPerDay = /* @__PURE__ */ BigInt(864e11);
+var bigintNanosPerWeek = /* @__PURE__ */ BigInt(6048e11);
+var roundTiesAwayFromZero = (input) =>
+  BigInt(Math.sign(input) * Math.round(Math.abs(input)));
+var roundMillisToNanos = (millis2) =>
+  Number.isInteger(millis2)
+    ? BigInt(millis2) * bigint1e6
+    : roundTiesAwayFromZero(millis2 * 1e6);
+var fromNanosNumber = (nanos2) =>
+  make3(Number.isFinite(nanos2) ? roundTiesAwayFromZero(nanos2) : nanos2);
+var nanosToUnit = (nanos2, divisor) => {
+  const value = Number(nanos2);
+  if (Number.isFinite(value)) return value / divisor;
+  const scale = BigInt(divisor);
+  return Number(nanos2 / scale) + Number(nanos2 % scale) / divisor;
+};
+var parseNanos = (input, scale) => {
+  const decimalIndex = input.indexOf(".");
+  if (decimalIndex === -1) return BigInt(input) * scale;
+  const isNegative = input[0] === "-";
+  const fractional = input.slice(decimalIndex + 1);
+  const fractionalScale = bigint10 ** BigInt(fractional.length);
+  const scaled =
+    (BigInt(input.slice(isNegative ? 1 : 0, decimalIndex)) * fractionalScale +
+      BigInt(fractional)) *
+    scale;
+  return divideTiesAwayFromZero(isNegative ? -scaled : scaled, fractionalScale);
+};
+var divideTiesAwayFromZero = (numerator, denominator) => {
+  const absolute = numerator < bigint0 ? -numerator : numerator;
+  const rounded =
+    absolute / denominator +
+    ((absolute % denominator) * bigint2 >= denominator ? bigint1 : bigint0);
+  return numerator < bigint0 ? -rounded : rounded;
+};
+var fromMillisString = (input, scale) => {
+  const millis2 = Number(input) * scale;
+  if (!Number.isFinite(millis2)) return make3(millis2);
+  const nanos2 = parseNanos(input, BigInt(scale) * bigint1e6);
+  return make3(
+    Number.isInteger(millis2) && BigInt(millis2) * bigint1e6 === nanos2
+      ? millis2
+      : nanos2,
+  );
+};
+var DURATION_REGEXP =
+  /^(-?\d+(?:\.\d+)?)\s+(nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?)$/;
+var fromInputUnsafe = (input) => {
+  switch (typeof input) {
+    case "number":
+      return millis(input);
+    case "bigint":
+      return nanos(input);
+    case "string": {
+      if (input === "Infinity") {
+        return infinity;
+      }
+      if (input === "-Infinity") {
+        return negativeInfinity;
+      }
+      const match5 = DURATION_REGEXP.exec(input);
+      if (!match5) break;
+      const [_, valueStr, unit] = match5;
+      if (unit === "nano" || unit === "nanos") {
+        return nanos(parseNanos(valueStr, bigint1));
+      }
+      if (unit === "micro" || unit === "micros") {
+        return nanos(parseNanos(valueStr, bigint1e3));
+      }
+      switch (unit) {
+        case "milli":
+        case "millis":
+          return fromMillisString(valueStr, 1);
+        case "second":
+        case "seconds":
+          return fromMillisString(valueStr, 1e3);
+        case "minute":
+        case "minutes":
+          return fromMillisString(valueStr, 6e4);
+        case "hour":
+        case "hours":
+          return fromMillisString(valueStr, 36e5);
+        case "day":
+        case "days":
+          return fromMillisString(valueStr, 864e5);
+        case "week":
+        case "weeks":
+          return fromMillisString(valueStr, 6048e5);
+      }
+      break;
+    }
+    case "object": {
+      if (input === null) break;
+      if (TypeId4 in input) return input;
+      if (Array.isArray(input)) {
+        if (input.length !== 2 || !input.every(isNumber)) {
+          return invalid(input);
+        }
+        if (Number.isNaN(input[0]) || Number.isNaN(input[1])) {
+          return zero;
+        }
+        if (input[0] === -Infinity || input[1] === -Infinity) {
+          return negativeInfinity;
+        }
+        if (input[0] === Infinity || input[1] === Infinity) {
+          return infinity;
+        }
+        const nanos3 = input[0] * 1e9 + input[1];
+        return Number.isFinite(nanos3) &&
+          Number.isInteger(input[0]) &&
+          Number.isInteger(input[1])
+          ? make3(BigInt(input[0]) * bigint1e9 + BigInt(input[1]))
+          : fromNanosNumber(nanos3);
+      }
+      const obj = input;
+      let millis2 = 0;
+      if (obj.weeks) millis2 += obj.weeks * 6048e5;
+      if (obj.days) millis2 += obj.days * 864e5;
+      if (obj.hours) millis2 += obj.hours * 36e5;
+      if (obj.minutes) millis2 += obj.minutes * 6e4;
+      if (obj.seconds) millis2 += obj.seconds * 1e3;
+      if (obj.milliseconds) millis2 += obj.milliseconds;
+      if (!obj.microseconds && !obj.nanoseconds) {
+        if (!Number.isFinite(millis2)) return make3(millis2);
+        const exact2 = sumObjectNanos(obj);
+        return exact2 === void 0 || BigInt(millis2) * bigint1e6 === exact2
+          ? make3(millis2)
+          : make3(exact2);
+      }
+      const nanos2 =
+        millis2 * 1e6 + (obj.microseconds ?? 0) * 1e3 + (obj.nanoseconds ?? 0);
+      const exact = Number.isFinite(nanos2) ? sumObjectNanos(obj) : void 0;
+      return exact === void 0 ? fromNanosNumber(nanos2) : make3(exact);
+    }
+  }
+  return invalid(input);
+};
+var isIntegerOrUnset = (n) => !n || Number.isInteger(n);
+var sumObjectNanos = (obj) => {
+  if (
+    !isIntegerOrUnset(obj.weeks) ||
+    !isIntegerOrUnset(obj.days) ||
+    !isIntegerOrUnset(obj.hours) ||
+    !isIntegerOrUnset(obj.minutes) ||
+    !isIntegerOrUnset(obj.seconds) ||
+    !isIntegerOrUnset(obj.milliseconds) ||
+    !isIntegerOrUnset(obj.microseconds) ||
+    !isIntegerOrUnset(obj.nanoseconds)
+  )
+    return void 0;
+  let nanos2 = bigint0;
+  if (obj.weeks) nanos2 += BigInt(obj.weeks) * bigintNanosPerWeek;
+  if (obj.days) nanos2 += BigInt(obj.days) * bigintNanosPerDay;
+  if (obj.hours) nanos2 += BigInt(obj.hours) * bigintNanosPerHour;
+  if (obj.minutes) nanos2 += BigInt(obj.minutes) * bigintNanosPerMinute;
+  if (obj.seconds) nanos2 += BigInt(obj.seconds) * bigint1e9;
+  if (obj.milliseconds) nanos2 += BigInt(obj.milliseconds) * bigint1e6;
+  if (obj.microseconds) nanos2 += BigInt(obj.microseconds) * bigint1e3;
+  if (obj.nanoseconds) nanos2 += BigInt(obj.nanoseconds);
+  return nanos2;
+};
+var invalid = (input) => {
+  throw new Error(`Invalid Input: ${input}`);
+};
+var zeroDurationValue = {
+  _tag: "Millis",
+  millis: 0,
+};
+var infinityDurationValue = {
+  _tag: "Infinity",
+};
+var negativeInfinityDurationValue = {
+  _tag: "NegativeInfinity",
+};
+var DurationProto = {
+  [TypeId4]: TypeId4,
+  [symbol]() {
+    switch (this.value._tag) {
+      case "Millis":
+        return hash2(roundMillisToNanos(this.value.millis));
+      case "Nanos":
+        return hash2(this.value.nanos);
+      default:
+        return structure(this.value);
+    }
+  },
+  [symbol2](that) {
+    return isDuration(that) && equals4(this, that);
+  },
+  toString() {
+    switch (this.value._tag) {
+      case "Infinity":
+        return "Infinity";
+      case "NegativeInfinity":
+        return "-Infinity";
+      case "Nanos":
+        return `${this.value.nanos} nanos`;
+      case "Millis":
+        return `${this.value.millis} millis`;
+    }
+  },
+  toJSON() {
+    switch (this.value._tag) {
+      case "Millis":
+        return {
+          _id: "Duration",
+          _tag: "Millis",
+          millis: this.value.millis,
+        };
+      case "Nanos":
+        return {
+          _id: "Duration",
+          _tag: "Nanos",
+          nanos: String(this.value.nanos),
+        };
+      case "Infinity":
+        return {
+          _id: "Duration",
+          _tag: "Infinity",
+        };
+      case "NegativeInfinity":
+        return {
+          _id: "Duration",
+          _tag: "NegativeInfinity",
+        };
+    }
+  },
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  },
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+var make3 = (input) => {
+  const duration = Object.create(DurationProto);
+  if (typeof input === "number") {
+    if (isNaN(input) || input === 0 || Object.is(input, -0)) {
+      duration.value = zeroDurationValue;
+    } else if (!Number.isFinite(input)) {
+      duration.value =
+        input > 0 ? infinityDurationValue : negativeInfinityDurationValue;
+    } else if (!Number.isInteger(input)) {
+      duration.value = {
+        _tag: "Nanos",
+        nanos: roundMillisToNanos(input),
+      };
+    } else {
+      duration.value = {
+        _tag: "Millis",
+        millis: input,
+      };
+    }
+  } else if (input === bigint0) {
+    duration.value = zeroDurationValue;
+  } else {
+    duration.value = {
+      _tag: "Nanos",
+      nanos: input,
+    };
+  }
+  return duration;
+};
+var isDuration = (u) => hasProperty2(u, TypeId4);
+var zero = /* @__PURE__ */ make3(0);
+var infinity = /* @__PURE__ */ make3(Infinity);
+var negativeInfinity = /* @__PURE__ */ make3(-Infinity);
+var nanos = (nanos2) => make3(nanos2);
+var millis = (millis2) => make3(millis2);
+var toMillis = (self2) =>
+  match2(fromInputUnsafe(self2), {
+    onMillis: identity,
+    onNanos: (nanos2) => nanosToUnit(nanos2, 1e6),
+    onInfinity: () => Infinity,
+    onNegativeInfinity: () => -Infinity,
+  });
+var toNanosUnsafe = (input) => {
+  const self2 = fromInputUnsafe(input);
+  switch (self2.value._tag) {
+    case "Infinity":
+    case "NegativeInfinity":
+      throw new Error("Cannot convert infinite duration to nanos");
+    case "Nanos":
+      return self2.value.nanos;
+    case "Millis":
+      return roundMillisToNanos(self2.value.millis);
+  }
+};
+var match2 = /* @__PURE__ */ dual(2, (self2, options) => {
+  switch (self2.value._tag) {
+    case "Millis":
+      return options.onMillis(self2.value.millis);
+    case "Nanos":
+      return options.onNanos(self2.value.nanos);
+    case "Infinity":
+      return options.onInfinity();
+    case "NegativeInfinity":
+      return (options.onNegativeInfinity ?? options.onInfinity)();
+  }
+});
+var matchPair = /* @__PURE__ */ dual(3, (self2, that, options) => {
+  if (
+    self2.value._tag === "Infinity" ||
+    self2.value._tag === "NegativeInfinity" ||
+    that.value._tag === "Infinity" ||
+    that.value._tag === "NegativeInfinity"
+  )
+    return options.onInfinity(self2, that);
+  if (self2.value._tag === "Millis") {
+    return that.value._tag === "Millis"
+      ? options.onMillis(self2.value.millis, that.value.millis)
+      : options.onNanos(toNanosUnsafe(self2), that.value.nanos);
+  } else {
+    return options.onNanos(self2.value.nanos, toNanosUnsafe(that));
+  }
+});
+var Equivalence = (self2, that) =>
+  matchPair(self2, that, {
+    onMillis: (self3, that2) => self3 === that2,
+    onNanos: (self3, that2) => self3 === that2,
+    onInfinity: (self3, that2) => self3.value._tag === that2.value._tag,
+  });
+var equals4 = /* @__PURE__ */ dual(2, (self2, that) =>
+  Equivalence(self2, that),
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
+var isArrayNonEmpty = (self2) => self2.length > 0;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
+var normalize = (n) => (n > 0 ? Math.floor(n) : 0);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
+var Array2 = globalThis.Array;
+var isArray = Array2.isArray;
+var isArrayNonEmpty2 = isArrayNonEmpty;
+var isReadonlyArrayNonEmpty = isArrayNonEmpty;
+var empty2 = () => [];
+var of = (a) => [a];
+var map = /* @__PURE__ */ dual(2, (self2, f) => self2.map(f));
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
+var defaultScheduler;
+var getDefaultScheduler = () => (defaultScheduler ??= new MixedScheduler());
+var setMicrotask = (f) => {
+  let cancelled = false;
+  Promise.resolve().then(() => {
+    if (!cancelled) f();
+  });
+  return () => {
+    cancelled = true;
+  };
+};
+var postTask = (scheduler, f) => {
+  let cancelled = false;
+  scheduler.postTask(() => {
+    if (cancelled) return;
+    try {
+      f();
+    } catch (error) {
+      setTimeout(() => {
+        throw error;
+      }, 0);
+    }
+  });
+  return () => {
+    cancelled = true;
+  };
+};
+var setTimer =
+  typeof globalThis.setImmediate === "function"
+    ? (f) => {
+        const timer = globalThis.setImmediate(f);
+        return () => globalThis.clearImmediate(timer);
+      }
+    : (f) => {
+        const scheduler = globalThis.scheduler;
+        if (typeof scheduler?.postTask === "function")
+          return postTask(scheduler, f);
+        const timer = setTimeout(f, 0);
+        return () => clearTimeout(timer);
+      };
+var setImmediate = (f) => {
+  try {
+    return setTimer(f);
+  } catch {
+    return setMicrotask(f);
+  }
+};
+var MixedScheduler = class {
+  executionMode;
+  setImmediate;
+  constructor(executionMode = "async", setImmediateFn) {
+    this.executionMode = executionMode;
+    this.setImmediate =
+      setImmediateFn ??
+      (executionMode === "sync" ? setMicrotask : setImmediate);
+  }
+  /**
+   * Returns whether the fiber has reached its operation budget and should yield.
+   *
+   * **When to use**
+   *
+   * Use to decide whether a fiber should yield after consuming its current
+   * operation budget.
+   *
+   * @since 2.0.0
+   */
+  shouldYield(fiber2) {
+    return fiber2.currentOpCount >= fiber2.cache.maxOpsBeforeYield;
+  }
+  /**
+   * Creates a dispatcher that schedules work through this scheduler.
+   *
+   * **When to use**
+   *
+   * Use when you need a standalone dispatcher from a scheduler instance, for
+   * example in tests that enqueue tasks and then flush them deterministically.
+   *
+   * @since 4.0.0
+   */
+  makeDispatcher() {
+    return new MixedSchedulerDispatcher(this.setImmediate);
+  }
+};
+var MixedSchedulerDispatcher = class {
+  // Sorted by priority, each bucket holding its tasks in FIFO order
+  buckets = [];
+  running = void 0;
+  setImmediate;
+  constructor(setImmediateFn) {
+    this.setImmediate = setImmediateFn;
+  }
+  /**
+   * @since 2.0.0
+   */
+  scheduleTask(task, priority) {
+    const buckets = this.buckets;
+    let index2 = 0;
+    while (index2 < buckets.length && buckets[index2][0] < priority) index2++;
+    if (index2 === buckets.length) {
+      buckets.push([priority, [task]]);
+    } else if (buckets[index2][0] === priority) {
+      buckets[index2][1].push(task);
+    } else {
+      buckets.splice(index2, 0, [priority, [task]]);
+    }
+    this.running ??= this.setImmediate(this.afterScheduled);
+  }
+  /**
+   * @since 2.0.0
+   */
+  afterScheduled = () => {
+    this.running = void 0;
+    this.runTasks();
+  };
+  /**
+   * @since 2.0.0
+   */
+  runTasks() {
+    const buckets = this.buckets;
+    this.buckets = [];
+    for (let i = 0; i < buckets.length; i++) {
+      const toRun = buckets[i][1];
+      for (let j = 0; j < toRun.length; j++) {
+        toRun[j]();
+      }
+    }
+  }
+  /**
+   * @since 2.0.0
+   */
+  flush() {
+    while (this.buckets.length > 0) {
+      this.running?.();
+      this.running = void 0;
+      this.runTasks();
+    }
+  }
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/EncodingError.js
+var EncodingErrorTypeId = "~effect/encoding/EncodingError";
+var EncodingError = class
+  extends /* @__PURE__ */ TaggedError2("EncodingError")
+{
+  /**
+   * Marks this value as an encoding or decoding error for runtime guards.
+   *
+   * **When to use**
+   *
+   * Use to identify `EncodingError` instances through `isEncodingError`.
+   *
+   * @since 4.0.0
+   */
+  [EncodingErrorTypeId] = EncodingErrorTypeId;
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Hex.js
+var random2 = (length) => {
+  switch (length) {
+    case 16:
+      return random16();
+    case 32:
+      return random32();
+    default: {
+      let result2 = "";
+      for (let i = length >>> 3; i > 0; i--) {
+        result2 += random8();
+      }
+      return result2;
+    }
+  }
+};
+var hexCharCodes = /* @__PURE__ */ Uint8Array.from("0123456789abcdef", (c) =>
+  c.charCodeAt(0),
+);
+var randomWord = () => (Math.random() * 4294967296) >>> 0;
+var random8 = () => {
+  const a = randomWord();
+  return String.fromCharCode(
+    hexCharCodes[a >>> 28],
+    hexCharCodes[(a >>> 24) & 15],
+    hexCharCodes[(a >>> 20) & 15],
+    hexCharCodes[(a >>> 16) & 15],
+    hexCharCodes[(a >>> 12) & 15],
+    hexCharCodes[(a >>> 8) & 15],
+    hexCharCodes[(a >>> 4) & 15],
+    hexCharCodes[a & 15],
+  );
+};
+var random16 = () => {
+  const a = randomWord();
+  const b = randomWord();
+  return String.fromCharCode(
+    hexCharCodes[a >>> 28],
+    hexCharCodes[(a >>> 24) & 15],
+    hexCharCodes[(a >>> 20) & 15],
+    hexCharCodes[(a >>> 16) & 15],
+    hexCharCodes[(a >>> 12) & 15],
+    hexCharCodes[(a >>> 8) & 15],
+    hexCharCodes[(a >>> 4) & 15],
+    hexCharCodes[a & 15],
+    hexCharCodes[b >>> 28],
+    hexCharCodes[(b >>> 24) & 15],
+    hexCharCodes[(b >>> 20) & 15],
+    hexCharCodes[(b >>> 16) & 15],
+    hexCharCodes[(b >>> 12) & 15],
+    hexCharCodes[(b >>> 8) & 15],
+    hexCharCodes[(b >>> 4) & 15],
+    hexCharCodes[b & 15],
+  );
+};
+var random32 = () => {
+  const a = randomWord();
+  const b = randomWord();
+  const c = randomWord();
+  const d = randomWord();
+  return String.fromCharCode(
+    hexCharCodes[a >>> 28],
+    hexCharCodes[(a >>> 24) & 15],
+    hexCharCodes[(a >>> 20) & 15],
+    hexCharCodes[(a >>> 16) & 15],
+    hexCharCodes[(a >>> 12) & 15],
+    hexCharCodes[(a >>> 8) & 15],
+    hexCharCodes[(a >>> 4) & 15],
+    hexCharCodes[a & 15],
+    hexCharCodes[b >>> 28],
+    hexCharCodes[(b >>> 24) & 15],
+    hexCharCodes[(b >>> 20) & 15],
+    hexCharCodes[(b >>> 16) & 15],
+    hexCharCodes[(b >>> 12) & 15],
+    hexCharCodes[(b >>> 8) & 15],
+    hexCharCodes[(b >>> 4) & 15],
+    hexCharCodes[b & 15],
+    hexCharCodes[c >>> 28],
+    hexCharCodes[(c >>> 24) & 15],
+    hexCharCodes[(c >>> 20) & 15],
+    hexCharCodes[(c >>> 16) & 15],
+    hexCharCodes[(c >>> 12) & 15],
+    hexCharCodes[(c >>> 8) & 15],
+    hexCharCodes[(c >>> 4) & 15],
+    hexCharCodes[c & 15],
+    hexCharCodes[d >>> 28],
+    hexCharCodes[(d >>> 24) & 15],
+    hexCharCodes[(d >>> 20) & 15],
+    hexCharCodes[(d >>> 16) & 15],
+    hexCharCodes[(d >>> 12) & 15],
+    hexCharCodes[(d >>> 8) & 15],
+    hexCharCodes[(d >>> 4) & 15],
+    hexCharCodes[d & 15],
+  );
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Tracer.js
+var make4 = (options) => options;
+var DisablePropagation = /* @__PURE__ */ Reference(
+  "effect/Tracer/DisablePropagation",
+  {
+    defaultValue: constFalse,
+  },
+);
+var CurrentTraceLevel = /* @__PURE__ */ Reference(
+  "effect/Tracer/CurrentTraceLevel",
+  {
+    defaultValue: () => "Info",
+  },
+);
+var MinimumTraceLevel = /* @__PURE__ */ Reference(
+  "effect/Tracer/MinimumTraceLevel",
+  {
+    defaultValue: () => "All",
+  },
+);
+var nativeTracer = /* @__PURE__ */ make4({
+  span: (options) => new NativeSpan(options),
+});
+var NativeSpan = class {
+  _tag = "Span";
+  sampled;
+  name;
+  parent;
+  annotations;
+  links;
+  startTime;
+  kind;
+  status;
+  _traceId = void 0;
+  _spanId = void 0;
+  _attributes = void 0;
+  _events = void 0;
+  constructor(options) {
+    this.name = options.name;
+    this.parent = options.parent;
+    this.annotations = options.annotations;
+    this.links = options.links;
+    this.startTime = options.startTime;
+    this.kind = options.kind;
+    this.sampled = options.sampled;
+    this.status = {
+      _tag: "Started",
+      startTime: options.startTime,
+    };
+  }
+  get traceId() {
+    return (this._traceId ??=
+      getOrUndefined(this.parent)?.traceId ?? random2(32));
+  }
+  get spanId() {
+    return (this._spanId ??= random2(16));
+  }
+  get attributes() {
+    return (this._attributes ??= /* @__PURE__ */ new Map());
+  }
+  get events() {
+    return (this._events ??= []);
+  }
+  end(endTime, exit3) {
+    if (this.status._tag === "Ended") return;
+    this.status = {
+      _tag: "Ended",
+      endTime,
+      exit: exit3,
+      startTime: this.status.startTime,
+    };
+  }
+  attribute(key2, value) {
+    if (this.status._tag === "Ended") return;
+    this.attributes.set(key2, value);
+  }
+  event(name, startTime, attributes) {
+    if (this.status._tag === "Ended") return;
+    this.events.push([name, startTime, attributes ?? {}]);
+  }
+  addLinks(links) {
+    if (this.status._tag === "Ended") return;
+    this.links.push(...links);
+  }
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/references.js
+var TracerTimingEnabled = /* @__PURE__ */ Reference(
+  "effect/References/TracerTimingEnabled",
+  {
+    defaultValue: constTrue,
+  },
+);
+var TracerSpanAnnotations = /* @__PURE__ */ Reference(
+  "effect/References/TracerSpanAnnotations",
+  {
+    defaultValue: () => ({}),
+  },
+);
+var TracerSpanLinks = /* @__PURE__ */ Reference(
+  "effect/References/TracerSpanLinks",
+  {
+    defaultValue: () => [],
+  },
+);
+var CurrentLogAnnotations = /* @__PURE__ */ Reference(
+  "effect/References/CurrentLogAnnotations",
+  {
+    defaultValue: () => ({}),
+  },
+);
+var UnhandledLogLevel = /* @__PURE__ */ Reference(
+  "effect/References/UnhandledLogLevel",
+  {
+    defaultValue: () => "Error",
+  },
+);
+var CurrentLogSpans = /* @__PURE__ */ Reference(
+  "effect/References/CurrentLogSpans",
+  {
+    defaultValue: () => [],
+  },
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/effect.js
+var Interrupt = class extends ReasonBase {
+  constructor(fiberId2, annotations = constEmptyAnnotations) {
+    super("Interrupt", annotations, "Interrupted");
+    this.fiberId = fiberId2;
+  }
+  toString() {
+    return `Interrupt(${this.fiberId})`;
+  }
+  toJSON() {
+    return {
+      _tag: "Interrupt",
+      fiberId: this.fiberId,
+    };
+  }
+  [symbol2](that) {
+    return (
+      isInterruptReason(that) &&
+      this.fiberId === that.fiberId &&
+      this.annotations === that.annotations
+    );
+  }
+  [symbol]() {
+    return string(`${this._tag}:${this.fiberId}`);
+  }
+};
+var causeInterrupt = (fiberId2) => new CauseImpl([new Interrupt(fiberId2)]);
+var hasFails = (self2) => self2.reasons.some(isFailReason);
+var findError = (self2) => {
+  for (let i = 0; i < self2.reasons.length; i++) {
+    const reason = self2.reasons[i];
+    if (reason._tag === "Fail") {
+      return succeed2(reason.error);
+    }
+  }
+  return fail2(self2);
+};
+var hasDies = (self2) => self2.reasons.some(isDieReason);
+var causeElectDefects = (self2) =>
+  hasDies(self2) && hasFails(self2)
+    ? causeFromReasons(
+        self2.reasons.map((reason) =>
+          reason._tag === "Fail" && !isDone(reason.error)
+            ? new Die(reason.error, reason.annotations)
+            : reason,
+        ),
+      )
+    : self2;
+var findRecoverableError = (self2) =>
+  hasDies(self2) ? fail2(causeElectDefects(self2)) : findError(self2);
+var hasInterrupts = (self2) => self2.reasons.some(isInterruptReason);
+var causeMap = /* @__PURE__ */ dual(2, (self2, f) => {
+  let hasFail = false;
+  const failures = self2.reasons.map((failure) => {
+    if (isFailReason(failure)) {
+      hasFail = true;
+      return new Fail(f(failure.error), failure.annotations);
+    }
+    return failure;
+  });
+  return hasFail ? causeFromReasons(failures) : self2;
+});
+var causeSquash = (self2) => {
+  let die5;
+  for (const reason of self2.reasons) {
+    if (reason._tag === "Fail") return reason.error;
+    if (reason._tag === "Die") die5 ??= reason;
+  }
+  if (die5 !== void 0) return die5.defect;
+  if (self2.reasons.length > 0)
+    return new globalThis.Error("All fibers interrupted without error");
+  return new globalThis.Error("Empty cause");
+};
+var causePrettyErrors = (self2, options) => {
+  const errors = [];
+  const interrupts = [];
+  if (self2.reasons.length === 0) return errors;
+  const prevStackLimit = getStackTraceLimit();
+  if (prevStackLimit !== 0) setStackTraceLimit(1);
+  try {
+    for (const failure of self2.reasons) {
+      if (failure._tag === "Interrupt") {
+        interrupts.push(failure);
+        continue;
+      }
+      errors.push(
+        causePrettyError(
+          failure._tag === "Die" ? failure.defect : failure.error,
+          failure.annotations,
+          options,
+        ),
+      );
+    }
+    if (errors.length === 0) {
+      const cause = new Error("The fiber was interrupted by:");
+      cause.name = "InterruptCause";
+      cause.stack = interruptCauseStack(cause, interrupts);
+      const error = new globalThis.Error(
+        "All fibers interrupted without error",
+        {
+          cause,
+        },
+      );
+      error.name = "InterruptError";
+      error.stack = `${error.name}: ${error.message}`;
+      errors.push(causePrettyError(error, interrupts[0].annotations, options));
+    }
+  } finally {
+    if (prevStackLimit !== 0) setStackTraceLimit(prevStackLimit);
+  }
+  return errors;
+};
+var causePrettyError = (
+  original,
+  annotations,
+  options,
+  seen3 = /* @__PURE__ */ new Set(),
+) => {
+  const kind = typeof original;
+  let error;
+  if (original && kind === "object") {
+    seen3.add(original);
+    const cause = original.cause;
+    error = new globalThis.Error(causePrettyMessage(original), {
+      cause:
+        cause !== void 0 && !seen3.has(cause)
+          ? causePrettyError(cause, void 0, void 0, seen3)
+          : void 0,
+    });
+    if (typeof original.name === "string") {
+      error.name = original.name;
+    }
+    if (typeof original.stack === "string") {
+      error.stack = cleanErrorStack(original.stack, error, annotations);
+    } else {
+      const stack2 = `${error.name}: ${error.message}`;
+      error.stack = annotations
+        ? addStackAnnotations(stack2, annotations)
+        : stack2;
+    }
+    if (options?.includeCauseInStack) {
+      error.stack = renderPrettyError(error);
+    }
+    for (const key2 of Object.keys(original)) {
+      if (!(key2 in error)) {
+        error[key2] = original[key2];
+      }
+    }
+  } else {
+    error = new globalThis.Error(
+      !original
+        ? `Unknown error: ${original}`
+        : kind === "string"
+          ? original
+          : formatJson(original),
+    );
+    const stack2 = `${error.name}: ${error.message}`;
+    error.stack = annotations
+      ? addStackAnnotations(stack2, annotations)
+      : stack2;
+  }
+  return error;
+};
+var causePrettyMessage = (u) => {
+  if (typeof u.message === "string") {
+    return u.message;
+  } else if (
+    typeof u.toString === "function" &&
+    u.toString !== Object.prototype.toString &&
+    u.toString !== Array.prototype.toString
+  ) {
+    try {
+      return u.toString();
+    } catch {}
+  }
+  return formatJson(u);
+};
+var locationRegExp = /\((.*)\)/g;
+var cleanErrorStack = (stack2, error, annotations) => {
+  const message = `${error.name}: ${error.message}`;
+  const lines = (
+    stack2.startsWith(message) ? stack2.slice(message.length) : stack2
+  ).split("\n");
+  const out = [message];
+  for (let i = 1; i < lines.length; i++) {
+    if (/Generator\.next|~effect\/(?:Effect|Utils)/.test(lines[i])) {
+      break;
+    }
+    out.push(lines[i]);
+  }
+  return annotations
+    ? addStackAnnotations(out.join("\n"), annotations)
+    : out.join("\n");
+};
+var addStackAnnotations = (stack2, annotations) => {
+  const frame = annotations?.get(StackTraceKey);
+  if (frame) {
+    stack2 = `${stack2}
+${currentStackTrace(frame)}`;
+  }
+  return stack2;
+};
+var interruptCauseStack = (error, interrupts) => {
+  const out = [`${error.name}: ${error.message}`];
+  for (const current of interrupts) {
+    const fiberId2 =
+      current.fiberId !== void 0 ? `#${current.fiberId}` : "unknown";
+    const frame = current.annotations.get(InterruptorStackTrace.key);
+    out.push(`    at fiber (${fiberId2})`);
+    if (frame) out.push(currentStackTrace(frame));
+  }
+  return out.join("\n");
+};
+var currentStackTrace = (frame) => {
+  const out = [];
+  let current = frame;
+  let i = 0;
+  while (current && i < 10) {
+    const stack2 = current.stack();
+    if (stack2) {
+      const locationMatchAll = stack2.matchAll(locationRegExp);
+      let match5 = false;
+      for (const [, location] of locationMatchAll) {
+        match5 = true;
+        out.push(`    at ${current.name} (${location})`);
+      }
+      if (!match5) {
+        out.push(`    at ${current.name} (${stack2.replace(/^at /, "")})`);
+      }
+    } else {
+      out.push(`    at ${current.name}`);
+    }
+    current = current.parent;
+    i++;
+  }
+  return out.join("\n");
+};
+var causePretty = (cause) =>
+  causePrettyErrors(cause).map(renderPrettyError).join("\n");
+var renderPrettyError = (e) =>
+  e.cause
+    ? `${e.stack} {
+${renderErrorCause(e.cause, "  ")}
+}`
+    : e.stack;
+var renderErrorCause = (cause, prefix) => {
+  const lines = cause.stack.split("\n");
+  let stack2 = `${prefix}[cause]: ${lines[0]}`;
+  for (let i = 1, len = lines.length; i < len; i++) {
+    stack2 += `
+${prefix}${lines[i]}`;
+  }
+  if (cause.cause) {
+    stack2 += ` {
+${renderErrorCause(cause.cause, `${prefix}  `)}
+${prefix}}`;
+  }
+  return stack2;
+};
+var FiberTypeId = "~effect/Fiber";
+var fiberVariance = {
+  _A: identity,
+  _E: identity,
+};
+var nextFiberId = 0;
+var AsyncResource = /* @__PURE__ */ (() => {
+  try {
+    return globalThis.process?.getBuiltinModule?.("node:async_hooks")
+      ?.AsyncResource;
+  } catch {
+    return void 0;
+  }
+})();
+var captureAsyncContext = () =>
+  AsyncResource === void 0 ? void 0 : new AsyncResource("effect/Fiber");
+var getCurrentFiber = () => globalThis[currentFiberTypeId];
+var FiberImpl = class {
+  constructor(context3, interruptible2 = true, parent) {
+    this.setContext(context3);
+    this.id = ++nextFiberId;
+    this.currentOpCount = 0;
+    this.interruptible = interruptible2;
+    this._stack = [];
+    this._observers = void 0;
+    this._exit = void 0;
+    this._children = void 0;
+    this._interruptedCause = void 0;
+    this._yielded = void 0;
+    this._autoYielded = false;
+    this._running = false;
+    this._deferredInterrupt = false;
+    this._parent = void 0;
+    this._asyncContext = void 0;
+    this.cache.runtimeMetrics?.recordFiberStart(this.context);
+    this.supervisor = this.cache.supervisor;
+    this.supervisor?.onStart(this, parent);
+  }
+  get [FiberTypeId]() {
+    return fiberVariance;
+  }
+  get currentDispatcher() {
+    return (this._dispatcher ??= this.cache.scheduler.makeDispatcher());
+  }
+  getRef(ref) {
+    return getReferenceUnsafe(this.context, ref);
+  }
+  addObserver(cb) {
+    if (this._exit) {
+      cb(this._exit);
+      return constVoid;
+    }
+    (this._observers ??= []).push(cb);
+    return () => this.removeObserver(cb);
+  }
+  removeObserver(cb) {
+    if (this._exit || this._observers === void 0) return;
+    const index2 = this._observers.indexOf(cb);
+    if (index2 >= 0) {
+      this._observers.splice(index2, 1);
+    }
+  }
+  interruptUnsafe(fiberId2, annotations) {
+    if (this._exit) {
+      return;
+    }
+    let cause = causeInterrupt(fiberId2);
+    if (this.cache.stackFrame) {
+      cause = causeAnnotateMap(
+        cause,
+        /* @__PURE__ */ new Map([[StackTraceKey, this.cache.stackFrame]]),
+      );
+    }
+    if (annotations) {
+      cause = causeAnnotateMap(cause, annotations.mapUnsafe);
+    }
+    this._interruptedCause = this._interruptedCause
+      ? causeAddInterrupts(this._interruptedCause, cause)
+      : cause;
+    if (this.interruptible) {
+      if (this._running) {
+        this._deferredInterrupt = true;
+      } else {
+        this.evaluate(failCause(this._interruptedCause));
+      }
+    }
+  }
+  pollUnsafe() {
+    return this._exit;
+  }
+  evaluate(effect2) {
+    if (this._exit) {
+      return;
+    } else if (this._asyncContext !== void 0) {
+      const asyncContext = this._asyncContext;
+      this._asyncContext = void 0;
+      let entered = false;
+      try {
+        return asyncContext.runInAsyncScope(() => {
+          entered = true;
+          return this.evaluate(effect2);
+        });
+      } catch (error) {
+        if (entered) throw error;
+      } finally {
+        asyncContext.emitDestroy();
+      }
+      return this.evaluate(effect2);
+    } else if (this._yielded !== void 0) {
+      const yielded = this._yielded;
+      this._yielded = void 0;
+      yielded();
+    }
+    const exit3 = this.runLoop(effect2);
+    if (exit3 === Yield) {
+      this._asyncContext = captureAsyncContext();
+      return;
+    }
+    const interruptChildren =
+      fiberMiddleware.interruptChildren &&
+      fiberMiddleware.interruptChildren(this, exit3);
+    if (interruptChildren !== void 0) {
+      this.interruptible = false;
+      return this.evaluate(interruptChildren);
+    }
+    this._exit = exit3;
+    this.cache.runtimeMetrics?.recordFiberEnd(this.context, exit3);
+    if (this._parent) {
+      this._parent._children?.delete(this);
+      this._parent = void 0;
+    }
+    this.supervisor?.onEnd(this, exit3);
+    if (this._observers !== void 0) {
+      const observers = this._observers;
+      this._observers = void 0;
+      for (let i = 0; i < observers.length; i++) {
+        observers[i](exit3);
+      }
+    }
+    this._children = void 0;
+    this.context = empty();
+    const cache2 = this.cache;
+    if (cache2.span !== void 0 || cache2.stackFrame !== void 0) {
+      this.cache = {
+        ...cache2,
+        span: void 0,
+        stackFrame: void 0,
+      };
+    }
+  }
+  runLoop(effect2) {
+    const prevFiber = globalThis[currentFiberTypeId];
+    globalThis[currentFiberTypeId] = this;
+    const prevRunning = this._running;
+    this._running = true;
+    let yielding = false;
+    let resuming = this._autoYielded;
+    this._autoYielded = false;
+    let current = effect2;
+    this.currentOpCount = resuming ? 1 : 0;
+    try {
+      while (true) {
+        try {
+          if (this._deferredInterrupt) {
+            this._deferredInterrupt = false;
+            current = failCause(this._interruptedCause);
+          }
+          this.currentOpCount++;
+          const cache2 = this.cache;
+          if (
+            !resuming &&
+            !yielding &&
+            !cache2.preventYield &&
+            cache2.scheduler.shouldYield(this)
+          ) {
+            yielding = true;
+            current = this.yieldNow(current, 0, true);
+          } else {
+            resuming = false;
+            current = cache2.tracerContext
+              ? cache2.tracerContext(current, this)
+              : current[evaluate](this);
+          }
+          if (current === Yield) {
+            const yielded = this._yielded;
+            if (ExitTypeId in yielded) {
+              this._deferredInterrupt = false;
+              this._yielded = void 0;
+              return yielded;
+            } else if (this._deferredInterrupt) {
+              this._yielded = void 0;
+              yielded();
+              continue;
+            }
+            return Yield;
+          }
+        } catch (error) {
+          if (!hasProperty(current, evaluate)) {
+            this._stack.length = 0;
+            return exitDie(
+              `Fiber.runLoop: Not a valid effect: ${String(current)}`,
+            );
+          }
+          current = exitDie(error);
+        }
+      }
+    } finally {
+      this._running = prevRunning;
+      globalThis[currentFiberTypeId] = prevFiber;
+    }
+  }
+  getCont(symbol4) {
+    if (this._deferredInterrupt) {
+      this._deferredInterrupt = false;
+      return deferredInterruptCont;
+    }
+    while (true) {
+      const op = this._stack.pop();
+      if (!op) return void 0;
+      const all2 = op[contAll];
+      if (all2 !== void 0) {
+        const cont = all2.call(op, this);
+        if (cont) {
+          cont[symbol4] = cont;
+          return cont;
+        }
+      }
+      if (op[symbol4]) return op;
+    }
+  }
+  // Primitives built by other versions of effect call succeedWith, children
+  // and currentSpanLocal, so they stay fiber members.
+  // Passes a success value straight to the next continuation instead of
+  // returning an Exit for the run loop to unwrap. Each call counts as an
+  // operation, and every `maxInlineSteps`th call returns an Exit instead, so
+  // continuations calling continuations never nest deeper than that.
+  succeedWith(value) {
+    if ((++this.currentOpCount & (maxInlineSteps - 1)) === 0) {
+      return exitSucceed(value);
+    }
+    const cont = this.getCont(contA);
+    return cont ? cont[contA](value, this) : this.yieldWith(exitSucceed(value));
+  }
+  yieldWith(value) {
+    this._yielded = value;
+    return Yield;
+  }
+  // Resumes with `effect` from a scheduled task, unless the fiber is resumed
+  // some other way first, such as by an interrupt.
+  yieldNow(
+    effect2,
+    priority = 0,
+    automatic = false,
+    dispatcher = this.currentDispatcher,
+  ) {
+    let resumed = false;
+    dispatcher.scheduleTask(() => {
+      if (resumed) return;
+      this._autoYielded = automatic;
+      this.evaluate(effect2);
+    }, priority);
+    return this.yieldWith(() => {
+      resumed = true;
+    });
+  }
+  children() {
+    return (this._children ??= /* @__PURE__ */ new Set());
+  }
+  pipe() {
+    return pipeArguments(this, arguments);
+  }
+  setContext(context3) {
+    const previous = this.context;
+    this.context = context3;
+    if (previous !== void 0 && hasSameCache(previous, context3)) return;
+    const root12 = context3.cacheRoot;
+    const cache2 = (root12._fiberCache ??=
+      deriveFiberContextCache(previous, context3) ??
+      makeFiberContextCache(context3));
+    if (this.cache?.scheduler !== cache2.scheduler) {
+      this._dispatcher = void 0;
+    }
+    this.cache = cache2;
+  }
+  get currentSpanLocal() {
+    const span = this.cache.span;
+    return span?._tag === "Span" ? span : void 0;
+  }
+};
+var deriveFiberContextCache = (previous, context3) => {
+  const overlay = context3.overlay;
+  const cache2 = previous?.cacheRoot._fiberCache;
+  if (
+    cache2 === void 0 ||
+    overlay === void 0 ||
+    overlay.parent !== previous.overlay ||
+    context3.base !== previous.base
+  )
+    return;
+  if (overlay.key === ParentSpanKey)
+    return {
+      ...cache2,
+      span: overlay.value,
+    };
+  if (overlay.key === CurrentStackFrameKey)
+    return {
+      ...cache2,
+      stackFrame: overlay.value,
+    };
+};
+var makeFiberContextCache = (context3) => {
+  const get4 = (key2) => getOrUndefinedUnsafe(context3, key2);
+  const currentTracer = get4(TracerKey);
+  return {
+    scheduler: get4(SchedulerKey) ?? getDefaultScheduler(),
+    tracer: currentTracer,
+    tracerContext: currentTracer?.["context"],
+    tracerEnabled: get4(TracerEnabledKey) ?? defaultTracerEnabled,
+    span: get4(ParentSpanKey),
+    logLevel: get4(CurrentLogLevelKey) ?? defaultCurrentLogLevel,
+    minimumLogLevel: get4(MinimumLogLevelKey) ?? defaultMinimumLogLevel,
+    stackFrame: get4(CurrentStackFrameKey),
+    runtimeMetrics: get4(FiberRuntimeMetricsKey),
+    supervisor: get4(SupervisorKey),
+    maxOpsBeforeYield: get4(MaxOpsBeforeYieldKey) ?? defaultMaxOpsBeforeYield,
+    preventYield:
+      get4(PreventSchedulerYieldKey) ?? defaultPreventSchedulerYield,
+  };
+};
+var deferredInterruptCont = {
+  [contA](_value, fiber2) {
+    return failCause(fiber2._interruptedCause);
+  },
+  [contE](_cause, fiber2) {
+    return failCause(fiber2._interruptedCause);
+  },
+};
+var maxInlineSteps = 32;
+var fiberMiddleware = {
+  interruptChildren: void 0,
+};
+var fiberStackAnnotations = (fiber2) => {
+  if (!fiber2.cache.stackFrame) return void 0;
+  const annotations = /* @__PURE__ */ new Map();
+  annotations.set(InterruptorStackTrace.key, fiber2.cache.stackFrame);
+  return makeUnsafe(annotations);
+};
+var fiberAwait = (self2) => {
+  const impl = self2;
+  if (impl._exit) return succeed3(impl._exit);
+  return callbackNoSignal((resume) => {
+    if (impl._exit) return resume(succeed3(impl._exit));
+    return sync(self2.addObserver((exit3) => resume(succeed3(exit3))));
+  }, impl);
+};
+var fiberAwaitAll = (self2) =>
+  suspend(() => {
+    const fibers = Array.from(self2);
+    return callbackNoSignal((resume) => {
+      const exits = [];
+      let cancel = void 0;
+      function loop2() {
+        while (exits.length < fibers.length) {
+          const fiber2 = fibers[exits.length];
+          if (fiber2._exit) {
+            exits.push(fiber2._exit);
+            continue;
+          }
+          cancel = fiber2.addObserver((exit3) => {
+            exits.push(exit3);
+            loop2();
+          });
+          return;
+        }
+        resume(succeed3(exits));
+      }
+      loop2();
+      return sync(() => cancel?.());
+    }, fibers);
+  });
+var fiberJoin = (self2) => {
+  const impl = self2;
+  if (impl._exit) return impl._exit;
+  return callbackNoSignal((resume) => {
+    if (impl._exit) return resume(impl._exit);
+    return sync(self2.addObserver(resume));
+  }, impl);
+};
+var fiberInterrupt = (self2) =>
+  withFiber((fiber2) => fiberInterruptAs(self2, fiber2.id));
+var fiberInterruptAs = /* @__PURE__ */ dual(
+  (args2) => hasProperty(args2[0], FiberTypeId),
+  (self2, fiberId2, annotations) =>
+    withFiber((parent) => {
+      let ann = fiberStackAnnotations(parent);
+      ann = ann && annotations ? merge(ann, annotations) : (ann ?? annotations);
+      self2.interruptUnsafe(fiberId2, ann);
+      return asVoid(fiberAwait(self2));
+    }),
+);
+var fiberInterruptAll = (fibers) =>
+  withFiber((parent) => {
+    const annotations = fiberStackAnnotations(parent);
+    let fiberArr = empty2();
+    for (const fiber2 of fibers) {
+      fiber2.interruptUnsafe(parent.id, annotations);
+      fiberArr.push(fiber2);
+    }
+    return asVoid(fiberAwaitAll(fiberArr));
+  });
+var succeed3 = exitSucceed;
+var failCause = exitFailCause;
+var fail3 = exitFail;
+var sync = /* @__PURE__ */ makePrimitive({
+  op: "Sync",
+  [evaluate](fiber2) {
+    const thunk = this[args];
+    const value = thunk();
+    const cont = fiber2.getCont(contA);
+    return cont
+      ? cont[contA](value, fiber2)
+      : fiber2.yieldWith(exitSucceed(value));
+  },
+});
+var suspend = /* @__PURE__ */ makePrimitive({
+  op: "Suspend",
+  [evaluate](_fiber) {
+    const thunk = this[args];
+    return thunk();
+  },
+});
+var fromResult = /* @__PURE__ */ match({
+  onFailure: fail3,
+  onSuccess: succeed3,
+});
+var yieldNowWith = /* @__PURE__ */ makePrimitive({
+  op: "Yield",
+  [evaluate](fiber2) {
+    return fiber2.yieldNow(exitVoid, this[args] ?? 0);
+  },
+});
+var yieldNow = /* @__PURE__ */ yieldNowWith(0);
+var succeedNone = /* @__PURE__ */ succeed3(/* @__PURE__ */ none2());
+var failCauseSync = (evaluate2) => suspend(() => failCause(evaluate2()));
+var die = (defect) => exitDie(defect);
+var void_ = /* @__PURE__ */ succeed3(void 0);
+var try_ = (options) => {
+  const evaluate2 = typeof options === "function" ? options : options.try;
+  const catcher =
+    typeof options === "function"
+      ? (cause) => new UnknownError(cause, "An error occurred in Effect.try")
+      : options.catch;
+  return suspend(() => {
+    try {
+      return succeed3(evaluate2());
+    } catch (err) {
+      return fail3(catcher(err));
+    }
+  });
+};
+var tryPromise = (options) => {
+  const f = typeof options === "function" ? options : options.try;
+  const catcher =
+    typeof options === "function"
+      ? (cause) =>
+          new UnknownError(cause, "An error occurred in Effect.tryPromise")
+      : options.catch;
+  return callbackOptions(function (resume, signal) {
+    const failWithCatch = (cause) =>
+      suspend(() => {
+        try {
+          return fail3(internalCall(() => catcher(cause)));
+        } catch (err) {
+          return die(err);
+        }
+      });
+    try {
+      f(signal).then(
+        (a) => resume(succeed3(a)),
+        (e) => resume(failWithCatch(e)),
+      );
+    } catch (err) {
+      resume(failWithCatch(err));
+    }
+  }, f.length !== 0);
+};
+var callbackOptions = /* @__PURE__ */ (function () {
+  const Proto2 = /* @__PURE__ */ makePrimitiveProto({
+    op: "Async",
+    [evaluate](fiber2) {
+      let resumed = false;
+      let yielded = false;
+      const controller = this.withSignal ? new AbortController() : void 0;
+      const onCancel = this.register.call(
+        fiber2.cache.scheduler,
+        (effect2) => {
+          if (resumed) return;
+          resumed = true;
+          if (yielded) {
+            fiber2.evaluate(effect2);
+          } else {
+            yielded = effect2;
+          }
+        },
+        controller?.signal,
+      );
+      if (yielded !== false) return yielded;
+      yielded = true;
+      fiber2.supervisor?.onBlock(fiber2, this.blockedOn);
+      fiber2.yieldWith(() => {
+        resumed = true;
+        fiber2.supervisor?.onUnblock(fiber2);
+      });
+      const cancel =
+        controller === void 0
+          ? onCancel
+          : suspend(() => {
+              controller.abort();
+              return onCancel ?? exitVoid;
+            });
+      if (cancel !== void 0) fiber2._stack.push(asyncFinalizer(cancel));
+      return Yield;
+    },
+  });
+  const AsyncImpl = function (register, withSignal, blockedOn) {
+    this.register = register;
+    this.withSignal = withSignal;
+    this.blockedOn = blockedOn;
+  };
+  AsyncImpl.prototype = Proto2;
+  return function (register, withSignal, blockedOn) {
+    return new AsyncImpl(register, withSignal, blockedOn);
+  };
+})();
+var asyncFinalizer = /* @__PURE__ */ makePrimitive({
+  op: "AsyncFinalizer",
+  [contAll](fiber2) {
+    if (fiber2.interruptible) {
+      fiber2.interruptible = false;
+      fiber2._stack.push(setInterruptibleTrue);
+    }
+  },
+  [contE](cause, _fiber) {
+    return hasInterrupts(cause)
+      ? new ContImpl(
+          combineFinalizerCause(exitFailCause(cause), this[args]),
+          returnPayload,
+          failCause(cause),
+        )
+      : failCause(cause);
+  },
+});
+var callback = (register, options) =>
+  callbackOptions(register, register.length >= 2, options?.blockedOn);
+var callbackNoSignal = (register, blockedOn) =>
+  callbackOptions(register, false, blockedOn);
+var never = /* @__PURE__ */ (() => {
+  const self2 = /* @__PURE__ */ callback(constVoid);
+  self2.blockedOn = self2;
+  return self2;
+})();
+var gen = (...args2) => {
+  if (args2.length === 1) {
+    const body2 = args2[0];
+    return suspend(() => fromIteratorUnsafe(body2()));
+  }
+  const [options, body] = args2;
+  return suspend(() => fromIteratorUnsafe(body.call(options.self)));
+};
+var fnBody = (bodyOrOptions, pipeables) =>
+  typeof bodyOrOptions === "function"
+    ? bodyOrOptions
+    : pipeables.shift().bind(bodyOrOptions.self);
+var fnUntraced = (bodyOrOptions, ...pipeables) => {
+  const body = fnBody(bodyOrOptions, pipeables);
+  const fn2 =
+    pipeables.length === 0
+      ? function () {
+          return suspend(() => fromIteratorUnsafe(body.apply(this, arguments)));
+        }
+      : function (...args2) {
+          let effect2 = suspend(() =>
+            fromIteratorUnsafe(body.apply(this, args2)),
+          );
+          for (let i = 0; i < pipeables.length; i++) {
+            effect2 = pipeables[i](effect2, ...args2);
+          }
+          return effect2;
+        };
+  return defineFunctionLength(body.length, fn2);
+};
+var defineFunctionLength = (length, fn2) =>
+  Object.defineProperty(fn2, "length", {
+    value: length,
+    configurable: true,
+  });
+var fnUntracedEager = (bodyOrOptions, ...pipeables) => {
+  const body = fnBody(bodyOrOptions, pipeables);
+  return defineFunctionLength(
+    body.length,
+    pipeables.length === 0
+      ? function () {
+          return fromIteratorEagerUnsafe(() => body.apply(this, arguments));
+        }
+      : function (...args2) {
+          let effect2 = fromIteratorEagerUnsafe(() => body.apply(this, args2));
+          for (const pipeable of pipeables) {
+            effect2 = pipeable(effect2, ...args2);
+          }
+          return effect2;
+        },
+  );
+};
+var fromIteratorEagerUnsafe = (evaluate2) => {
+  try {
+    const iterator = evaluate2();
+    let value = void 0;
+    while (true) {
+      const state2 = iterator.next(value);
+      if (state2.done) {
+        return succeed3(state2.value);
+      }
+      const primitive = state2.value;
+      if (primitive && primitive._tag === "Success") {
+        value = primitive.value;
+        continue;
+      } else if (primitive && primitive._tag === "Failure") {
+        return state2.value;
+      } else {
+        let isFirstExecution = true;
+        return suspend(() => {
+          if (isFirstExecution) {
+            isFirstExecution = false;
+            return flatMap(state2.value, (value2) =>
+              fromIteratorUnsafe(iterator, value2),
+            );
+          } else {
+            return suspend(() => fromIteratorUnsafe(evaluate2()));
+          }
+        });
+      }
+    }
+  } catch (error) {
+    return die(error);
+  }
+};
+var fromIteratorUnsafe = /* @__PURE__ */ (function () {
+  const Proto2 = /* @__PURE__ */ makePrimitiveProto({
+    op: "Iterator",
+    [contA](value, fiber2) {
+      const iter = this.iterator;
+      while (true) {
+        const state2 = iter.next(value);
+        if (state2.done) return fiber2.succeedWith(state2.value);
+        if (!effectIsExit(state2.value)) {
+          fiber2._stack.push(this);
+          return state2.value;
+        } else if (state2.value._tag === "Failure") {
+          return state2.value;
+        }
+        value = state2.value.value;
+      }
+    },
+    [evaluate](fiber2) {
+      return this[contA](this.initial, fiber2);
+    },
+  });
+  const IteratorImpl = function (iterator, initial) {
+    this.iterator = iterator;
+    this.initial = initial;
+  };
+  IteratorImpl.prototype = Proto2;
+  return function (iterator, initial) {
+    return new IteratorImpl(iterator, initial);
+  };
+})();
+var evaluateCont = function (fiber2) {
+  fiber2._stack.push(this);
+  return this[args];
+};
+var OnSuccessProto = /* @__PURE__ */ makePrimitiveProto({
+  op: "OnSuccess",
+  [evaluate]: evaluateCont,
+});
+var ContImpl = function (self2, cont, payload) {
+  this[args] = self2;
+  this[contA] = cont;
+  this.payload = payload;
+};
+ContImpl.prototype = OnSuccessProto;
+var returnPayload = function () {
+  return this.payload;
+};
+var succeedPayload = function (_value, fiber2) {
+  return fiber2.succeedWith(this.payload);
+};
+var continuationMarksStack = /* @__PURE__ */ (() => {
+  const limit = /* @__PURE__ */ getStackTraceLimit();
+  if (limit === 0) return false;
+  const marker = "~effect/Effect/stackProbe";
+  const probe = {
+    [marker]: function stackProbe() {
+      return new Error();
+    },
+  };
+  setStackTraceLimit(1);
+  const error = /* @__PURE__ */ probe[marker]();
+  setStackTraceLimit(limit);
+  return error.stack?.includes("[as " + marker + "]") === true;
+})();
+var mapCont = function (value, fiber2) {
+  const f = this.payload;
+  return fiber2.succeedWith(
+    continuationMarksStack ? f(value) : internalCall(() => f(value)),
+  );
+};
+var andThenCont = function (value) {
+  const f = this.payload;
+  return f(value);
+};
+var tapCont = function (value) {
+  const f = this.payload;
+  return new ContImpl(f(value), succeedPayload, value);
+};
+var tapEffectCont = function (value) {
+  return new ContImpl(this.payload, succeedPayload, value);
+};
+var asSome = (self2) => map2(self2, some2);
+var andThen = /* @__PURE__ */ dual(
+  2,
+  (self2, f) =>
+    new ContImpl(self2, isEffect(f) ? returnPayload : andThenCont, f),
+);
+var tap = /* @__PURE__ */ dual(
+  2,
+  (self2, f) => new ContImpl(self2, isEffect(f) ? tapEffectCont : tapCont, f),
+);
+var asVoid = (self2) => new ContImpl(self2, returnPayload, exitVoid);
+var flatMap = /* @__PURE__ */ dual(
+  2,
+  (self2, f) => new ContImpl(self2, andThenCont, f),
+);
+var effectIsExit = (effect2) => effect2[ExitTypeId] !== void 0;
+var flatMapEager = /* @__PURE__ */ dual(2, (self2, f) => {
+  if (effectIsExit(self2)) {
+    return self2._tag === "Success" ? f(self2.value) : self2;
+  }
+  return flatMap(self2, f);
+});
+var flatten3 = (self2) => flatMap(self2, identity);
+var map2 = /* @__PURE__ */ dual(
+  2,
+  (self2, f) => new ContImpl(self2, mapCont, f),
+);
+var mapEager = /* @__PURE__ */ dual(2, (self2, f) =>
+  effectIsExit(self2) ? exitMap(self2, f) : map2(self2, f),
+);
+var mapErrorEager = /* @__PURE__ */ dual(2, (self2, f) =>
+  effectIsExit(self2) ? exitMapError(self2, f) : mapError(self2, f),
+);
+var exitInterrupt = (fiberId2) => exitFailCause(causeInterrupt(fiberId2));
+var exitIsSuccess = (self2) => self2._tag === "Success";
+var exitFilterCause = (self2) =>
+  self2._tag === "Failure" ? succeed2(self2.cause) : fail2(self2);
+var exitVoid = /* @__PURE__ */ exitSucceed(void 0);
+var exitMap = /* @__PURE__ */ dual(2, (self2, f) =>
+  self2._tag === "Success" ? exitSucceed(f(self2.value)) : self2,
+);
+var exitMapError = /* @__PURE__ */ dual(2, (self2, f) => {
+  if (self2._tag === "Success") return self2;
+  return exitFailCause(causeMap(self2.cause, f));
+});
+var exitZipRight = /* @__PURE__ */ dual(2, (self2, that) =>
+  exitIsSuccess(self2) ? that : self2,
+);
+var exitAsVoidAll = (exits) => {
+  const failures = [];
+  for (const exit3 of exits) {
+    if (exit3._tag === "Failure") {
+      failures.push(...exit3.cause.reasons);
+    }
+  }
+  return failures.length === 0
+    ? exitVoid
+    : exitFailCause(causeFromReasons(failures));
+};
+var updateContext = /* @__PURE__ */ dual(2, (self2, f) =>
+  withFiber((fiber2) => {
+    const prevContext = fiber2.context;
+    const nextContext = f(prevContext);
+    if (prevContext === nextContext) return self2;
+    fiber2.setContext(nextContext);
+    onExitUnsafe(fiber2, () => {
+      fiber2.setContext(prevContext);
+      return void 0;
+    });
+    return self2;
+  }),
+);
+var context = () => getContext2;
+var getContext2 = /* @__PURE__ */ withFiber((fiber2) =>
+  succeed3(fiber2.context),
+);
+var contextWith = (f) => withFiber((fiber2) => f(fiber2.context));
+var provideContext = /* @__PURE__ */ dual(2, (self2, context3) => {
+  if (effectIsExit(self2)) return self2;
+  return updateContext(self2, merge(context3));
+});
+var provideService = function (first, second, third) {
+  switch (arguments.length) {
+    case 1:
+      return dual(2, (self2, implementation) =>
+        provideServiceImpl(self2, first, implementation),
+      );
+    case 2:
+      return (self2) => provideServiceImpl(self2, first, second);
+  }
+  return provideServiceImpl(first, second, third);
+};
+var provideServiceImpl = (self2, service3, implementation) =>
+  updateContext(self2, add(service3, implementation));
+var forever = /* @__PURE__ */ dual(
+  (args2) => isEffect(args2[0]),
+  (self2, options) =>
+    whileLoop({
+      while: constTrue,
+      body: constant(
+        options?.disableYield ? self2 : flatMap(self2, (_) => yieldNow),
+      ),
+      step: constVoid,
+    }),
+);
+var catchCause = /* @__PURE__ */ dual(2, (self2, f) =>
+  catchCauseUnary(self2, f.length !== 1 ? (cause) => f(cause) : f),
+);
+var catchCauseUnary = (self2, f) => new OnFailureImpl(self2, f);
+var OnFailureProto = /* @__PURE__ */ makePrimitiveProto({
+  op: "OnFailure",
+  [evaluate]: evaluateCont,
+});
+var OnFailureImpl = function (self2, f) {
+  this[args] = self2;
+  this[contE] = f;
+};
+OnFailureImpl.prototype = OnFailureProto;
+var catchCauseFilter = /* @__PURE__ */ dual(3, (self2, filter5, f) =>
+  catchCauseUnary(self2, (cause) => {
+    const eb = filter5(cause);
+    return isFailure2(eb) ? failCause(eb.failure) : f(eb.success, cause);
+  }),
+);
+var catch_ = /* @__PURE__ */ dual(2, (self2, f) =>
+  catchCauseFilter(self2, findRecoverableError, (e) => f(e)),
+);
+var mapError = /* @__PURE__ */ dual(2, (self2, f) =>
+  catchCauseUnary(self2, (cause) => failCause(causeMap(cause, f))),
+);
+var ignoreCauseLogger = (log) =>
+  log === "Unhandled"
+    ? (...message) =>
+        withFiber((fiber2) => {
+          const level = fiber2.getRef(UnhandledLogLevel);
+          return level === void 0 ? void_ : logWithLevel(level)(...message);
+        })
+    : logWithLevel(log === true ? void 0 : log);
+var ignore = /* @__PURE__ */ dual(
+  (args2) => isEffect(args2[0]),
+  (self2, options) => {
+    if (!options?.log) {
+      return matchEffect(self2, {
+        onFailure: (_) => void_,
+        onSuccess: (_) => void_,
+      });
+    }
+    const logEffect = ignoreCauseLogger(options.log);
+    return matchCauseEffect(self2, {
+      onFailure(cause) {
+        const error = findRecoverableError(cause);
+        return isFailure2(error)
+          ? failCause(error.failure)
+          : options.message === void 0
+            ? logEffect(cause)
+            : logEffect(options.message, cause);
+      },
+      onSuccess: (_) => void_,
+    });
+  },
+);
+var matchCauseEffect = /* @__PURE__ */ dual(
+  2,
+  (self2, options) =>
+    new OnSuccessAndFailureImpl(
+      self2,
+      options.onSuccess.length !== 1
+        ? (a) => options.onSuccess(a)
+        : options.onSuccess,
+      options.onFailure.length !== 1
+        ? (cause) => options.onFailure(cause)
+        : options.onFailure,
+    ),
+);
+var OnSuccessAndFailureProto = /* @__PURE__ */ makePrimitiveProto({
+  op: "OnSuccessAndFailure",
+  [evaluate]: evaluateCont,
+});
+var OnSuccessAndFailureImpl = function (self2, onSuccess, onFailure) {
+  this[args] = self2;
+  this[contA] = onSuccess;
+  this[contE] = onFailure;
+};
+OnSuccessAndFailureImpl.prototype = OnSuccessAndFailureProto;
+var matchEffect = /* @__PURE__ */ dual(2, (self2, options) =>
+  matchCauseEffect(self2, {
+    onFailure: (cause) => {
+      const error = findRecoverableError(cause);
+      return isFailure2(error)
+        ? failCause(error.failure)
+        : options.onFailure(error.success);
+    },
+    onSuccess: options.onSuccess,
+  }),
+);
+var exit = (self2) =>
+  effectIsExit(self2) ? exitSucceed(self2) : exitPrimitive(self2);
+var exitPrimitive = /* @__PURE__ */ makePrimitive({
+  op: "Exit",
+  [evaluate](fiber2) {
+    fiber2._stack.push(this);
+    return this[args];
+  },
+  [contA](value, fiber2, exit3) {
+    return fiber2.succeedWith(exit3 ?? exitSucceed(value));
+  },
+  [contE](cause, fiber2, exit3) {
+    return fiber2.succeedWith(exit3 ?? exitFailCause(cause));
+  },
+});
+var ScopeTypeId = "~effect/Scope";
+var ScopeCloseableTypeId = "~effect/Scope/Closeable";
+var scopeTag = /* @__PURE__ */ Service("effect/Scope");
+var scopeClose = (self2, exit_) =>
+  withFiber((fiber2) => {
+    fiberEnterUninterruptibleUnsafe(fiber2);
+    return scopeCloseUnsafe(self2, exit_) ?? void_;
+  });
+var scopeCloseUnsafe = (self2, exit_) => {
+  const state2 = self2.state;
+  if (state2._tag === "Closed") return;
+  self2.state = {
+    _tag: "Closed",
+    exit: exit_,
+  };
+  if (self2.parent !== void 0) {
+    scopeRemoveFinalizerUnsafe(self2.parent, self2);
+  }
+  if (state2._tag === "Empty") return;
+  if (state2.finalizer !== void 0) {
+    return runFinalizer(state2.finalizer, exit_);
+  }
+  const finalizers = state2.finalizers;
+  if (finalizers.size === 1) {
+    return runFinalizer(finalizers.values().next().value, exit_);
+  }
+  return scopeCloseFinalizers(self2, finalizers, exit_);
+};
+var runFinalizer = (finalizer, exit_) => {
+  try {
+    return finalizer(exit_);
+  } catch (defect) {
+    return exitDie(defect);
+  }
+};
+var combineFinalizerCause = (exit_, finalizer) =>
+  exitIsSuccess(exit_)
+    ? finalizer
+    : catchCauseUnary(finalizer, (cause) =>
+        failCause(causeElectDefects(causeCombine(exit_.cause, cause))),
+      );
+var scopeCloseFinalizers = /* @__PURE__ */ fnUntraced(
+  function* (self2, finalizers, exit_) {
+    let exits = [];
+    const fibers = [];
+    const arr = Array.from(finalizers);
+    const parent = getCurrentFiber();
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const [key2, finalizer] = arr[i];
+      if (self2.strategy === "sequential") {
+        exits.push(yield* exit(runFinalizer(finalizer, exit_)));
+      } else if (key2 !== parent) {
+        fibers.push(
+          forkUnsafe(
+            parent,
+            runFinalizer(finalizer, exit_),
+            true,
+            true,
+            "inherit",
+          ),
+        );
+      }
+    }
+    if (fibers.length > 0) {
+      exits = yield* fiberAwaitAll(fibers);
+    }
+    return yield* exitAsVoidAll(exits);
+  },
+);
+var scopeForkUnsafe = (scope3, finalizerStrategy) => {
+  const child2 = makeScope(finalizerStrategy, scope3);
+  if (scope3.state._tag === "Closed") {
+    child2.state = scope3.state;
+    return child2;
+  }
+  scopeAddFinalizerUnsafe(scope3, child2, (exit3) => scopeClose(child2, exit3));
+  return child2;
+};
+var scopeAddFinalizerExit = (scope3, finalizer) => {
+  return suspend(() => {
+    if (scope3.state._tag === "Closed") {
+      return finalizer(scope3.state.exit);
+    }
+    scopeAddFinalizerUnsafe(scope3, {}, finalizer);
+    return void_;
+  });
+};
+var scopeAddFinalizer = (scope3, finalizer) =>
+  scopeAddFinalizerExit(scope3, constant(finalizer));
+var scopeAddFinalizerUnsafe = (scope3, key2, finalizer) => {
+  if (scope3.state._tag === "Empty") {
+    scope3.state = {
+      _tag: "Open",
+      finalizerKey: key2,
+      finalizer,
+      finalizers: void 0,
+    };
+  } else if (scope3.state._tag === "Open") {
+    const state2 = scope3.state;
+    if (state2.finalizer !== void 0) {
+      state2.finalizers = /* @__PURE__ */ new Map([
+        [state2.finalizerKey, state2.finalizer],
+      ]);
+      state2.finalizerKey = void 0;
+      state2.finalizer = void 0;
+      state2.finalizers.set(key2, finalizer);
+    } else {
+      state2.finalizers.set(key2, finalizer);
+    }
+  }
+};
+var scopeRemoveFinalizerUnsafe = (scope3, key2) => {
+  if (scope3.state._tag !== "Open") return;
+  const state2 = scope3.state;
+  if (state2.finalizerKey === key2) {
+    scope3.state = constScopeEmpty;
+  } else if (state2.finalizers !== void 0) {
+    state2.finalizers.delete(key2);
+    if (state2.finalizers.size === 0) {
+      scope3.state = constScopeEmpty;
+    }
+  }
+};
+var scopeMakeUnsafe = (finalizerStrategy) =>
+  makeScope(finalizerStrategy, void 0);
+var makeScope = (finalizerStrategy = "sequential", parent) => ({
+  [ScopeCloseableTypeId]: ScopeCloseableTypeId,
+  [ScopeTypeId]: ScopeTypeId,
+  strategy: finalizerStrategy,
+  parent,
+  state: constScopeEmpty,
+});
+var constScopeEmpty = {
+  _tag: "Empty",
+};
+var scope = scopeTag;
+var provideScope = /* @__PURE__ */ provideService(scopeTag);
+var acquireRelease = (acquire, release, options) =>
+  contextWith((context3) =>
+    uninterruptibleMask((restore) =>
+      flatMap(scope, (scope3) =>
+        tap(options?.interruptible ? restore(acquire) : acquire, (a) =>
+          scopeAddFinalizerExit(scope3, (exit3) =>
+            provideContext(release(a, exit3), context3),
+          ),
+        ),
+      ),
+    ),
+  );
+var OnExitImpl = /* @__PURE__ */ (function () {
+  const Proto2 = /* @__PURE__ */ makePrimitiveProto({
+    op: "OnExit",
+    [evaluate](fiber2) {
+      fiber2._stack.push(this);
+      return this.effect;
+    },
+    [contAll](fiber2) {
+      if (fiber2.interruptible && this.interruptible !== true) {
+        fiber2._stack.push(setInterruptibleTrue);
+        fiber2.interruptible = false;
+      }
+    },
+    [contA](value, _, exit3) {
+      exit3 ??= exitSucceed(value);
+      let eff;
+      try {
+        eff = this.onExit(exit3);
+      } catch (defect) {
+        eff = exitDie(defect);
+      }
+      return eff ? new ContImpl(eff, returnPayload, exit3) : exit3;
+    },
+    [contE](cause, _, exit3) {
+      exit3 ??= exitFailCause(cause);
+      let eff;
+      try {
+        eff = this.onExit(exit3);
+      } catch (defect) {
+        eff = exitDie(defect);
+      }
+      return eff
+        ? new ContImpl(combineFinalizerCause(exit3, eff), returnPayload, exit3)
+        : exit3;
+    },
+  });
+  const OnExitImpl2 = function (effect2, onExit4, interruptible2) {
+    this.effect = effect2;
+    this.onExit = onExit4;
+    this.interruptible = interruptible2;
+  };
+  OnExitImpl2.prototype = Proto2;
+  return OnExitImpl2;
+})();
+var onExitPrimitive = (effect2, onExit4, interruptible2) =>
+  new OnExitImpl(effect2, onExit4, interruptible2);
+var onExitUnsafe = (fiber2, f) => {
+  fiber2._stack.push(new OnExitImpl(void 0, f, void 0));
+};
+var onExit = /* @__PURE__ */ dual(2, onExitPrimitive);
+var onExitFilter = /* @__PURE__ */ dual(3, (self2, filter5, f) =>
+  onExit(self2, (exit3) => {
+    const b = filter5(exit3);
+    return isFailure2(b) ? void_ : f(b.success, exit3);
+  }),
+);
+var onError = /* @__PURE__ */ dual(2, (self2, f) =>
+  onExitFilter(self2, exitFilterCause, f),
+);
+var uninterruptible = (self2) =>
+  withFiber((fiber2) => {
+    if (!fiber2.interruptible) return self2;
+    fiber2.interruptible = false;
+    fiber2._stack.push(setInterruptibleTrue);
+    return self2;
+  });
+var setInterruptible = /* @__PURE__ */ makePrimitive({
+  op: "SetInterruptible",
+  [contAll](fiber2) {
+    fiber2.interruptible = this[args];
+    if (fiber2._interruptedCause && fiber2.interruptible) {
+      return () => failCause(fiber2._interruptedCause);
+    }
+  },
+});
+var setInterruptibleTrue = /* @__PURE__ */ setInterruptible(true);
+var setInterruptibleFalse = /* @__PURE__ */ setInterruptible(false);
+var setFiberInterruptible = (fiber2) => {
+  fiber2.interruptible = true;
+  fiber2._stack.push(setInterruptibleFalse);
+  if (fiber2._interruptedCause) return failCause(fiber2._interruptedCause);
+};
+var fiberEnterUninterruptibleUnsafe = (fiber2) => {
+  const impl = fiber2;
+  if (!impl.interruptible) return;
+  impl.interruptible = false;
+  impl._stack.push(setInterruptibleTrue);
+};
+var interruptible = (self2) =>
+  withFiber((fiber2) => {
+    if (fiber2.interruptible) return self2;
+    return setFiberInterruptible(fiber2) ?? self2;
+  });
+var uninterruptibleMask = (f) =>
+  withFiber((fiber2) => {
+    if (!fiber2.interruptible) return f(identity);
+    fiber2.interruptible = false;
+    fiber2._stack.push(setInterruptibleTrue);
+    return f(interruptible);
+  });
+var whileLoop = /* @__PURE__ */ makePrimitive({
+  op: "While",
+  [contA](value, fiber2) {
+    this[args].step(value);
+    if (this[args].while()) {
+      fiber2._stack.push(this);
+      return this[args].body();
+    }
+    return exitVoid;
+  },
+  [evaluate](fiber2) {
+    if (this[args].while()) {
+      fiber2._stack.push(this);
+      return this[args].body();
+    }
+    return exitVoid;
+  },
+});
+var arrayValues = Array.prototype[Symbol.iterator];
+var resolveConcurrency = (concurrency) =>
+  concurrency === "unbounded"
+    ? Number.POSITIVE_INFINITY
+    : Math.max(1, concurrency ?? 1);
+var iterateEager = () => (options) => {
+  const onItem = options.onItem;
+  const step = options.step;
+  const resumeSequential = (state2, items, index2, end, effect2) =>
+    flatMap(
+      exit(effect2),
+      (itemExit) =>
+        step(state2, items[index2], itemExit, index2) ??
+        runSequential(state2, items, index2 + 1, end) ??
+        void_,
+    );
+  const runSequential = (state2, items, index2 = 0, end = items.length) => {
+    for (; index2 < end; index2++) {
+      const item = items[index2];
+      const effect2 = onItem(state2, item, index2);
+      if (!effectIsExit(effect2)) {
+        return resumeSequential(state2, items, index2, end, effect2);
+      }
+      const terminal = step(state2, item, effect2, index2);
+      if (terminal) return terminal._tag === "Failure" ? terminal : void 0;
+    }
+  };
+  return runSequential;
+};
+var iterateConcurrentImpl = (options) => {
+  const onItem = options.onItem;
+  const step = options.step;
+  return (state2, items, opts) => {
+    let index2 = 0;
+    const end = opts.end ?? items.length;
+    const concurrency = opts.concurrency;
+    let done3 = false;
+    let parentFiber;
+    let fibers;
+    let resume;
+    let terminal;
+    let effect2;
+    const failDefect = (error) => {
+      const defect = exitDie(error);
+      terminal = defect;
+      done3 = true;
+      return fibers && fibers.size > 0
+        ? flatMap(
+            uninterruptible(fiberInterruptAll(Array.from(fibers))),
+            () => terminal ?? defect,
+          )
+        : defect;
+    };
+    const go = () => {
+      let paused = false;
+      for (; !terminal && index2 < end; index2++) {
+        const item = items[index2];
+        const eff = effect2 ?? onItem(state2, item, index2);
+        if (effectIsExit(eff)) {
+          terminal = step(state2, item, eff, index2);
+          if (terminal) break;
+        } else if (!parentFiber) {
+          fibers = /* @__PURE__ */ new Set();
+          return callbackNoSignal((cb) => {
+            parentFiber = getCurrentFiber();
+            effect2 = eff;
+            resume = cb;
+            let result2;
+            try {
+              result2 = go();
+            } catch (error) {
+              return cb(failDefect(error));
+            }
+            if (result2) return cb(result2);
+            return suspend(() => {
+              terminal ??= exitVoid;
+              return flatMap(fibers ? fiberInterruptAll(fibers) : void_, () =>
+                terminal?._tag === "Failure" ? terminal : void_,
+              );
+            });
+          }, fibers);
+        } else {
+          effect2 = void 0;
+          const fiber2 = forkUnsafe(parentFiber, eff, true, true, "inherit");
+          if (fiber2._exit) {
+            terminal = step(state2, item, fiber2._exit, index2);
+            if (terminal) break;
+            continue;
+          }
+          fibers.add(fiber2);
+          const currentIndex = index2;
+          fiber2.addObserver((exit3) => {
+            fibers.delete(fiber2);
+            try {
+              if (terminal) {
+                if (exit3._tag === "Failure") {
+                  const reasons = exit3.cause.reasons.filter(
+                    (reason) => reason._tag !== "Interrupt",
+                  );
+                  if (reasons.length > 0) {
+                    const cause = causeFromReasons(reasons);
+                    terminal = exitFailCause(
+                      terminal._tag === "Failure"
+                        ? causeElectDefects(causeCombine(terminal.cause, cause))
+                        : cause,
+                    );
+                  }
+                }
+              } else {
+                const result2 = step(state2, item, exit3, currentIndex);
+                if (result2) {
+                  terminal = result2;
+                  go();
+                }
+              }
+              if (paused) {
+                const eff2 = go();
+                if (eff2) resume(eff2);
+              } else if (done3 && fibers.size === 0) {
+                resume(terminal ?? void_);
+              }
+            } catch (error) {
+              resume(failDefect(error));
+            }
+          });
+          if (fibers.size < concurrency) continue;
+          paused = true;
+          index2++;
+          return;
+        }
+      }
+      done3 = true;
+      if (terminal) {
+        if (fibers && fibers.size > 0) {
+          const annotations = fiberStackAnnotations(parentFiber);
+          fibers.forEach((f) => f.interruptUnsafe(parentFiber.id, annotations));
+          return;
+        }
+        if (resume || terminal._tag === "Failure") {
+          return terminal;
+        }
+      } else if (resume) {
+        if (!fibers) {
+          return exitVoid;
+        } else if (fibers.size === 0) {
+          resume(void_);
+        }
+      }
+    };
+    return go();
+  };
+};
+var iterateConcurrent = () => (options) => iterateConcurrentImpl(options);
+var forkUnsafe = (
+  parent,
+  effect2,
+  immediate = false,
+  daemon = false,
+  uninterruptible3 = false,
+) => {
+  const parentRuntime = parent;
+  const interruptible2 =
+    uninterruptible3 === "inherit"
+      ? parentRuntime.interruptible
+      : !uninterruptible3;
+  const child2 = new FiberImpl(
+    parentRuntime.context,
+    interruptible2,
+    parentRuntime,
+  );
+  if (!daemon) {
+    parentRuntime.children().add(child2);
+    child2._parent = parentRuntime;
+  }
+  if (immediate) {
+    child2.evaluate(effect2);
+  } else {
+    child2._asyncContext = captureAsyncContext();
+    child2.yieldNow(effect2, 0, false, parentRuntime.currentDispatcher);
+  }
+  return child2;
+};
+var fiberScopeFinalizer = (fiber2) => () =>
+  withFiber((current) => (current === fiber2 ? void_ : fiberInterrupt(fiber2)));
+var forkIn = /* @__PURE__ */ dual(
+  (args2) => isEffect(args2[0]),
+  (self2, scope3, options) =>
+    withFiber((parent) => {
+      const fiber2 =
+        scope3.state._tag === "Closed"
+          ? new FiberImpl(parent.context, true, parent)
+          : forkUnsafe(
+              parent,
+              self2,
+              options?.startImmediately,
+              true,
+              options?.uninterruptible,
+            );
+      if (!fiber2._exit) {
+        if (scope3.state._tag !== "Closed") {
+          scopeAddFinalizerUnsafe(scope3, fiber2, fiberScopeFinalizer(fiber2));
+          fiber2.addObserver(() => scopeRemoveFinalizerUnsafe(scope3, fiber2));
+        } else {
+          fiber2.interruptUnsafe(parent.id, fiberStackAnnotations(parent));
+        }
+      }
+      return succeed3(fiber2);
+    }),
+);
+var runFiber = (context3, effect2, options) => {
+  const fiber2 = new FiberImpl(context3, options?.uninterruptible !== true);
+  fiber2.evaluate(effect2);
+  if (!fiber2._exit) {
+    const signal = options?.signal;
+    if (signal) {
+      if (signal.aborted) {
+        fiber2.interruptUnsafe();
+      } else {
+        const abort = () => fiber2.interruptUnsafe();
+        signal.addEventListener("abort", abort, {
+          once: true,
+        });
+        fiber2.addObserver(() => signal.removeEventListener("abort", abort));
+      }
+    }
+    options?.onFiberStart?.(fiber2);
+  }
+  return fiber2;
+};
+var runForkWith = (context3) => (effect2, options) =>
+  runFiber(
+    options?.scheduler
+      ? addUnsafe(context3, SchedulerKey, options.scheduler)
+      : context3,
+    effect2,
+    options,
+  );
+var fiberRunIn = /* @__PURE__ */ dual(2, (self2, scope3) => {
+  if (self2._exit) {
+    return self2;
+  } else if (scope3.state._tag === "Closed") {
+    self2.interruptUnsafe(self2.id);
+    return self2;
+  }
+  scopeRemoveFinalizerUnsafe(scope3, self2);
+  scopeAddFinalizerUnsafe(scope3, self2, fiberScopeFinalizer(self2));
+  self2.addObserver(() => scopeRemoveFinalizerUnsafe(scope3, self2));
+  return self2;
+});
+var runFork = (effect2, options) =>
+  runFiber(
+    options?.scheduler
+      ? makeUnsafe(/* @__PURE__ */ new Map([[SchedulerKey, options.scheduler]]))
+      : empty(),
+    effect2,
+    options,
+  );
+var runPromiseExitWith = (context3) => {
+  const runFork3 = runForkWith(context3);
+  return (effect2, options) => {
+    const fiber2 = runFork3(effect2, options);
+    return new Promise((resolve3) => {
+      fiber2.addObserver((exit3) => resolve3(exit3));
+    });
+  };
+};
+var runPromiseWith = (context3) => {
+  const runPromiseExit3 = runPromiseExitWith(context3);
+  return (effect2, options) =>
+    runPromiseExit3(effect2, options).then((exit3) => {
+      if (exit3._tag === "Failure") {
+        throw causeSquash(exit3.cause);
+      }
+      return exit3.value;
+    });
+};
+var runPromise = /* @__PURE__ */ runPromiseWith(/* @__PURE__ */ empty());
+var runSyncExitWith = (context3) => {
+  const runFork3 = runForkWith(context3);
+  return (effect2) => {
+    if (effectIsExit(effect2)) return effect2;
+    const scheduler = new MixedScheduler("sync");
+    const fiber2 = runFork3(effect2, {
+      scheduler,
+    });
+    fiber2._dispatcher?.flush();
+    return fiber2._exit ?? exitDie(new AsyncFiberError(fiber2));
+  };
+};
+var runSyncExit = /* @__PURE__ */ runSyncExitWith(/* @__PURE__ */ empty());
+var succeedTrue = /* @__PURE__ */ succeed3(true);
+var succeedFalse = /* @__PURE__ */ succeed3(false);
+var LatchTypeId = "~effect/Latch";
+var Latch = class {
+  [LatchTypeId] = LatchTypeId;
+  waiters = [];
+  scheduled = void 0;
+  _isOpen;
+  constructor(isOpen) {
+    this._isOpen = isOpen;
+  }
+  scheduleUnsafe(fiber2) {
+    if (this.waiters.length === 0) {
+      return succeedTrue;
+    }
+    if (this.scheduled === void 0) {
+      this.scheduled = this.waiters;
+      fiber2.currentDispatcher.scheduleTask(this.flushScheduled, 0);
+    } else {
+      for (let i = 0; i < this.waiters.length; i++) {
+        this.scheduled.push(this.waiters[i]);
+      }
+    }
+    this.waiters = [];
+    return succeedTrue;
+  }
+  flushScheduled = () => {
+    if (this.scheduled === void 0) return;
+    const waiters = this.scheduled;
+    this.scheduled = void 0;
+    for (let i = 0; i < waiters.length; i++) {
+      waiters[i](exitVoid);
+    }
+  };
+  flushWaiters() {
+    const waiters = this.waiters;
+    this.waiters = [];
+    this.flushScheduled();
+    for (let i = 0; i < waiters.length; i++) {
+      waiters[i](exitVoid);
+    }
+  }
+  open = /* @__PURE__ */ withFiber((fiber2) => {
+    if (this._isOpen) return succeedFalse;
+    this._isOpen = true;
+    return this.scheduleUnsafe(fiber2);
+  });
+  release = /* @__PURE__ */ withFiber((fiber2) =>
+    this._isOpen ? succeedFalse : this.scheduleUnsafe(fiber2),
+  );
+  openUnsafe() {
+    if (this._isOpen) return false;
+    this._isOpen = true;
+    this.flushWaiters();
+    return true;
+  }
+  await = /* @__PURE__ */ callbackNoSignal((resume) => {
+    if (this._isOpen) {
+      return resume(void_);
+    }
+    this.waiters.push(resume);
+    return sync(() => {
+      let index2 = this.waiters.indexOf(resume);
+      if (index2 !== -1) {
+        this.waiters.splice(index2, 1);
+      } else if (this.scheduled !== void 0) {
+        index2 = this.scheduled.indexOf(resume);
+        if (index2 !== -1) {
+          this.scheduled.splice(index2, 1);
+        }
+      }
+    });
+  }, this);
+  closeUnsafe() {
+    if (!this._isOpen) return false;
+    this._isOpen = false;
+    return true;
+  }
+  close = /* @__PURE__ */ sync(() => this.closeUnsafe());
+  whenOpen = (self2) => flatMap(this.await, () => self2);
+  isOpen() {
+    return this._isOpen;
+  }
+};
+var bigint02 = /* @__PURE__ */ BigInt(0);
+var NoopSpanProto = {
+  _tag: "Span",
+  spanId: "noop",
+  traceId: "noop",
+  sampled: false,
+  status: {
+    _tag: "Ended",
+    startTime: bigint02,
+    endTime: bigint02,
+    exit: exitVoid,
+  },
+  attributes: /* @__PURE__ */ new Map(),
+  links: [],
+  kind: "internal",
+  attribute() {},
+  event() {},
+  end() {},
+  addLinks() {},
+};
+var noopSpan = (options) =>
+  Object.assign(Object.create(NoopSpanProto), options);
+var filterDisablePropagation = (span) => {
+  if (!span) return none2();
+  return get3(span.annotations, DisablePropagation)
+    ? span._tag === "Span"
+      ? filterDisablePropagation(getOrUndefined(span.parent))
+      : none2()
+    : some2(span);
+};
+var makeSpanUnsafe = (fiber2, name, options) => {
+  const disablePropagation =
+    !fiber2.cache.tracerEnabled ||
+    (options?.annotations && get3(options.annotations, DisablePropagation));
+  const parent =
+    options?.parent !== void 0
+      ? some2(options.parent)
+      : options?.root
+        ? none2()
+        : filterDisablePropagation(fiber2.cache.span);
+  let span;
+  if (disablePropagation) {
+    span = noopSpan({
+      name,
+      parent,
+      annotations: add(
+        options?.annotations ?? empty(),
+        DisablePropagation,
+        true,
+      ),
+    });
+  } else {
+    const tracer2 = fiber2.cache.tracer ?? nativeTracer;
+    const clock = fiber2.getRef(ClockRef);
+    const timingEnabled = fiber2.getRef(TracerTimingEnabled);
+    const annotationsFromEnv = fiber2.getRef(TracerSpanAnnotations);
+    const linksFromEnv = fiber2.getRef(TracerSpanLinks);
+    const level = options?.level ?? fiber2.getRef(CurrentTraceLevel);
+    const links =
+      options?.links !== void 0
+        ? [...linksFromEnv, ...options.links]
+        : linksFromEnv.length === 0
+          ? []
+          : linksFromEnv.slice();
+    span = tracer2.span({
+      name,
+      parent,
+      annotations: options?.annotations ?? empty(),
+      links,
+      startTime: timingEnabled ? clock.currentTimeNanosUnsafe() : bigint02,
+      kind: options?.kind ?? "internal",
+      root: options?.root ?? false,
+      sampled:
+        options?.sampled ??
+        (isSome2(parent) && parent.value.sampled === false
+          ? false
+          : !isLogLevelGreaterThan(fiber2.getRef(MinimumTraceLevel), level)),
+    });
+    for (const key2 in annotationsFromEnv) {
+      span.attribute(key2, annotationsFromEnv[key2]);
+    }
+    if (options?.attributes !== void 0) {
+      for (const key2 in options.attributes) {
+        span.attribute(key2, options.attributes[key2]);
+      }
+    }
+  }
+  return span;
+};
+var endSpanUnsafe = (span, exit3, clock, timingEnabled) => {
+  if (span.status._tag === "Ended") return;
+  span.end(timingEnabled ? clock.currentTimeNanosUnsafe() : bigint02, exit3);
+};
+var ClockRef = /* @__PURE__ */ Reference("effect/Clock", {
+  defaultValue: () => new ClockImpl(),
+});
+var MAX_TIMER_MILLIS = 2 ** 31 - 1;
+var ClockImpl = class {
+  currentTimeMillisUnsafe() {
+    return Date.now();
+  }
+  currentTimeMillis = /* @__PURE__ */ sync(() =>
+    this.currentTimeMillisUnsafe(),
+  );
+  currentTimeNanosUnsafe() {
+    return wallTimeNanos();
+  }
+  currentTimeNanos = /* @__PURE__ */ sync(() => this.currentTimeNanosUnsafe());
+  monotonicTimeNanosUnsafe() {
+    return monotonicNowNanos();
+  }
+  monotonicTimeNanos = /* @__PURE__ */ sync(() =>
+    this.monotonicTimeNanosUnsafe(),
+  );
+  sleep(duration) {
+    return this.sleepMillis(toMillis(duration));
+  }
+  sleepMillis(millis2) {
+    if (millis2 <= 0) return yieldNow;
+    else if (!Number.isFinite(millis2)) return never;
+    return callbackNoSignal((resume) => {
+      const continuation =
+        millis2 > MAX_TIMER_MILLIS
+          ? this.sleepMillis(millis2 - MAX_TIMER_MILLIS)
+          : void_;
+      const handle = setTimeout(
+        () => resume(continuation),
+        Math.min(millis2, MAX_TIMER_MILLIS),
+      );
+      return sync(() => clearTimeout(handle));
+    });
+  }
+};
+var nanosPerMilli = /* @__PURE__ */ BigInt(1e6);
+var monotonicNowNanos = /* @__PURE__ */ (function () {
+  const processHrtime = globalThis.process?.hrtime;
+  if (typeof processHrtime?.bigint === "function") {
+    return () => processHrtime.bigint();
+  }
+  if (
+    typeof performance !== "undefined" &&
+    typeof performance.now === "function"
+  ) {
+    return () => BigInt(Math.round(performance.now() * 1e6));
+  }
+  let previous = /* @__PURE__ */ BigInt(0);
+  return () => {
+    const current = BigInt(Date.now()) * nanosPerMilli;
+    if (current > previous) {
+      previous = current;
+    }
+    return previous;
+  };
+})();
+var wallTimeNanos = /* @__PURE__ */ (function () {
+  const reanchorThresholdNanos = /* @__PURE__ */ BigInt(1e9);
+  let origin;
+  return () => {
+    const monotonic = monotonicNowNanos();
+    const wall = BigInt(Date.now()) * nanosPerMilli;
+    if (origin === void 0) {
+      origin = wall - monotonic;
+    } else {
+      const projected = origin + monotonic;
+      const skew = wall > projected ? wall - projected : projected - wall;
+      if (skew > reanchorThresholdNanos) {
+        origin = wall - monotonic;
+      }
+    }
+    return origin + monotonic;
+  };
+})();
+var TimeoutErrorTypeId = "~effect/Cause/TimeoutError";
+var TimeoutError = class extends /* @__PURE__ */ TaggedError("TimeoutError") {
+  [TimeoutErrorTypeId] = TimeoutErrorTypeId;
+  constructor(message) {
+    super({
+      message,
+    });
+  }
+};
+var IllegalArgumentErrorTypeId = "~effect/Cause/IllegalArgumentError";
+var IllegalArgumentError = class
+  extends /* @__PURE__ */ TaggedError("IllegalArgumentError")
+{
+  [IllegalArgumentErrorTypeId] = IllegalArgumentErrorTypeId;
+  constructor(message) {
+    super({
+      message,
+    });
+  }
+};
+var ExceededCapacityErrorTypeId = "~effect/Cause/ExceededCapacityError";
+var ExceededCapacityError = class
+  extends /* @__PURE__ */ TaggedError("ExceededCapacityError")
+{
+  [ExceededCapacityErrorTypeId] = ExceededCapacityErrorTypeId;
+  constructor(message) {
+    super({
+      message,
+    });
+  }
+};
+var AsyncFiberErrorTypeId = "~effect/Cause/AsyncFiberError";
+var AsyncFiberError = class
+  extends /* @__PURE__ */ TaggedError("AsyncFiberError")
+{
+  [AsyncFiberErrorTypeId] = AsyncFiberErrorTypeId;
+  constructor(fiber2) {
+    super({
+      message: "An asynchronous Effect was executed with Effect.runSync",
+      fiber: fiber2,
+    });
+  }
+};
+var UnknownErrorTypeId = "~effect/Cause/UnknownError";
+var UnknownError = class extends /* @__PURE__ */ TaggedError("UnknownError") {
+  [UnknownErrorTypeId] = UnknownErrorTypeId;
+  constructor(cause, message) {
+    super({
+      message,
+      cause,
+    });
+  }
+};
+var ConsoleRef = /* @__PURE__ */ Reference("effect/Console", {
+  defaultValue: () => globalThis.console,
+});
+var logLevelToOrder = (level) => {
+  switch (level) {
+    case "All":
+      return Number.MIN_SAFE_INTEGER;
+    case "Fatal":
+      return 5e4;
+    case "Error":
+      return 4e4;
+    case "Warn":
+      return 3e4;
+    case "Info":
+      return 2e4;
+    case "Debug":
+      return 1e4;
+    case "Trace":
+      return 0;
+    case "None":
+      return Number.MAX_SAFE_INTEGER;
+  }
+};
+var LogLevelOrder = /* @__PURE__ */ mapInput(Number2, logLevelToOrder);
+var isLogLevelGreaterThan = /* @__PURE__ */ isGreaterThan(LogLevelOrder);
+var CurrentLoggers = /* @__PURE__ */ Reference("effect/Logger/CurrentLoggers", {
+  defaultValue: () => /* @__PURE__ */ new Set([defaultLogger, tracerLogger]),
+});
+var LogToStderr = /* @__PURE__ */ Reference("effect/Logger/LogToStderr", {
+  defaultValue: constFalse,
+});
+var LoggerTypeId = "~effect/Logger";
+var LoggerProto = {
+  [LoggerTypeId]: {
+    _Message: identity,
+    _Output: identity,
+  },
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+var loggerMake = (log) => {
+  const self2 = Object.create(LoggerProto);
+  self2.log = log;
+  return self2;
+};
+var formatLabel = (key2) => key2.replace(/[\s="]/g, "_");
+var formatLogSpan = (self2, now) => {
+  const label = formatLabel(self2[0]);
+  return `${label}=${now - self2[1]}ms`;
+};
+var logWithLevel =
+  (level) =>
+  (...message) => {
+    let cause = void 0;
+    for (let i = 0, len = message.length; i < len; i++) {
+      const msg = message[i];
+      if (isCause(msg)) {
+        if (cause) {
+          message.splice(i, 1);
+        } else {
+          message = message.slice(0, i).concat(message.slice(i + 1));
+        }
+        cause = cause
+          ? causeFromReasons(cause.reasons.concat(msg.reasons))
+          : msg;
+        i--;
+      }
+    }
+    if (cause === void 0) {
+      cause = causeEmpty;
+    }
+    return withFiber((fiber2) => {
+      const logLevel = level ?? fiber2.cache.logLevel;
+      if (isLogLevelGreaterThan(fiber2.cache.minimumLogLevel, logLevel)) {
+        return void_;
+      }
+      const clock = fiber2.getRef(ClockRef);
+      const loggers = fiber2.getRef(CurrentLoggers);
+      if (loggers.size > 0) {
+        const date = new Date(clock.currentTimeMillisUnsafe());
+        for (const logger of loggers) {
+          logger.log({
+            cause,
+            fiber: fiber2,
+            date,
+            logLevel,
+            message,
+          });
+        }
+      }
+      return void_;
+    });
+  };
+var colors = {
+  bold: "1",
+  red: "31",
+  green: "32",
+  yellow: "33",
+  blue: "34",
+  cyan: "36",
+  white: "37",
+  gray: "90",
+  black: "30",
+  bgBrightRed: "101",
+};
+var logLevelColors = {
+  None: [],
+  All: [],
+  Trace: [colors.gray],
+  Debug: [colors.blue],
+  Info: [colors.green],
+  Warn: [colors.yellow],
+  Error: [colors.red],
+  Fatal: [colors.bgBrightRed, colors.black],
+};
+var defaultDateFormat = (date) =>
+  `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}:${date.getSeconds().toString().padStart(2, "0")}.${date.getMilliseconds().toString().padStart(3, "0")}`;
+var defaultLogger = /* @__PURE__ */ loggerMake(
+  ({ cause, date, fiber: fiber2, logLevel, message }) => {
+    const message_ = Array.isArray(message) ? message.slice() : [message];
+    if (cause.reasons.length > 0) {
+      message_.push(causePretty(cause));
+    }
+    const now = date.getTime();
+    const spans = fiber2.getRef(CurrentLogSpans);
+    let spanString = "";
+    for (const span of spans) {
+      spanString += ` ${formatLogSpan(span, now)}`;
+    }
+    const annotations = fiber2.getRef(CurrentLogAnnotations);
+    if (Object.keys(annotations).length > 0) {
+      message_.push(annotations);
+    }
+    const console2 = fiber2.getRef(ConsoleRef);
+    const log = fiber2.getRef(LogToStderr) ? console2.error : console2.log;
+    log(
+      `[${defaultDateFormat(date)}] ${logLevel.toUpperCase()} (#${fiber2.id})${spanString}:`,
+      ...message_,
+    );
+  },
+);
+var tracerLogger = /* @__PURE__ */ loggerMake(
+  ({ cause, fiber: fiber2, logLevel, message }) => {
+    const clock = fiber2.getRef(ClockRef);
+    const annotations = fiber2.getRef(CurrentLogAnnotations);
+    const span = fiber2.cache.span;
+    if (
+      span === void 0 ||
+      span._tag === "ExternalSpan" ||
+      span.status._tag === "Ended"
+    )
+      return;
+    const attributes = {};
+    for (const [key2, value] of Object.entries(annotations)) {
+      assignProperty(attributes, key2, value);
+    }
+    attributes["effect.fiberId"] = fiber2.id;
+    attributes["effect.logLevel"] = logLevel.toUpperCase();
+    if (cause.reasons.length > 0) {
+      attributes["effect.cause"] = causePretty(cause);
+    }
+    span.event(
+      toStringUnknown(
+        Array.isArray(message) && message.length === 1 ? message[0] : message,
+      ),
+      clock.currentTimeNanosUnsafe(),
+      attributes,
+    );
+  },
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
+var succeed4 = exitSucceed;
+var failCause2 = exitFailCause;
+var fail4 = exitFail;
+var void_2 = exitVoid;
+var isSuccess3 = exitIsSuccess;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scope.js
+var makeUnsafe2 = scopeMakeUnsafe;
+var provide = provideScope;
+var addFinalizer = scopeAddFinalizer;
+var forkUnsafe2 = scopeForkUnsafe;
+var close = scopeClose;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
+var isFailReason2 = isFailReason;
+var fromReasons = causeFromReasons;
+var die2 = causeDie;
+var map3 = causeMap;
+var isDone2 = isDone;
+var done2 = done;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
+var String2 = globalThis.String;
+var loneSurrogate = /[\uD800-\uDFFF]/u;
+var isWellFormed = (self2) =>
+  self2.isWellFormed?.() ?? !loneSurrogate.test(self2);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pull.js
+var catchDone = /* @__PURE__ */ dual(2, (effect2, f) =>
+  catchCauseFilter(effect2, filterDoneLeftover, (l) => f(l)),
+);
+var isDoneCause = (cause) => cause.reasons.some(isDoneFailure);
+var isDoneFailure = (failure) =>
+  failure._tag === "Fail" && isDone2(failure.error);
+var filterDone = (cause) => {
+  let done3;
+  let hasFailure = false;
+  for (const reason of cause.reasons) {
+    if (isDoneFailure(reason)) {
+      done3 ??= reason.error;
+    } else if (reason._tag !== "Interrupt") {
+      hasFailure = true;
+    }
+  }
+  if (done3 === void 0) return fail2(cause);
+  return hasFailure
+    ? fail2(
+        fromReasons(cause.reasons.filter((reason) => !isDoneFailure(reason))),
+      )
+    : succeed2(done3);
+};
+var filterDoneLeftover = (cause) => {
+  const done3 = filterDone(cause);
+  return isFailure2(done3) ? done3 : succeed2(done3.success.value);
+};
+var doneExitFromCause = (cause) => {
+  const halt = filterDone(cause);
+  return !isFailure2(halt)
+    ? succeed4(halt.success.value)
+    : failCause2(halt.failure);
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effect.js
+var whileLoop2 = whileLoop;
+var tryPromise2 = tryPromise;
+var succeed5 = succeed3;
+var suspend2 = suspend;
+var sync2 = sync;
+var void_3 = void_;
+var gen2 = gen;
+var fail5 = fail3;
+var failCause3 = failCause;
+var failCauseSync2 = failCauseSync;
+var die3 = die;
+var try_2 = try_;
+var fromResult2 = fromResult;
+var flatMap2 = flatMap;
+var flatten4 = flatten3;
+var andThen2 = andThen;
+var tap2 = tap;
+var exit2 = exit;
+var map4 = map2;
+var catch_2 = catch_;
+var catchCause2 = catchCause;
+var mapError2 = mapError;
+var ignore2 = ignore;
+var matchCauseEffect2 = matchCauseEffect;
+var context2 = context;
+var acquireRelease2 = acquireRelease;
+var onError2 = onError;
+var onExit2 = onExit;
+var forever2 = forever;
+var forkIn2 = forkIn;
+var runFork2 = runFork;
+var runForkWith2 = runForkWith;
+var runPromise2 = runPromise;
+var runSyncExit2 = runSyncExit;
+var fnUntraced2 = fnUntraced;
+var mapEager2 = mapEager;
+var mapErrorEager2 = mapErrorEager;
+var flatMapEager2 = flatMapEager;
+var fnUntracedEager2 = fnUntracedEager;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
+var join = fiberJoin;
+var interrupt2 = fiberInterrupt;
+var runIn = fiberRunIn;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
+var Empty = /* @__PURE__ */ Symbol.for("effect/MutableList/Empty");
+var make5 = () => ({
+  head: void 0,
+  tail: void 0,
+  length: 0,
+});
+var compactHead = (self2) => {
+  const head3 = self2.head;
+  if (
+    head3.offset >= 1024 &&
+    head3 === self2.tail &&
+    head3.mutable &&
+    (head3.array.length - head3.offset) * 8 <= head3.offset
+  ) {
+    self2.head = self2.tail = {
+      array: head3.array.slice(head3.offset),
+      mutable: true,
+      offset: 0,
+      next: void 0,
+    };
+  }
+};
+var emptyBucket = () => ({
+  array: [],
+  mutable: true,
+  offset: 0,
+  next: void 0,
+});
+var append2 = (self2, message) => {
+  if (!self2.tail) {
+    self2.head = self2.tail = emptyBucket();
+  } else if (!self2.tail.mutable) {
+    self2.tail.next = emptyBucket();
+    self2.tail = self2.tail.next;
+  }
+  self2.tail.array.push(message);
+  self2.length++;
+};
+var clear = (self2) => {
+  self2.head = self2.tail = void 0;
+  self2.length = 0;
+};
+var takeN = (self2, n) => {
+  n = normalize(n);
+  if (n <= 0 || !self2.head) return [];
+  n = Math.min(n, self2.length);
+  if (n === self2.length && self2.head?.offset === 0 && !self2.head.next) {
+    const array3 = self2.head.array;
+    clear(self2);
+    return array3;
+  }
+  const array2 = new Array(n);
+  let index2 = 0;
+  let chunk = self2.head;
+  while (chunk) {
+    while (chunk.offset < chunk.array.length) {
+      array2[index2++] = chunk.array[chunk.offset];
+      if (chunk.mutable) chunk.array[chunk.offset] = void 0;
+      chunk.offset++;
+      if (index2 === n) {
+        self2.head =
+          chunk.offset === chunk.array.length && chunk.next
+            ? chunk.next
+            : chunk;
+        self2.length -= n;
+        if (self2.length === 0) clear(self2);
+        else compactHead(self2);
+        return array2;
+      }
+    }
+    chunk = chunk.next;
+  }
+  clear(self2);
+  return array2;
+};
+var takeNVoid = (self2, n) => {
+  n = normalize(n);
+  if (n <= 0 || !self2.head) return;
+  n = Math.min(n, self2.length);
+  if (n === self2.length && self2.head?.offset === 0 && !self2.head.next) {
+    clear(self2);
+    return;
+  }
+  let count = 0;
+  let chunk = self2.head;
+  while (chunk) {
+    const size = chunk.array.length - chunk.offset;
+    if (count + size > n) {
+      chunk.offset += n - count;
+      self2.head = chunk;
+      self2.length -= n;
+      compactHead(self2);
+      return;
+    }
+    count += size;
+    chunk = chunk.next;
+  }
+  clear(self2);
+  return;
+};
+var take = (self2) => {
+  if (!self2.head) return Empty;
+  const message = self2.head.array[self2.head.offset];
+  if (self2.head.mutable) self2.head.array[self2.head.offset] = void 0;
+  self2.head.offset++;
+  self2.length--;
+  if (self2.head.offset === self2.head.array.length) {
+    if (self2.head.next) {
+      self2.head = self2.head.next;
+    } else {
+      clear(self2);
+    }
+  } else {
+    compactHead(self2);
+  }
+  return message;
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Queue.js
+var TypeId5 = "~effect/Queue";
+var EnqueueTypeId = "~effect/Queue/Enqueue";
+var DequeueTypeId = "~effect/Queue/Dequeue";
+var variance = {
+  _A: identity,
+  _E: identity,
+};
+var QueueProto = {
+  [TypeId5]: variance,
+  [EnqueueTypeId]: variance,
+  [DequeueTypeId]: variance,
+  ...PipeInspectableProto,
+  toJSON() {
+    return {
+      _id: "effect/Queue",
+      state: this.state._tag,
+      size: sizeUnsafe(this),
+    };
+  },
+};
+var make6 = (options) =>
+  withFiber((fiber2) => {
+    const self2 = Object.create(QueueProto);
+    self2.dispatcher = fiber2.currentDispatcher;
+    self2.capacity = options?.capacity ?? Number.POSITIVE_INFINITY;
+    self2.strategy = options?.strategy ?? "suspend";
+    self2.messages = make5();
+    self2.scheduleRunning = false;
+    self2.state = {
+      _tag: "Open",
+      takers: /* @__PURE__ */ new Set(),
+      offers: /* @__PURE__ */ new Set(),
+      awaiters: /* @__PURE__ */ new Set(),
+    };
+    return succeed3(self2);
+  });
+var bounded = (capacity) =>
+  make6({
+    capacity,
+  });
+var offer = /* @__PURE__ */ dual(2, (self2, message) =>
+  // A suspending queue goes straight to the wait, whose registration makes
+  // the offer: it resumes at once unless the queue is open and full.
+  self2.strategy === "suspend"
+    ? offerOrWait(self2, message)
+    : suspend(() => (offerUnsafe(self2, message) ? exitTrue : exitFalse)),
+);
+var offerUnsafe = (self2, message) => {
+  if (self2.state._tag !== "Open") {
+    return false;
+  } else if (self2.messages.length >= self2.capacity) {
+    if (
+      self2.capacity <= 0 &&
+      self2.state.takers.size >
+        (self2.strategy === "sliding" ? 0 : self2.messages.length)
+    ) {
+      append2(self2.messages, message);
+      if (self2.strategy === "sliding") {
+        takeNVoid(
+          self2.messages,
+          self2.messages.length - self2.state.takers.size,
+        );
+      }
+      releaseTakers(self2);
+      return true;
+    } else if (self2.strategy === "sliding") {
+      if (self2.capacity > 0) {
+        take(self2.messages);
+        append2(self2.messages, message);
+      }
+      return true;
+    }
+    return false;
+  }
+  append2(self2.messages, message);
+  scheduleReleaseTaker(self2);
+  return true;
+};
+var failCause4 = /* @__PURE__ */ dual(2, (self2, cause) =>
+  sync(() => failCauseUnsafe(self2, cause)),
+);
+var failCauseUnsafe = (self2, cause) => {
+  if (self2.state._tag !== "Open") {
+    return false;
+  }
+  const exit3 = exitFailCause(cause);
+  const fail7 = exitZipRight(exit3, exitFailDone);
+  if (self2.state.offers.size === 0 && self2.messages.length === 0) {
+    finalize(self2, fail7);
+    return true;
+  }
+  self2.state = {
+    ...self2.state,
+    _tag: "Closing",
+    exit: fail7,
+  };
+  scheduleReleaseTaker(self2);
+  return true;
+};
+var shutdown = (self2) => sync(() => shutdownUnsafe(self2));
+var shutdownUnsafe = (self2) => {
+  if (self2.state._tag === "Done") {
+    return false;
+  }
+  clear(self2.messages);
+  const offers = self2.state.offers;
+  finalize(
+    self2,
+    self2.state._tag === "Open" ? exitInterrupt2 : self2.state.exit,
+  );
+  for (const entry of offers) {
+    resumeUnoffered(entry);
+  }
+  return true;
+};
+var takeAll2 = (self2) => takeBetween(self2, 1, Number.POSITIVE_INFINITY);
+var takeBetween = /* @__PURE__ */ dual(3, (self2, min, max) => {
+  min = normalize(min);
+  max = normalize(max);
+  return suspendTake(
+    () =>
+      takeBetweenUnsafe(self2, min, max) ??
+      andThen(
+        awaitTake(self2, () => canTake(self2, min)),
+        takeBetween(self2, min, max),
+      ),
+  );
+});
+var take2 = /* @__PURE__ */ makePrimitive({
+  // Holds the queue itself, so a take allocates no closure. Like
+  // `suspendTake`, it delivers an available message in the same fiber step.
+  op: "QueueTake",
+  [evaluate](fiber2) {
+    const self2 = this[args];
+    const exit3 = takeUnsafe(self2);
+    return exit3 !== void 0
+      ? exit3[evaluate](fiber2)
+      : andThen(
+          awaitTake(self2, () => canTake(self2, 1)),
+          take2(self2),
+        );
+  },
+});
+var takeUnsafe = (self2) => {
+  if (self2.state._tag === "Done") {
+    return self2.state.exit;
+  }
+  if (self2.messages.length > 0) {
+    const message = take(self2.messages);
+    releaseCapacity(self2);
+    return exitSucceed(message);
+  } else if (self2.capacity <= 0 && self2.state.offers.size > 0) {
+    const message = takeOfferUnsafe(self2.state.offers);
+    releaseCapacity(self2);
+    return exitSucceed(message);
+  }
+  return void 0;
+};
+var sizeUnsafe = (self2) =>
+  self2.state._tag === "Done" ? 0 : self2.messages.length;
+var exitFalse = /* @__PURE__ */ exitSucceed(false);
+var exitTrue = /* @__PURE__ */ exitSucceed(true);
+var exitFailDone = /* @__PURE__ */ exitFail(/* @__PURE__ */ Done());
+var exitInterrupt2 = /* @__PURE__ */ exitInterrupt();
+var releaseTakers = (self2) => {
+  if (self2.state._tag === "Done" || self2.state.takers.size === 0) {
+    return;
+  }
+  for (const taker of self2.state.takers) {
+    if (!taker.ready()) continue;
+    self2.state.takers.delete(taker);
+    taker.resume(exitVoid);
+    if (self2.messages.length === 0) {
+      break;
+    }
+  }
+};
+var scheduleReleaseTaker = (self2) => {
+  if (
+    self2.scheduleRunning ||
+    self2.state._tag === "Done" ||
+    self2.state.takers.size === 0
+  ) {
+    return;
+  }
+  self2.scheduleRunning = true;
+  self2.dispatcher.scheduleTask(() => {
+    self2.scheduleRunning = false;
+    releaseTakers(self2);
+  }, 0);
+};
+var takeBetweenUnsafe = (self2, min, max) => {
+  if (self2.state._tag === "Done") {
+    return self2.state.exit;
+  } else if (max <= 0 || min <= 0) {
+    return exitSucceed([]);
+  } else if (!canTake(self2, min)) {
+    return void 0;
+  }
+  const messages =
+    self2.messages.length > 0
+      ? takeN(self2.messages, max)
+      : [takeOfferUnsafe(self2.state.offers)];
+  releaseCapacity(self2);
+  return exitSucceed(messages);
+};
+var suspendTake = /* @__PURE__ */ makePrimitive({
+  op: "QueueTake",
+  [evaluate](fiber2) {
+    const effect2 = this[args]();
+    return isExit(effect2) ? effect2[evaluate](fiber2) : effect2;
+  },
+});
+var canTake = (self2, min) =>
+  self2.messages.length >=
+    (self2.state._tag === "Closing" ? 1 : Math.min(min, self2.capacity || 1)) ||
+  (self2.capacity <= 0 &&
+    self2.state._tag !== "Done" &&
+    self2.state.offers.size > 0);
+var awaitTake = (self2, ready) =>
+  callbackNoSignal((resume) => {
+    if (self2.state._tag === "Done") return resume(self2.state.exit);
+    if (ready()) return resume(exitVoid);
+    const taker = {
+      ready,
+      resume,
+    };
+    self2.state.takers.add(taker);
+    return sync(() => {
+      if (self2.state._tag !== "Done") self2.state.takers.delete(taker);
+    });
+  }, self2);
+var offerOrWait = (self2, message) =>
+  callbackNoSignal(
+    (resume) =>
+      offerUnsafe(self2, message)
+        ? resume(exitTrue)
+        : waitToOffer(self2, {
+            _tag: "Single",
+            message,
+            resume,
+          }),
+    self2,
+  );
+var waitToOffer = (self2, entry) => {
+  if (self2.state._tag !== "Open") return resumeUnoffered(entry);
+  const offers = self2.state.offers;
+  offers.add(entry);
+  return sync(() => {
+    if (self2.state._tag === "Done") return;
+    offers.delete(entry);
+    if (
+      self2.state._tag === "Closing" &&
+      offers.size === 0 &&
+      self2.messages.length === 0
+    ) {
+      finalize(self2, self2.state.exit);
+    }
+  });
+};
+var resumeUnoffered = (entry) =>
+  entry._tag === "Single"
+    ? entry.resume(exitFalse)
+    : entry.resume(exitSucceed(entry.remaining.slice(entry.offset)));
+var takeOfferUnsafe = (offers) => {
+  const entry = offers.values().next().value;
+  if (entry._tag === "Single") {
+    offers.delete(entry);
+    entry.resume(exitTrue);
+    return entry.message;
+  }
+  const message = entry.remaining[entry.offset++];
+  if (entry.offset === entry.remaining.length) {
+    offers.delete(entry);
+    entry.resume(exitSucceed([]));
+  }
+  return message;
+};
+var releaseCapacity = (self2) => {
+  if (self2.state._tag === "Done") {
+    return isDoneCause(self2.state.exit.cause);
+  } else if (self2.state.offers.size === 0) {
+    if (self2.state._tag === "Closing" && self2.messages.length === 0) {
+      finalize(self2, self2.state.exit, true);
+      return isDoneCause(self2.state.exit.cause);
+    }
+    return false;
+  }
+  for (const entry of self2.state.offers) {
+    let n = self2.capacity - self2.messages.length;
+    if (n <= 0) break;
+    else if (entry._tag === "Single") {
+      append2(self2.messages, entry.message);
+      self2.state.offers.delete(entry);
+      entry.resume(exitTrue);
+    } else {
+      for (; entry.offset < entry.remaining.length; entry.offset++) {
+        if (n === 0) return false;
+        append2(self2.messages, entry.remaining[entry.offset]);
+        n--;
+      }
+      self2.state.offers.delete(entry);
+      entry.resume(exitSucceed([]));
+    }
+    const state2 = self2.state;
+    if (state2._tag === "Done") {
+      return isDoneCause(state2.exit.cause);
+    }
+  }
+  return false;
+};
+var finalize = (self2, exit3, deferNotify = false) => {
+  if (self2.state._tag === "Done") {
+    return;
+  }
+  const openState = self2.state;
+  self2.state = {
+    _tag: "Done",
+    exit: exit3,
+  };
+  if (openState.takers.size === 0 && openState.awaiters.size === 0) return;
+  const notify = () => {
+    for (const taker of openState.takers) {
+      taker.resume(exit3);
+    }
+    openState.takers.clear();
+    for (const awaiter of openState.awaiters) {
+      awaiter(exit3);
+    }
+    openState.awaiters.clear();
+  };
+  if (deferNotify) self2.dispatcher.scheduleTask(notify, 0);
+  else notify();
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
+var decodeNative = (str, decodedLength, options) => {
+  if (str.length < 128) return void 0;
+  const NativeUint8Array = Uint8Array;
+  if (typeof NativeUint8Array.fromBase64 !== "function") {
+    const Buffer = getBuffer();
+    if (Buffer === void 0) return void 0;
+    const encoding = options?.alphabet ?? "base64";
+    const bytes = new Uint8Array(decodedLength);
+    const buffer2 = Buffer.from(bytes.buffer);
+    const canonical =
+      options !== void 0 && str.endsWith("=")
+        ? str.slice(0, str.indexOf("="))
+        : str;
+    return buffer2.write(str, encoding) === decodedLength &&
+      buffer2.toString(encoding) === canonical
+      ? bytes
+      : null;
+  }
+  try {
+    const bytes = NativeUint8Array.fromBase64(str, options);
+    return bytes.length === decodedLength ? bytes : null;
+  } catch {
+    return null;
+  }
+};
+var typedArrayPrototype = /* @__PURE__ */ Object.getPrototypeOf(
+  Uint8Array.prototype,
+);
+var typedArrayBuffer = Object.getOwnPropertyDescriptor(
+  typedArrayPrototype,
+  "buffer",
+).get;
+var typedArrayByteOffset = Object.getOwnPropertyDescriptor(
+  typedArrayPrototype,
+  "byteOffset",
+).get;
+var typedArrayByteLength = Object.getOwnPropertyDescriptor(
+  typedArrayPrototype,
+  "byteLength",
+).get;
+var getBuffer = () => {
+  const global = globalThis;
+  return typeof global.process?.versions?.node === "string" &&
+    typeof global.Buffer === "function"
+    ? global.Buffer
+    : void 0;
+};
+var encodeBuffer = (bytes, encoding) => {
+  const Buffer = getBuffer();
+  if (Buffer === void 0) return void 0;
+  const byteLength = typedArrayByteLength.call(bytes);
+  if (byteLength < 32) return void 0;
+  return Buffer.from(
+    typedArrayBuffer.call(bytes),
+    typedArrayByteOffset.call(bytes),
+    byteLength,
+  ).toString(encoding);
+};
+var stripCrlf = (str) =>
+  str.indexOf("\n") === -1 && str.indexOf("\r") === -1
+    ? str
+    : str.replace(/[\n\r]/g, "");
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Base64.js
+var encode = (input) =>
+  encodeBytes(typeof input === "string" ? encoder.encode(input) : input);
+var decode = (str) => {
+  const stripped = stripCrlf(str);
+  const length = stripped.length;
+  if (length % 4 !== 0) {
+    return fail2(
+      new EncodingError({
+        kind: "Decode",
+        module: "Base64",
+        input: stripped,
+        message: `Length must be a multiple of 4, but is ${length}`,
+      }),
+    );
+  }
+  const index2 = stripped.indexOf("=");
+  if (
+    index2 !== -1 &&
+    (index2 < length - 2 ||
+      (index2 === length - 2 && stripped[length - 1] !== "="))
+  ) {
+    return fail2(
+      new EncodingError({
+        kind: "Decode",
+        module: "Base64",
+        input: stripped,
+        message: "Found a '=' character, but it is not at the end",
+      }),
+    );
+  }
+  const missingOctets = stripped.endsWith("==")
+    ? 2
+    : stripped.endsWith("=")
+      ? 1
+      : 0;
+  const decodedLength = 3 * (length / 4) - missingOctets;
+  const native = decodeNative(stripped, decodedLength, void 0);
+  if (native) return succeed2(native);
+  if (native === null) {
+    const invalid3 = invalidCharacter.exec(stripped);
+    if (invalid3 !== null) {
+      return fail2(
+        new EncodingError({
+          kind: "Decode",
+          module: "Base64",
+          input: stripped,
+          message: `Invalid character ${invalid3[0]}`,
+        }),
+      );
+    }
+  }
+  try {
+    const result2 = new Uint8Array(decodedLength);
+    for (let i = 0, j = 0; i < length; i += 4, j += 3) {
+      const buffer2 =
+        (getCode(stripped.charCodeAt(i)) << 18) |
+        (getCode(stripped.charCodeAt(i + 1)) << 12) |
+        (getCode(stripped.charCodeAt(i + 2)) << 6) |
+        getCode(stripped.charCodeAt(i + 3));
+      result2[j] = buffer2 >> 16;
+      result2[j + 1] = (buffer2 >> 8) & 255;
+      result2[j + 2] = buffer2 & 255;
+    }
+    return succeed2(result2);
+  } catch (cause) {
+    return fail2(
+      new EncodingError({
+        kind: "Decode",
+        module: "Base64",
+        input: stripped,
+        message: cause instanceof Error ? cause.message : "Invalid input",
+      }),
+    );
+  }
+};
+var encodeBytes = (bytes) => {
+  const length = bytes.length;
+  const toBase64 = Uint8Array.prototype.toBase64;
+  if (length >= 32) {
+    if (typeof toBase64 === "function") return toBase64.call(bytes);
+    const encoded2 = encodeBuffer(bytes, "base64");
+    if (encoded2 !== void 0) return encoded2;
+  }
+  return length < 128 ? encodeShort(bytes) : encodeLong(bytes);
+};
+var encodeShort = (bytes) => {
+  const length = bytes.length;
+  let result2 = "";
+  let i;
+  for (i = 2; i < length; i += 3) {
+    result2 += alphabet[bytes[i - 2] >> 2];
+    result2 += alphabet[((bytes[i - 2] & 3) << 4) | (bytes[i - 1] >> 4)];
+    result2 += alphabet[((bytes[i - 1] & 15) << 2) | (bytes[i] >> 6)];
+    result2 += alphabet[bytes[i] & 63];
+  }
+  if (i === length + 1) {
+    result2 += alphabet[bytes[i - 2] >> 2];
+    result2 += alphabet[(bytes[i - 2] & 3) << 4];
+    result2 += "==";
+  }
+  if (i === length) {
+    result2 += alphabet[bytes[i - 2] >> 2];
+    result2 += alphabet[((bytes[i - 2] & 3) << 4) | (bytes[i - 1] >> 4)];
+    result2 += alphabet[(bytes[i - 1] & 15) << 2];
+    result2 += "=";
+  }
+  return result2;
+};
+var encodeLong = (bytes) => {
+  const length = bytes.length;
+  const result2 = new Uint8Array(Math.ceil(length / 3) * 4);
+  let i;
+  let j = 0;
+  for (i = 2; i < length; i += 3, j += 4) {
+    result2[j] = alphabetCodes[bytes[i - 2] >> 2];
+    result2[j + 1] =
+      alphabetCodes[((bytes[i - 2] & 3) << 4) | (bytes[i - 1] >> 4)];
+    result2[j + 2] =
+      alphabetCodes[((bytes[i - 1] & 15) << 2) | (bytes[i] >> 6)];
+    result2[j + 3] = alphabetCodes[bytes[i] & 63];
+  }
+  if (i === length + 1) {
+    result2[j] = alphabetCodes[bytes[i - 2] >> 2];
+    result2[j + 1] = alphabetCodes[(bytes[i - 2] & 3) << 4];
+    result2[j + 2] = paddingCode;
+    result2[j + 3] = paddingCode;
+  }
+  if (i === length) {
+    result2[j] = alphabetCodes[bytes[i - 2] >> 2];
+    result2[j + 1] =
+      alphabetCodes[((bytes[i - 2] & 3) << 4) | (bytes[i - 1] >> 4)];
+    result2[j + 2] = alphabetCodes[(bytes[i - 1] & 15) << 2];
+    result2[j + 3] = paddingCode;
+  }
+  return decoder.decode(result2);
+};
+var encoder = /* @__PURE__ */ new TextEncoder();
+var decoder = /* @__PURE__ */ new TextDecoder("utf-8", {
+  ignoreBOM: true,
+});
+var alphabet =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+var alphabetCodes = /* @__PURE__ */ encoder.encode(alphabet);
+var paddingCode = /* @__PURE__ */ "=".charCodeAt(0);
+var invalidCharacter = /[^A-Za-z0-9+/=]/;
+var codes = /* @__PURE__ */ new Uint8Array(123).fill(255);
+for (let i = 0; i < alphabet.length; i++)
+  codes[/* @__PURE__ */ alphabet.charCodeAt(i)] = i;
+codes[/* @__PURE__ */ "=".charCodeAt(0)] = 0;
+var getCode = (charCode) => {
+  if (charCode >= codes.length || codes[charCode] === 255) {
+    throw new TypeError(`Invalid character ${String.fromCharCode(charCode)}`);
+  }
+  return codes[charCode];
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/annotations.js
+function resolve(ast) {
+  return ast.checks
+    ? ast.checks[ast.checks.length - 1].annotations
+    : ast.annotations;
+}
+var STRUCTURAL_ANNOTATION_KEY = "~structural";
+var SENTINELS_ANNOTATION_KEY = "~sentinels";
+var CONSTRUCTOR_ANNOTATION_KEY = "~constructor";
+var getExpected = /* @__PURE__ */ memoize((ast) => {
+  const identifier2 = resolve(ast)?.identifier;
+  if (typeof identifier2 === "string") return identifier2;
+  return ast.getExpected(getExpected);
+});
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/parser.js
+var missing = /* @__PURE__ */ Symbol.for("effect/schema/parser/missing");
+var succeed6 = succeed4;
+var missingExit = /* @__PURE__ */ succeed6(missing);
+var sameExit = /* @__PURE__ */ Object.assign(
+  /* @__PURE__ */ succeed6(missing),
+  {
+    [missing]: true,
+  },
+);
+var isSameExit = (result2) => result2[missing] === true;
+var toOption = (value) => (value === missing ? none2() : some2(value));
+var fromOptionExit = (option2) =>
+  option2._tag === "None" ? missingExit : succeed6(option2.value);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaIssue.js
+var TypeId6 = "~effect/SchemaIssue/Issue";
+function isIssue(u) {
+  return hasProperty2(u, TypeId6) && u[TypeId6] === TypeId6;
+}
+function hasInput(issue) {
+  return Object.hasOwn(issue, "input");
+}
+var IssueNodeImpl = class {
+  [TypeId6] = TypeId6;
+  constructor(input, options) {
+    if (options?.reportInput === true && input !== missing) {
+      this.input = input;
+    }
+  }
+};
+var Filter = class extends IssueNodeImpl {
+  _tag = "Filter";
+  /**
+   * The filter that failed.
+   */
+  filter;
+  /**
+   * The issue that occurred.
+   */
+  issue;
+  constructor(filter5, issue, input, options) {
+    super(input, options);
+    this.filter = filter5;
+    this.issue = issue;
+  }
+};
+var Encoding = class extends IssueNodeImpl {
+  _tag = "Encoding";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  /**
+   * The issue that occurred.
+   */
+  issue;
+  constructor(ast, issue, input, options) {
+    super(input, options);
+    this.ast = ast;
+    this.issue = issue;
+  }
+};
+var Pointer = class extends IssueNodeImpl {
+  _tag = "Pointer";
+  /**
+   * The path to the location in the input that caused the issue.
+   */
+  path;
+  /**
+   * The issue that occurred.
+   */
+  issue;
+  constructor(path, issue) {
+    super();
+    this.path = path;
+    this.issue = issue;
+  }
+};
+var MissingKey = class extends IssueNodeImpl {
+  _tag = "MissingKey";
+  /**
+   * The metadata for the issue.
+   */
+  annotations;
+  constructor(annotations) {
+    super();
+    this.annotations = annotations;
+  }
+};
+var UnexpectedKey = class extends IssueNodeImpl {
+  _tag = "UnexpectedKey";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  constructor(ast, input, options) {
+    super(input, options);
+    this.ast = ast;
+  }
+};
+var Composite = class extends IssueNodeImpl {
+  _tag = "Composite";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  /**
+   * The issues that occurred.
+   */
+  issues;
+  constructor(ast, issues, input, options) {
+    super(input, options);
+    this.ast = ast;
+    this.issues = issues;
+  }
+};
+var InvalidType = class extends IssueNodeImpl {
+  _tag = "InvalidType";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  constructor(ast, input, options) {
+    super(input, options);
+    this.ast = ast;
+  }
+};
+var InvalidValue = class extends IssueNodeImpl {
+  _tag = "InvalidValue";
+  /**
+   * The metadata for the issue.
+   */
+  annotations;
+  constructor(annotations, input, options) {
+    super(input, options);
+    this.annotations = annotations;
+  }
+};
+var AnyOf = class extends IssueNodeImpl {
+  _tag = "AnyOf";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  /**
+   * The issues that occurred.
+   */
+  issues;
+  constructor(ast, issues, input, options) {
+    super(input, options);
+    this.ast = ast;
+    this.issues = issues;
+  }
+};
+var OneOf = class extends IssueNodeImpl {
+  _tag = "OneOf";
+  /**
+   * The schema that caused the issue.
+   */
+  ast;
+  /**
+   * The schemas that were successful.
+   */
+  successes;
+  constructor(ast, successes, input, options) {
+    super(input, options);
+    this.ast = ast;
+    this.successes = successes;
+  }
+};
+function makeFilterIssue(entry, input, options) {
+  if (isIssue(entry)) {
+    return entry;
+  }
+  if (typeof entry === "string") {
+    return new InvalidValue(
+      {
+        message: entry,
+      },
+      input,
+      options,
+    );
+  }
+  const inner =
+    typeof entry.issue === "string"
+      ? new InvalidValue(
+          {
+            message: entry.issue,
+          },
+          input,
+          options,
+        )
+      : entry.issue;
+  return new Pointer(entry.path, inner);
+}
+function makeSingle(out, input, options) {
+  if (out === void 0) {
+    return void 0;
+  }
+  if (typeof out === "boolean") {
+    return out ? void 0 : new InvalidValue(void 0, input, options);
+  }
+  return makeFilterIssue(out, input, options);
+}
+function normalizeFilterOutput(ast, out, input, options) {
+  if (Array.isArray(out)) {
+    if (!isReadonlyArrayNonEmpty(out)) {
+      return void 0;
+    }
+    return out.length === 1
+      ? makeFilterIssue(out[0], input, options)
+      : new Composite(
+          ast,
+          map(out, (entry) => makeFilterIssue(entry, input, options)),
+          input,
+          options,
+        );
+  }
+  return makeSingle(out, input, options);
+}
+var defaultLeafHook = (issue) => {
+  const message = findMessage(issue);
+  if (message !== void 0) return message;
+  switch (issue._tag) {
+    case "InvalidType":
+      return getExpectedMessage(getExpected(issue.ast), issue);
+    case "InvalidValue": {
+      const expected = findExpected(issue);
+      if (expected !== void 0) return getExpectedMessage(expected, issue);
+      const input = formatInput(issue);
+      return input === void 0
+        ? "Expected a valid value"
+        : `Invalid data ${input}`;
+    }
+    case "MissingKey":
+      return "Missing key";
+    case "UnexpectedKey": {
+      const input = formatInput(issue);
+      return input === void 0
+        ? "Expected no excess property"
+        : `Unexpected key with value ${input}`;
+    }
+    case "Forbidden":
+      return "Forbidden operation";
+    case "OneOf": {
+      const input = formatInput(issue);
+      return input === void 0
+        ? "Expected exactly one member to match"
+        : `Expected exactly one member to match the input ${input}`;
+    }
+  }
+};
+var defaultCheckHook = (issue) =>
+  findMessage(issue) ?? findMessage(issue.issue);
+function formatInput(issue) {
+  return hasInput(issue) ? format(issue.input) : void 0;
+}
+function findExpected(issue) {
+  const expected = issue.annotations?.expected;
+  return typeof expected === "string" ? expected : void 0;
+}
+function getExpectedMessage(expected, issue) {
+  const input = formatInput(issue);
+  return input === void 0
+    ? `Expected ${expected}`
+    : `Expected ${expected}, got ${input}`;
+}
+function getFilterMessage(issue, checkHook) {
+  const message = checkHook(issue);
+  if (message !== void 0 || issue.issue._tag !== "InvalidValue") return message;
+  const expected = findExpected(issue.issue);
+  return expected === void 0
+    ? getExpectedMessage(formatCheck(issue.filter), issue)
+    : getExpectedMessage(expected, issue.issue);
+}
+function formatCheck(check) {
+  const expected = check.annotations?.expected;
+  if (typeof expected === "string") return expected;
+  switch (check._tag) {
+    case "Filter":
+      return "<filter>";
+    case "FilterGroup":
+      return check.checks.map((check2) => formatCheck(check2)).join(" & ");
+  }
+}
+function makeFormatterDefault() {
+  return (issue) => formatIssue(issue, "");
+}
+var defaultFormatter = /* @__PURE__ */ makeFormatterDefault();
+function formatIssue(issue, path, messageOverride) {
+  let message;
+  switch (issue._tag) {
+    case "Filter":
+      return formatIssue(
+        issue.issue,
+        path,
+        messageOverride ?? getFilterMessage(issue, defaultCheckHook),
+      );
+    case "Encoding":
+      return formatIssue(issue.issue, path, messageOverride);
+    case "Pointer":
+      return formatIssue(
+        issue.issue,
+        path + formatPath(issue.path),
+        messageOverride,
+      );
+    case "Composite":
+    case "AnyOf": {
+      if (issue._tag === "Composite" || issue.issues.length > 0) {
+        return issue.issues
+          .map((issue2) => formatIssue(issue2, path, messageOverride))
+          .join("\n");
+      }
+      message =
+        messageOverride ??
+        findMessage(issue) ??
+        getExpectedMessage(getExpected(issue.ast), issue);
+      break;
+    }
+    default:
+      message = messageOverride ?? defaultLeafHook(issue);
+      break;
+  }
+  return path
+    ? `${message}
+  at ${path}`
+    : message;
+}
+function findMessage(issue) {
+  if (issue._tag === "Pointer" || issue._tag === "Composite") return;
+  if (issue._tag === "Encoding") return findMessage(issue.issue);
+  const annotations =
+    issue._tag === "Filter"
+      ? issue.filter.annotations
+      : "annotations" in issue
+        ? issue.annotations
+        : issue.ast.annotations;
+  const message =
+    annotations?.[
+      issue._tag === "MissingKey"
+        ? "messageMissingKey"
+        : issue._tag === "UnexpectedKey"
+          ? "messageUnexpectedKey"
+          : "message"
+    ];
+  if (typeof message === "string") return message;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/cause.js
+function getSchemaIssue(cause) {
+  let issue;
+  for (const reason of cause.reasons) {
+    if (!isFailReason2(reason) || !isIssue(reason.error)) {
+      return void 0;
+    }
+    issue ??= reason.error;
+  }
+  return issue;
+}
+function getSchemaIssueOrThrow(cause, message) {
+  const issue = getSchemaIssue(cause);
+  if (issue === void 0) {
+    throw new Error(message, {
+      cause,
+    });
+  }
+  return issue;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaGetter.js
+var makeGetter = (fields) => Object.assign(Object.create(Prototype), fields);
+var passthrough_ = /* @__PURE__ */ makeGetter({
+  _tag: "Passthrough",
+});
+function passthrough() {
+  return passthrough_;
+}
+function transform(f) {
+  return makeGetter({
+    _tag: "Transform",
+    transform: f,
+  });
+}
+function transformEffect(f) {
+  return makeGetter({
+    _tag: "TransformEffect",
+    transform: f,
+  });
+}
+function Number3() {
+  return transform(globalThis.Number);
+}
+function encodeWithWellFormedString(encode2) {
+  return transformEffect((input, options) =>
+    typeof input === "string" && !isWellFormed(input)
+      ? fail5(
+          new InvalidValue(
+            {
+              expected: "a well-formed Unicode string",
+            },
+            input,
+            options,
+          ),
+        )
+      : succeed5(encode2(input)),
+  );
+}
+function encodeBase64() {
+  return encodeWithWellFormedString(encode);
+}
+function decodeBase64() {
+  return transformEffect((input, options) =>
+    mapErrorEager2(
+      fromResult2(decode(input)),
+      () =>
+        new InvalidValue(
+          {
+            expected: "a valid Base64 string",
+          },
+          input,
+          options,
+        ),
+    ),
+  );
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaTransformation.js
+var TypeId7 = "~effect/SchemaTransformation/Transformation";
+var Transformation = class extends Class {
+  [TypeId7] = TypeId7;
+  _tag = "Transformation";
+  decode;
+  encode;
+  constructor(decode2, encode2) {
+    super();
+    this.decode = decode2;
+    this.encode = encode2;
+  }
+  flip() {
+    return new Transformation(this.encode, this.decode);
+  }
+};
+function isTransformation(u) {
+  return hasProperty2(u, TypeId7) && u[TypeId7] === TypeId7;
+}
+var makeTransformation = (options) => {
+  if (isTransformation(options)) {
+    return options;
+  }
+  return new Transformation(options.decode, options.encode);
+};
+function transformEffect2(options) {
+  return new Transformation(
+    transformEffect(options.decode),
+    transformEffect(options.encode),
+  );
+}
+function transform2(options) {
+  return new Transformation(
+    transform(options.decode),
+    transform(options.encode),
+  );
+}
+var passthrough_2 = /* @__PURE__ */ new Transformation(
+  /* @__PURE__ */ passthrough(),
+  /* @__PURE__ */ passthrough(),
+);
+function passthrough2() {
+  return passthrough_2;
+}
+var numberFromString = /* @__PURE__ */ new Transformation(
+  /* @__PURE__ */ Number3(),
+  /* @__PURE__ */ transform((n) =>
+    Object.is(n, -0) ? "-0" : globalThis.String(n),
+  ),
+);
+var urlFromString = /* @__PURE__ */ transformEffect2({
+  decode: (s, options) =>
+    URL.canParse(s)
+      ? succeed5(new URL(s))
+      : fail5(
+          new InvalidValue(
+            {
+              expected: "a valid URL string",
+            },
+            s,
+            options,
+          ),
+        ),
+  encode: (url) => succeed5(url.href),
+});
+var uint8ArrayFromBase64String = /* @__PURE__ */ new Transformation(
+  /* @__PURE__ */ decodeBase64(),
+  /* @__PURE__ */ encodeBase64(),
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaAST.js
+function makeGuard(tag2) {
+  return (ast) => ast._tag === tag2;
+}
+var isDeclaration = /* @__PURE__ */ makeGuard("Declaration");
+var isNever2 = /* @__PURE__ */ makeGuard("Never");
+var isLiteral = /* @__PURE__ */ makeGuard("Literal");
+var isUniqueSymbol = /* @__PURE__ */ makeGuard("UniqueSymbol");
+var isArrays = /* @__PURE__ */ makeGuard("Arrays");
+var isObjects = /* @__PURE__ */ makeGuard("Objects");
+var isSuspend = /* @__PURE__ */ makeGuard("Suspend");
+var Link = class {
+  to;
+  transformation;
+  constructor(to, transformation) {
+    this.to = to;
+    this.transformation = transformation;
+  }
+};
+var defaultParseOptions = {};
+var Context = class {
+  isOptional;
+  isMutable;
+  /** Used for constructor default values (e.g. `withConstructorDefault` API) */
+  constructorDefault;
+  annotations;
+  constructor(
+    isOptional2,
+    isMutable2,
+    constructorDefault = void 0,
+    annotations = void 0,
+  ) {
+    this.isOptional = isOptional2;
+    this.isMutable = isMutable2;
+    this.constructorDefault = constructorDefault;
+    this.annotations = annotations;
+  }
+};
+var TypeId8 = "~effect/Schema";
+var ASTNodeImpl = class {
+  [TypeId8] = TypeId8;
+  annotations;
+  checks;
+  encoding;
+  context;
+  constructor(
+    annotations = void 0,
+    checks = void 0,
+    encoding = void 0,
+    context3 = void 0,
+  ) {
+    this.annotations = annotations;
+    this.checks = checks;
+    this.encoding = encoding;
+    this.context = context3;
+  }
+  toString() {
+    return `<${this._tag}>`;
+  }
+};
+function flipChecks(ast) {
+  return ast.checks === ast.encodingChecks
+    ? ast
+    : copy(ast, {
+        checks: ast.encodingChecks,
+        encodingChecks: ast.checks,
+        encoding: void 0,
+      });
+}
+var Declaration = class extends ASTNodeImpl {
+  _tag = "Declaration";
+  typeParameters;
+  run;
+  encodingChecks;
+  /**
+   * Parser factory {@link flip} swaps in, so a declaration can behave
+   * differently when encoding. `undefined` reuses `run`.
+   */
+  encodingRun;
+  constructor(
+    typeParameters,
+    run4,
+    annotations,
+    checks,
+    encoding,
+    context3,
+    encodingChecks,
+    encodingRun,
+  ) {
+    super(annotations, checks, encoding, context3);
+    this.typeParameters = typeParameters;
+    this.run = run4;
+    this.encodingChecks = encodingChecks;
+    this.encodingRun = encodingRun;
+  }
+  /** @internal */
+  getParser() {
+    let run4;
+    return (input, options) => {
+      if (input === missing) return missingExit;
+      run4 ??= this.run(this.typeParameters);
+      try {
+        return run4(input, this, options);
+      } catch (error) {
+        return die3(error);
+      }
+    };
+  }
+  /** @internal */
+  recur(recur) {
+    const typeParameters = mapOrSame(this.typeParameters, recur);
+    return typeParameters === this.typeParameters
+      ? this
+      : copy(this, {
+          typeParameters,
+          encoding: void 0,
+        });
+  }
+  /** @internal */
+  flip(recur) {
+    const out = flipChecks(this.recur(recur));
+    return this.run === this.encodingRun
+      ? out
+      : copy(out, {
+          run: this.encodingRun ?? this.run,
+          encodingRun: this.run,
+          encoding: void 0,
+        });
+  }
+  /** @internal */
+  getExpected() {
+    const expected = this.annotations?.expected;
+    if (typeof expected === "string") return expected;
+    return "<Declaration>";
+  }
+};
+var Null = class extends ASTNodeImpl {
+  _tag = "Null";
+  /** @internal */
+  getParser() {
+    return fromConst(this, null);
+  }
+  /** @internal */
+  getExpected() {
+    return "null";
+  }
+};
+var null_ = /* @__PURE__ */ new Null();
+var Unknown = class extends ASTNodeImpl {
+  _tag = "Unknown";
+  /** @internal */
+  getParser() {
+    return fromRefinement(this, isUnknown);
+  }
+  /** @internal */
+  getExpected() {
+    return "unknown";
+  }
+};
+var unknown = /* @__PURE__ */ new Unknown();
+var Literal = class extends ASTNodeImpl {
+  _tag = "Literal";
+  literal;
+  constructor(literal, annotations, checks, encoding, context3) {
+    super(annotations, checks, encoding, context3);
+    if (typeof literal === "number" && !globalThis.Number.isFinite(literal)) {
+      throw new Error(
+        `A numeric literal must be finite, got ${format(literal)}`,
+      );
+    }
+    this.literal = literal;
+  }
+  /** @internal */
+  getParser() {
+    return fromConst(this, this.literal);
+  }
+  /** @internal */
+  matchPart(s, _options) {
+    return s === globalThis.String(this.literal) ? this.literal : void 0;
+  }
+  /** @internal */
+  toCodecJson() {
+    return typeof this.literal === "bigint" ? literalToString(this) : this;
+  }
+  /** @internal */
+  toCodecStringTree() {
+    return typeof this.literal === "string" ? this : literalToString(this);
+  }
+  /** @internal */
+  getExpected() {
+    return typeof this.literal === "string"
+      ? JSON.stringify(this.literal)
+      : globalThis.String(this.literal);
+  }
+};
+function literalToString(ast) {
+  const literalAsString = globalThis.String(ast.literal);
+  return replaceEncoding(ast, [
+    new Link(
+      new Literal(literalAsString),
+      new Transformation(
+        transform(() => ast.literal),
+        transform(() => literalAsString),
+      ),
+    ),
+  ]);
+}
+var String4 = class extends ASTNodeImpl {
+  _tag = "String";
+  /** @internal */
+  getParser() {
+    return fromRefinement(this, isString);
+  }
+  /** @internal */
+  matchPart(s, options) {
+    const checks = this.checks;
+    return checks &&
+      !options.disableChecks &&
+      collectIssues(checks, s, void 0, this, options)
+      ? void 0
+      : s;
+  }
+  /** @internal */
+  getExpected() {
+    return "string";
+  }
+};
+var string2 = /* @__PURE__ */ new String4();
+var Number4 = class extends ASTNodeImpl {
+  _tag = "Number";
+  /** @internal */
+  getParser() {
+    return fromRefinement(this, isNumber);
+  }
+  /** @internal */
+  matchKey(s, options) {
+    return this._match(isStringNumberRegExp, s, options);
+  }
+  /** @internal */
+  matchPart(s, options) {
+    return this._match(isStringFiniteRegExp, s, options);
+  }
+  _match(regexp, s, options) {
+    if (!regexp.test(s)) return void 0;
+    const value = globalThis.Number(s);
+    if (options.disableChecks || !this.checks) return value;
+    return collectIssues(this.checks, value, void 0, this, options)
+      ? void 0
+      : value;
+  }
+  /** @internal */
+  toCodecJson() {
+    if (
+      this.checks &&
+      (hasCheck(this.checks, "effect/schema/isFinite") ||
+        hasCheck(this.checks, "effect/schema/isInt"))
+    ) {
+      return this;
+    }
+    return replaceEncoding(this, [numberToJson]);
+  }
+  /** @internal */
+  toCodecStringTree() {
+    if (this.toCodecJson() === this) {
+      return replaceEncoding(this, [finiteToString]);
+    }
+    return replaceEncoding(this, [numberToString]);
+  }
+  /** @internal */
+  getExpected() {
+    return "number";
+  }
+};
+function hasCheck(checks, id) {
+  return checks.some(
+    (check) =>
+      check.annotations?.representation?.id === id ||
+      (check._tag === "FilterGroup" && hasCheck(check.checks, id)),
+  );
+}
+var number2 = /* @__PURE__ */ new Number4();
+var Boolean2 = class extends ASTNodeImpl {
+  _tag = "Boolean";
+  /** @internal */
+  getParser() {
+    return fromRefinement(this, isBoolean);
+  }
+  /** @internal */
+  getExpected() {
+    return "boolean";
+  }
+};
+var boolean = /* @__PURE__ */ new Boolean2();
+var Arrays = class extends ASTNodeImpl {
+  _tag = "Arrays";
+  isMutable;
+  elements;
+  rest;
+  encodingChecks;
+  constructor(
+    isMutable2,
+    elements,
+    rest,
+    annotations,
+    checks,
+    encoding,
+    context3,
+    encodingChecks,
+  ) {
+    super(annotations, checks, encoding, context3);
+    this.isMutable = isMutable2;
+    this.elements = elements;
+    this.rest = rest;
+    this.encodingChecks = encodingChecks;
+    let hasOptional = false;
+    for (let i = 0; i < elements.length; i++) {
+      if (isOptional(elements[i])) {
+        hasOptional = true;
+      } else if (hasOptional) {
+        throw new Error(
+          "A required element cannot follow an optional element. ts(1257)",
+        );
+      }
+    }
+    if (hasOptional && rest.length > 1) {
+      throw new Error(
+        "A required element cannot follow an optional element. ts(1257)",
+      );
+    }
+    for (let i = 1; i < rest.length; i++) {
+      if (isOptional(rest[i])) {
+        throw new Error(
+          "An optional element cannot follow a rest element. ts(1266)",
+        );
+      }
+    }
+  }
+  /** @internal */
+  getParser(compile2, compileField2 = compile2) {
+    const ast = this;
+    let elements;
+    let rest;
+    let itemRefinement;
+    const elementLen = ast.elements.length;
+    const tailLen = Math.max(0, ast.rest.length - 1);
+    function getParser(tailThreshold, index2) {
+      if (index2 < elementLen) {
+        return elements[index2];
+      } else if (index2 >= tailThreshold) {
+        return rest[index2 - tailThreshold + 1];
+      }
+      return rest[0];
+    }
+    const finish = (state2) => {
+      const { input, len, options } = state2;
+      if (ast.rest.length === 0 && len > elementLen) {
+        for (let i = elementLen; i < len; i++) {
+          const unexpected = new UnexpectedKey(ast, input[i], options);
+          const failure = addIssue(state2, ast, new Pointer([i], unexpected));
+          if (failure) return failure;
+        }
+      }
+      if (state2.issues) {
+        return fail5(new Composite(ast, state2.issues, input, options));
+      }
+      return succeed6(state2.output);
+    };
+    const parse = (input, options) => {
+      const len = input.length;
+      const concurrency =
+        options.concurrency === void 0
+          ? 1
+          : resolveConcurrency(options.concurrency);
+      const output = [];
+      const refinement = concurrency === 1 ? itemRefinement : void 0;
+      let start = 0;
+      let item;
+      if (refinement !== void 0) {
+        while (start < len && refinement((item = input[start])))
+          output[start++] = item;
+        if (start === len) return succeed6(output);
+      }
+      const state2 = {
+        ast,
+        getParser,
+        input,
+        len,
+        tailThreshold: Math.max(elementLen, len - tailLen),
+        output,
+        issues: void 0,
+        options,
+      };
+      if (refinement !== void 0) {
+        const exit3 = rest[0].parser(item, options);
+        const terminal = stepArray(state2, item, exit3, start++);
+        if (terminal) return terminal;
+      }
+      const end =
+        ast.rest.length === 0
+          ? elementLen
+          : Math.max(len, elementLen + tailLen);
+      const eff =
+        concurrency === 1
+          ? parseArray(state2, input, start, end)
+          : parseArrayConcurrent(state2, input, {
+              concurrency,
+              end,
+            });
+      if (!eff) return finish(state2);
+      if (effectIsExit(eff)) return flatMapEager2(eff, () => finish(state2));
+      let first = true;
+      return suspend2(() => {
+        if (!first) return parse(input, options);
+        first = false;
+        return flatMap2(eff, () => finish(state2));
+      });
+    };
+    return (input, options) => {
+      if (input === missing) return missingExit;
+      try {
+        if (!Array.isArray(input)) {
+          return fail5(new InvalidType(ast, input, options));
+        }
+        if (!elements) {
+          elements = ast.elements.map((ast2) => ({
+            ast: ast2,
+            parser: compileField2(ast2),
+          }));
+          rest = ast.rest.map((ast2) => ({
+            ast: ast2,
+            parser: compileField2(ast2),
+          }));
+          if (elementLen === 0 && rest.length === 1)
+            itemRefinement = refinements.get(rest[0].parser);
+        }
+        return parse(input, options);
+      } catch (error) {
+        return die3(error);
+      }
+    };
+  }
+  /** @internal */
+  recur(recur) {
+    const elements = mapOrSame(this.elements, recur);
+    const rest = mapOrSame(this.rest, recur);
+    return elements === this.elements && rest === this.rest
+      ? this
+      : new Arrays(
+          this.isMutable,
+          elements,
+          rest,
+          this.annotations,
+          this.checks,
+          void 0,
+          this.context,
+          this.encodingChecks,
+        );
+  }
+  /** @internal */
+  flip(recur) {
+    return flipChecks(this.recur(recur));
+  }
+  /** @internal */
+  getExpected() {
+    return "array";
+  }
+};
+function stepArray(s, item, exit3, i) {
+  if (exit3._tag === "Failure") {
+    return wrapPropertyKeyIssue(s, s.ast, i, exit3);
+  }
+  const value = isSameExit(exit3) ? item : exit3[args];
+  if (value !== missing) {
+    s.output[i] = value;
+  } else {
+    const p = s.getParser(s.tailThreshold, i);
+    if (isOptional(p.ast)) return;
+    return addIssue(
+      s,
+      s.ast,
+      new Pointer([i], new MissingKey(p.ast.context?.annotations)),
+    );
+  }
+}
+var parseArrayOptions = {
+  onItem(s, item, i) {
+    const value = i < s.len ? item : missing;
+    return s.getParser(s.tailThreshold, i).parser(value, s.options);
+  },
+  step: stepArray,
+};
+var parseArray = /* @__PURE__ */ iterateEager()(parseArrayOptions);
+var parseArrayConcurrent =
+  /* @__PURE__ */ iterateConcurrent()(parseArrayOptions);
+var wrapPropertyKeyIssue = (s, ast, key2, exit3) => {
+  if (exit3.cause.reasons.length === 0) {
+    return exit3;
+  }
+  const issue = getSchemaIssue(exit3.cause);
+  if (issue === void 0) {
+    return failCause2(
+      map3(
+        exit3.cause,
+        (issue2) =>
+          new Composite(ast, [new Pointer([key2], issue2)], s.input, s.options),
+      ),
+    );
+  }
+  return addIssue(s, ast, new Pointer([key2], issue));
+};
+var addIssue = (s, ast, issue) => {
+  if (s.options.errors !== "all") {
+    return fail4(new Composite(ast, [issue], s.input, s.options));
+  }
+  if (s.issues) s.issues.push(issue);
+  else s.issues = [issue];
+};
+var FINITE_PATTERN = "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?";
+function getIndexSignatureKeys(
+  input,
+  parameter,
+  options = defaultParseOptions,
+) {
+  let stringKeys;
+  let symbolKeys;
+  function go(parameter2) {
+    switch (parameter2._tag) {
+      case "String":
+      case "TemplateLiteral":
+        return (stringKeys ??= Object.keys(input)).filter(
+          (k) => parameter2.matchPart(k, options) !== void 0,
+        );
+      case "Number":
+        return (stringKeys ??= Object.keys(input)).filter(
+          (k) => parameter2.matchKey(k, options) !== void 0,
+        );
+      case "Symbol":
+        return (symbolKeys ??= Object.getOwnPropertySymbols(input)).filter(
+          (k) =>
+            Object.prototype.propertyIsEnumerable.call(input, k) &&
+            parameter2.matchKey(k, options) !== void 0,
+        );
+      case "Union":
+        return [...new Set(parameter2.types.flatMap(go))];
+      default:
+        return [];
+    }
+  }
+  return go(parameterFromPropertyKey(toEncoded(parameter)));
+}
+var PropertySignature = class {
+  name;
+  type;
+  constructor(name, type) {
+    this.name = name;
+    this.type = type;
+  }
+};
+function isIndexSignatureParameterSide(ast) {
+  switch (ast._tag) {
+    case "String":
+    case "Number":
+    case "Symbol":
+    case "TemplateLiteral":
+      return true;
+    case "Union":
+      return ast.types.every(isIndexSignatureParameterSide);
+    default:
+      return false;
+  }
+}
+function isIndexSignatureParameterEncodedSide(ast) {
+  const encoded2 = getLastEncoding(ast);
+  switch (encoded2._tag) {
+    case "String":
+    case "Number":
+    case "Symbol":
+    case "TemplateLiteral":
+      return true;
+    case "Union":
+      return encoded2.types.every(isIndexSignatureParameterEncodedSide);
+    default:
+      return false;
+  }
+}
+function isIndexSignatureParameter(ast) {
+  return (
+    isIndexSignatureParameterSide(ast) &&
+    isIndexSignatureParameterEncodedSide(ast)
+  );
+}
+var IndexSignature = class {
+  parameter;
+  type;
+  constructor(parameter, type) {
+    if (!isIndexSignatureParameter(parameter)) {
+      throw new Error(`Invalid index signature parameter ${parameter._tag}`);
+    }
+    this.parameter = parameter;
+    this.type = type;
+    if (
+      isOptional(type) ||
+      (type.encoding !== void 0 && isOptional(toEncoded(type)))
+    ) {
+      throw new Error(
+        "Cannot use `Schema.optionalKey` or `Schema.optional` with index signatures. Index signatures already allow keys to be absent; use `Schema.UndefinedOr` to allow `undefined` values.",
+      );
+    }
+  }
+};
+var Objects = class extends ASTNodeImpl {
+  _tag = "Objects";
+  propertySignatures;
+  indexSignatures;
+  encodingChecks;
+  constructor(
+    propertySignatures,
+    indexSignatures,
+    annotations,
+    checks,
+    encoding,
+    context3,
+    encodingChecks,
+  ) {
+    super(annotations, checks, encoding, context3);
+    this.propertySignatures = propertySignatures;
+    this.indexSignatures = indexSignatures;
+    this.encodingChecks = encodingChecks;
+  }
+  /** @internal */
+  getParser(compile2, compileField2 = compile2) {
+    const ast = this;
+    const hasProperties = ast.propertySignatures.length;
+    const indexCount = ast.indexSignatures.length;
+    if (!hasProperties && !indexCount) {
+      return fromRefinement(ast, isNotNullish);
+    }
+    let properties;
+    let indexes;
+    const compileMembers = () => {
+      if (!properties) {
+        properties = ast.propertySignatures.map((ps) => ({
+          parser: compileField2(ps.type),
+          name: ps.name,
+          type: ps.type,
+          ownOnly: requiresOwnProperty(ps.name),
+        }));
+        indexes = indexCount
+          ? ast.indexSignatures.map((is3) => ({
+              is: is3,
+              parserKey: compile2(parameterFromPropertyKey(is3.parameter)),
+              parserValue: compileField2(is3.type),
+            }))
+          : void 0;
+      }
+      return properties;
+    };
+    const makeFallback = () => {
+      const expectedKeys = new Set(
+        ast.propertySignatures.map((ps) =>
+          typeof ps.name === "number" ? globalThis.String(ps.name) : ps.name,
+        ),
+      );
+      const finishIndex = (s, key2, k2, inputValue, exitValue) => {
+        if (exitValue._tag === "Failure") {
+          return wrapPropertyKeyIssue(s, ast, key2, exitValue) ?? void_2;
+        }
+        const value = isSameExit(exitValue) ? inputValue : exitValue[args];
+        if (k2 !== missing && value !== missing) {
+          if (
+            hasProperties &&
+            (expectedKeys.has(key2) ||
+              expectedKeys.has(
+                typeof k2 === "number" ? globalThis.String(k2) : k2,
+              ))
+          )
+            return void_2;
+          assignProperty(s.out, k2, value);
+        }
+        return void_2;
+      };
+      const parseIndex = (s, key2, index2, exitKey) => {
+        if (!exitKey) {
+          const eff = index2.parserKey(key2, s.options);
+          if (!effectIsExit(eff)) {
+            return flatMap2(exit2(eff), (exit3) =>
+              parseIndex(s, key2, index2, exit3),
+            );
+          }
+          exitKey = eff;
+        }
+        if (exitKey._tag === "Failure") {
+          return wrapPropertyKeyIssue(s, ast, key2, exitKey) ?? void_2;
+        }
+        const k2 = isSameExit(exitKey) ? key2 : exitKey[args];
+        const inputValue = s.input[key2];
+        const result2 = index2.parserValue(inputValue, s.options);
+        return effectIsExit(result2)
+          ? finishIndex(s, key2, k2, inputValue, result2)
+          : flatMap2(exit2(result2), (exit3) =>
+              finishIndex(s, key2, k2, inputValue, exit3),
+            );
+      };
+      const parseStringIndex = (s, key2, index2) => {
+        const inputValue = s.input[key2];
+        const result2 = index2.parserValue(inputValue, s.options);
+        return effectIsExit(result2)
+          ? finishIndex(s, key2, key2, inputValue, result2)
+          : flatMap2(exit2(result2), (exit3) =>
+              finishIndex(s, key2, key2, inputValue, exit3),
+            );
+      };
+      const parseIndexes = indexCount
+        ? iterateConcurrent()({
+            onItem: (s, [key2, index2]) =>
+              index2.is.parameter === string2
+                ? parseStringIndex(s, key2, index2)
+                : parseIndex(s, key2, index2),
+            step: (_s, _item, exit3) =>
+              exit3._tag === "Failure" ? exit3 : void 0,
+          })
+        : void 0;
+      return fnUntracedEager2(function* (input, options) {
+        if (input === missing) {
+          return missing;
+        }
+        if (!(
+          typeof input === "object" &&
+          input !== null &&
+          !Array.isArray(input)
+        )) {
+          return yield* fail5(new InvalidType(ast, input, options));
+        }
+        compileMembers();
+        const record2 = input;
+        const out = {};
+        const state2 = {
+          ast,
+          input: record2,
+          out,
+          issues: void 0,
+          options,
+        };
+        const onExcessPropertyError = options.onExcessProperty === "error";
+        const concurrency =
+          options.concurrency === void 0
+            ? 1
+            : resolveConcurrency(options.concurrency);
+        const indexKeys =
+          indexCount && onExcessPropertyError
+            ? ast.indexSignatures.map((index2) =>
+                getIndexSignatureKeys(record2, index2.parameter, options),
+              )
+            : void 0;
+        if (onExcessPropertyError) {
+          const coveredKeys = indexKeys ? new Set(expectedKeys) : expectedKeys;
+          if (indexKeys) {
+            for (const keys of indexKeys) {
+              for (const key2 of keys) coveredKeys.add(key2);
+            }
+          }
+          const inputKeys = ownEnumerableKeys(record2);
+          for (let i = 0; i < inputKeys.length; i++) {
+            const key2 = inputKeys[i];
+            if (!coveredKeys.has(key2)) {
+              const unexpected = new UnexpectedKey(ast, record2[key2], options);
+              const failure = addIssue(
+                state2,
+                ast,
+                new Pointer([key2], unexpected),
+              );
+              if (failure) return yield* failure;
+            }
+          }
+        }
+        if (hasProperties) {
+          const eff =
+            concurrency === 1
+              ? parseProperties(state2, properties)
+              : parsePropertiesConcurrent(state2, properties, {
+                  concurrency,
+                });
+          if (eff) yield* eff;
+        }
+        if (indexCount && concurrency === 1) {
+          for (let i = 0; i < indexCount; i++) {
+            const index2 = indexes[i];
+            const parse =
+              index2.is.parameter === string2 ? parseStringIndex : parseIndex;
+            const keys =
+              indexKeys?.[i] ??
+              (index2.is.parameter === string2
+                ? Object.keys(record2)
+                : getIndexSignatureKeys(record2, index2.is.parameter, options));
+            for (let j = 0; j < keys.length; j++) {
+              const eff = parse(state2, keys[j], index2);
+              if (!effectIsExit(eff)) yield* eff;
+              else if (eff._tag === "Failure") return yield* eff;
+            }
+          }
+        } else if (parseIndexes) {
+          const keyPairs = empty2();
+          for (let i = 0; i < indexCount; i++) {
+            const index2 = indexes[i];
+            const keys =
+              indexKeys?.[i] ??
+              (index2.is.parameter === string2
+                ? Object.keys(record2)
+                : getIndexSignatureKeys(record2, index2.is.parameter, options));
+            for (let j = 0; j < keys.length; j++) {
+              keyPairs.push([keys[j], index2]);
+            }
+          }
+          const eff = parseIndexes(state2, keyPairs, {
+            concurrency,
+          });
+          if (eff) yield* eff;
+        }
+        if (state2.issues) {
+          return yield* fail5(
+            new Composite(ast, state2.issues, input, options),
+          );
+        }
+        return out;
+      });
+    };
+    if (indexCount) return makeFallback();
+    let fallback2;
+    const resume = (snapshot2, index2, pending2) => {
+      const property = properties[index2];
+      return flatMap2(exit2(pending2), (exit3) => {
+        const state2 = {
+          ...snapshot2,
+          out: {
+            ...snapshot2.out,
+          },
+        };
+        const terminal = stepProperty(state2, property, exit3);
+        if (terminal) return terminal;
+        const done3 = () => succeed6(state2.out);
+        const eff = parseProperties(state2, properties.slice(index2 + 1));
+        return eff ? flatMapEager2(eff, done3) : done3();
+      });
+    };
+    return (input, options) => {
+      if (input === missing) return missingExit;
+      if (
+        options.errors === "all" ||
+        options.onExcessProperty !== void 0 ||
+        (options.concurrency !== void 0 &&
+          resolveConcurrency(options.concurrency) !== 1)
+      ) {
+        return (fallback2 ??= makeFallback())(input, options);
+      }
+      if (!(
+        typeof input === "object" &&
+        input !== null &&
+        !Array.isArray(input)
+      )) {
+        return fail5(new InvalidType(ast, input, options));
+      }
+      const props = compileMembers();
+      const record2 = input;
+      const out = {};
+      const state2 = {
+        ast,
+        input: record2,
+        out,
+        issues: void 0,
+        options,
+      };
+      try {
+        for (let index2 = 0; index2 < props.length; index2++) {
+          const property = props[index2];
+          const name = property.name;
+          const hasKey = property.ownOnly
+            ? Object.hasOwn(record2, name)
+            : name in record2;
+          const value = hasKey ? record2[name] : missing;
+          const exit3 = property.parser(value, options);
+          if (!effectIsExit(exit3)) {
+            return resume(state2, index2, exit3);
+          }
+          if (isSameExit(exit3)) {
+            if (hasKey) assignProperty(out, name, value);
+            continue;
+          }
+          const terminal = stepProperty(state2, property, exit3);
+          if (terminal) return terminal;
+        }
+      } catch (error) {
+        return die3(error);
+      }
+      return succeed6(out);
+    };
+  }
+  /** @internal */
+  recur(recur, recurParameter = recur) {
+    const props = mapOrSame(this.propertySignatures, (ps) => {
+      const t = recur(ps.type);
+      return t === ps.type ? ps : new PropertySignature(ps.name, t);
+    });
+    const indexes = mapOrSame(this.indexSignatures, (is3) => {
+      const p = recurParameter(is3.parameter);
+      const t = recur(is3.type);
+      return p === is3.parameter && t === is3.type
+        ? is3
+        : new IndexSignature(p, t);
+    });
+    return props === this.propertySignatures && indexes === this.indexSignatures
+      ? this
+      : copy(this, {
+          propertySignatures: props,
+          indexSignatures: indexes,
+          encoding: void 0,
+        });
+  }
+  /** @internal */
+  flip(recur) {
+    return flipChecks(this.recur(recur));
+  }
+  /** @internal */
+  getExpected() {
+    if (
+      this.propertySignatures.length === 0 &&
+      this.indexSignatures.length === 0
+    )
+      return "object | array";
+    return "object";
+  }
+};
+function stepProperty(s, p, exit3) {
+  if (exit3._tag === "Failure") {
+    return wrapPropertyKeyIssue(s, s.ast, p.name, exit3);
+  }
+  if (isSameExit(exit3)) return;
+  const value = exit3[args];
+  if (value !== missing) {
+    assignProperty(s.out, p.name, value);
+    return;
+  }
+  delete s.out[p.name];
+  if (!isOptional(p.type)) {
+    return addIssue(
+      s,
+      s.ast,
+      new Pointer([p.name], new MissingKey(p.type.context?.annotations)),
+    );
+  }
+}
+var parsePropertiesOptions = {
+  onItem(s, p) {
+    if (!(p.ownOnly ? Object.hasOwn(s.input, p.name) : p.name in s.input)) {
+      return p.parser(missing, s.options);
+    }
+    const value = s.input[p.name];
+    assignProperty(s.out, p.name, value);
+    return p.parser(value, s.options);
+  },
+  step: stepProperty,
+};
+var parseProperties = /* @__PURE__ */ iterateEager()(parsePropertiesOptions);
+var parsePropertiesConcurrent = /* @__PURE__ */ iterateConcurrent()(
+  parsePropertiesOptions,
+);
+function combineChecks(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return [...a, ...b];
+}
+function struct(fields, checks, annotations) {
+  return new Objects(
+    ownEnumerableKeys(fields).map((key2) => {
+      return new PropertySignature(key2, fields[key2].ast);
+    }),
+    [],
+    annotations,
+    checks,
+  );
+}
+function getAST(self2) {
+  return self2.ast;
+}
+function union(members, options, checks) {
+  return new Union(members.map(getAST), options, void 0, checks);
+}
+var toCandidate = /* @__PURE__ */ memoizeIdempotent((ast) => {
+  while (true) {
+    if (isSuspend(ast)) return unknown;
+    const encoding = ast.encoding;
+    if (!encoding) {
+      return ast.recur?.(toCandidate, identity) ?? ast;
+    }
+    if (
+      encoding.some(
+        (link3) =>
+          link3.transformation._tag === "Middleware" &&
+          link3.transformation.decode !== identity,
+      )
+    )
+      return unknown;
+    ast = encoding[encoding.length - 1].to;
+  }
+});
+function getCandidateTypes(ast) {
+  switch (ast._tag) {
+    case "Null":
+      return ["null"];
+    case "Undefined":
+      return ["undefined"];
+    case "String":
+    case "TemplateLiteral":
+      return ["string"];
+    case "Number":
+      return ["number"];
+    case "Boolean":
+      return ["boolean"];
+    case "Symbol":
+    case "UniqueSymbol":
+      return ["symbol"];
+    case "BigInt":
+      return ["bigint"];
+    case "Arrays":
+      return ["array"];
+    case "ObjectKeyword":
+      return ["object", "array", "function"];
+    case "Objects":
+      return ast.propertySignatures.length || ast.indexSignatures.length
+        ? ["object"]
+        : [
+            "string",
+            "number",
+            "boolean",
+            "symbol",
+            "bigint",
+            "object",
+            "array",
+            "function",
+          ];
+    case "Enum":
+      return Array.from(new Set(ast.enums.map(([, v]) => typeof v)));
+    case "Literal":
+      return [typeof ast.literal];
+    case "Union":
+      return Array.from(new Set(ast.types.flatMap(getCandidateTypes)));
+    default:
+      return [
+        "null",
+        "undefined",
+        "string",
+        "number",
+        "boolean",
+        "symbol",
+        "bigint",
+        "object",
+        "array",
+        "function",
+      ];
+  }
+}
+function collectSentinels(ast) {
+  switch (ast._tag) {
+    default:
+      return [];
+    case "Declaration": {
+      const s = ast.annotations?.[SENTINELS_ANNOTATION_KEY];
+      return Array.isArray(s) ? s : [];
+    }
+    case "Objects":
+      return ast.propertySignatures.flatMap((ps) => {
+        const type = ps.type;
+        if (!isOptional(type)) {
+          if (isLiteral(type)) {
+            return [
+              {
+                key: ps.name,
+                literal: type.literal,
+              },
+            ];
+          }
+          if (isUniqueSymbol(type)) {
+            return [
+              {
+                key: ps.name,
+                literal: type.symbol,
+              },
+            ];
+          }
+        }
+        return [];
+      });
+    case "Arrays":
+      return ast.elements.flatMap((e, i) => {
+        if (!isOptional(e)) {
+          if (isLiteral(e)) {
+            return [
+              {
+                key: i,
+                literal: e.literal,
+              },
+            ];
+          }
+          if (isUniqueSymbol(e)) {
+            return [
+              {
+                key: i,
+                literal: e.symbol,
+              },
+            ];
+          }
+        }
+        return [];
+      });
+    case "Union": {
+      if (ast.types.length === 0) return [];
+      const members = ast.types.map((type) =>
+        collectSentinels(toCandidate(type)),
+      );
+      return members[0].filter((s) =>
+        members.every((sentinels) =>
+          sentinels.some((o) => o.key === s.key && o.literal === s.literal),
+        ),
+      );
+    }
+    case "Suspend":
+      return collectSentinels(ast.thunk());
+  }
+}
+var candidateIndexCache = /* @__PURE__ */ new WeakMap();
+var emptyCandidates = /* @__PURE__ */ Object.freeze([]);
+var getRuntimeType = (input) =>
+  input === null ? "null" : Array.isArray(input) ? "array" : typeof input;
+var objectPrototypeKeys = /* @__PURE__ */ new Set(
+  Reflect.ownKeys(Object.prototype),
+).add("__proto__");
+var requiresOwnProperty = (key2) =>
+  objectPrototypeKeys.has(
+    typeof key2 === "number" ? globalThis.String(key2) : key2,
+  );
+var hasPropertySignature = (input, key2) =>
+  Object.hasOwn(input, key2) || (key2 in input && !requiresOwnProperty(key2));
+function getCandidateIndex(types2) {
+  let index2 = candidateIndexCache.get(types2);
+  if (index2) return index2;
+  let bySentinel;
+  let sentinelCandidateCount = 0;
+  let otherwise;
+  let literalCandidates;
+  let onlyLiterals = true;
+  const literalOf = [];
+  for (let i = 0; i < types2.length; i++) {
+    const a = types2[i];
+    const encoded2 = toCandidate(a);
+    if (isNever2(encoded2)) continue;
+    if (isLiteral(encoded2) || isUniqueSymbol(encoded2)) {
+      literalCandidates ??= /* @__PURE__ */ new Map();
+      const literal = isLiteral(encoded2) ? encoded2.literal : encoded2.symbol;
+      literalOf[i] = literal;
+      let arr = literalCandidates.get(literal);
+      if (!arr) literalCandidates.set(literal, (arr = []));
+      arr.push(i);
+    } else {
+      onlyLiterals = false;
+    }
+    const sentinels = collectSentinels(encoded2);
+    if (sentinels.length) {
+      bySentinel ??= /* @__PURE__ */ new Map();
+      sentinelCandidateCount++;
+      for (const { key: key2, literal } of sentinels) {
+        let entry = bySentinel.get(key2);
+        if (!entry)
+          bySentinel.set(
+            key2,
+            (entry = [/* @__PURE__ */ new Map(), /* @__PURE__ */ new Set()]),
+          );
+        entry[1].add(i);
+        let indexes = entry[0].get(literal);
+        if (!indexes)
+          entry[0].set(literal, (indexes = /* @__PURE__ */ new Set()));
+        indexes.add(i);
+      }
+    } else {
+      otherwise ??= {};
+      const candidateTypes = getCandidateTypes(encoded2);
+      for (const t of candidateTypes) (otherwise[t] ??= []).push(i);
+    }
+  }
+  const fallbacks = {};
+  const getFallback = (type) =>
+    (fallbacks[type] ??= Object.freeze(otherwise?.[type] ?? emptyCandidates));
+  if (onlyLiterals && literalCandidates) {
+    literalCandidates.forEach(Object.freeze);
+    index2 = (input) => literalCandidates.get(input) ?? emptyCandidates;
+  } else if (bySentinel?.size === 1 && !otherwise) {
+    const [key2, [byValue]] = bySentinel.entries().next().value;
+    const candidates = /* @__PURE__ */ new Map();
+    for (const [literal, indexes] of byValue) {
+      candidates.set(literal, Object.freeze(Array.from(indexes)));
+    }
+    const all2 = Object.freeze(types2.map((_, i) => i));
+    index2 = (input, isConstructor) => {
+      if (isObjectKeyword(input)) {
+        const value = hasPropertySignature(input, key2) ? input[key2] : void 0;
+        if (value !== void 0) return candidates.get(value) ?? emptyCandidates;
+        if (isConstructor) return all2;
+      }
+      return emptyCandidates;
+    };
+  } else if (bySentinel) {
+    let commonSentinel;
+    for (const entry of bySentinel) {
+      if (
+        (!commonSentinel || entry[1][0].size > commonSentinel[1][0].size) &&
+        entry[1][1].size === sentinelCandidateCount
+      ) {
+        commonSentinel = entry;
+      }
+    }
+    index2 = (input, isConstructor) => {
+      const runtimeType = getRuntimeType(input);
+      if (!isObjectKeyword(input)) return getFallback(runtimeType);
+      const selected = new Set(otherwise?.[runtimeType]);
+      let directKey;
+      if (commonSentinel) {
+        const [key2, [byValue]] = commonSentinel;
+        const hasKey = hasPropertySignature(input, key2);
+        const value = hasKey ? input[key2] : void 0;
+        if (hasKey && (!isConstructor || value !== void 0)) {
+          const match5 = byValue.get(value);
+          if (!match5) return getFallback(runtimeType);
+          for (const i of match5) selected.add(i);
+          directKey = key2;
+        }
+      }
+      if (directKey === void 0) {
+        for (const [key2, [byValue, all2]] of bySentinel) {
+          const hasKey = hasPropertySignature(input, key2);
+          const value = hasKey ? input[key2] : void 0;
+          if (hasKey && (!isConstructor || value !== void 0)) {
+            const match5 = byValue.get(value);
+            if (match5) {
+              for (const i of match5) selected.add(i);
+            }
+          } else if (isConstructor) {
+            for (const i of all2) selected.add(i);
+          }
+        }
+      }
+      for (const [key2, [byValue, all2]] of bySentinel) {
+        if (key2 === directKey) continue;
+        const hasKey = hasPropertySignature(input, key2);
+        const value = hasKey ? input[key2] : void 0;
+        if (hasKey && (!isConstructor || value !== void 0)) {
+          const match5 = byValue.get(value);
+          for (const i of selected) {
+            if (all2.has(i) && !match5?.has(i)) selected.delete(i);
+          }
+        }
+      }
+      return Array.from(selected).sort((a, b) => a - b);
+    };
+  } else {
+    index2 = (input) => {
+      const fallback2 = getFallback(getRuntimeType(input));
+      return literalCandidates
+        ? fallback2.filter(
+            (i) => literalOf[i] === void 0 || literalOf[i] === input,
+          )
+        : fallback2;
+    };
+  }
+  candidateIndexCache.set(types2, index2);
+  return index2;
+}
+var Union = class extends ASTNodeImpl {
+  _tag = "Union";
+  types;
+  options;
+  encodingChecks;
+  constructor(
+    types2,
+    options,
+    annotations,
+    checks,
+    encoding,
+    context3,
+    encodingChecks,
+  ) {
+    super(annotations, checks, encoding, context3);
+    this.types = types2;
+    this.options = options;
+    this.encodingChecks = encodingChecks;
+  }
+  /** @internal */
+  getParser(compile2, compileField2) {
+    const ast = this;
+    const isConstructor = compileField2 !== void 0;
+    const parsers = [];
+    const parser = (i) => (parsers[i] ??= compile2(ast.types[i]));
+    let index2;
+    return (input, options) => {
+      if (input === missing) {
+        return missingExit;
+      }
+      const candidates = (index2 ??= getCandidateIndex(ast.types))(
+        input,
+        isConstructor,
+      );
+      if (candidates.length === 0) {
+        return fail5(new AnyOf(ast, [], input, options));
+      }
+      if (candidates.length === 1) {
+        const result2 = parser(candidates[0])(input, options);
+        if (result2._tag === "Success") return result2;
+        return effectIsExit(result2)
+          ? failSingleUnionCandidate(ast, result2.cause, input, options)
+          : catchSingleUnionCandidate(ast, result2, input, options);
+      }
+      return parseUnionCandidates(ast, parser, candidates, input, options);
+    };
+  }
+  /** @internal */
+  recur(recur) {
+    const types2 = mapOrSame(this.types, recur);
+    return types2 === this.types
+      ? this
+      : copy(this, {
+          types: types2,
+          encoding: void 0,
+        });
+  }
+  /** @internal */
+  flip(recur) {
+    return flipChecks(this.recur(recur));
+  }
+  /** @internal */
+  matchPart(s, options) {
+    for (const type of this.types) {
+      const out = type.matchPart(s, options);
+      if (out !== void 0) return out;
+    }
+    return void 0;
+  }
+  /** @internal */
+  getExpected(getExpected2) {
+    const expected = this.annotations?.expected;
+    if (typeof expected === "string") return expected;
+    if (this.types.length === 0) return "never";
+    const types2 = this.types.map((type) => {
+      const encoded2 = toEncoded(type);
+      switch (encoded2._tag) {
+        case "Arrays": {
+          const literals = encoded2.elements.filter(isLiteral);
+          if (literals.length > 0) {
+            return `${formatIsMutable(encoded2.isMutable)}[ ${literals.map((e) => getExpected2(e) + formatIsOptional(e.context?.isOptional)).join(", ")}, ... ]`;
+          }
+          break;
+        }
+        case "Objects": {
+          const literals = encoded2.propertySignatures.filter((ps) =>
+            isLiteral(ps.type),
+          );
+          if (literals.length > 0) {
+            return `{ ${literals.map((ps) => `${formatIsMutable(ps.type.context?.isMutable)}${formatPropertyKey(ps.name)}${formatIsOptional(ps.type.context?.isOptional)}: ${getExpected2(ps.type)}`).join(", ")}, ... }`;
+          }
+          break;
+        }
+      }
+      return getExpected2(encoded2);
+    });
+    return Array.from(new Set(types2)).join(" | ");
+  }
+};
+function failSingleUnionCandidate(ast, cause, input, options) {
+  const issue = getSchemaIssue(cause);
+  if (!issue) return failCause2(cause);
+  return fail4(new AnyOf(ast, [issue], input, options));
+}
+function catchSingleUnionCandidate(ast, result2, input, options) {
+  return catchCause2(result2, (cause) =>
+    failSingleUnionCandidate(ast, cause, input, options),
+  );
+}
+function parseUnionCandidates(ast, parser, candidates, input, options) {
+  const state2 = {
+    ast,
+    parser,
+    input,
+    out: void 0,
+    successes: ast.options?.mode === "oneOf" ? [] : void 0,
+    issues: void 0,
+    options,
+  };
+  const eff = parseUnion(state2, candidates);
+  if (!eff) {
+    if (state2.out) return state2.out;
+    return fail5(new AnyOf(ast, state2.issues ?? [], input, options));
+  }
+  if (effectIsExit(eff)) return resumeUnion(eff, state2);
+  let first = true;
+  return suspend2(() => {
+    if (!first)
+      return parseUnionCandidates(ast, parser, candidates, input, options);
+    first = false;
+    return resumeUnion(eff, state2);
+  });
+}
+function resumeUnion(eff, state2) {
+  return flatMapEager2(eff, (_) => {
+    if (state2.out)
+      return isSameExit(state2.out) ? succeed5(state2.input) : state2.out;
+    return fail5(
+      new AnyOf(state2.ast, state2.issues ?? [], state2.input, state2.options),
+    );
+  });
+}
+var parseUnion = /* @__PURE__ */ iterateEager()({
+  onItem(s, i) {
+    return s.parser(i)(s.input, s.options);
+  },
+  step(s, i, exit3) {
+    if (exit3._tag === "Failure") {
+      const issue = getSchemaIssue(exit3.cause);
+      if (issue === void 0) {
+        return exit3;
+      }
+      if (s.issues) s.issues.push(issue);
+      else s.issues = [issue];
+    } else {
+      if (s.out && s.successes) {
+        s.successes.push(s.ast.types[i]);
+        return fail4(new OneOf(s.ast, s.successes, s.input, s.options));
+      }
+      s.out = exit3;
+      if (s.successes) {
+        s.successes.push(s.ast.types[i]);
+      } else {
+        return void_2;
+      }
+    }
+  },
+});
+var nonFiniteLiterals = /* @__PURE__ */ new Union([
+  /* @__PURE__ */ new Literal("Infinity"),
+  /* @__PURE__ */ new Literal("-Infinity"),
+  /* @__PURE__ */ new Literal("NaN"),
+]);
+function formatIsMutable(isMutable2) {
+  return isMutable2 ? "" : "readonly ";
+}
+function formatIsOptional(isOptional2) {
+  return isOptional2 ? "?" : "";
+}
+function memoizeThunk(thunk) {
+  let ast;
+  return () => (ast ??= thunk());
+}
+var Filter2 = class extends Class {
+  _tag = "Filter";
+  run;
+  annotations;
+  /**
+   * Whether the parsing process should be aborted after this check has failed.
+   */
+  aborted;
+  constructor(run4, annotations = void 0, aborted2 = false) {
+    super();
+    this.run = run4;
+    this.annotations = annotations;
+    this.aborted = aborted2;
+  }
+  annotate(annotations) {
+    return new Filter2(
+      this.run,
+      {
+        ...this.annotations,
+        ...annotations,
+      },
+      this.aborted,
+    );
+  }
+  abort() {
+    return new Filter2(this.run, this.annotations, true);
+  }
+  and(other, annotations) {
+    return new FilterGroup([this, other], annotations);
+  }
+};
+var FilterGroup = class extends Class {
+  _tag = "FilterGroup";
+  checks;
+  annotations;
+  constructor(checks, annotations = void 0) {
+    super();
+    this.checks = checks;
+    this.annotations = annotations;
+  }
+  annotate(annotations) {
+    return new FilterGroup(this.checks, {
+      ...this.annotations,
+      ...annotations,
+    });
+  }
+  and(other, annotations) {
+    return new FilterGroup([this, other], annotations);
+  }
+};
+function makeFilter(filter5, annotations, aborted2 = false) {
+  return new Filter2(
+    (input, ast, options) =>
+      normalizeFilterOutput(ast, filter5(input, ast, options), input, options),
+    annotations,
+    aborted2,
+  );
+}
+function isFinite(annotations) {
+  return makeFilter((n) => globalThis.Number.isFinite(n), {
+    expected: "a finite number",
+    representation: {
+      id: "effect/schema/isFinite",
+      payload: null,
+    },
+    toJsonSchema: () => ({
+      type: "number",
+    }),
+    arbitraryConstraint: {
+      number: "finite",
+    },
+    ...annotations,
+  });
+}
+var finite = /* @__PURE__ */ appendChecks(number2, [
+  /* @__PURE__ */ isFinite(),
+]);
+var numberToJson = /* @__PURE__ */ new Link(
+  /* @__PURE__ */ new Union([finite, nonFiniteLiterals]),
+  /* @__PURE__ */ new Transformation(
+    /* @__PURE__ */ Number3(),
+    /* @__PURE__ */ transform((n) =>
+      globalThis.Number.isFinite(n) ? n : globalThis.String(n),
+    ),
+  ),
+);
+function isPattern(regExp, annotations) {
+  const copy2 = new globalThis.RegExp(regExp);
+  const payload = {
+    source: copy2.source,
+    flags: copy2.flags,
+  };
+  return makeFilter(
+    (s) => {
+      copy2.lastIndex = 0;
+      return copy2.test(s);
+    },
+    {
+      expected: `a string matching the RegExp ${payload.source}`,
+      representation: {
+        id: "effect/schema/isPattern",
+        payload,
+      },
+      // Keep the filter exportable so its JSON Schema annotations are preserved
+      // when the RegExp constraint itself is omitted.
+      toJsonSchema: () => [{}, true],
+      arbitraryConstraint: {
+        patterns: [payload],
+      },
+      ...annotations,
+    },
+  );
+}
+var bodyOwners = /* @__PURE__ */ new WeakMap();
+function copy(ast, changes) {
+  return Object.assign(Object.create(Object.getPrototypeOf(ast)), ast, changes);
+}
+function copyBody(ast, changes) {
+  const out = copy(ast, changes);
+  bodyOwners.set(out, getContextOwner(ast));
+  return out;
+}
+function getContextOwner(ast) {
+  const existing = bodyOwners.get(ast);
+  if (existing !== void 0) return existing;
+  if (ast.encoding === void 0) return ast;
+  const owner = copy(ast, {
+    encoding: void 0,
+  });
+  bodyOwners.set(ast, owner);
+  return owner;
+}
+function replaceEncoding(ast, encoding) {
+  return ast.encoding === encoding
+    ? ast
+    : copyBody(ast, {
+        encoding,
+      });
+}
+function replaceContext(ast, context3) {
+  if (ast.context === context3) {
+    return ast;
+  }
+  const owner = getContextOwner(ast);
+  if (owner.context === context3 && owner.encoding === ast.encoding) {
+    return owner;
+  }
+  return copyBody(ast, {
+    context: context3,
+  });
+}
+function getLastEncoding(ast) {
+  return ast.encoding
+    ? getLastEncoding(ast.encoding[ast.encoding.length - 1].to)
+    : ast;
+}
+function annotate(ast, annotations) {
+  if (ast.checks) {
+    return replaceChecks(
+      ast,
+      mapLast(ast.checks, (check) => check.annotate(annotations)),
+    );
+  }
+  return copy(ast, {
+    annotations: {
+      ...ast.annotations,
+      ...annotations,
+    },
+  });
+}
+function replaceChecks(ast, checks) {
+  if (ast._tag === "Suspend" && checks) {
+    throw new Error("Cannot add checks to Suspend");
+  }
+  if (ast.checks === checks) {
+    return ast;
+  }
+  return copy(ast, {
+    checks,
+  });
+}
+function appendChecks(ast, checks) {
+  return replaceChecks(ast, combineChecks(ast.checks, checks));
+}
+function mapLink(link3, f) {
+  const to = f(link3.to);
+  return to === link3.to ? link3 : new Link(to, link3.transformation);
+}
+function mapLast(items, f) {
+  const last = items[items.length - 1];
+  const out = f(last);
+  if (last === out) return items;
+  const copy2 = [...items];
+  copy2[copy2.length - 1] = out;
+  return copy2;
+}
+function updateLastLink(encoding, f) {
+  return mapLast(encoding, (link3) => mapLink(link3, f));
+}
+function applyToSelfOrLastLinkEncodingIdempotent(f, options) {
+  function out(ast) {
+    if (ast.encoding) {
+      const last = ast.encoding[ast.encoding.length - 1];
+      return options?.stopAt?.(last)
+        ? ast
+        : replaceEncoding(ast, updateLastLink(ast.encoding, out));
+    }
+    return f(ast);
+  }
+  return memoizeIdempotent(out);
+}
+function appendTransformation(from, transformation, to) {
+  const link3 = new Link(from, transformation);
+  return replaceEncoding(to, to.encoding ? [...to.encoding, link3] : [link3]);
+}
+function mapOrSame(as3, f) {
+  let out;
+  for (let i = 0; i < as3.length; i++) {
+    const a = as3[i];
+    const fa = f(a);
+    if (out) {
+      out[i] = fa;
+    } else if (fa !== a) {
+      out = new Array(as3.length);
+      for (let j = 0; j < i; j++) {
+        out[j] = as3[j];
+      }
+      out[i] = fa;
+    }
+  }
+  return out ?? as3;
+}
+function updateContext2(
+  ast,
+  optional2 = isOptional(ast),
+  mutable2 = isMutable(ast),
+  constructorDefault = ast.context?.constructorDefault,
+  annotations = ast.context?.annotations,
+) {
+  return replaceContext(
+    ast,
+    new Context(optional2, mutable2, constructorDefault, annotations),
+  );
+}
+function annotateKey(ast, annotations) {
+  return updateContext2(
+    ast,
+    void 0,
+    void 0,
+    void 0,
+    ast.context
+      ? {
+          ...ast.context.annotations,
+          ...annotations,
+        }
+      : annotations,
+  );
+}
+function decodeTo(from, to, transformation) {
+  return appendTransformation(from, transformation, to);
+}
+function parseParameter(ast) {
+  const literals = [];
+  const parameters = [];
+  function addLiteral(literal) {
+    if (!literals.includes(literal)) {
+      literals.push(literal);
+    }
+  }
+  function go(ast2) {
+    switch (ast2._tag) {
+      case "Literal":
+        if (isPropertyKey(ast2.literal)) {
+          addLiteral(ast2.literal);
+        }
+        return;
+      case "UniqueSymbol":
+        addLiteral(ast2.symbol);
+        return;
+      case "Enum":
+        for (const [, value] of ast2.enums) {
+          addLiteral(value);
+        }
+        return;
+      case "Never":
+        return;
+      case "Union":
+        for (let i = 0; i < ast2.types.length; i++) {
+          go(ast2.types[i]);
+        }
+        return;
+      default:
+        parameters.push(ast2);
+    }
+  }
+  go(ast);
+  return {
+    literals,
+    parameters,
+  };
+}
+function record(key2, value) {
+  const { literals, parameters: indexSignatures } = parseParameter(key2);
+  return new Objects(
+    literals.map((literal) => new PropertySignature(literal, value)),
+    indexSignatures.map((parameter) => new IndexSignature(parameter, value)),
+  );
+}
+function isOptional(ast) {
+  return ast.context?.isOptional ?? false;
+}
+function isMutable(ast) {
+  return ast.context?.isMutable ?? false;
+}
+function isStructuralCheck(check) {
+  return (
+    check.annotations?.[STRUCTURAL_ANNOTATION_KEY] === true ||
+    (check._tag === "FilterGroup" && check.checks.every(isStructuralCheck))
+  );
+}
+function extractStructuralChecks(checks) {
+  function extract(check) {
+    if (isStructuralCheck(check)) return [check];
+    return check._tag === "FilterGroup" ? check.checks.flatMap(extract) : [];
+  }
+  const out = checks.flatMap(extract);
+  return isArrayNonEmpty2(out) ? out : void 0;
+}
+function everyNode(root12, predicate, proven) {
+  const nodes = /* @__PURE__ */ new Set([root12]);
+  for (const ast of nodes) {
+    if (proven?.has(ast)) continue;
+    if (!predicate(ast)) return false;
+    if (!isSuspend(ast) && "recur" in ast) ast.recur(visit);
+  }
+  if (proven) {
+    for (const ast of nodes) {
+      proven.add(ast);
+    }
+  }
+  return true;
+  function visit(child2) {
+    nodes.add(child2);
+    return child2;
+  }
+}
+var preservesShape = /* @__PURE__ */ new WeakSet();
+function projectChecks(ast, checks) {
+  const structural =
+    isArrays(ast) ||
+    isObjects(ast) ||
+    (isDeclaration(ast) && ast.typeParameters.length > 0);
+  if (
+    (structural && checks.every(isStructuralCheck)) ||
+    everyNode(ast, (node) => !node.encoding && !isSuspend(node), preservesShape)
+  ) {
+    return checks;
+  }
+  if (structural) return extractStructuralChecks(checks);
+}
+function hasDirectionalParser(ast) {
+  return (
+    isDeclaration(ast) &&
+    ast.encodingRun !== void 0 &&
+    ast.encodingRun !== ast.run
+  );
+}
+function canReuse(root12, edge) {
+  function same(ast) {
+    if (isSuspend(ast)) return ast.thunk === edge;
+    return (
+      !hasDirectionalParser(ast) &&
+      !(
+        "encodingChecks" in ast &&
+        ast.checks &&
+        projectChecks(ast, ast.checks) !== ast.checks
+      )
+    );
+  }
+  return everyNode(root12, same);
+}
+var types = /* @__PURE__ */ new WeakMap();
+var reversed = /* @__PURE__ */ new WeakMap();
+var encoded = /* @__PURE__ */ new WeakSet();
+var reprojected = /* @__PURE__ */ new WeakSet();
+var flippedFrom = /* @__PURE__ */ new WeakMap();
+var flippedThunks = /* @__PURE__ */ new WeakMap();
+var toType = (ast) =>
+  flippedFrom.has(ast) ? toFlippedType(ast) : stripEncoding(ast);
+var toFlippedType = /* @__PURE__ */ memoize((ast) => {
+  const source2 = flippedFrom.get(ast);
+  if (source2 && encoded.has(source2)) return source2;
+  const out = stripEncoding(ast);
+  if (source2) encoded.add(out);
+  return out;
+});
+function stripEncoding(ast) {
+  const cached2 = types.get(ast);
+  if (cached2) return cached2;
+  const source2 = flippedFrom.get(ast);
+  const wasProjected = source2 && types.get(source2) === source2;
+  const out = (source2 && reversed.get(source2)) || projectType(ast);
+  if (wasProjected) reversed.set(source2, out);
+  types.set(ast, out);
+  if (out !== ast) types.set(out, out);
+  return out;
+}
+function projectOwner(ast, project) {
+  const owner = getContextOwner(ast);
+  if (owner !== ast) {
+    const out = project(owner);
+    return out === owner && !ast.encoding
+      ? ast
+      : replaceContext(out, ast.context);
+  }
+}
+function projectType(ast) {
+  const owned = projectOwner(ast, stripEncoding);
+  if (owned) return owned;
+  if (isSuspend(ast))
+    return (
+      flippedThunks.get(ast.thunk)?.project(ast) ?? ast.recur(stripEncoding)
+    );
+  const type = "recur" in ast ? ast.recur(stripEncoding) : ast;
+  if ("encodingChecks" in type && type.encodingChecks) {
+    return copy(type, {
+      encodingChecks: void 0,
+      checks: combineChecks(
+        projectChecks(ast, type.encodingChecks),
+        type.checks,
+      ),
+    });
+  }
+  return type === ast && hasDirectionalParser(type) && flippedFrom.has(ast)
+    ? copy(type, {})
+    : type;
+}
+var toEncoded = (ast) => toType(flip2(ast));
+function flipEncoding(ast, encoding) {
+  let from = replaceEncoding(ast, void 0);
+  const reversed2 = encoding
+    .map((link3) => {
+      const out = new Link(flip2(from), link3.transformation.flip());
+      from = link3.to;
+      return out;
+    })
+    .reverse();
+  const to = flip2(from);
+  return replaceEncoding(
+    to,
+    to.encoding ? [...to.encoding, ...reversed2] : reversed2,
+  );
+}
+var flip2 = /* @__PURE__ */ memoize((ast) => {
+  const out = flipAST(ast);
+  if (out !== ast) flippedFrom.set(out, ast);
+  return out;
+});
+function flipAST(ast) {
+  if (ast.encoding) {
+    return flipEncoding(ast, ast.encoding);
+  }
+  const owned = projectOwner(ast, flip2);
+  if (owned) return owned;
+  if (isSuspend(ast)) {
+    const previous = flippedThunks.get(ast.thunk);
+    if (previous)
+      return copy(ast, {
+        thunk: previous.source.thunk,
+      });
+    const flipped = ast.recur(flip2);
+    flippedThunks.set(flipped.thunk, {
+      source: ast,
+      project(node) {
+        const thunk = memoizeThunk(() => reverseBody(ast.thunk(), thunk));
+        return copy(node, {
+          thunk,
+        });
+      },
+    });
+    return flipped;
+  }
+  return "flip" in ast ? ast.flip(flip2) : ast;
+}
+function reverseBody(body, edge) {
+  if (types.get(body) !== body) return stripEncoding(flip2(body));
+  const existing = reversed.get(body);
+  if (existing) return existing;
+  if (canReuse(body, edge)) {
+    reversed.set(body, body);
+    return body;
+  }
+  const out = stripEncoding(flip2(body));
+  if (reprojected.has(body) && !reversed.has(out)) reversed.set(out, body);
+  reprojected.add(out);
+  return out;
+}
+function fromConst(ast, value) {
+  const succeed8 = value === 0 ? sameExit : succeed6(value);
+  return (input, options) => {
+    if (input === missing) return missingExit;
+    if (input === value) return succeed8;
+    return fail5(new InvalidType(ast, input, options));
+  };
+}
+var refinements = /* @__PURE__ */ new WeakMap();
+function fromRefinement(ast, refinement) {
+  const parser = (input, options) => {
+    if (input === missing) return missingExit;
+    if (refinement(input)) return sameExit;
+    return fail5(new InvalidType(ast, input, options));
+  };
+  refinements.set(parser, refinement);
+  return parser;
+}
+var parameterFromPropertyKey =
+  /* @__PURE__ */ applyToSelfOrLastLinkEncodingIdempotent((ast) => {
+    switch (ast._tag) {
+      default:
+        return ast;
+      case "Number":
+        return ast.toCodecStringTree();
+      case "Union":
+        return ast.recur(parameterFromPropertyKey);
+    }
+  });
+var isStringFiniteRegExp = /* @__PURE__ */ new globalThis.RegExp(
+  `^${FINITE_PATTERN}$`,
+);
+var isStringNumberRegExp = /* @__PURE__ */ new globalThis.RegExp(
+  `^(?:${FINITE_PATTERN}|Infinity|-Infinity|NaN)$`,
+);
+function isStringFinite(annotations) {
+  return isPattern(isStringFiniteRegExp, {
+    expected: "a string representing a finite number",
+    representation: {
+      id: "effect/schema/isStringFinite",
+      payload: null,
+    },
+    toJsonSchema: () => ({
+      pattern: isStringFiniteRegExp.source,
+    }),
+    ...annotations,
+  });
+}
+var finiteString = /* @__PURE__ */ appendChecks(string2, [
+  /* @__PURE__ */ isStringFinite(),
+]);
+var finiteToString = /* @__PURE__ */ new Link(finiteString, numberFromString);
+var numberToString = /* @__PURE__ */ new Link(
+  /* @__PURE__ */ new Union([finiteString, nonFiniteLiterals]),
+  numberFromString,
+);
+var BIGINT_PATTERN = "-?\\d+";
+var isStringBigIntRegExp = /* @__PURE__ */ new globalThis.RegExp(
+  `^${BIGINT_PATTERN}$`,
+);
+var REGEXP_PATTERN = "Symbol\\(([\\s\\S]*)\\)";
+var isStringSymbolRegExp = /* @__PURE__ */ new globalThis.RegExp(
+  `^${REGEXP_PATTERN}$`,
+);
+function collectIssues(checks, value, issues, ast, options) {
+  for (let i = 0; i < checks.length; i++) {
+    const check = checks[i];
+    if (check._tag === "FilterGroup") {
+      issues = collectIssues(check.checks, value, issues, ast, options);
+      if (
+        issues &&
+        (options.errors !== "all" || issues[issues.length - 1].filter.aborted)
+      ) {
+        return issues;
+      }
+    } else {
+      const issue = check.run(value, ast, options);
+      if (issue) {
+        const filter5 = new Filter(check, issue, value, options);
+        if (issues) issues.push(filter5);
+        else issues = [filter5];
+        if (options.errors !== "all" || check.aborted) {
+          return issues;
+        }
+      }
+    }
+  }
+  return issues;
+}
+function getConstructorDescriptor(ast) {
+  if (!isDeclaration(ast)) return void 0;
+  const getDescriptor = ast.annotations?.[CONSTRUCTOR_ANNOTATION_KEY];
+  return isFunction(getDescriptor) ? getDescriptor(ast.typeParameters) : void 0;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/interpreter.js
+var flatMapTransformation = (result2, current, f) =>
+  isSameExit(result2) ? f(current) : flatMapEager2(result2, f);
+function compileTransformation(transformation) {
+  const apply2 = compileTransformationUnsafe(transformation);
+  return (result2, current, options) => {
+    try {
+      return apply2(result2, current, options);
+    } catch (error) {
+      return die3(error);
+    }
+  };
+}
+function compileTransformationUnsafe(transformation) {
+  if (transformation._tag === "Middleware") {
+    return (result2, current, options) => {
+      const transformed = isSameExit(result2)
+        ? transformation.decode(succeed6(toOption(current)), options)
+        : transformation.decode(mapEager2(result2, toOption), options);
+      return fromOptionalEffect(transformed);
+    };
+  }
+  const getter = transformation.decode;
+  switch (getter._tag) {
+    case "Passthrough":
+      return (result2, current) =>
+        isSameExit(result2) ? succeed6(current) : result2;
+    case "Transform": {
+      const transform3 = (value) =>
+        value === missing ? missingExit : succeed6(getter.transform(value));
+      return (result2, current) =>
+        flatMapTransformation(result2, current, transform3);
+    }
+    case "TransformOptional": {
+      const transform3 = (value) =>
+        fromOptionExit(getter.transform(toOption(value)));
+      return (result2, current) =>
+        flatMapTransformation(result2, current, transform3);
+    }
+    case "TransformEffect":
+      return (result2, current, options) =>
+        flatMapTransformation(result2, current, (value) =>
+          value === missing ? missingExit : getter.transform(value, options),
+        );
+    case "TransformOptionalEffect":
+      return (result2, current, options) =>
+        flatMapTransformation(result2, current, (value) =>
+          fromOptionalEffect(getter.transform(toOption(value), options)),
+        );
+  }
+}
+var fromOptionalEffect = (effect2) => flatMapEager2(effect2, fromOptionExit);
+var wrapEncoding = (ast, input, options, effect2) =>
+  catchCause2(effect2, (cause) =>
+    failCauseSync2(() =>
+      map3(cause, (issue) => new Encoding(ast, issue, input, options)),
+    ),
+  );
+function makeConstructorParser(descriptor, compile2) {
+  const transform3 = compileTransformation(descriptor.link.transformation);
+  let sourceParser;
+  return (input, options) => {
+    if (input === missing) return missingExit;
+    if (descriptor.isConstructed(input)) return sameExit;
+    const result2 = (sourceParser ??= compile2(descriptor.link.to))(
+      input,
+      options,
+    );
+    return transform3(result2, input, options);
+  };
+}
+function withDefault(ast, parser) {
+  const defaultValue = ast.context.constructorDefault;
+  return (input, options) => {
+    if (input !== missing && input !== void 0) return parser(input, options);
+    const result2 = defaultValue;
+    if (effectIsExit(result2) && result2._tag === "Success") {
+      const local = parser(result2[args], options);
+      return isSameExit(local) ? result2 : local;
+    }
+    return flatMapEager2(
+      wrapEncoding(ast, input, options, result2),
+      (value) => {
+        const local = parser(value, options);
+        return isSameExit(local) ? succeed6(value) : local;
+      },
+    );
+  };
+}
+function compileField(ast, compile2) {
+  const parser = compile2(ast);
+  return ast.context?.constructorDefault === void 0
+    ? parser
+    : withDefault(ast, parser);
+}
+function compile(ast, compile2, compileField2, base, specialize) {
+  if (ast._tag === "Declaration") {
+    for (const parameter of ast.typeParameters) compile2(parameter);
+  }
+  const descriptor = compileField2 ? getConstructorDescriptor(ast) : void 0;
+  const parser = descriptor
+    ? makeConstructorParser(descriptor, compile2)
+    : (base ?? ast.getParser(compile2, compileField2));
+  const checks = ast.checks;
+  const links = ast.encoding;
+  const transformations = links?.map((link3) =>
+    compileTransformation(link3.transformation),
+  );
+  const encodingChecks = ast.encodingChecks;
+  if (!links && !checks && !encodingChecks) {
+    return parser;
+  }
+  let encodingParsers;
+  const parseChecks = (input, options) => {
+    let result2 = parser(input, options);
+    try {
+      if (encodingChecks && !options.disableChecks) {
+        if (effectIsExit(result2)) {
+          if (result2._tag === "Success") {
+            const output = isSameExit(result2) ? input : result2[args];
+            if (input !== missing && output !== missing) {
+              const issues = collectIssues(
+                encodingChecks,
+                input,
+                void 0,
+                ast,
+                options,
+              );
+              if (issues) {
+                result2 = fail5(new Composite(ast, issues, input, options));
+              }
+            }
+          }
+        } else {
+          result2 = flatMap2(result2, (value) => {
+            if (input !== missing && value !== missing) {
+              const issues = collectIssues(
+                encodingChecks,
+                input,
+                void 0,
+                ast,
+                options,
+              );
+              if (issues) {
+                return fail5(new Composite(ast, issues, input, options));
+              }
+            }
+            return succeed5(value);
+          });
+        }
+      }
+      if (checks && !options.disableChecks) {
+        if (effectIsExit(result2)) {
+          if (result2._tag === "Success") {
+            const value = isSameExit(result2) ? input : result2[args];
+            if (value === missing) return result2;
+            const issues = collectIssues(checks, value, void 0, ast, options);
+            if (issues) {
+              result2 = fail5(new Composite(ast, issues, value, options));
+            }
+          }
+        } else {
+          result2 = flatMap2(result2, (value) => {
+            if (value !== missing) {
+              const issues = collectIssues(checks, value, void 0, ast, options);
+              if (issues) {
+                return fail5(new Composite(ast, issues, value, options));
+              }
+            }
+            return succeed5(value);
+          });
+        }
+      }
+      return result2;
+    } catch (error) {
+      return die3(error);
+    }
+  };
+  const parseLocal =
+    specialize === void 0 ? parseChecks : specialize(parseChecks);
+  if (!links) {
+    return parseLocal;
+  }
+  return (input, options) => {
+    const parsers = (encodingParsers ??= links.map((link3) =>
+      compile2(link3.to),
+    ));
+    let current = input;
+    let result2 = parsers[parsers.length - 1](input, options);
+    for (let i = links.length - 1; i >= 0; i--) {
+      result2 = transformations[i](result2, current, options);
+      if (i !== 0) {
+        const next2 = parsers[i - 1];
+        if (result2._tag === "Success") {
+          current = result2[args];
+          result2 = next2(current, options);
+        } else {
+          result2 = flatMapEager2(result2, (value) => {
+            const nextResult = next2(value, options);
+            return isSameExit(nextResult) ? succeed6(value) : nextResult;
+          });
+        }
+      }
+    }
+    if (result2._tag === "Success") {
+      const value = result2[args];
+      const local = parseLocal(value, options);
+      return isSameExit(local) ? result2 : local;
+    }
+    result2 = wrapEncoding(ast, input, options, result2);
+    return flatMapEager2(result2, (value) => {
+      const local = parseLocal(value, options);
+      return isSameExit(local) ? succeed6(value) : local;
+    });
+  };
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/compilerRegistry.js
+var invalid2 = /* @__PURE__ */ Symbol();
+var cache = /* @__PURE__ */ new WeakMap();
+var compiler;
+var compilerAdaptersEnabled = false;
+var decodeChild = (ast) =>
+  compilerAdaptersEnabled
+    ? lazyParser(resolve2, ast, "parser")
+    : resolve2(ast).parser;
+var makeChild = (ast) =>
+  compilerAdaptersEnabled
+    ? lazyParser(resolve2, ast, "makeEffect")
+    : resolve2(ast).makeEffect;
+var makeField = (ast) => compileField(ast, makeChild);
+var InterpretedEntry = class {
+  ast;
+  constructor(ast) {
+    this.ast = ast;
+  }
+  get decodeEffect() {
+    return (this.cachedDecodeEffect ??= compile(this.ast, decodeChild));
+  }
+  get parser() {
+    return this.decodeEffect;
+  }
+  get makeEffect() {
+    return (this.cachedMakeEffect ??= compile(this.ast, makeChild, makeField));
+  }
+};
+var CompilerEntry = class extends InterpretedEntry {
+  compiled;
+  resolve;
+  constructor(ast, compiled, resolve3) {
+    super(ast);
+    this.compiled = compiled;
+    this.resolve = resolve3;
+  }
+  save(key2, value) {
+    Object.defineProperty(this, key2, {
+      value,
+    });
+    return value;
+  }
+  operation(key2) {
+    const compiled = this.compiled;
+    return typeof compiled === "function"
+      ? compiled(this.ast, this.resolve, key2)
+      : compiled?.[key2];
+  }
+  get is() {
+    return this.save("is", this.operation("is"));
+  }
+  get decode() {
+    return this.save("decode", this.operation("decode"));
+  }
+  get make() {
+    return this.save("make", this.operation("make"));
+  }
+  get compiledMakeEffect() {
+    return this.save("compiledMakeEffect", this.operation("makeEffect"));
+  }
+  get decodeEffect() {
+    return this.save(
+      "decodeEffect",
+      this.operation("decodeEffect") ??
+        compile(this.ast, (ast) => lazyParser(this.resolve, ast, "parser")),
+    );
+  }
+  get parser() {
+    const decode2 = this.decode;
+    return decode2 === void 0
+      ? this.decodeEffect
+      : this.save(
+          "parser",
+          withDecode(decode2, () => this.decodeEffect),
+        );
+  }
+  get makeEffect() {
+    const makeEffect2 = this.compiledMakeEffect;
+    if (makeEffect2 !== void 0) return this.save("makeEffect", makeEffect2);
+    const child2 = (ast) => lazyParser(this.resolve, ast, "makeEffect");
+    return this.save(
+      "makeEffect",
+      compile(this.ast, child2, (ast) => compileField(ast, child2)),
+    );
+  }
+};
+function withDecode(fastDecode, decodeEffect2) {
+  let detailed;
+  return (input, options) => {
+    if (input !== missing) {
+      try {
+        const value = fastDecode(input, options);
+        if (value !== invalid2)
+          return value === input ? sameExit : succeed6(value);
+      } catch (error) {
+        return die3(error);
+      }
+    }
+    return (detailed ??= decodeEffect2())(input, options);
+  };
+}
+function lazyParser(resolve3, ast, operation) {
+  const entry = resolve3(ast);
+  if (entry.compiled === void 0 || Object.hasOwn(entry, operation)) {
+    return entry[operation];
+  }
+  let parser;
+  return (input, options) => (parser ??= entry[operation])(input, options);
+}
+function resolve2(ast) {
+  const cached2 = cache.get(ast);
+  if (cached2 !== void 0) return cached2;
+  const entry =
+    compiler === void 0
+      ? new InterpretedEntry(ast)
+      : new CompilerEntry(ast, compiler(ast, resolve2), resolve2);
+  cache.set(ast, entry);
+  return entry;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaParser.js
+function makeEffect(schema) {
+  const ast = schema.ast;
+  let entry;
+  return (input, options) =>
+    constructEffect(
+      (entry ??= resolve2(toType(ast))),
+      input,
+      constructorParseOptions(options),
+    );
+}
+function makeOption(schema) {
+  const parser = makeEffect(schema);
+  return (input, options) => exitToOption(runSyncExit2(parser(input, options)));
+}
+function make7(schema) {
+  return makeConstructorSync(toType(schema.ast));
+}
+function decodeUnknownEffect(schema, options) {
+  const parser = run3(schema.ast);
+  return withParseOptions(parser, options);
+}
+function withParseOptions(parse, options) {
+  return options === void 0
+    ? parse
+    : (input, overrides) =>
+        parse(
+          input,
+          overrides
+            ? {
+                ...options,
+                ...overrides,
+              }
+            : options,
+        );
+}
+var getValue = (value) => {
+  if (value === missing) {
+    return fail5(new InvalidValue());
+  }
+  return succeed5(value);
+};
+function run3(ast) {
+  return runWithCompiler(normalCompiler, ast);
+}
+function parserResult(result2, input) {
+  if (isSameExit(result2)) {
+    return succeed5(input);
+  }
+  if (!effectIsExit(result2)) {
+    return flatMapEager2(result2, getValue);
+  }
+  return result2[args] === missing ? getValue(missing) : result2;
+}
+function runWithCompiler(compiler2, ast) {
+  let parser;
+  return (input, options) => {
+    return parserResult(
+      (parser ??= compiler2(ast))(input, options ?? defaultParseOptions),
+      input,
+    );
+  };
+}
+function exitToOption(exit3) {
+  if (isSuccess3(exit3)) return some2(exit3.value);
+  getSchemaIssueOrThrow(
+    exit3.cause,
+    "Option adapter can only return none for schema issues",
+  );
+  return none2();
+}
+function runSync2(effect2, message) {
+  const exit3 = runSyncExit2(effect2);
+  if (isSuccess3(exit3)) {
+    return exit3.value;
+  }
+  const issue = getSchemaIssueOrThrow(exit3.cause, message);
+  throw new Error("Schema validation failed", {
+    cause: issue,
+  });
+}
+var constructorDefectMessage =
+  "Constructor adapter can only throw schema issues";
+function throwConstructorDefect(error) {
+  throw new Error(constructorDefectMessage, {
+    cause: die2(error),
+  });
+}
+function makeConstructorSync(ast) {
+  let entry;
+  return (input, options) =>
+    constructSync((entry ??= resolve2(ast)), input, options);
+}
+function constructorParseOptions(options) {
+  return options?.disableChecks
+    ? {
+        ...options.parseOptions,
+        disableChecks: true,
+      }
+    : (options?.parseOptions ?? defaultParseOptions);
+}
+function constructEffect(entry, input, options) {
+  return parserResult(entry.makeEffect(input, options), input);
+}
+function constructSync(entry, input, options) {
+  const parseOptions = constructorParseOptions(options);
+  const make10 = compilerAdaptersEnabled ? entry.make : void 0;
+  if (make10 !== void 0 && input !== missing) {
+    let output;
+    try {
+      output = make10(input, parseOptions);
+    } catch (error) {
+      throwConstructorDefect(error);
+    }
+    if (output !== invalid2 && output !== missing) return output;
+  }
+  return runSync2(
+    constructEffect(entry, input, parseOptions),
+    constructorDefectMessage,
+  );
+}
+var normalCompiler = (ast) => resolve2(ast).parser;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/make.js
+var TypeId9 = "~effect/Schema/Schema";
+var RebuildOptions = /* @__PURE__ */ Symbol();
+var SchemaProto = {
+  [TypeId9]: TypeId9,
+  get make() {
+    const value = make7(this);
+    Object.defineProperty(this, "make", {
+      value,
+      enumerable: true,
+    });
+    return value;
+  },
+  get makeEffect() {
+    const value = makeEffect(this);
+    Object.defineProperty(this, "makeEffect", {
+      value,
+      enumerable: true,
+    });
+    return value;
+  },
+  get makeOption() {
+    const value = makeOption(this);
+    Object.defineProperty(this, "makeOption", {
+      value,
+      enumerable: true,
+    });
+    return value;
+  },
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+  annotate(annotations) {
+    return this.rebuild(annotate(this.ast, annotations));
+  },
+  annotateKey(annotations) {
+    return this.rebuild(annotateKey(this.ast, annotations));
+  },
+  check(...checks) {
+    return this.rebuild(appendChecks(this.ast, checks));
+  },
+  rebuild(ast) {
+    return make8(ast, this[RebuildOptions]);
+  },
+};
+function make8(ast, options) {
+  function Schema() {}
+  const self2 = Object.setPrototypeOf(Schema, SchemaProto);
+  if (
+    options &&
+    (Object.hasOwn(options, "name") ||
+      Object.hasOwn(options, "length") ||
+      Object.hasOwn(options, "__proto__"))
+  ) {
+    Object.defineProperties(
+      self2,
+      Object.getOwnPropertyDescriptors({
+        ...options,
+      }),
+    );
+  } else {
+    Object.assign(self2, options);
+  }
+  self2[RebuildOptions] = options;
+  self2.ast = ast;
+  return self2;
+}
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Struct.js
+var lambda = (f) => f;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schemaError.js
+var SchemaErrorTypeId = "~effect/Schema/SchemaError";
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schema.js
+function declareConstructor() {
+  return (typeParameters, run4, annotations) => {
+    return make9(
+      new Declaration(
+        typeParameters.map(getAST),
+        (typeParameters2) => run4(typeParameters2.map((ast) => make9(ast))),
+        annotations,
+      ),
+    );
+  };
+}
+function declare(is3, annotations) {
+  return declareConstructor()(
+    [],
+    () => (input, ast, options) =>
+      is3(input)
+        ? succeed5(input)
+        : fail5(new InvalidType(ast, input, options)),
+    annotations,
+  );
+}
+var SchemaError = class extends /* @__PURE__ */ TaggedError2("SchemaError") {
+  [SchemaErrorTypeId] = SchemaErrorTypeId;
+  constructor(issue) {
+    const stackTraceLimit = getStackTraceLimit();
+    setStackTraceLimit(0);
+    try {
+      super({
+        issue,
+      });
+    } finally {
+      setStackTraceLimit(stackTraceLimit);
+    }
+  }
+  get message() {
+    return defaultFormatter(this.issue);
+  }
+  toJSON() {
+    return {
+      _tag: this._tag,
+      message: this.message,
+    };
+  }
+  [NodeInspectSymbol]() {
+    return this.toJSON();
+  }
+  toString() {
+    return `SchemaError(${this.message})`;
+  }
+};
+function fromIssueEffect(self2) {
+  if (effectIsExit(self2)) {
+    return fromIssueExit(self2);
+  }
+  return catchCause2(self2, (cause) =>
+    failCauseSync2(() => map3(cause, (issue) => new SchemaError(issue))),
+  );
+}
+function fromIssueExit(exit3) {
+  return isSuccess3(exit3)
+    ? exit3
+    : failCause2(map3(exit3.cause, (issue) => new SchemaError(issue)));
+}
+function decodeUnknownEffect2(schema, options) {
+  const parser = decodeUnknownEffect(schema, options);
+  return (input, options2) => {
+    return fromIssueEffect(parser(input, options2));
+  };
+}
+var make9 = make8;
+function Literal2(literal) {
+  const out = make9(new Literal(literal), {
+    literal,
+    transform(to) {
+      return out.pipe(
+        decodeTo2(Literal2(to), {
+          decode: transform(() => to),
+          encode: transform(() => literal),
+        }),
+      );
+    },
+  });
+  return out;
+}
+var Null2 = /* @__PURE__ */ make9(null_);
+var String5 = /* @__PURE__ */ make9(string2);
+var Number5 = /* @__PURE__ */ make9(number2);
+var Boolean3 = /* @__PURE__ */ make9(boolean);
+function makeStruct(ast, fields) {
+  return make9(ast, {
+    fields,
+    mapFields(f, options) {
+      const fields2 = f(this.fields);
+      return makeStruct(
+        struct(
+          fields2,
+          options?.unsafePreserveChecks ? this.ast.checks : void 0,
+        ),
+        fields2,
+      );
+    },
+  });
+}
+function Struct(fields) {
+  return makeStruct(struct(fields, void 0), fields);
+}
+function Record(key2, value) {
+  return make9(record(key2.ast, value.ast), {
+    key: key2,
+    value,
+  });
+}
+var ArraySchema = /* @__PURE__ */ lambda((schema) =>
+  make9(new Arrays(false, [], [schema.ast]), {
+    value: schema,
+  }),
+);
+function makeUnion(ast, members) {
+  return make9(ast, {
+    members,
+    mapMembers(f, options) {
+      const members2 = f(this.members);
+      return makeUnion(
+        union(
+          members2,
+          this.ast.options,
+          options?.unsafePreserveChecks ? this.ast.checks : void 0,
+        ),
+        members2,
+      );
+    },
+  });
+}
+function Union2(members, options) {
+  return makeUnion(union(members, options, void 0), members);
+}
+function Literals(literals) {
+  const members = literals.map(Literal2);
+  return make9(union(members, void 0, void 0), {
+    literals,
+    members,
+    mapMembers(f) {
+      return Union2(f(this.members));
+    },
+    pick(literals2) {
+      return Literals(literals2);
+    },
+    transform(to) {
+      return Union2(
+        members.map((member, index2) => member.transform(to[index2])),
+      );
+    },
+  });
+}
+var NullOr = /* @__PURE__ */ lambda((self2) => Union2([self2, Null2]));
+function decodeTo2(to, transformation) {
+  return (from) => {
+    return make9(
+      decodeTo(
+        from.ast,
+        to.ast,
+        transformation ? makeTransformation(transformation) : passthrough2(),
+      ),
+      {
+        from,
+        to,
+      },
+    );
+  };
+}
+function instanceOf(constructor, annotations) {
+  return declare((u) => u instanceof constructor, annotations);
+}
+function link2() {
+  return (encodeTo, transformation) => {
+    return new Link(encodeTo.ast, makeTransformation(transformation));
+  };
+}
+var makeFilter2 = makeFilter;
+function isBase64(annotations) {
+  const pattern =
+    "^([0-9a-zA-Z+/]{4})*(([0-9a-zA-Z+/]{2}==)|([0-9a-zA-Z+/]{3}=))?$";
+  const regExp = /^[0-9a-zA-Z+/]*={0,2}$/;
+  return makeFilter2((s) => s.length % 4 === 0 && regExp.test(s), {
+    expected: "a base64 encoded string",
+    representation: {
+      id: "effect/schema/isBase64",
+      payload: null,
+    },
+    toJsonSchema: () => ({
+      pattern,
+    }),
+    arbitraryConstraint: {
+      patterns: [
+        {
+          source: pattern,
+          flags: "",
+        },
+      ],
+    },
+    ...annotations,
+  });
+}
+function isInt(annotations) {
+  return makeFilter2((n) => globalThis.Number.isSafeInteger(n), {
+    expected: "an integer",
+    representation: {
+      id: "effect/schema/isInt",
+      payload: null,
+    },
+    toJsonSchema: () => ({
+      type: "integer",
+      minimum: globalThis.Number.MIN_SAFE_INTEGER,
+      maximum: globalThis.Number.MAX_SAFE_INTEGER,
+    }),
+    arbitraryConstraint: {
+      number: "integer",
+    },
+    ...annotations,
+  });
+}
+var Int = /* @__PURE__ */ Number5.check(/* @__PURE__ */ isInt());
+var RegExp2 = /* @__PURE__ */ instanceOf(globalThis.RegExp, {
+  representation: {
+    id: "effect/schema/RegExp",
+    payload: null,
+  },
+  expected: "RegExp",
+  toCodecJson: () =>
+    link2()(
+      Struct({
+        source: String5,
+        flags: String5,
+      }),
+      transformEffect2({
+        decode: (e, options) =>
+          try_2({
+            try: () => new globalThis.RegExp(e.source, e.flags),
+            catch: () =>
+              new InvalidValue(
+                {
+                  expected: "valid RegExp source and flags",
+                },
+                e,
+                options,
+              ),
+          }),
+        encode: (regExp) =>
+          succeed5({
+            source: regExp.source,
+            flags: regExp.flags,
+          }),
+      }),
+    ),
+});
+var URLString = /* @__PURE__ */ String5.annotate({
+  expected: "a string that will be decoded as a URL",
+});
+var URL2 = /* @__PURE__ */ instanceOf(globalThis.URL, {
+  representation: {
+    id: "effect/schema/URL",
+    payload: null,
+  },
+  expected: "URL",
+  toCodecJson: () => link2()(URLString, urlFromString),
+});
+var File = /* @__PURE__ */ instanceOf(globalThis.File, {
+  representation: {
+    id: "effect/schema/File",
+    payload: null,
+  },
+  expected: "File",
+  toCodecJson: () =>
+    link2()(
+      Struct({
+        data: String5.check(isBase64()),
+        type: String5,
+        name: String5,
+        lastModified: Int,
+      }),
+      transformEffect2({
+        decode: (e, options) =>
+          match(decode(e.data), {
+            onFailure: () =>
+              fail5(
+                new InvalidValue(
+                  {
+                    expected: "a valid Base64 string",
+                  },
+                  e.data,
+                  options,
+                ),
+              ),
+            onSuccess: (bytes) => {
+              const buffer2 = new globalThis.Uint8Array(bytes);
+              return succeed5(
+                new globalThis.File([buffer2], e.name, {
+                  type: e.type,
+                  lastModified: e.lastModified,
+                }),
+              );
+            },
+          }),
+        encode: (file, options) =>
+          tryPromise2({
+            try: async () => {
+              const bytes = new globalThis.Uint8Array(await file.arrayBuffer());
+              return {
+                data: encode(bytes),
+                type: file.type,
+                name: file.name,
+                lastModified: file.lastModified,
+              };
+            },
+            catch: () =>
+              new InvalidValue(
+                {
+                  expected: "a readable File",
+                },
+                file,
+                options,
+              ),
+          }),
+      }),
+    ),
+});
+var URLSearchParams2 = /* @__PURE__ */ instanceOf(globalThis.URLSearchParams, {
+  representation: {
+    id: "effect/schema/URLSearchParams",
+    payload: null,
+  },
+  expected: "URLSearchParams",
+  toCodecJson: () =>
+    link2()(
+      String5.annotate({
+        expected: "a query string that will be decoded as URLSearchParams",
+      }),
+      transform2({
+        decode: (e) => new globalThis.URLSearchParams(e),
+        encode: (params) => params.toString(),
+      }),
+    ),
+});
+var Base64String = /* @__PURE__ */ String5.annotate({
+  expected: "a base64 encoded string that will be decoded as Uint8Array",
+  format: "byte",
+  contentEncoding: "base64",
+});
+var Uint8Array2 = /* @__PURE__ */ instanceOf(globalThis.Uint8Array, {
+  representation: {
+    id: "effect/schema/Uint8Array",
+    payload: null,
+  },
+  expected: "Uint8Array",
+  toCodecJson: () => link2()(Base64String, uint8ArrayFromBase64String),
+});
+var arbitraryMinimumDateTimestamp = -864e13;
+var arbitraryMaximumDateTimestamp = 864e13;
+var arbitraryMinimumZonedDateTimeTimestamp =
+  arbitraryMinimumDateTimestamp + 14 * 60 * 60 * 1e3;
+var arbitraryMaximumZonedDateTimeTimestamp =
+  arbitraryMaximumDateTimestamp - 14 * 60 * 60 * 1e3;
+var arbitraryMinimumTimeZoneOffset = -12 * 60 * 60 * 1e3;
+var arbitraryMaximumTimeZoneOffset = 14 * 60 * 60 * 1e3;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Semaphore.js
+var makeUnsafe3 = (permits) => new SemaphoreImpl(permits);
+var firstAvailableWaiter = (self2) => {
+  if (self2.free < self2.waiterPermitsLowerBound) return void 0;
+  for (const waiter of self2.waiters) {
+    if (waiter.permits <= self2.free) return waiter;
+  }
+};
+var takePermits = (
+  self2,
+  n,
+  onAcquire,
+  restore = identity,
+  spanName,
+  options,
+) =>
+  withFiber((fiber2) => {
+    if (self2.free >= n && firstAvailableWaiter(self2) === void 0) {
+      self2.taken += n;
+      return onAcquire(fiber2);
+    }
+    const span =
+      spanName === void 0 ? void 0 : makeSpanUnsafe(fiber2, spanName, options);
+    const waiter = {
+      permits: n,
+      resume: void 0,
+    };
+    const remove = (exit3) => {
+      if (self2.waiters.delete(waiter)) {
+        if (self2.waiters.size === 0) self2.waiterPermitsLowerBound = Infinity;
+        self2.releaseUnsafe(fiber2, 0);
+        if (span) {
+          endSpanUnsafe(
+            span,
+            exit3,
+            fiber2.getRef(ClockRef),
+            fiber2.getRef(TracerTimingEnabled),
+          );
+        }
+      }
+      return void 0;
+    };
+    self2.waiters.add(waiter);
+    if (n < self2.waiterPermitsLowerBound) self2.waiterPermitsLowerBound = n;
+    onExitUnsafe(fiber2, remove);
+    const wait2 = restore(
+      callbackNoSignal((resume) => {
+        if (firstAvailableWaiter(self2) === waiter) {
+          resume(void_);
+        } else {
+          waiter.resume = resume;
+        }
+      }, self2),
+    );
+    const claim = withFiber(() => {
+      if (firstAvailableWaiter(self2) !== waiter) return loop2;
+      self2.taken += n;
+      const acquired = onAcquire(fiber2);
+      remove(exitVoid);
+      return acquired;
+    });
+    const loop2 = flatMap(wait2, () => claim);
+    return loop2;
+  });
+var TypeId10 = "~effect/Semaphore";
+var withPermitsImpl = (self2, n, spanName, options) => (effect2) =>
+  uninterruptibleMask((restore) =>
+    takePermits(
+      self2,
+      n,
+      (fiber2) => {
+        onExitUnsafe(fiber2, () => {
+          self2.releaseUnsafe(fiber2, n);
+          return void 0;
+        });
+        return restore(effect2);
+      },
+      restore,
+      spanName,
+      options,
+    ),
+  );
+var SemaphoreImpl = class {
+  [TypeId10] = TypeId10;
+  waiters = /* @__PURE__ */ new Set();
+  // A lower bound on the permits of queued requests. Removals leave it stale
+  // until the queue empties, which only costs extra scanning.
+  waiterPermitsLowerBound = Infinity;
+  taken = 0;
+  permits;
+  constructor(permits) {
+    this.permits = permits;
+  }
+  get free() {
+    return this.permits - this.taken;
+  }
+  take(n) {
+    return takePermits(this, n, () => succeed3(n));
+  }
+  takeScoped(n) {
+    return uninterruptibleMask((restore) =>
+      flatMap(scope, (scope3) =>
+        takePermits(
+          this,
+          n,
+          () => scopeAddFinalizer(scope3, this.release(n)),
+          restore,
+        ),
+      ),
+    );
+  }
+  takeIfAvailable(n) {
+    return suspend(() => {
+      if (this.free < n) return succeed3(false);
+      this.taken += n;
+      return succeed3(true);
+    });
+  }
+  releaseUnsafe(fiber2, n) {
+    this.taken -= n;
+    if (this.waiters.size > 0) {
+      fiber2.currentDispatcher.scheduleTask(() => {
+        let remaining = this.free;
+        const woken = [];
+        for (const waiter of this.waiters) {
+          if (remaining < this.waiterPermitsLowerBound) break;
+          if (waiter.permits > remaining) continue;
+          remaining -= waiter.permits;
+          woken.push(waiter);
+        }
+        for (const waiter of woken) {
+          if (!this.waiters.has(waiter)) continue;
+          const resume = waiter.resume;
+          waiter.resume = void 0;
+          resume?.(void_);
+        }
+      }, 0);
+    }
+    return this.free;
+  }
+  resize(permits) {
+    return withFiber((fiber2) => {
+      this.permits = permits;
+      if (this.free < 0) return void_;
+      this.releaseUnsafe(fiber2, 0);
+      return void_;
+    });
+  }
+  release(n) {
+    return withFiber((fiber2) => succeed3(this.releaseUnsafe(fiber2, n)));
+  }
+  get releaseAll() {
+    return withFiber((fiber2) =>
+      succeed3(this.releaseUnsafe(fiber2, this.taken)),
+    );
+  }
+  withPermits(n) {
+    return withPermitsImpl(this, n);
+  }
+  withPermit = /* @__PURE__ */ this.withPermits(1);
+  withPermitsIfAvailable(n) {
+    return (self2) =>
+      uninterruptibleMask((restore) => {
+        if (this.free < n) return succeedNone;
+        this.taken += n;
+        return onExitPrimitive(
+          restore(asSome(self2)),
+          () => {
+            this.releaseUnsafe(getCurrentFiber(), n);
+            return void 0;
+          },
+          true,
+        );
+      });
+  }
+};
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Channel.js
+var TypeId11 = "~effect/Channel";
+var isChannel = (u) => hasProperty2(u, TypeId11);
+var ChannelProto = {
+  [TypeId11]: {
+    _Env: identity,
+    _InErr: identity,
+    _InElem: identity,
+    _OutErr: identity,
+    _OutElem: identity,
+  },
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+var fromTransform = (transform3) => {
+  const self2 = Object.create(ChannelProto);
+  self2.transform = (upstream, scope3) =>
+    catchCause2(transform3(upstream, scope3), (cause) =>
+      succeed5(failCause3(cause)),
+    );
+  return self2;
+};
+var transformPull = (self2, f) =>
+  fromTransform((upstream, scope3) =>
+    flatMap2(toTransform(self2)(upstream, scope3), (pull) => f(pull, scope3)),
+  );
+var fromTransformBracket = (f) =>
+  fromTransform(
+    fnUntraced2(function* (upstream, scope3) {
+      const closableScope = forkUnsafe2(scope3);
+      const onCause = (cause) => close(closableScope, doneExitFromCause(cause));
+      const pull = yield* onError2(f(upstream, scope3, closableScope), onCause);
+      return onError2(pull, onCause);
+    }),
+  );
+var toTransform = (channel) => channel.transform;
+var asyncQueue = (scope3, f, options) =>
+  make6({
+    capacity: options?.bufferSize,
+    strategy: options?.strategy,
+  }).pipe(
+    tap2((queue) => addFinalizer(scope3, shutdown(queue))),
+    tap2((queue) =>
+      provide(f(queue), scope3).pipe(
+        catchCause2((cause) => failCause4(queue, cause)),
+        forkIn2(scope3, {
+          startImmediately: true,
+        }),
+      ),
+    ),
+  );
+var callbackArray = (f, options) =>
+  fromTransform((_, scope3) => map4(asyncQueue(scope3, f, options), takeAll2));
+var map7 = /* @__PURE__ */ dual(2, (self2, f) =>
+  transformPull(self2, (pull) =>
+    sync2(() => {
+      let i = 0;
+      return map4(pull, (o) => f(o, i++));
+    }),
+  ),
+);
+var concurrencyIsSequential = (concurrency) =>
+  concurrency === void 0 || (concurrency !== "unbounded" && concurrency <= 1);
+var mapEffect = /* @__PURE__ */ dual(
+  (args2) => isChannel(args2[0]),
+  (self2, f, options) =>
+    concurrencyIsSequential(options?.concurrency)
+      ? mapEffectSequential(self2, f)
+      : mapEffectConcurrent(self2, f, options),
+);
+var mapEffectSequential = (self2, f) =>
+  fromTransform((upstream, scope3) => {
+    let i = 0;
+    return map4(
+      toTransform(self2)(upstream, scope3),
+      flatMap2((o) => f(o, i++)),
+    );
+  });
+var mapEffectConcurrent = (self2, f, options) =>
+  fromTransformBracket(
+    fnUntraced2(function* (upstream, scope3, forkedScope) {
+      let i = 0;
+      const pull = yield* toTransform(self2)(upstream, scope3);
+      const concurrencyN =
+        options.concurrency === "unbounded"
+          ? Number.MAX_SAFE_INTEGER
+          : Math.min(options.concurrency, Number.MAX_SAFE_INTEGER);
+      const queue = yield* bounded(0);
+      yield* addFinalizer(forkedScope, shutdown(queue));
+      const runFork3 = runForkWith2(yield* context2());
+      const trackFiber = runIn(forkedScope);
+      if (options.unordered) {
+        const semaphore = makeUnsafe3(concurrencyN);
+        const release = constant(semaphore.release(1));
+        const handle = matchCauseEffect2({
+          onFailure: (cause) => flatMap2(failCause4(queue, cause), release),
+          onSuccess: (value) => flatMap2(offer(queue, value), release),
+        });
+        yield* semaphore.take(1).pipe(
+          flatMap2(() => pull),
+          flatMap2((value) => {
+            const index2 = i++;
+            trackFiber(runFork3(handle(suspend2(() => f(value, index2)))));
+            return void_3;
+          }),
+          forever2({
+            disableYield: true,
+          }),
+          catchCause2((cause) =>
+            semaphore.withPermits(concurrencyN - 1)(failCause4(queue, cause)),
+          ),
+          forkIn2(forkedScope),
+        );
+      } else {
+        const effects = yield* bounded(concurrencyN - 2);
+        yield* addFinalizer(forkedScope, shutdown(effects));
+        yield* take2(effects).pipe(
+          flatten4,
+          flatMap2((value) => offer(queue, value)),
+          forever2({
+            disableYield: true,
+          }),
+          catchCause2((cause) => failCause4(queue, cause)),
+          forkIn2(forkedScope),
+        );
+        let errorCause;
+        const onExit4 = (exit3) => {
+          if (exit3._tag === "Success") return;
+          errorCause = exit3.cause;
+          failCauseUnsafe(queue, exit3.cause);
+        };
+        yield* pull.pipe(
+          flatMap2((value) => {
+            if (errorCause) return failCause3(errorCause);
+            const index2 = i++;
+            const fiber2 = runFork3(suspend2(() => f(value, index2)));
+            trackFiber(fiber2);
+            fiber2.addObserver(onExit4);
+            return offer(effects, join(fiber2));
+          }),
+          forever2({
+            disableYield: true,
+          }),
+          catchCause2((cause) =>
+            offer(effects, failCause2(cause)).pipe(
+              andThen2(failCause4(effects, cause)),
+            ),
+          ),
+          forkIn2(forkedScope),
+        );
+      }
+      return take2(queue);
+    }),
+  );
+var flattenArray = (self2) =>
+  transformPull(self2, (pull) => {
+    let array2;
+    let index2 = 0;
+    const pump = suspend2(function loop2() {
+      if (array2 === void 0) {
+        return flatMap2(pull, (array_) => {
+          switch (array_.length) {
+            case 0:
+              return loop2();
+            case 1:
+              return succeed5(array_[0]);
+            default: {
+              array2 = array_;
+              return succeed5(array_[index2++]);
+            }
+          }
+        });
+      }
+      const next2 = array2[index2++];
+      if (index2 >= array2.length) {
+        array2 = void 0;
+        index2 = 0;
+      }
+      return succeed5(next2);
+    });
+    return succeed5(pump);
+  });
+var runWith = (self2, f, onHalt) =>
+  suspend2(() => {
+    const scope3 = makeUnsafe2();
+    const makePull = toTransform(self2)(done2(), scope3);
+    return catchDone(flatMap2(makePull, f), onHalt ? onHalt : succeed5).pipe(
+      onExit2((exit3) => close(scope3, exit3)),
+    );
+  });
+var runForEach = /* @__PURE__ */ dual(2, (self2, f) =>
+  runWith(self2, (pull) =>
+    forever2(flatMap2(pull, f), {
+      disableYield: true,
+    }),
+  ),
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stream.js
+var TypeId12 = "~effect/Stream";
+var streamVariance = {
+  _R: identity,
+  _E: identity,
+  _A: identity,
+};
+var Stream = function (channel) {
+  this.channel = channel;
+};
+Stream.prototype = {
+  [TypeId12]: streamVariance,
+  pipe() {
+    return pipeArguments(this, arguments);
+  },
+};
+var fromChannel = (channel) => new Stream(channel);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Stream.js
+var TypeId13 = "~effect/Stream";
+var isStream = (u) => hasProperty2(u, TypeId13);
+var fromChannel2 = fromChannel;
+var callback2 = (f, options) => fromChannel2(callbackArray(f, options));
+var mapEffect2 = /* @__PURE__ */ dual(
+  (args2) => isStream(args2[0]),
+  (self2, f, options) =>
+    self2.channel.pipe(
+      flattenArray,
+      mapEffect(f, options),
+      map7(of),
+      fromChannel2,
+    ),
+);
+var runForEach2 = /* @__PURE__ */ dual(2, (self2, f) =>
+  runForEach(self2.channel, (arr) => {
+    let i = 0;
+    return whileLoop2({
+      while: () => i < arr.length,
+      body: () => f(arr[i++]),
+      step: constVoid,
+    });
+  }),
+);
+
+// custom_components/kompromiss/frontend/src/lib/types.ts
+var SettingKind = Literals(["number", "integer", "boolean", "text"]);
+var SettingGroup = Literals([
+  "comfort",
+  "price",
+  "heat_pump",
+  "building",
+  "optimizer",
+]);
+var SettingValue = Union2([Number5, Boolean3, String5]);
+var Settings = Record(String5, SettingValue);
+var NullableNumber = NullOr(Number5);
+var NullableString = NullOr(String5);
+var SettingDefinition = Struct({
+  key: String5,
+  group: SettingGroup,
+  kind: SettingKind,
+  default: SettingValue,
+  minimum: NullableNumber,
+  maximum: NullableNumber,
+  step: NullableNumber,
+  unit: NullableString,
+});
+var PlanStep = Struct({
+  start: String5,
+  end: String5,
+  indoor: NullableNumber,
+  medium: NullableNumber,
+  power: NullableNumber,
+  simulated_outdoor: NullableNumber,
+  offset: NullableNumber,
+});
+var PricePoint = Struct({
+  start: String5,
+  end: NullableString,
+  price: Number5,
+});
+var ReadinessStatus = Literals(["done", "waiting", "failed"]);
+var ReadinessStep = Struct({
+  step: Literals(["outdoor_sensor", "indoor_sensor", "prices", "plan"]),
+  status: ReadinessStatus,
+  entity_id: NullableString,
+  name: NullableString,
+  state: NullableString,
+  error: NullableString,
+});
+var Snapshot = Struct({
+  entry_id: String5,
+  title: String5,
+  solved_at: NullableNumber,
+  computation_ms: NullableNumber,
+  sensors: Struct({ outdoor: String5, indoor: String5 }),
+  now: Struct({
+    indoor: NullableNumber,
+    outdoor: NullableNumber,
+    simulated_outdoor: NullableNumber,
+    offset: NullableNumber,
+    medium: NullableNumber,
+    power: NullableNumber,
+  }),
+  plan: ArraySchema(PlanStep),
+  readiness: ArraySchema(ReadinessStep),
+  prices: ArraySchema(PricePoint),
+  price: Struct({ enabled: Boolean3, currency: NullableString }),
+  settings: Settings,
+  definitions: ArraySchema(SettingDefinition),
+});
+var EntrySummary = Struct({
+  entry_id: String5,
+  title: String5,
+});
+var SaveResult = Union2([
+  Struct({ saved: Literal2(true), settings: Settings }),
+  Struct({
+    saved: Literal2(false),
+    field: NullableString,
+    error: String5,
+  }),
+]);
+
 // custom_components/kompromiss/frontend/src/lib/session.ts
+var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
+var InvalidReply = class extends TaggedError2("InvalidReply") {};
+var NotConnected = class extends TaggedError2("NotConnected") {};
 function hasMessage(cause) {
   return (
     typeof cause === "object" &&
@@ -16087,8 +25823,85 @@ function hasMessage(cause) {
     typeof cause.message === "string"
   );
 }
-function describeError(cause) {
-  return hasMessage(cause) ? cause.message : String(cause);
+function rejected(cause) {
+  return new HomeAssistantError({
+    message: hasMessage(cause) ? cause.message : String(cause),
+  });
+}
+function decodeReply(schema, command) {
+  return flow(
+    decodeUnknownEffect2(schema),
+    mapError2(
+      (error) =>
+        new InvalidReply({
+          command,
+          message: `Unexpected reply to ${command}: ${error.message}`,
+        }),
+    ),
+  );
+}
+function request(connection, message, schema) {
+  return tryPromise2({
+    try: () => connection.sendMessagePromise(message),
+    catch: rejected,
+  }).pipe(flatMap2(decodeReply(schema, message.type)));
+}
+function snapshots(connection, entryId) {
+  const message = { type: "kompromiss/subscribe", entry_id: entryId };
+  const decodeSnapshot = decodeReply(Snapshot, message.type);
+  return callback2(
+    (queue) =>
+      acquireRelease2(
+        tryPromise2({
+          try: () =>
+            connection.subscribeMessage((reply) => {
+              offerUnsafe(queue, reply);
+            }, message),
+          catch: rejected,
+        }),
+        // The socket may already be closed, leaving nothing to release.
+        (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
+      ),
+    { bufferSize: 1, strategy: "sliding" },
+  ).pipe(mapEffect2((reply) => decodeSnapshot(reply)));
+}
+function update2(state2, change) {
+  return sync2(() => state2.update(change));
+}
+function follow(state2, connection, entryId) {
+  return snapshots(connection, entryId).pipe(
+    runForEach2((snapshot2) =>
+      update2(state2, (current) => ({
+        ...current,
+        snapshot: snapshot2,
+        status: "ready",
+        error: null,
+      })),
+    ),
+  );
+}
+function load(state2, connection) {
+  return gen2(function* () {
+    const entries = yield* request(
+      connection,
+      { type: "kompromiss/entries" },
+      ArraySchema(EntrySummary),
+    );
+    const previous = get2(state2).selected;
+    const selected = entries.some((entry) => entry.entry_id === previous)
+      ? previous
+      : (entries[0]?.entry_id ?? null);
+    yield* update2(state2, (current) => ({
+      ...current,
+      entries,
+      selected,
+      status: selected ? current.status : "empty",
+      error: null,
+    }));
+    if (selected) {
+      yield* follow(state2, connection, selected);
+    }
+  });
 }
 var PanelSession = class {
   state = writable({
@@ -16099,129 +25912,83 @@ var PanelSession = class {
     error: null,
   });
   connection = null;
-  unsubscribe = null;
-  generation = 0;
-  async connect(connection) {
+  fiber = null;
+  connect(connection) {
     if (connection === this.connection) {
       return;
     }
     this.connection = connection;
-    await this.load();
+    this.run(load(this.state, connection));
   }
-  async load() {
+  select(entryId) {
     const connection = this.connection;
-    if (!connection) {
-      return;
-    }
-    try {
-      const entries = await connection.sendMessagePromise({
-        type: "kompromiss/entries",
-      });
-      let selected = null;
-      this.state.update((current) => {
-        selected = entries.some((entry) => entry.entry_id === current.selected)
-          ? current.selected
-          : (entries[0]?.entry_id ?? null);
-        return {
-          ...current,
-          entries,
-          selected,
-          status: selected ? current.status : "empty",
-          error: null,
-        };
-      });
-      if (selected) {
-        await this.subscribe(selected);
-      }
-    } catch (cause) {
-      this.fail(cause);
-    }
-  }
-  async select(entryId) {
     this.state.update((current) => ({
       ...current,
       selected: entryId,
       snapshot: null,
       status: "loading",
     }));
-    await this.subscribe(entryId);
+    if (connection) {
+      this.run(follow(this.state, connection, entryId));
+    }
   }
-  async save(changes) {
+  save(changes) {
     const connection = this.connection;
-    let entryId = null;
-    this.state.update((current) => {
-      entryId = current.selected;
-      return current;
-    });
-    if (!connection || !entryId) {
-      throw new Error("Not connected");
-    }
-    const result = await connection.sendMessagePromise({
-      type: "kompromiss/save_settings",
-      entry_id: entryId,
-      settings: changes,
-    });
-    if (result.saved) {
-      this.state.update((current) =>
-        current.snapshot
-          ? {
-              ...current,
-              snapshot: { ...current.snapshot, settings: result.settings },
-            }
-          : current,
-      );
-    }
-    return result;
+    const entryId = get2(this.state).selected;
+    const state2 = this.state;
+    return runPromise2(
+      gen2(function* () {
+        if (!connection || !entryId) {
+          return yield* new NotConnected({ message: "Not connected" });
+        }
+        const result2 = yield* request(
+          connection,
+          {
+            type: "kompromiss/save_settings",
+            entry_id: entryId,
+            settings: changes,
+          },
+          SaveResult,
+        );
+        if (result2.saved) {
+          yield* update2(state2, (current) =>
+            current.snapshot
+              ? {
+                  ...current,
+                  snapshot: { ...current.snapshot, settings: result2.settings },
+                }
+              : current,
+          );
+        }
+        return result2;
+      }),
+    );
   }
   async dispose() {
-    this.generation++;
+    const fiber2 = this.fiber;
     this.connection = null;
-    await this.release();
-  }
-  async subscribe(entryId) {
-    const connection = this.connection;
-    const generation = ++this.generation;
-    await this.release();
-    if (!connection) {
-      return;
+    this.fiber = null;
+    if (fiber2) {
+      await runPromise2(interrupt2(fiber2));
     }
-    try {
-      const unsubscribe = await connection.subscribeMessage(
-        (snapshot2) => {
-          if (generation !== this.generation) {
-            return;
-          }
-          this.state.update((current) => ({
+  }
+  // Replace the running program. The previous one is interrupted first, so its
+  // subscription is released even when it was still being opened.
+  run(program) {
+    const previous = this.fiber;
+    const state2 = this.state;
+    this.fiber = runFork2(
+      (previous ? interrupt2(previous) : void_3).pipe(
+        andThen2(program),
+        catch_2((error) =>
+          update2(state2, (current) => ({
             ...current,
-            snapshot: snapshot2,
-            status: "ready",
-            error: null,
-          }));
-        },
-        { type: "kompromiss/subscribe", entry_id: entryId },
-      );
-      if (generation === this.generation) {
-        this.unsubscribe = unsubscribe;
-      } else {
-        await unsubscribe();
-      }
-    } catch (cause) {
-      this.fail(cause);
-    }
-  }
-  async release() {
-    const unsubscribe = this.unsubscribe;
-    this.unsubscribe = null;
-    if (unsubscribe) {
-      await unsubscribe().catch(() => {});
-    }
-  }
-  fail(cause) {
-    this.state.update((current) => ({
-      ...current,
-      status: "error",
-      error: describeError(cause),
-    }));
+            status: "error",
+            error: error.message,
+          })),
+        ),
+      ),
+    );
   }
 };
 
