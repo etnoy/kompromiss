@@ -2,6 +2,7 @@
   import { Banner } from "kumo-svelte/components/banner";
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
+  import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
     formatNumber,
@@ -138,9 +139,7 @@
     {hour12}
   />
 {:else}
-  <div class="kmp-state">
-    <p>{t("waiting")}</p>
-  </div>
+  <StartupChecklist {snapshot} {t} {locale} />
 {/if}
 
 <div class="kmp-footnote">

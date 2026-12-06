@@ -34,6 +34,18 @@ export interface PricePoint {
   price: number;
 }
 
+export type ReadinessStatus = "done" | "waiting" | "failed";
+
+// One thing the first plan needs, in the order the integration checks them.
+export interface ReadinessStep {
+  step: "outdoor_sensor" | "indoor_sensor" | "prices" | "plan";
+  status: ReadinessStatus;
+  entity_id: string | null;
+  name: string | null;
+  state: string | null;
+  error: string | null;
+}
+
 export interface Snapshot {
   entry_id: string;
   title: string;
@@ -49,6 +61,7 @@ export interface Snapshot {
     power: number | null;
   };
   plan: PlanStep[];
+  readiness: ReadinessStep[];
   prices: PricePoint[];
   price: { enabled: boolean; currency: string | null };
   settings: Record<string, SettingValue>;

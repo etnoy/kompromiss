@@ -1460,11 +1460,11 @@ var Batch = class _Batch {
         this.#unlink();
         infinite_loop_guard();
       }
-      for (const root11 of this.#resolve()) {
+      for (const root12 of this.#resolve()) {
         try {
-          this.#traverse(root11, effects, render_effects);
+          this.#traverse(root12, effects, render_effects);
         } catch (e) {
-          reset_all(root11);
+          reset_all(root12);
           if (!this.#is_deferred()) this.discard();
           throw e;
         }
@@ -1543,9 +1543,9 @@ var Batch = class _Batch {
    * @param {Effect[]} effects
    * @param {Effect[]} render_effects
    */
-  #traverse(root11, effects, render_effects) {
-    root11.f ^= CLEAN;
-    var effect2 = root11.first;
+  #traverse(root12, effects, render_effects) {
+    root12.f ^= CLEAN;
+    var effect2 = root12.first;
     while (effect2 !== null) {
       var flags2 = effect2.f;
       var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
@@ -1809,8 +1809,8 @@ var Batch = class _Batch {
         }
         if (batch.#scheduled.length > 0 && !batch.#decrement_queued) {
           batch.apply();
-          for (var root11 of batch.#resolve()) {
-            batch.#traverse(root11, [], []);
+          for (var root12 of batch.#resolve()) {
+            batch.#traverse(root12, [], []);
           }
         }
         batch.deactivate();
@@ -3445,7 +3445,7 @@ function is_dirty(reaction) {
 function schedule_possible_effect_self_invalidation(
   signal,
   effect2,
-  root11 = true,
+  root12 = true,
 ) {
   var reactions = signal.reactions;
   if (reactions === null) return;
@@ -3466,7 +3466,7 @@ function schedule_possible_effect_self_invalidation(
         false,
       );
     } else if (effect2 === reaction) {
-      if (root11) {
+      if (root12) {
         set_signal_status(reaction, DIRTY);
       } else if ((reaction.f & CLEAN) !== 0) {
         set_signal_status(reaction, MAYBE_DIRTY);
@@ -4252,19 +4252,19 @@ function from_namespace(content, flags2, ns = "svg") {
       var fragment =
         /** @type {DocumentFragment} */
         create_fragment_from_html(wrapped);
-      var root11 =
+      var root12 =
         /** @type {Element} */
         get_first_child(fragment);
       if (is_fragment) {
         node = document.createDocumentFragment();
-        while (get_first_child(root11)) {
+        while (get_first_child(root12)) {
           node.appendChild(
             /** @type {TemplateNode} */
-            get_first_child(root11),
+            get_first_child(root12),
           );
         }
       } else {
-        node = /** @type {Element} */ get_first_child(root11);
+        node = /** @type {Element} */ get_first_child(root12);
       }
     }
     var clone =
@@ -11185,14 +11185,280 @@ function ForecastTable($$anchor, $$props) {
   pop();
 }
 
+// custom_components/kompromiss/frontend/src/lib/readiness.ts
+function checklist(steps) {
+  const current = steps.findIndex((step) => step.status !== "done");
+  return steps.map((step, index2) => {
+    if (step.status === "done") {
+      return { step, phase: "done" };
+    }
+    if (index2 !== current) {
+      return { step, phase: "pending" };
+    }
+    return { step, phase: step.status === "failed" ? "failed" : "current" };
+  });
+}
+function sensorMessage(step) {
+  if (step.status === "failed") {
+    return { key: "sensor_missing" };
+  }
+  switch (step.state) {
+    case null: {
+      return { key: "sensor_loading" };
+    }
+    case "unavailable": {
+      return { key: "sensor_unavailable" };
+    }
+    case "unknown": {
+      return { key: "sensor_unknown" };
+    }
+    default: {
+      return { key: "sensor_not_numeric", values: { state: step.state } };
+    }
+  }
+}
+function explain(step, area) {
+  switch (step.step) {
+    case "outdoor_sensor":
+    case "indoor_sensor": {
+      return [sensorMessage(step)];
+    }
+    case "prices": {
+      if (step.status !== "failed") {
+        return [{ key: "prices_waiting" }];
+      }
+      return [
+        step.error
+          ? { key: "prices_failed", values: { error: step.error } }
+          : { key: "prices_empty", values: { area } },
+        { key: "retry_on_change" },
+      ];
+    }
+    case "plan": {
+      return step.status === "failed"
+        ? [
+            { key: "plan_failed", values: { error: step.error ?? "" } },
+            { key: "plan_failed_hint" },
+          ]
+        : [{ key: "plan_waiting" }];
+    }
+  }
+}
+function priceHours(prices) {
+  const first = prices[0];
+  const last = prices.at(-1);
+  if (!first || !last) {
+    return 0;
+  }
+  const end = Date.parse(last.end ?? last.start);
+  return Math.max(0, Math.round((end - Date.parse(first.start)) / 36e5));
+}
+
+// custom_components/kompromiss/frontend/src/lib/components/StartupChecklist.svelte
+var root6 = from_svg(
+  `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
+);
+var root_15 = from_svg(
+  `<svg viewBox="0 0 16 16"><path d="M8 3.5v5.5M8 12v.5"></path></svg>`,
+);
+var root_25 = from_html(`<span class="kmp-value mark"> </span>`);
+var root_35 = from_html(`<p class="kmp-step-sensor"> </p>`);
+var root_43 = from_html(`<p> </p>`);
+var root_53 = from_html(
+  `<li><span class="kmp-marker" aria-hidden="true"><!></span> <div class="kmp-step"><p class="kmp-step-label"><span> </span> <span class="sr-only"> </span> <!></p> <!> <!></div></li>`,
+);
+var root_63 = from_html(
+  `<section class="kmp-checklist" aria-labelledby="kmp-checklist-title"><h2 id="kmp-checklist-title"> </h2> <p class="kmp-checklist-intro"> </p> <ol aria-live="polite"></ol></section>`,
+);
+function StartupChecklist($$anchor, $$props) {
+  push($$props, true);
+  const items = user_derived(() => checklist($$props.snapshot.readiness));
+  const area = user_derived(() =>
+    String($$props.snapshot.settings.electricity_price_area ?? ""),
+  );
+  function label({ step }) {
+    switch (step.step) {
+      case "outdoor_sensor": {
+        return $$props.t("step_outdoor_sensor");
+      }
+      case "indoor_sensor": {
+        return $$props.t("step_indoor_sensor");
+      }
+      case "prices": {
+        return $$props.t("step_prices", { area: get(area) });
+      }
+      case "plan": {
+        return $$props.t("step_plan");
+      }
+    }
+  }
+  function reading({ step }) {
+    if (step.step === "outdoor_sensor") {
+      return {
+        text: formatTemperature($$props.snapshot.now.outdoor, $$props.locale),
+        series: "measured",
+      };
+    }
+    if (step.step === "indoor_sensor") {
+      return {
+        text: formatTemperature($$props.snapshot.now.indoor, $$props.locale),
+        series: "indoor",
+      };
+    }
+    return null;
+  }
+  function details(item) {
+    if (item.phase === "done") {
+      return item.step.step === "prices"
+        ? [
+            $$props.t("prices_done", {
+              hours: priceHours($$props.snapshot.prices),
+            }),
+          ]
+        : [];
+    }
+    return item.phase === "pending"
+      ? []
+      : explain(item.step, get(area)).map(({ key: key2, values }) =>
+          $$props.t(key2, values),
+        );
+  }
+  function sensorName({ step }) {
+    if (!step.entity_id) {
+      return null;
+    }
+    return step.name && step.name !== step.entity_id
+      ? `${step.name}, ${step.entity_id}`
+      : step.entity_id;
+  }
+  var section = root_63();
+  var h2 = child(section);
+  var text2 = only_child(h2, true);
+  var p = sibling(h2, 2);
+  var text_1 = only_child(p, true);
+  var ol = sibling(p, 2);
+  each(
+    ol,
+    21,
+    () => get(items),
+    (item) => item.step.step,
+    ($$anchor2, item) => {
+      const value = user_derived(() =>
+        get(item).phase === "done" ? reading(get(item)) : null,
+      );
+      const lines = user_derived(() => details(get(item)));
+      const sensor = user_derived(() => sensorName(get(item)));
+      var li = root_53();
+      var span = child(li);
+      var node = child(span);
+      {
+        var consequent = ($$anchor3) => {
+          var svg = root6();
+          append($$anchor3, svg);
+        };
+        var consequent_1 = ($$anchor3) => {
+          var svg_1 = root_15();
+          append($$anchor3, svg_1);
+        };
+        if_block(node, ($$render) => {
+          if (get(item).phase === "done") $$render(consequent);
+          else if (get(item).phase === "failed") $$render(consequent_1, 1);
+        });
+      }
+      reset(span);
+      var div = sibling(span, 2);
+      var p_1 = child(div);
+      var span_1 = child(p_1);
+      var text_2 = only_child(span_1, true);
+      var span_2 = sibling(span_1, 2);
+      var text_3 = only_child(span_2, true);
+      var node_1 = sibling(span_2, 2);
+      {
+        var consequent_2 = ($$anchor3) => {
+          var span_3 = root_25();
+          var text_4 = only_child(span_3, true);
+          template_effect(() => {
+            set_attribute2(span_3, "data-series", get(value).series);
+            set_text(text_4, get(value).text);
+          });
+          append($$anchor3, span_3);
+        };
+        if_block(node_1, ($$render) => {
+          if (get(value)) $$render(consequent_2);
+        });
+      }
+      reset(p_1);
+      var node_2 = sibling(p_1, 2);
+      {
+        var consequent_3 = ($$anchor3) => {
+          var p_2 = root_35();
+          var text_5 = only_child(p_2, true);
+          template_effect(() => set_text(text_5, get(sensor)));
+          append($$anchor3, p_2);
+        };
+        if_block(node_2, ($$render) => {
+          if (get(sensor) && get(item).phase !== "pending")
+            $$render(consequent_3);
+        });
+      }
+      var node_3 = sibling(node_2, 2);
+      each(
+        node_3,
+        17,
+        () => get(lines),
+        index,
+        ($$anchor3, line, index2) => {
+          var p_3 = root_43();
+          set_class(
+            p_3,
+            1,
+            clsx2(index2 === 0 ? "kmp-step-detail" : "kmp-step-hint"),
+          );
+          var text_6 = only_child(p_3, true);
+          template_effect(() => set_text(text_6, get(line)));
+          append($$anchor3, p_3);
+        },
+      );
+      reset(div);
+      reset(li);
+      template_effect(
+        ($0, $1) => {
+          set_attribute2(li, "data-phase", get(item).phase);
+          set_attribute2(
+            li,
+            "aria-current",
+            get(item).phase === "current" || get(item).phase === "failed"
+              ? "step"
+              : void 0,
+          );
+          set_text(text_2, $0);
+          set_text(text_3, $1);
+        },
+        [() => label(get(item)), () => $$props.t(`phase_${get(item).phase}`)],
+      );
+      append($$anchor2, li);
+    },
+  );
+  reset(ol);
+  reset(section);
+  template_effect(
+    ($0, $1) => {
+      set_text(text2, $0);
+      set_text(text_1, $1);
+    },
+    [() => $$props.t("checklist_title"), () => $$props.t("checklist_intro")],
+  );
+  append($$anchor, section);
+  pop();
+}
+
 // custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
-var root6 = from_html(`<span> </span>`);
-var root_15 = from_html(
+var root7 = from_html(`<span> </span>`);
+var root_16 = from_html(
   `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <p class="kmp-solved"><!></p></dl> <!> <!>`,
   1,
 );
-var root_25 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_35 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
+var root_26 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
 function ForecastView($$anchor, $$props) {
   push($$props, true);
   const sentence = ($$anchor2, items = noop) => {
@@ -11203,7 +11469,7 @@ function ForecastView($$anchor, $$props) {
       var node_1 = first_child(fragment_1);
       {
         var consequent = ($$anchor4) => {
-          var span = root6();
+          var span = root7();
           let classes;
           var text2 = only_child(span, true);
           template_effect(() => {
@@ -11271,11 +11537,11 @@ function ForecastView($$anchor, $$props) {
       mark: "",
     },
   }));
-  var fragment_3 = root_35();
+  var fragment_3 = root_26();
   var node_2 = first_child(fragment_3);
   {
     var consequent_2 = ($$anchor2) => {
-      var fragment_4 = root_15();
+      var fragment_4 = root_16();
       var section = first_child(fragment_4);
       var p = child(section);
       var node_3 = child(p);
@@ -11420,23 +11686,25 @@ function ForecastView($$anchor, $$props) {
       append($$anchor2, fragment_4);
     };
     var alternate_2 = ($$anchor2) => {
-      var div_3 = root_25();
-      var p_3 = child(div_3);
-      var text_10 = only_child(p_3, true);
-      reset(div_3);
-      template_effect(
-        ($0) => set_text(text_10, $0),
-        [() => $$props.t("waiting")],
-      );
-      append($$anchor2, div_3);
+      StartupChecklist($$anchor2, {
+        get snapshot() {
+          return $$props.snapshot;
+        },
+        get t() {
+          return $$props.t;
+        },
+        get locale() {
+          return $$props.locale;
+        },
+      });
     };
     if_block(node_2, ($$render) => {
       if (get(hasPlan)) $$render(consequent_2);
       else $$render(alternate_2, -1);
     });
   }
-  var div_4 = sibling(node_2, 2);
-  var node_8 = child(div_4);
+  var div_3 = sibling(node_2, 2);
+  var node_8 = child(div_3);
   {
     let $0 = user_derived(() => $$props.t("simulation_note"));
     Banner2(node_8, {
@@ -11447,18 +11715,18 @@ function ForecastView($$anchor, $$props) {
       },
     });
   }
-  reset(div_4);
+  reset(div_3);
   append($$anchor, fragment_3);
   pop();
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/HeatCurve.svelte
-var root7 = from_svg(
+var root8 = from_svg(
   `<line stroke="var(--kmp-grid)"></line><text dy="0.32em" text-anchor="end"> </text>`,
   1,
 );
-var root_16 = from_svg(`<text text-anchor="middle"> </text>`);
-var root_26 = from_html(
+var root_17 = from_svg(`<text text-anchor="middle"> </text>`);
+var root_27 = from_html(
   `<svg width="100%" role="img"><!><!><rect y="6" fill="var(--kmp-sent)" opacity="0.08"></rect><line stroke="var(--kmp-heat)" stroke-width="2" stroke-linecap="round"></line></svg> <small class="hint"> </small>`,
   1,
 );
@@ -11496,7 +11764,7 @@ function HeatCurve($$anchor, $$props) {
   var node = sibling(h3, 2);
   {
     var consequent = ($$anchor2) => {
-      var fragment = root_26();
+      var fragment = root_27();
       var svg = first_child(fragment);
       set_attribute2(svg, "viewBox", "0 0 440 160");
       var node_1 = child(svg);
@@ -11506,7 +11774,7 @@ function HeatCurve($$anchor, $$props) {
         () => get(water).ticks,
         (tick2) => tick2,
         ($$anchor3, tick2) => {
-          var fragment_1 = root7();
+          var fragment_1 = root8();
           var line = first_child(fragment_1);
           set_attribute2(line, "x1", LEFT);
           set_attribute2(line, "x2", WIDTH - 8);
@@ -11537,7 +11805,7 @@ function HeatCurve($$anchor, $$props) {
         () => get(outdoor).ticks,
         (tick2) => tick2,
         ($$anchor3, tick2) => {
-          var text_3 = root_16();
+          var text_3 = root_17();
           set_attribute2(text_3, "y", HEIGHT - 6);
           var text_4 = only_child(text_3, true);
           template_effect(
@@ -11627,8 +11895,33 @@ var en_default = {
   hero_same:
     "Passing the real outdoor temperature, {actual}, to the heat pump.",
   hero_indoor: "Indoors it is {indoor}. The target is {target}.",
-  waiting:
-    "No plan yet. Kompromiss makes its first plan once both temperature sensors report a value.",
+  checklist_title: "Waiting for the first plan",
+  checklist_intro:
+    "Kompromiss makes a plan as soon as everything below is ready.",
+  step_outdoor_sensor: "Outdoor temperature",
+  step_indoor_sensor: "Indoor temperature",
+  step_prices: "Electricity prices for {area}",
+  step_plan: "First plan",
+  phase_done: "Done",
+  phase_current: "In progress",
+  phase_failed: "Failed",
+  phase_pending: "Not started",
+  sensor_loading: "Waiting for the sensor to load.",
+  sensor_unavailable: "The sensor is unavailable.",
+  sensor_unknown: "The sensor has no reading yet.",
+  sensor_not_numeric:
+    'The sensor reports "{state}", which is not a temperature.',
+  sensor_missing: "Home Assistant has no entity with this ID.",
+  prices_waiting: "Fetching prices from Nord Pool.",
+  prices_failed: "Could not fetch prices: {error}",
+  prices_empty: "Nord Pool sent no prices for {area}.",
+  prices_done: "{hours} hours ahead",
+  retry_on_change:
+    "Kompromiss tries again the next time a temperature changes.",
+  plan_waiting: "Calculating the plan.",
+  plan_failed: "The planner stopped with an error: {error}",
+  plan_failed_hint:
+    "Check the settings, or the Home Assistant log for details.",
   simulation_note:
     "Use Kompromiss for simulation only for now. Do not let it control a real heat pump.",
   fact_medium: "Water loop",
@@ -11778,8 +12071,33 @@ var sv_default = {
     "V\xE4rmepumpen f\xE5r h\xF6ra att det \xE4r {sent} ute. Egentligen \xE4r det {actual}, s\xE5 den h\xE5ller igen.",
   hero_same: "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}.",
   hero_indoor: "Inne \xE4r det {indoor}. M\xE5let \xE4r {target}.",
-  waiting:
-    "Ingen plan \xE4n. Kompromiss g\xF6r sin f\xF6rsta plan n\xE4r b\xE5da temperaturgivarna har rapporterat ett v\xE4rde.",
+  checklist_title: "V\xE4ntar p\xE5 den f\xF6rsta planen",
+  checklist_intro:
+    "Kompromiss g\xF6r en plan s\xE5 snart allt nedan \xE4r klart.",
+  step_outdoor_sensor: "Utetemperatur",
+  step_indoor_sensor: "Innetemperatur",
+  step_prices: "Elpriser f\xF6r {area}",
+  step_plan: "F\xF6rsta planen",
+  phase_done: "Klart",
+  phase_current: "P\xE5g\xE5r",
+  phase_failed: "Misslyckades",
+  phase_pending: "Inte p\xE5b\xF6rjat",
+  sensor_loading: "V\xE4ntar p\xE5 att givaren ska laddas.",
+  sensor_unavailable: "Givaren \xE4r inte tillg\xE4nglig.",
+  sensor_unknown: "Givaren har inget v\xE4rde \xE4n.",
+  sensor_not_numeric:
+    'Givaren rapporterar "{state}", vilket inte \xE4r en temperatur.',
+  sensor_missing: "Home Assistant har ingen entitet med detta ID.",
+  prices_waiting: "H\xE4mtar priser fr\xE5n Nord Pool.",
+  prices_failed: "Kunde inte h\xE4mta priser: {error}",
+  prices_empty: "Nord Pool skickade inga priser f\xF6r {area}.",
+  prices_done: "{hours} timmar fram\xE5t",
+  retry_on_change:
+    "Kompromiss f\xF6rs\xF6ker igen n\xE4sta g\xE5ng en temperatur \xE4ndras.",
+  plan_waiting: "R\xE4knar fram planen.",
+  plan_failed: "Planeraren stoppade med ett fel: {error}",
+  plan_failed_hint:
+    "Kontrollera inst\xE4llningarna, eller l\xE4s Home Assistants logg f\xF6r detaljer.",
   simulation_note:
     "Anv\xE4nd Kompromiss bara f\xF6r simulering \xE4n s\xE5 l\xE4nge. L\xE5t den inte styra en riktig v\xE4rmepump.",
   fact_medium: "Vattenkrets",
@@ -11935,11 +12253,11 @@ function isMessageKey(key2) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
-var root8 = from_html(
+var root9 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <small class="hint"> </small></span></label></div>`,
 );
-var root_17 = from_html(`<span> </span>`);
-var root_27 = from_html(`<small class="error"> </small>`);
+var root_18 = from_html(`<span> </span>`);
+var root_28 = from_html(`<small class="error"> </small>`);
 var root_37 = from_html(
   `<div><label> </label> <div class="kmp-input"><input type="text" autocomplete="off" spellcheck="false"/> <!></div> <!> <small class="hint"> <!></small></div>`,
 );
@@ -11972,7 +12290,7 @@ function SettingField($$anchor, $$props) {
   var node = first_child(fragment);
   {
     var consequent = ($$anchor2) => {
-      var div = root8();
+      var div = root9();
       let classes;
       var label_1 = child(div);
       var input = child(label_1);
@@ -12010,7 +12328,7 @@ function SettingField($$anchor, $$props) {
       var node_1 = sibling(input_1, 2);
       {
         var consequent_1 = ($$anchor3) => {
-          var span_1 = root_17();
+          var span_1 = root_18();
           var text_3 = only_child(span_1, true);
           template_effect(() => set_text(text_3, $$props.definition.unit));
           append($$anchor3, span_1);
@@ -12023,7 +12341,7 @@ function SettingField($$anchor, $$props) {
       var node_2 = sibling(div_2, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var small_1 = root_27();
+          var small_1 = root_28();
           var text_4 = only_child(small_1, true);
           template_effect(() => {
             set_attribute2(small_1, "id", `${get(id) ?? ""}-error`);
@@ -12185,15 +12503,15 @@ function inGroup(definitions, group) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
-var root9 = from_html(`<li><button type="button"> </button></li>`);
-var root_18 = from_html(
+var root10 = from_html(`<li><button type="button"> </button></li>`);
+var root_19 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!></div></section>`,
 );
-var root_28 = from_html(`<p> </p> <!> <!>`, 1);
+var root_29 = from_html(`<p> </p> <!> <!>`, 1);
 var root_38 = from_html(`<p> </p>`);
-var root_43 = from_html(`<p class="error"> </p>`);
-var root_53 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
-var root_63 = from_html(
+var root_44 = from_html(`<p class="error"> </p>`);
+var root_54 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
+var root_64 = from_html(
   `<div class="kmp-settings"><ul class="kmp-toc"></ul> <form novalidate=""><!> <!></form></div>`,
 );
 function SettingsView($$anchor, $$props) {
@@ -12335,7 +12653,7 @@ function SettingsView($$anchor, $$props) {
     const key2 = `group_${group}_help`;
     return isMessageKey(key2) ? $$props.t(key2) : "";
   }
-  var div = root_63();
+  var div = root_64();
   var ul = child(div);
   each(
     ul,
@@ -12343,7 +12661,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var li = root9();
+      var li = root10();
       var button = child(li);
       var text_1 = only_child(button, true);
       reset(li);
@@ -12361,7 +12679,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var section_1 = root_18();
+      var section_1 = root_19();
       var header = child(section_1);
       var h2 = child(header);
       var text_2 = only_child(h2, true);
@@ -12464,11 +12782,11 @@ function SettingsView($$anchor, $$props) {
   var node_3 = sibling(node, 2);
   {
     var consequent_4 = ($$anchor2) => {
-      var div_2 = root_53();
+      var div_2 = root_54();
       var node_4 = child(div_2);
       {
         var consequent_1 = ($$anchor3) => {
-          var fragment_2 = root_28();
+          var fragment_2 = root_29();
           var p_1 = first_child(fragment_2);
           var text_4 = only_child(p_1, true);
           var node_5 = sibling(p_1, 2);
@@ -12547,7 +12865,7 @@ function SettingsView($$anchor, $$props) {
       var node_7 = sibling(node_4, 2);
       {
         var consequent_3 = ($$anchor3) => {
-          var p_3 = root_43();
+          var p_3 = root_44();
           var text_8 = only_child(p_3, true);
           template_effect(() => set_text(text_8, get(saveError)));
           append($$anchor3, p_3);
@@ -12581,15 +12899,15 @@ function SettingsView($$anchor, $$props) {
 delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
-var root10 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_19 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
-var root_29 = from_html(`<option> </option>`);
+var root11 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_110 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
+var root_210 = from_html(`<option> </option>`);
 var root_39 = from_html(`<label class="kmp-entry"> <select></select></label>`);
-var root_44 = from_html(
+var root_45 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
-var root_54 = from_html(
+var root_55 = from_html(
   `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><ha-menu-button></ha-menu-button> <h1> </h1></header> <main><!></main></div></div>`,
   2,
 );
@@ -12613,7 +12931,7 @@ function App($$anchor, $$props) {
   function selectEntry(event2) {
     void $$props.session.select(event2.currentTarget.value);
   }
-  var div = root_54();
+  var div = root_55();
   var div_1 = child(div);
   var header = child(div_1);
   var ha_menu_button = child(header);
@@ -12643,7 +12961,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_1 = ($$anchor2) => {
-      var div_2 = root10();
+      var div_2 = root11();
       var p = child(div_2);
       var text_1 = only_child(p, true);
       reset(div_2);
@@ -12654,7 +12972,7 @@ function App($$anchor, $$props) {
       append($$anchor2, div_2);
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_19();
+      var div_3 = root_110();
       var node_1 = child(div_3);
       Loader(node_1, {});
       var p_1 = sibling(node_1, 2);
@@ -12664,7 +12982,7 @@ function App($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var alternate_1 = ($$anchor2) => {
-      var fragment_1 = root_44();
+      var fragment_1 = root_45();
       var div_4 = first_child(fragment_1);
       var nav = child(div_4);
       var button = child(nav);
@@ -12684,7 +13002,7 @@ function App($$anchor, $$props) {
             () => get(sessionState).entries,
             (entry) => entry.entry_id,
             ($$anchor4, entry) => {
-              var option = root_29();
+              var option = root_210();
               var text_6 = only_child(option, true);
               var option_value = {};
               template_effect(() => {
@@ -12920,6 +13238,7 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     sans-serif);
     --default-mono-font-family: var(--font-mono);
     --text-color-kumo-default: light-dark(var(--color-neutral-900, oklch(21% .006 285.885)), var(--color-neutral-100, oklch(97% 0 0)));
+    --text-color-kumo-inverse: light-dark(var(--color-neutral-100, oklch(97% 0 0)), var(--color-neutral-900, oklch(20.5% 0 0)));
     --text-color-kumo-strong: light-dark(var(--color-neutral-950, oklch(14.5% 0 0)), var(--color-neutral-50, oklch(98.5% 0 0)));
     --text-color-kumo-subtle: light-dark(var(--color-neutral-500, oklch(55.6% 0 0)), var(--color-neutral-400, oklch(70.8% 0 0)));
     --text-color-kumo-link: light-dark(var(--color-blue-800, oklch(42.4% .199 265.638)), var(--color-blue-400, oklch(70.7% .165 254.624)));
@@ -13552,6 +13871,18 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 }
 
 @layer utilities {
+  .sr-only {
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    position: absolute;
+    overflow: hidden;
+  }
+
   .absolute {
     position: absolute;
   }
@@ -14994,6 +15325,167 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   align-self: flex-end;
   margin-left: auto;
   font-size: .8125rem;
+}
+
+.kmp-checklist {
+  max-width: 40rem;
+}
+
+.kmp-checklist h2 {
+  color: var(--text-color-kumo-strong);
+  letter-spacing: -.01em;
+  margin: 0;
+  font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.kmp-checklist-intro {
+  color: var(--text-color-kumo-subtle);
+  margin: .5rem 0 2rem;
+  font-size: 1.0625rem;
+}
+
+.kmp-checklist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-checklist li {
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  padding-bottom: 1.75rem;
+  display: grid;
+  position: relative;
+}
+
+.kmp-checklist li:last-child {
+  padding-bottom: 0;
+}
+
+.kmp-checklist li:not(:last-child):before {
+  background: var(--kmp-grid);
+  content: "";
+  border-radius: 1px;
+  width: 2px;
+  position: absolute;
+  top: 1.875rem;
+  bottom: .375rem;
+  left: calc(.75rem - 1px);
+}
+
+.kmp-checklist li[data-phase="done"]:not(:last-child):before {
+  background: var(--color-kumo-success);
+}
+
+.kmp-marker {
+  box-sizing: border-box;
+  border: 2px solid var(--kmp-axis);
+  background: var(--color-kumo-canvas);
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--text-color-kumo-inverse);
+  border-radius: 50%;
+  place-items: center;
+  display: grid;
+}
+
+.kmp-marker svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 1rem;
+  height: 1rem;
+}
+
+[data-phase="done"] .kmp-marker {
+  border-color: var(--color-kumo-success);
+  background: var(--color-kumo-success);
+}
+
+[data-phase="current"] .kmp-marker {
+  border-color: var(--color-kumo-brand);
+}
+
+[data-phase="current"] .kmp-marker:after {
+  background: var(--color-kumo-brand);
+  content: "";
+  border-radius: 50%;
+  width: .5rem;
+  height: .5rem;
+  animation: 1.6s ease-in-out infinite kmp-waiting;
+}
+
+[data-phase="failed"] .kmp-marker {
+  border-color: var(--color-kumo-danger);
+  background: var(--color-kumo-danger-tint);
+  color: var(--text-color-kumo-danger);
+}
+
+[data-phase="pending"] .kmp-marker {
+  border-color: var(--kmp-grid);
+}
+
+@keyframes kmp-waiting {
+  50% {
+    opacity: .35;
+    transform: scale(.6);
+  }
+}
+
+.kmp-step p {
+  margin: 0;
+}
+
+.kmp-step .kmp-step-label {
+  min-height: 1.5rem;
+  color: var(--text-color-kumo-strong);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  display: flex;
+}
+
+[data-phase="pending"] .kmp-step .kmp-step-label {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+.kmp-step .kmp-step-sensor {
+  color: var(--text-color-kumo-subtle);
+  font-size: .8125rem;
+}
+
+.kmp-step .kmp-step-detail {
+  color: var(--text-color-kumo-default);
+  margin-top: .375rem;
+}
+
+[data-phase="failed"] .kmp-step .kmp-step-detail {
+  color: var(--text-color-kumo-danger);
+}
+
+.kmp-step .kmp-step-hint {
+  color: var(--text-color-kumo-subtle);
+  margin-top: .25rem;
+  font-size: .875rem;
+}
+
+@media (forced-colors: active) {
+  .kmp-marker, [data-phase="current"] .kmp-marker:after {
+    color: canvastext;
+    background: canvas;
+    border-color: canvastext;
+  }
+
+  [data-phase="current"] .kmp-marker:after {
+    background: canvastext;
+  }
 }
 
 .kmp-chart {
