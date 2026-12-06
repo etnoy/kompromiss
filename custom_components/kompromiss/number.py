@@ -10,13 +10,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .device import ensure_device
-
 from .const import (
-    DOMAIN,
-    DEFAULT_TARGET_TEMPERATURE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
+    DEFAULT_TARGET_TEMPERATURE,
+    DOMAIN,
 )
+from .device import ensure_device
 
 
 @dataclass

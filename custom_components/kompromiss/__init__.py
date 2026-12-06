@@ -2,10 +2,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
     PLATFORMS,
-    DOMAIN,
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
 )
 from .controller import TemperatureController
 from .panel import async_register_panel, async_remove_panel

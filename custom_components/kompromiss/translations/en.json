@@ -130,6 +130,12 @@
       },
       "projected_thermal_power": {
         "name": "Projected Thermal Power"
+      },
+      "projected_indoor_temperature": {
+        "name": "Projected Indoor Temperature"
+      },
+      "mpc_computation_time": {
+        "name": "MPC Computation Time"
       }
     },
     "number": {

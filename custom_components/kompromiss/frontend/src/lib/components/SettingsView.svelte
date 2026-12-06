@@ -1,0 +1,284 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { Button } from "kumo-svelte/components/button";
+  import HeatCurve from "./HeatCurve.svelte";
+  import SettingField from "./SettingField.svelte";
+  import { formatNumber } from "../format.js";
+  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import type { PanelSession } from "../session.js";
+  import {
+    GROUPS,
+    inGroup,
+    parseField,
+    reviewDraft,
+    toDraft,
+    type Draft,
+    type DraftValue,
+    type FieldError,
+  } from "../settings.js";
+  import type { SettingDefinition, SettingValue, Snapshot } from "../types.js";
+
+  let {
+    snapshot,
+    session,
+    t,
+    locale,
+  }: {
+    snapshot: Snapshot;
+    session: PanelSession;
+    t: Translate;
+    locale: string;
+  } = $props();
+
+  let draft = $state<Draft>({});
+  let saving = $state(false);
+  let savedNotice = $state(false);
+  let saveError = $state<string | null>(null);
+  let serverErrors = $state<Record<string, string>>({});
+  let baseline = $state<Record<string, SettingValue>>({});
+  let form = $state<HTMLFormElement>();
+
+  const definitions = $derived(snapshot.definitions);
+  const review = $derived(reviewDraft(draft, snapshot.settings, definitions));
+  const changeCount = $derived(Object.keys(review.changes).length);
+
+  const dirty = $derived(
+    changeCount > 0 || Object.keys(review.errors).length > 0,
+  );
+
+  // Take new values from Home Assistant into fields the user has not touched.
+  $effect.pre(() => {
+    const incoming = snapshot.settings;
+    const fresh = toDraft(incoming, definitions);
+
+    untrack(() => {
+      const previous = toDraft(baseline, definitions);
+      const next: Draft = { ...fresh };
+
+      for (const [key, value] of Object.entries(draft)) {
+        if (key in previous && value !== previous[key]) {
+          next[key] = value;
+        }
+      }
+
+      draft = next;
+      baseline = incoming;
+    });
+  });
+
+  function update(key: string, value: DraftValue) {
+    draft = { ...draft, [key]: value };
+    savedNotice = false;
+    saveError = null;
+
+    if (!(key in serverErrors)) {
+      return;
+    }
+
+    const { [key]: _removed, ...rest } = serverErrors;
+    serverErrors = rest;
+  }
+
+  function message(definition: SettingDefinition, error: FieldError) {
+    const values = {
+      minimum: formatNumber(
+        definition.minimum,
+        locale,
+        decimals(definition.minimum),
+      ),
+      maximum: formatNumber(
+        definition.maximum,
+        locale,
+        decimals(definition.maximum),
+      ),
+    };
+
+    return t(`error_${error}`, values);
+  }
+
+  function decimals(value: number | null) {
+    return Math.min(String(value ?? "").split(".", 2)[1]?.length ?? 0, 4);
+  }
+
+  function fieldError(definition: SettingDefinition) {
+    const local = review.errors[definition.key];
+
+    return local
+      ? message(definition, local)
+      : (serverErrors[definition.key] ?? null);
+  }
+
+  function changed(definition: SettingDefinition) {
+    return definition.key in review.changes || definition.key in review.errors;
+  }
+
+  function discard() {
+    draft = toDraft(snapshot.settings, definitions);
+    serverErrors = {};
+    saveError = null;
+  }
+
+  async function save() {
+    if (Object.keys(review.errors).length > 0 || changeCount === 0) {
+      return;
+    }
+
+    saving = true;
+    saveError = null;
+
+    try {
+      const result = await session.save(review.changes);
+
+      if (result.saved) {
+        draft = toDraft(result.settings, definitions);
+        baseline = result.settings;
+        savedNotice = true;
+
+        return;
+      }
+
+      const key = `error_${result.error}`;
+      const text = isMessageKey(key) ? t(key) : result.error;
+
+      if (result.field) {
+        serverErrors = { ...serverErrors, [result.field]: text };
+        form?.querySelector<HTMLElement>(`#kmp-${result.field}`)?.focus();
+      } else {
+        saveError = t("save_failed", { error: text });
+      }
+    } catch (cause) {
+      saveError = t("save_failed", {
+        error: cause instanceof Error ? cause.message : String(cause),
+      });
+    } finally {
+      saving = false;
+    }
+  }
+
+  // The heat curve preview follows the draft as the user types.
+  function draftNumber(key: string) {
+    const definition = definitions.find((item) => item.key === key);
+    const raw = draft[key];
+
+    if (!definition || raw === undefined) {
+      return NaN;
+    }
+
+    const parsed = parseField(definition, raw);
+
+    return parsed.ok ? Number(parsed.value) : NaN;
+  }
+
+  // Anchor links would change Home Assistant's URL, so scroll instead.
+  function jump(group: string) {
+    const section = form?.querySelector<HTMLElement>(`#kmp-group-${group}`);
+    section?.scrollIntoView({ behavior: "smooth", block: "start" });
+    section
+      ?.querySelector<HTMLElement>("input")
+      ?.focus({ preventScroll: true });
+  }
+
+  function groupTitle(group: string) {
+    const key = `group_${group}`;
+
+    return isMessageKey(key) ? t(key) : group;
+  }
+
+  function groupHelp(group: string) {
+    const key = `group_${group}_help`;
+
+    return isMessageKey(key) ? t(key) : "";
+  }
+</script>
+
+<div class="kmp-settings">
+  <ul class="kmp-toc">
+    {#each GROUPS as group (group)}
+      <li>
+        <button type="button" onclick={() => jump(group)}
+          >{groupTitle(group)}</button
+        >
+      </li>
+    {/each}
+  </ul>
+
+  <form
+    bind:this={form}
+    novalidate
+    onsubmit={(event) => {
+      event.preventDefault();
+      void save();
+    }}
+  >
+    {#each GROUPS as group (group)}
+      <section
+        class="kmp-group"
+        id="kmp-group-{group}"
+        aria-labelledby="kmp-group-{group}-title"
+      >
+        <header>
+          <h2 id="kmp-group-{group}-title">{groupTitle(group)}</h2>
+          <p>{groupHelp(group)}</p>
+        </header>
+        <div class="kmp-fields">
+          {#each inGroup(definitions, group) as definition (definition.key)}
+            <SettingField
+              {definition}
+              value={draft[definition.key] ?? ""}
+              changed={changed(definition)}
+              error={fieldError(definition)}
+              {t}
+              {locale}
+              onchange={(value) => update(definition.key, value)}
+            />
+          {/each}
+          {#if group === "heat_pump"}
+            <HeatCurve
+              slope={draftNumber("heat_curve_slope")}
+              intercept={draftNumber("heat_curve_intercept")}
+              lowest={draftNumber("lowest_simulated_temperature")}
+              highest={draftNumber("highest_simulated_temperature")}
+              {t}
+              {locale}
+            />
+          {/if}
+        </div>
+      </section>
+    {/each}
+
+    {#if dirty || savedNotice || saveError}
+      <div class="kmp-savebar" role="status">
+        {#if dirty}
+          <p>
+            {changeCount === 1
+              ? t("unsaved_one")
+              : t("unsaved", { count: changeCount })}
+          </p>
+          <Button
+            variant="ghost"
+            type="button"
+            disabled={saving}
+            onclick={discard}
+          >
+            {t("discard")}
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={saving}
+            disabled={saving ||
+              Object.keys(review.errors).length > 0 ||
+              changeCount === 0}
+          >
+            {t(saving ? "saving" : "save")}
+          </Button>
+        {:else if savedNotice}
+          <p>{t("saved")}</p>
+        {/if}
+        {#if saveError}
+          <p class="error">{saveError}</p>
+        {/if}
+      </div>
+    {/if}
+  </form>
+</div>

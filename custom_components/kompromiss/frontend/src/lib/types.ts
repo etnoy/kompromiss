@@ -1,0 +1,88 @@
+// Shapes exchanged with the kompromiss/* websocket commands in websocket_api.py.
+
+export type SettingKind = "number" | "integer" | "boolean" | "text";
+
+export type SettingGroup =
+  "comfort" | "price" | "heat_pump" | "building" | "optimizer";
+
+export type SettingValue = number | boolean | string;
+
+export interface SettingDefinition {
+  key: string;
+  group: SettingGroup;
+  kind: SettingKind;
+  default: SettingValue;
+  minimum: number | null;
+  maximum: number | null;
+  step: number | null;
+  unit: string | null;
+}
+
+export interface PlanStep {
+  start: string;
+  end: string;
+  indoor: number | null;
+  medium: number | null;
+  power: number | null;
+  simulated_outdoor: number | null;
+  offset: number | null;
+}
+
+export interface PricePoint {
+  start: string;
+  end: string | null;
+  price: number;
+}
+
+export interface Snapshot {
+  entry_id: string;
+  title: string;
+  solved_at: number | null;
+  computation_ms: number | null;
+  sensors: { outdoor: string; indoor: string };
+  now: {
+    indoor: number | null;
+    outdoor: number | null;
+    simulated_outdoor: number | null;
+    offset: number | null;
+    medium: number | null;
+    power: number | null;
+  };
+  plan: PlanStep[];
+  prices: PricePoint[];
+  price: { enabled: boolean; currency: string | null };
+  settings: Record<string, SettingValue>;
+  definitions: SettingDefinition[];
+}
+
+export interface EntrySummary {
+  entry_id: string;
+  title: string;
+}
+
+export type SaveResult =
+  | { saved: true; settings: Record<string, SettingValue> }
+  | { saved: false; field: string | null; error: string };
+
+export interface OutgoingMessage {
+  type: string;
+  entry_id?: string;
+  settings?: Record<string, SettingValue>;
+}
+
+export interface Connection {
+  sendMessagePromise<T>(message: OutgoingMessage): Promise<T>;
+  subscribeMessage<T>(
+    callback: (message: T) => void,
+    message: OutgoingMessage,
+  ): Promise<() => Promise<void>>;
+}
+
+export interface HomeAssistant {
+  connection: Connection;
+  language?: string;
+  locale?: { language?: string; time_format?: string };
+  themes?: { darkMode?: boolean };
+}
+
+export type View = "forecast" | "settings";

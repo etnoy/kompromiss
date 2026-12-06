@@ -1,9 +1,9 @@
 from __future__ import annotations
+
 import logging
+from datetime import timedelta
 from typing import Final
 
-
-from datetime import timedelta
 from homeassistant.util import dt as dt_util
 
 _LOGGER: Final = logging.getLogger(__name__)

@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import logging
 import time
+from datetime import UTC, datetime
 from typing import Final
-from datetime import datetime, timezone
 
-import numpy as np
 import casadi as ca
+import numpy as np
 
 from ..const import (
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
@@ -31,8 +31,8 @@ from ..const import (
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
     DEFAULT_MAXIMUM_MEDIUM_RETURN_TEMPERATURE,
     DEFAULT_MEDIUM_THERMAL_CAPACITY,
-    DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
     DEFAULT_MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
+    DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     DEFAULT_MINIMUM_MEDIUM_RETURN_TEMPERATURE,
     DEFAULT_OUTDOOR_RAMP_LIMIT,
@@ -43,13 +43,11 @@ from ..const import (
     DEFAULT_THERMAL_CAPACITANCE,
     DEFAULT_THERMAL_RESISTANCE,
     DEFAULT_TIME_STEP,
-    ELECTRICITY_PRICE_TIME_STEP,
     ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE,
+    ELECTRICITY_PRICE_TIME_STEP,
 )
-
-from . import Regulator
 from ..state import ControllerState
-
+from . import Regulator
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -204,11 +202,8 @@ class MPCRegulator(Regulator):
             energy_cost: float | None = None
             if self._parameters.electricity_price_enabled:
                 # Map simulated step to nearest electricity price point
-                price_index = int(
-                    round(
-                        (step * self._parameters.time_step)
-                        / ELECTRICITY_PRICE_TIME_STEP
-                    )
+                price_index = round(
+                    (step * self._parameters.time_step) / ELECTRICITY_PRICE_TIME_STEP
                 )
                 price_index = min(
                     len(self._state.electricity_price) - 1, max(0, price_index)
@@ -438,14 +433,11 @@ class MPCRegulator(Regulator):
         if self._state is None or not self._state.is_valid():
             raise RuntimeError("Invalid controller state for MPC regulation")
 
-        if self._parameters.electricity_price_enabled:
-            if (
-                self._state.electricity_price is None
-                or len(self._state.electricity_price) < 0
-            ):
-                raise RuntimeError(
-                    "No electricity price data available for MPC regulation"
-                )
+        if self._parameters.electricity_price_enabled and (
+            self._state.electricity_price is None
+            or len(self._state.electricity_price) < 0
+        ):
+            raise RuntimeError("No electricity price data available for MPC regulation")
 
         horizon = int(self._parameters.prediction_horizon)
 
@@ -494,8 +486,6 @@ class MPCRegulator(Regulator):
             if self._state.simulated_outdoor_temperatures is not None
             and len(self._state.simulated_outdoor_temperatures) > 0
             else self._state.actual_outdoor_temperature
-            if self._state.actual_outdoor_temperature is not None
-            else self._state.actual_outdoor_temperature
         )
         if previous_simulated_outdoor_temperature is None:
             raise RuntimeError("No reference outdoor temperature for ramp constraint")
@@ -526,12 +516,8 @@ class MPCRegulator(Regulator):
             next_timestamp = now + (i + 1) * self._parameters.time_step
 
             data_dictionary = {
-                "start_time": datetime.fromtimestamp(
-                    timestamp, tz=timezone.utc
-                ).isoformat(),
-                "end_time": datetime.fromtimestamp(
-                    next_timestamp, tz=timezone.utc
-                ).isoformat(),
+                "start_time": datetime.fromtimestamp(timestamp, tz=UTC).isoformat(),
+                "end_time": datetime.fromtimestamp(next_timestamp, tz=UTC).isoformat(),
             }
 
             simulated_outdoor_temperature = (

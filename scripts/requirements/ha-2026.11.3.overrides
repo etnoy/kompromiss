@@ -1,0 +1,4 @@
+homeassistant==2026.11.3
+pytest-homeassistant==2026.11.3
+home-assistant-frontend==20261028.8
+urllib3==2.8.0

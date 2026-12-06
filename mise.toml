@@ -1,15 +1,32 @@
+# One toolchain for the integration and its panel. CI installs the same versions.
+min_version = "2026.12.3"
+
 [tools]
-python = "3.14.8"
+python = "3.14.10"
 node = "26.14.0"
-pnpm = "11.25.0"
+pnpm = "12.26.0"
+uv = "0.13.13"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
 
+[tasks.setup]
+description = "Install the newest Home Assistant lane and the panel's Node dependencies"
+run = ["uv sync --locked", "pnpm install --frozen-lockfile"]
+
+[tasks.build]
+description = "Compile the panel and refresh the committed frontend/dist assets"
+run = "pnpm run build"
+
+[tasks.test]
+description = "Run the Python and frontend tests"
+run = ["python -m pytest", "pnpm test"]
+
 [tasks.lint]
 description = "Lint Python, TypeScript and Svelte; check frontend types"
 run = [
-  "ruff check",
+  "ruff check custom_components tests scripts",
+  "pylint custom_components",
   "pnpm run lint",
   "pnpm run typecheck",
 ]
@@ -17,7 +34,7 @@ run = [
 [tasks."lint-fix"]
 description = "Fix Python and frontend lint issues, rebuild assets and check types"
 run = [
-  "ruff check --fix",
+  "ruff check --fix custom_components tests scripts",
   "pnpm run lint:fix",
   "pnpm run typecheck",
 ]
@@ -25,17 +42,24 @@ run = [
 [tasks.format]
 description = "Check formatting across Python and frontend sources"
 run = [
-  "ruff format --check",
+  "ruff format --check custom_components tests scripts",
   "pnpm run format:check",
 ]
 
 [tasks."format-fix"]
 description = "Format Python and frontend sources"
-run = [
-  "ruff format",
-  "pnpm run format:fix",
-]
+run = ["ruff format custom_components tests scripts", "pnpm run format:fix"]
 
-[tasks.build]
-description = "Compile the panel and refresh the committed frontend/dist assets"
-run = "pnpm run build"
+[tasks."ha:check"]
+description = "Check the Home Assistant matrix, lockfile and claims agree"
+run = "python scripts/ha_matrix.py check"
+
+[tasks."ha:test"]
+description = "Run the tests against one HA lane, e.g. mise run ha:test --lane ha-2026.1.0"
+usage = 'flag "--lane <lane>" default="all"'
+run = 'python scripts/ha_matrix.py test --lane "${usage_lane}"'
+
+[tasks."ha:roll"]
+description = "Move the twelve-month HA window to a new newest minor, e.g. mise run ha:roll 2027.1"
+usage = 'arg "<minor>"'
+run = 'python scripts/ha_matrix.py roll "${usage_minor}"'

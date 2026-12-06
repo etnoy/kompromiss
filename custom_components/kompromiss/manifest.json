@@ -15,7 +15,7 @@
   "iot_class": "local_polling",
   "config_flow": true,
   "requirements": [
-    "casadi"
+    "casadi>=3.8.2"
   ],
   "version": "0.0.1"
 }

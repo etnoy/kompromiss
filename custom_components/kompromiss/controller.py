@@ -1,10 +1,12 @@
 """Controller for computing simulated outdoor temperature."""
 
-import time
-from typing import Callable, Any, Final
 import logging
+import time
+from collections.abc import Callable
+from typing import Any, Final
 
-from homeassistant.core import HomeAssistant, Event, EventStateChangedData
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
@@ -13,17 +15,11 @@ from .const import (
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
 )
-
 from .electricity import (
-    ElectricityPriceData,
     fetch_next_24h_prices_15m,
 )
-
-from .state import ControllerState
-
-
 from .regulator.mpc import MPCRegulator
-
+from .state import ControllerState
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -188,7 +184,7 @@ class TemperatureController:
 
             self._price_last_updated_at = time.time()
 
-        except Exception as e:
+        except (HomeAssistantError, KeyError, TypeError, ValueError) as e:
             _LOGGER.error(
                 "Failed to fetch electricity price data: %s",
                 e,
