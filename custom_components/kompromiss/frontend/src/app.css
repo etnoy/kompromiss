@@ -534,6 +534,173 @@ nav button[aria-current="page"]:not(:disabled):hover {
 }
 
 /* ---------------------------------------------------------------------------
+   First-plan checklist: one step at a time. The rail fills in as steps finish,
+   and sensor readings carry the marks they have in the forecast.
+   ------------------------------------------------------------------------ */
+
+.kmp-checklist {
+  max-width: 40rem;
+}
+
+.kmp-checklist h2 {
+  margin: 0;
+  color: var(--text-color-kumo-strong);
+  font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.kmp-checklist-intro {
+  margin: 0.5rem 0 2rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 1.0625rem;
+}
+
+.kmp-checklist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-checklist li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  padding-bottom: 1.75rem;
+}
+
+.kmp-checklist li:last-child {
+  padding-bottom: 0;
+}
+
+.kmp-checklist li:not(:last-child)::before {
+  position: absolute;
+  top: 1.875rem;
+  bottom: 0.375rem;
+  left: calc(0.75rem - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--kmp-grid);
+  content: "";
+}
+
+.kmp-checklist li[data-phase="done"]:not(:last-child)::before {
+  background: var(--color-kumo-success);
+}
+
+.kmp-marker {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--kmp-axis);
+  border-radius: 50%;
+  background: var(--color-kumo-canvas);
+  color: var(--text-color-kumo-inverse);
+}
+
+.kmp-marker svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-phase="done"] .kmp-marker {
+  border-color: var(--color-kumo-success);
+  background: var(--color-kumo-success);
+}
+
+[data-phase="current"] .kmp-marker {
+  border-color: var(--color-kumo-brand);
+}
+
+[data-phase="current"] .kmp-marker::after {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-kumo-brand);
+  animation: kmp-waiting 1.6s ease-in-out infinite;
+  content: "";
+}
+
+[data-phase="failed"] .kmp-marker {
+  border-color: var(--color-kumo-danger);
+  background: var(--color-kumo-danger-tint);
+  color: var(--text-color-kumo-danger);
+}
+
+[data-phase="pending"] .kmp-marker {
+  border-color: var(--kmp-grid);
+}
+
+@keyframes kmp-waiting {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+}
+
+.kmp-step p {
+  margin: 0;
+}
+
+.kmp-step .kmp-step-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-height: 1.5rem;
+  color: var(--text-color-kumo-strong);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+[data-phase="pending"] .kmp-step .kmp-step-label {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+.kmp-step .kmp-step-sensor {
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+.kmp-step .kmp-step-detail {
+  margin-top: 0.375rem;
+  color: var(--text-color-kumo-default);
+}
+
+[data-phase="failed"] .kmp-step .kmp-step-detail {
+  color: var(--text-color-kumo-danger);
+}
+
+.kmp-step .kmp-step-hint {
+  margin-top: 0.25rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+}
+
+@media (forced-colors: active) {
+  .kmp-marker,
+  [data-phase="current"] .kmp-marker::after {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  [data-phase="current"] .kmp-marker::after {
+    background: CanvasText;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Forecast chart
    ------------------------------------------------------------------------ */
 

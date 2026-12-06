@@ -79,6 +79,7 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             "power": _first(state.projected_thermal_power),
         },
         "plan": _plan(state),
+        "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
             for point in (state.electricity_price or [])

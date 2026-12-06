@@ -25,6 +25,7 @@ function snapshot(entryId: string) {
       power: null,
     },
     plan: [],
+    readiness: [],
     prices: [],
     price: { enabled: false, currency: null },
     settings: { target_temperature: 21 },

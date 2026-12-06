@@ -24,8 +24,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         indoor_temperature_entity_id,
     )
 
-    await controller.async_subscribe()
-
     # Apply initial parameters from options if they exist
     if config_entry.options:
         await controller.update_parameters_from_options(config_entry.options)
@@ -41,6 +39,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     async_register_websocket_commands(hass)
     await async_register_panel(hass, config_entry.entry_id)
+    config_entry.async_create_background_task(
+        hass,
+        controller.async_subscribe(),
+        "Start Kompromiss controller",
+        eager_start=False,
+    )
     return True
 
 

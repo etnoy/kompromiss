@@ -452,10 +452,10 @@ class MPCRegulator(Regulator):
                 len(self._state.electricity_price) * ELECTRICITY_PRICE_TIME_STEP
                 >= 3600 * ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE
             ):
-                horizon = np.floor(
+                horizon = int(
                     len(self._state.electricity_price)
                     * ELECTRICITY_PRICE_TIME_STEP
-                    / self._parameters.time_step
+                    // self._parameters.time_step
                 )
 
                 _LOGGER.warning(

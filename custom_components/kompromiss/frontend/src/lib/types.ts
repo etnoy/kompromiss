@@ -72,6 +72,22 @@ export const PricePoint = Schema.Struct({
 
 export type PricePoint = typeof PricePoint.Type;
 
+export const ReadinessStatus = Schema.Literals(["done", "waiting", "failed"]);
+
+export type ReadinessStatus = typeof ReadinessStatus.Type;
+
+// One thing the first plan needs, in the order the integration checks them.
+export const ReadinessStep = Schema.Struct({
+  step: Schema.Literals(["outdoor_sensor", "indoor_sensor", "prices", "plan"]),
+  status: ReadinessStatus,
+  entity_id: NullableString,
+  name: NullableString,
+  state: NullableString,
+  error: NullableString,
+});
+
+export type ReadinessStep = typeof ReadinessStep.Type;
+
 export const Snapshot = Schema.Struct({
   entry_id: Schema.String,
   title: Schema.String,
@@ -87,6 +103,7 @@ export const Snapshot = Schema.Struct({
     power: NullableNumber,
   }),
   plan: Schema.Array(PlanStep),
+  readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
   price: Schema.Struct({ enabled: Schema.Boolean, currency: NullableString }),
   settings: Settings,
