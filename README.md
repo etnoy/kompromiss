@@ -27,7 +27,7 @@ Also consider that having your heating system depend on Home Assistant and exter
 * If multiple indoor sensors are used, the controller should (up to a point) ignore sensors affected by strong sunlight or a fireplace. In other words, allow specific sensors to be ignored automatically
 
 # Requirements
-* Home assistant
+* Home Assistant 2026.1 or newer
 * Hardware, such as ohmonwifiplus
 * HACS
 * Nordpool integration (Official, not from HACS)
@@ -38,6 +38,43 @@ Also consider that having your heating system depend on Home Assistant and exter
 * Add the repository to HACS
 * Download the integration from HACS
 * Add the integration to Home Assistant
+
+# Admin panel
+Kompromiss adds a Kompromiss page to the Home Assistant sidebar for admins. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+
+# Compatibility
+Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.
+
+Each lane keeps Home Assistant's official package constraints for that release. Two kinds of change are made on top:
+
+* Security overrides, listed in the matrix policy in `.github/workflows/check.yml`, raise a vulnerable pin to a fixed release. Only the affected constraint is replaced, and the dependency check allows only those mismatches.
+* Compatibility pins hold back an unpinned transitive package that later broke an old release, such as `litellm<1.81` for Home Assistant 2026.1.
+
+Home Assistant 2026.11 replaced pytest-homeassistant-custom-component with its own pytest-homeassistant plugin. Lanes from 2026.11 onwards use the new plugin; the tests run unchanged on both.
+
+Roll the window forward once a month:
+
+```sh
+mise run ha:roll 2027.1   # rewrites the matrix, hacs.json, pyproject.toml, uv.lock and lane files
+mise run ha:test --lane all
+```
+
+# Development
+The toolchain is pinned in `mise.toml`: Python, Node 26, pnpm and uv. The newest Home Assistant lane is locked in `uv.lock`.
+
+```sh
+mise install
+mise run setup       # uv sync and pnpm install
+mise run test        # pytest, then the panel tests
+mise run lint        # ruff, pylint, ESLint, oxlint and type checks
+mise run format
+mise run ha:check    # the HA matrix, uv.lock and hacs.json agree
+mise run ha:test --lane ha-2026.1.0
+```
+
+The panel is written in TypeScript and Svelte with Kumo components and Tailwind. The compiled JavaScript in `custom_components/kompromiss/frontend/dist` is committed, so HACS installs work without a build step. Run `mise run build` before every push; CI fails when `dist` does not match the sources. See the [frontend notes](custom_components/kompromiss/frontend/README.md).
+
+Translations are checked in CI. The integration's `translations/sv.json` and the panel's `frontend/src/lib/i18n/sv.json` must have the same keys and placeholders as their English files, Home Assistant must load every catalog, and every entity needs a translated name. Add new keys to the English file first.
 
 # Technical notes
 There are tons of scientific papers on MPC control with 1R1C and similar thermal models. If you are an expert in this field, please give us your feedback.

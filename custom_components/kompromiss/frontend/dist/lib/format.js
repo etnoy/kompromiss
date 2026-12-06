@@ -1,0 +1,47 @@
+// Generated from custom_components/kompromiss/frontend/src/lib/format.ts by pnpm run build. Do not edit.
+// Number and time formatting that follows the Home Assistant user's locale.
+const MINUS = "−";
+export function formatNumber(value, locale, digits = 1) {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "–";
+  }
+  const text = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Math.abs(value));
+  // Rounding can turn a tiny negative into "-0.0"; treat it as zero.
+  const negative = value < 0 && Number(text.replaceAll(/\D/g, "")) !== 0;
+  return negative ? `${MINUS}${text}` : text;
+}
+export function formatSigned(value, locale, digits = 1) {
+  const text = formatNumber(value, locale, digits);
+  if (value === null || value === undefined || text.startsWith(MINUS)) {
+    return text;
+  }
+  return Number(text.replaceAll(/\D/g, "")) === 0 ? text : `+${text}`;
+}
+export function formatTemperature(value, locale) {
+  return `${formatNumber(value, locale, 1)}\u{A0}°C`;
+}
+export function formatPower(value, locale) {
+  return value === null || value === undefined
+    ? "–"
+    : `${formatNumber(value / 1000, locale, 1)}\u{A0}kW`;
+}
+export function formatClock(time, locale, hour12) {
+  const options = {
+    hour: "2-digit",
+    minute: "2-digit",
+  };
+  if (hour12 !== undefined) {
+    options.hour12 = hour12;
+  }
+  return new Intl.DateTimeFormat(locale, options).format(new Date(time));
+}
+// HA stores the user's clock preference as "12", "24", "language" or "system".
+export function hour12Preference(timeFormat) {
+  if (timeFormat === "12") {
+    return true;
+  }
+  return timeFormat === "24" ? false : undefined;
+}

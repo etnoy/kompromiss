@@ -1,0 +1,148 @@
+<script lang="ts">
+  import { Banner } from "kumo-svelte/components/banner";
+  import ForecastChart from "./ForecastChart.svelte";
+  import ForecastTable from "./ForecastTable.svelte";
+  import {
+    formatClock,
+    formatNumber,
+    formatPower,
+    formatSigned,
+    formatTemperature,
+  } from "../format.js";
+  import type { Translate } from "../i18n/translations.js";
+  import type { Snapshot } from "../types.js";
+
+  let {
+    snapshot,
+    t,
+    locale,
+    hour12,
+  }: {
+    snapshot: Snapshot;
+    t: Translate;
+    locale: string;
+    hour12: boolean | undefined;
+  } = $props();
+
+  // Offsets this small do not change what the heat pump does.
+  const THRESHOLD = 0.2;
+
+  const now = $derived(snapshot.now);
+  const target = $derived(Number(snapshot.settings.target_temperature));
+
+  const minimum = $derived(
+    Number(snapshot.settings.minimum_indoor_temperature),
+  );
+
+  const hasPlan = $derived(
+    snapshot.plan.length > 0 && now.simulated_outdoor !== null,
+  );
+
+  const heroKey = $derived.by(() => {
+    const offset = now.offset ?? 0;
+
+    if (offset < -THRESHOLD) {
+      return "hero_colder";
+    }
+
+    return offset > THRESHOLD ? "hero_warmer" : "hero_same";
+  });
+
+  // Split the translated sentence around its placeholders so the values can
+  // carry the same marks as the chart lines they belong to.
+  function parts(template: string) {
+    return template.split(/(\{\w+\})/).filter((part) => part !== "");
+  }
+
+  const heroParts = $derived(parts(t(heroKey)));
+  const indoorParts = $derived(parts(t("hero_indoor")));
+
+  const values = $derived<Record<string, { text: string; mark: string }>>({
+    "{sent}": {
+      text: formatTemperature(now.simulated_outdoor, locale),
+      mark: "sent",
+    },
+    "{actual}": {
+      text: formatTemperature(now.outdoor, locale),
+      mark: "measured",
+    },
+    "{indoor}": { text: formatTemperature(now.indoor, locale), mark: "indoor" },
+    "{target}": { text: formatTemperature(target, locale), mark: "" },
+  });
+</script>
+
+{#snippet sentence(items: string[])}
+  {#each items as part, index (index)}
+    {#if values[part]}
+      <span
+        class="kmp-value"
+        class:mark={values[part].mark !== ""}
+        data-series={values[part].mark}>{values[part].text}</span
+      >
+    {:else}
+      {part}
+    {/if}
+  {/each}
+{/snippet}
+
+{#if hasPlan}
+  <section class="kmp-hero" aria-live="polite">
+    <p>{@render sentence(heroParts)}</p>
+    <p>{@render sentence(indoorParts)}</p>
+  </section>
+
+  <dl class="kmp-facts">
+    <div>
+      <dt>{t("fact_offset")}</dt>
+      <dd>{formatSigned(now.offset, locale)}&nbsp;°C</dd>
+    </div>
+    <div>
+      <dt>{t("fact_power")}</dt>
+      <dd>{formatPower(now.power, locale)}</dd>
+    </div>
+    <div>
+      <dt>{t("fact_medium")}</dt>
+      <dd>{formatTemperature(now.medium, locale)}</dd>
+    </div>
+    <p class="kmp-solved">
+      {#if snapshot.solved_at}
+        {t("fact_solved", {
+          time: formatClock(snapshot.solved_at * 1000, locale, hour12),
+          ms: formatNumber(snapshot.computation_ms, locale, 0),
+        })}
+      {:else}
+        {t("fact_not_solved")}
+      {/if}
+    </p>
+  </dl>
+
+  <ForecastChart
+    plan={snapshot.plan}
+    prices={snapshot.prices}
+    priceEnabled={snapshot.price.enabled}
+    currency={snapshot.price.currency}
+    outdoorNow={now.outdoor}
+    {target}
+    {minimum}
+    {t}
+    {locale}
+    {hour12}
+  />
+
+  <ForecastTable
+    plan={snapshot.plan}
+    prices={snapshot.prices}
+    priceEnabled={snapshot.price.enabled}
+    {t}
+    {locale}
+    {hour12}
+  />
+{:else}
+  <div class="kmp-state">
+    <p>{t("waiting")}</p>
+  </div>
+{/if}
+
+<div class="kmp-footnote">
+  <Banner variant="secondary" size="sm" text={t("simulation_note")} />
+</div>

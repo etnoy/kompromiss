@@ -1,3 +1,48 @@
+[project]
+name = "kompromiss"
+version = "0.0.1"
+description = "Heat pump control for Home Assistant that weighs comfort against electricity prices"
+readme = "README.md"
+# The lowest Python any supported Home Assistant release runs on.
+# scripts/ha_matrix.py keeps this in step with the HA window.
+requires-python = ">=3.13.2"
+dependencies = ["casadi>=3.8.2"]
+
+[dependency-groups]
+test = [
+  "pytest>=8.3.5,<10",
+  "pytest-asyncio>=0.26,<2",
+  "pytest-cov>=6,<8",
+  "pytest-socket>=0.7,<1",
+]
+# What scripts/ha_matrix.py needs to read and roll the HA window.
+matrix = ["packaging>=24", "PyYAML>=6.0.2,<7"]
+dev = [
+  {include-group = "test"},
+  {include-group = "matrix"},
+  "homeassistant==2026.12.0",
+  "pytest-homeassistant==2026.12.0",
+  "home-assistant-frontend==20261125.4",
+  "pylint>=4,<5",
+  "ruff==0.17.6",
+]
+
+[tool.uv]
+# A Home Assistant integration, not an installable package.
+package = false
+
+[tool.uv.dependency-groups]
+dev = {requires-python = ">=3.14.2"}
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-q --import-mode=importlib --disable-socket --allow-unix-socket -p no:respx"
+filterwarnings = ["error::DeprecationWarning:custom_components[.]kompromiss"]
+
 [tool.pylint.format]
 max-line-length = 120
 
@@ -10,4 +55,5 @@ disable = ["R0903","C0114","C0115","C0116","W0223","W0511","R0902","R0914","R091
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+# Match requires-python: the integration must import on the oldest supported HA.
+target-version = "py313"

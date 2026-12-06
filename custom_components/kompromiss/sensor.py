@@ -1,28 +1,27 @@
 """Sensor entities for the Kompromiss heat price optimizer."""
 
 from __future__ import annotations
+
 import logging
-from typing import Final, Callable, Optional
+from collections.abc import Callable
+from typing import Final
 
 from homeassistant.components.sensor import (
-    EntityCategory,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 
+from .const import (
+    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
+    INDOOR_TEMPERATURE_SENSOR,
+)
 from .controller import ControllerState, TemperatureController
 from .device import ensure_device
-
-from .const import (
-    DOMAIN,
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
-    INDOOR_TEMPERATURE_SENSOR,
-    SIMULATED_OUTDOOR_TEMPERATURE_SENSOR,
-    TEMPERATURE_OFFSET_SENSOR,
-)
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -61,7 +60,7 @@ class _BaseKompromissSensor(SensorEntity):
 class _ControllerBoundSensor(_BaseKompromissSensor):
     """Sensor that binds to controller updates and extracts a value."""
 
-    _extract_value: Callable[[ControllerState], Optional[float]]
+    _extract_value: Callable[[ControllerState], float | None]
 
     def __init__(
         self,
@@ -71,7 +70,7 @@ class _ControllerBoundSensor(_BaseKompromissSensor):
     ):
         super().__init__(config_entry, device_id)
         self._controller = controller
-        self._native_value: Optional[float] = None
+        self._native_value: float | None = None
 
     async def async_added_to_hass(self):
         self._controller.async_subscribe_sensor(self._on_update)
@@ -132,15 +131,15 @@ class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
         controller: TemperatureController,
     ):
         super().__init__(config_entry, device_id, controller)
-        self._extract_value = (
-            lambda s: s.simulated_outdoor_temperatures[0]["temperature"]
+        self._extract_value = lambda s: (
+            s.simulated_outdoor_temperatures[0]["temperature"]
             if s.simulated_outdoor_temperatures
             else None
         )
 
     @property
     def translation_key(self) -> str:
-        return SIMULATED_OUTDOOR_TEMPERATURE_SENSOR
+        return "simulated_outdoor_temperature"
 
 
 class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
@@ -159,7 +158,7 @@ class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
 
     @property
     def translation_key(self):
-        return ACTUAL_OUTDOOR_TEMPERATURE_SENSOR
+        return "actual_outdoor_temperature"
 
 
 class IndoorTemperatureSensor(_PassthroughEntitySensor):
@@ -178,7 +177,7 @@ class IndoorTemperatureSensor(_PassthroughEntitySensor):
 
     @property
     def translation_key(self):
-        return INDOOR_TEMPERATURE_SENSOR
+        return "indoor_temperature"
 
 
 class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
@@ -199,8 +198,8 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
         controller: TemperatureController,
     ):
         super().__init__(config_entry, device_id, controller)
-        self._extract_value = (
-            lambda s: (s.projected_indoor_temperature[0]["temperature"])[1]
+        self._extract_value = lambda s: (
+            (s.projected_indoor_temperature[0]["temperature"])[1]
             if s.projected_indoor_temperature
             else None
         )
@@ -251,8 +250,8 @@ class ProjectedMediumTemperatureSensor(_ControllerBoundSensor):
         controller: TemperatureController,
     ):
         super().__init__(config_entry, device_id, controller)
-        self._extract_value = (
-            lambda s: s.projected_medium_temperature[0]["temperature"]
+        self._extract_value = lambda s: (
+            s.projected_medium_temperature[0]["temperature"]
             if s.projected_medium_temperature
             else None
         )
@@ -303,8 +302,8 @@ class ProjectedThermalPowerSensor(_ControllerBoundSensor):
         controller: TemperatureController,
     ):
         super().__init__(config_entry, device_id, controller)
-        self._extract_value = (
-            lambda s: s.projected_thermal_power[0]["temperature"]
+        self._extract_value = lambda s: (
+            s.projected_thermal_power[0]["temperature"]
             if s.projected_thermal_power
             else None
         )
@@ -354,15 +353,15 @@ class TemperatureOffsetSensor(_ControllerBoundSensor):
         controller: TemperatureController,
     ):
         super().__init__(config_entry, device_id, controller)
-        self._extract_value = (
-            lambda s: s.outdoor_temperature_offsets[0]["temperature"]
+        self._extract_value = lambda s: (
+            s.outdoor_temperature_offsets[0]["temperature"]
             if s.outdoor_temperature_offsets
             else None
         )
 
     @property
     def translation_key(self) -> str:
-        return TEMPERATURE_OFFSET_SENSOR
+        return "temperature_offset"
 
 
 class MPCComputationTimeSensor(_ControllerBoundSensor):

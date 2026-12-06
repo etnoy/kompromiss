@@ -1,10 +1,12 @@
 """Controller for computing simulated outdoor temperature."""
 
-import time
-from typing import Callable, Any, Final
 import logging
+import time
+from collections.abc import Callable
+from typing import Any, Final
 
-from homeassistant.core import HomeAssistant, Event, EventStateChangedData
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
@@ -13,17 +15,11 @@ from .const import (
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
 )
-
 from .electricity import (
-    ElectricityPriceData,
     fetch_next_24h_prices_15m,
 )
-
-from .state import ControllerState
-
-
 from .regulator.mpc import MPCRegulator
-
+from .state import ControllerState
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -49,6 +45,33 @@ class TemperatureController:
         self._price_area: str | None = None
         self._price_currency: str | None = None
         self._price_last_updated_at: float | None = None
+        self._solved_at: float | None = None
+
+    @property
+    def state(self) -> ControllerState:
+        """Return the latest controller state."""
+        return self._state
+
+    @property
+    def solved_at(self) -> float | None:
+        """Return the Unix time of the last completed regulation."""
+        return self._solved_at
+
+    @property
+    def price_control_enabled(self) -> bool:
+        return self._price_control_enabled
+
+    @property
+    def price_currency(self) -> str | None:
+        return self._price_currency
+
+    @property
+    def outdoor_temperature_entity_id(self) -> str:
+        return self._actual_outdoor_temperature_entity_id
+
+    @property
+    def indoor_temperature_entity_id(self) -> str:
+        return self._indoor_temperature_entity_id
 
     def async_subscribe_sensor(self, callback: Callable[[float | None], Any]) -> None:
         """Subscribe a sensor to state change notifications."""
@@ -134,6 +157,7 @@ class TemperatureController:
 
         await self._regulator.async_regulate()
         self._state = self._regulator.get_state()
+        self._solved_at = time.time()
 
         await self._notify_subscribers()
 
@@ -160,7 +184,7 @@ class TemperatureController:
 
             self._price_last_updated_at = time.time()
 
-        except Exception as e:
+        except (HomeAssistantError, KeyError, TypeError, ValueError) as e:
             _LOGGER.error(
                 "Failed to fetch electricity price data: %s",
                 e,

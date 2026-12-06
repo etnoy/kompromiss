@@ -1,0 +1,49 @@
+{
+  "name": "kompromiss-development",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "build": "node scripts/build-frontend.ts",
+    "build:check": "node scripts/build-frontend.ts --check",
+    "build:tests": "node scripts/build-frontend.ts --tests-only",
+    "lint": "eslint \"custom_components/kompromiss/frontend/src/**/*.{ts,svelte}\" \"tests/frontend/**/*.ts\" \"scripts/*.{ts,mjs}\" --max-warnings 0 && pnpm run lint:anti-slop",
+    "lint:anti-slop": "oxlint -c oxlint.config.ts custom_components/kompromiss/frontend/src tests/frontend/src scripts",
+    "lint:fix": "oxlint --fix -c oxlint.config.ts custom_components/kompromiss/frontend/src tests/frontend/src scripts && eslint \"custom_components/kompromiss/frontend/src/**/*.{ts,svelte}\" \"tests/frontend/**/*.ts\" \"scripts/*.{ts,mjs}\" --fix --max-warnings 0 && pnpm run build",
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "pnpm run build:tests && node --test tests/frontend/generated/*.test.js",
+    "format:check": "prettier --check custom_components/kompromiss/frontend tests/frontend \"scripts/*.{ts,mjs}\" eslint.config.mjs oxlint.config.ts tsconfig.json package.json .prettierrc.json .github/workflows",
+    "format:fix": "prettier --write custom_components/kompromiss/frontend tests/frontend \"scripts/*.{ts,mjs}\" eslint.config.mjs oxlint.config.ts tsconfig.json package.json .prettierrc.json .github/workflows && pnpm run build"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
+    "@eslint/js": "10.0.1",
+    "@oxlint/plugins": "1.94.0",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.12.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-svelte": "3.23.1",
+    "eslint-plugin-unicorn": "78.0.0",
+    "globals": "17.13.0",
+    "oxlint": "1.94.0",
+    "prettier": "3.9.10",
+    "prettier-plugin-svelte": "4.1.1",
+    "svelte-check": "4.7.6",
+    "tailwindcss": "4.3.5",
+    "tsrs": "7.1.0-beta.tsrs9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.2"
+  },
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "dependencies": {
+    "kumo-svelte": "0.19.1",
+    "svelte": "5.57.2"
+  }
+}

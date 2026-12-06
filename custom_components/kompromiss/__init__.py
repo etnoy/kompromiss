@@ -2,12 +2,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
     PLATFORMS,
-    DOMAIN,
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
 )
 from .controller import TemperatureController
+from .panel import async_register_panel, async_remove_panel
+from .websocket_api import async_register_websocket_commands
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -36,6 +38,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
+
+    async_register_websocket_commands(hass)
+    await async_register_panel(hass, config_entry.entry_id)
     return True
 
 
@@ -58,4 +63,9 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         controller = hass.data[DOMAIN].pop(config_entry.entry_id, None)
         if controller:
             controller.async_unsubscribe()
+        async_remove_panel(hass, config_entry.entry_id)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    async_remove_panel(hass, config_entry.entry_id, removing=True)

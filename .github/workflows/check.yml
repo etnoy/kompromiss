@@ -1,0 +1,356 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Kompromiss supports the Home Assistant releases from the last twelve months.
+  # `python scripts/ha_matrix.py roll <minor>` rewrites the block below.
+  matrix:
+    name: HA matrix
+    strategy:
+      matrix:
+        # ha-matrix:start
+        include:
+          - format: 1
+            policy:
+              window: 12
+              python_floor: 3.13.2
+              python_latest: 3.14.10
+              python_next: "3.15"
+              uv: 0.13.13
+              security_overrides:
+                anyio: 4.14.2
+                yarl: 1.25.1
+                pillow: 13.0.0
+                pyjwt: 2.14.0
+                uv: 0.13.4
+                aiohttp: 3.14.4
+                cryptography: 50.0.0
+                pyopenssl: 26.4.0
+                orjson: 3.11.6
+                h11: 0.16.0
+                httpcore: 1.0.9
+                urllib3: 2.8.0
+                hass-nabucasa: 0.106.0
+            lanes:
+              - id: ha-2026.1.0
+                role: floor
+                homeassistant: 2026.1.0
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.305
+                frontend: "20260107.0"
+                python: 3.13.18
+                constraints_sha256: 401a5639c51f2f5f2cf60619e3d2901a01dd233188bf65d146e5e150c2509fec
+                python_min: 3.13.2
+              - id: ha-2026.2.3
+                role: window
+                homeassistant: 2026.2.3
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.316
+                frontend: "20260128.6"
+                python: 3.13.18
+                constraints_sha256: 31564297db12c62b93acc02e0522d51e98024b4f76ed83dd84dd19442f8a60ae
+                python_min: 3.13.2
+              - id: ha-2026.3.4
+                role: window
+                homeassistant: 2026.3.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.320
+                frontend: "20260312.1"
+                python: 3.14.10
+                constraints_sha256: 0969691525fa33e509962d7ffc57cfee9c425a47b9d71f5e4be54bd336ef4eb3
+                python_min: 3.14.2
+              - id: ha-2026.4.4
+                role: window
+                homeassistant: 2026.4.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.325
+                frontend: "20260325.8"
+                python: 3.14.10
+                constraints_sha256: 2b9d29e3b7ce84dc3eb2cf976f6f376a0ea57aef47f216b7eabba1175d767677
+                python_min: 3.14.2
+              - id: ha-2026.5.4
+                role: window
+                homeassistant: 2026.5.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.333
+                frontend: "20260429.4"
+                python: 3.14.10
+                constraints_sha256: b703e4aade9654bf9a65c483d2f7334ab57dd016b37ba2b8e65f3682f4c06ddd
+                python_min: 3.14.2
+              - id: ha-2026.6.4
+                role: window
+                homeassistant: 2026.6.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.340
+                frontend: "20260527.7"
+                python: 3.14.10
+                constraints_sha256: fbd4fb4bbbb564889a67455dcefa1977e876f2c64150974d64a3f20baeb05f51
+                python_min: 3.14.2
+              - id: ha-2026.7.4
+                role: window
+                homeassistant: 2026.7.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.348
+                frontend: "20260624.6"
+                python: 3.14.10
+                constraints_sha256: 3ec2148f62c7d953407b593b2d6448c89f34eac2be468b97987caf55561983c1
+                python_min: 3.14.2
+              - id: ha-2026.8.3
+                role: window
+                homeassistant: 2026.8.3
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.357
+                frontend: "20260729.7"
+                python: 3.14.10
+                constraints_sha256: 94db4ee9d7731452e9479e96e72777454ccf69c0ec6a5a0742da330eaa7b7a42
+                python_min: 3.14.2
+              - id: ha-2026.9.4
+                role: window
+                homeassistant: 2026.9.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.367
+                frontend: "20260826.7"
+                python: 3.14.10
+                constraints_sha256: 962c9ccaf398e0b92b10ac9f765ac0f17e22238adc4e768deebc051ee8b60651
+                python_min: 3.14.2
+              - id: ha-2026.10.4
+                role: window
+                homeassistant: 2026.10.4
+                plugin: pytest-homeassistant-custom-component
+                plugin_version: 0.13.375
+                frontend: "20260930.5"
+                python: 3.14.10
+                constraints_sha256: 7260404c34adcc5aac1fb4e7384f989292cfce0e30e3a7a46e18383f34a8059f
+                python_min: 3.14.2
+              - id: ha-2026.11.3
+                role: window
+                homeassistant: 2026.11.3
+                plugin: pytest-homeassistant
+                plugin_version: 2026.11.3
+                frontend: "20261028.8"
+                python: 3.14.10
+                constraints_sha256: cf1de9c4cd9ff73ae2a09e8dce0c1989734eeb81ce5c4f91d022c57a5b81ada7
+                python_min: 3.14.2
+              - id: ha-2026.12.0
+                role: newest
+                homeassistant: 2026.12.0
+                plugin: pytest-homeassistant
+                plugin_version: 2026.12.0
+                frontend: "20261125.4"
+                python: 3.14.10
+                constraints_sha256: f11d7dd88fdcdcec189913b57e43f28675b81cca7a65c44b49294b78bf7c3aa8
+                python_min: 3.14.2
+              - id: python-floor
+                role: python-floor
+                homeassistant: 2026.12.0
+                plugin: pytest-homeassistant
+                plugin_version: 2026.12.0
+                frontend: "20261125.4"
+                python: 3.14.2
+                constraints_sha256: f11d7dd88fdcdcec189913b57e43f28675b81cca7a65c44b49294b78bf7c3aa8
+                python_min: 3.14.2
+        # ha-matrix:end
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ha: ${{ steps.matrix.outputs.ha }}
+      python-floor: ${{ steps.matrix.outputs.python-floor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ matrix.policy.uv }}
+          python-version: ${{ matrix.policy.python_latest }}
+      - run: uv sync --locked --only-group matrix
+      - id: matrix
+        run: |
+          uv run --no-sync python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from scripts.ha_matrix import github_matrix
+          for kind in ("ha", "python-floor"):
+              print(kind + "=" + json.dumps(github_matrix(kind)))
+          PY
+
+  python:
+    name: Python (HA ${{ matrix.homeassistant }})
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.ha) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ matrix.uv }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Install locked newest HA
+        if: matrix.role == 'newest'
+        run: uv sync --locked
+      - name: Install hashed HA lane
+        if: matrix.role != 'newest'
+        env:
+          REQUIREMENTS: ${{ matrix.requirements }}
+        run: |
+          uv venv
+          uv pip sync --require-hashes "$REQUIREMENTS"
+      - name: Verify installed dependency constraints
+        env:
+          LANE_ID: ${{ matrix.id }}
+        run: .venv/bin/python scripts/ha_matrix.py check-installed --lane "$LANE_ID"
+      - if: matrix.role == 'newest'
+        run: .venv/bin/ruff check custom_components tests scripts
+      - if: matrix.role == 'newest'
+        run: .venv/bin/ruff format --check custom_components tests scripts
+      - if: matrix.role == 'newest'
+        run: .venv/bin/pylint custom_components
+      - name: Test newest HA with coverage
+        if: matrix.role == 'newest'
+        run: .venv/bin/pytest --cov=custom_components.kompromiss --cov-report=term-missing --cov-report=xml --junitxml=test-results/python.xml
+      - name: Test supported HA lane
+        if: matrix.role != 'newest'
+        run: .venv/bin/pytest --junitxml=test-results/python.xml
+      - name: Upload Python coverage and test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-results-${{ matrix.id }}
+          path: |
+            coverage.xml
+            test-results/python.xml
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: matrix.role == 'newest'
+        run: .venv/bin/python scripts/check_release.py
+      - if: matrix.role == 'newest'
+        run: .venv/bin/python scripts/ha_matrix.py check
+
+  python-floor:
+    name: Python floor (${{ matrix.python }})
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: ${{ fromJSON(needs.matrix.outputs.python-floor) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ matrix.uv }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv pip check
+      - run: .venv/bin/pytest --junitxml=test-results/python-floor.xml
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-results-floor
+          path: test-results/python-floor.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The panel needs only Node and pnpm from mise.toml.
+      MISE_DISABLE_TOOLS: python,uv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: node pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify committed frontend assets before running tests
+        run: pnpm run build:check
+      - name: Lint TypeScript and Svelte scripts and templates
+        run: pnpm run lint
+      - name: Check TypeScript and Svelte types
+        run: pnpm run typecheck
+      - name: Check formatting including Svelte and CSS
+        run: pnpm run format:check
+      - run: pnpm test
+
+  hassfest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: home-assistant/actions/hassfest@cd6f3635a740c84d8a14f6121a90068b8ece6bf6 # main (2026-09-27)
+
+  hacs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: integration
+          comment: "false"
+
+  docs:
+    uses: ./.github/workflows/docs.yml
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install and run actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.7.12 --repo rhysd/actionlint --pattern actionlint_1.7.12_linux_amd64.tar.gz --dir "$RUNNER_TEMP/actionlint"
+          cd "$RUNNER_TEMP/actionlint"
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz' | sha256sum --check
+          tar -xzf actionlint_1.7.12_linux_amd64.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint/actionlint" -color
+
+  security:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/security.yml
+
+  ci:
+    name: ci
+    if: ${{ always() }}
+    needs:
+      [
+        matrix,
+        python,
+        python-floor,
+        frontend,
+        hassfest,
+        hacs,
+        docs,
+        workflows,
+        security,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every check to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")'

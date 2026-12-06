@@ -1,0 +1,5 @@
+homeassistant==2026.10.4
+pytest-homeassistant-custom-component==0.13.375
+home-assistant-frontend==20260930.5
+pillow==13.0.0
+urllib3==2.8.0
