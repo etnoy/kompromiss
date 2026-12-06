@@ -1,6 +1,7 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/settings.ts by pnpm run build. Do not edit.
 // Draft handling for the settings form. Inputs hold text until saved, so a
 // half-typed number never reaches Home Assistant.
+import * as Result from "effect/Result";
 export const GROUPS = [
   "comfort",
   "price",
@@ -19,29 +20,29 @@ export function toDraft(settings, definitions) {
 }
 export function parseField(definition, raw) {
   if (definition.kind === "boolean") {
-    return { ok: true, value: raw === true };
+    return Result.succeed(raw === true);
   }
   const text = String(raw).trim();
   if (definition.kind === "text") {
-    return { ok: true, value: text };
+    return Result.succeed(text);
   }
   if (text === "") {
-    return { ok: false, error: "required" };
+    return Result.fail("required");
   }
   // Accept a decimal comma, which most of the Nordic locales type.
   const value = Number(text.replace(",", ".").replace("−", "-"));
   if (!Number.isFinite(value)) {
-    return { ok: false, error: "not_a_number" };
+    return Result.fail("not_a_number");
   }
   if (definition.kind === "integer" && !Number.isSafeInteger(value)) {
-    return { ok: false, error: "whole_number" };
+    return Result.fail("whole_number");
   }
   if (definition.minimum !== null && value < definition.minimum) {
-    return { ok: false, error: "too_low" };
+    return Result.fail("too_low");
   }
   return definition.maximum !== null && value > definition.maximum
-    ? { ok: false, error: "too_high" }
-    : { ok: true, value };
+    ? Result.fail("too_high")
+    : Result.succeed(value);
 }
 // Compare the draft with saved settings. Only fields that differ are sent.
 export function reviewDraft(draft, saved, definitions) {
@@ -53,12 +54,12 @@ export function reviewDraft(draft, saved, definitions) {
       continue;
     }
     const parsed = parseField(definition, raw);
-    if (!parsed.ok) {
-      errors[definition.key] = parsed.error;
+    if (Result.isFailure(parsed)) {
+      errors[definition.key] = parsed.failure;
       continue;
     }
-    if (parsed.value !== (saved[definition.key] ?? definition.default)) {
-      changes[definition.key] = parsed.value;
+    if (parsed.success !== (saved[definition.key] ?? definition.default)) {
+      changes[definition.key] = parsed.success;
     }
   }
   const resolved = { ...saved, ...changes };

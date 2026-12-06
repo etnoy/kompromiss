@@ -44,6 +44,10 @@ export default defineConfig({
       ]),
     ),
     "anti-slop/no-runtime-typeof": ["error", { allowInTypeGuards: true }],
+    // Effect is imported one module at a time (`import * as Effect from
+    // "effect/Effect"`). Its `effect` barrel defeats tree shaking and would add
+    // most of the library to the panel bundle.
+    "import/no-namespace": ["error", { ignore: ["effect/*"] }],
     // ESLint runs Unicorn's version; this port also reports closures over
     // Svelte component state.
     "unicorn/consistent-function-scoping": "off",

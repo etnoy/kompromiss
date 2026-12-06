@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Result from "effect/Result";
   import { untrack } from "svelte";
   import { Button } from "kumo-svelte/components/button";
   import HeatCurve from "./HeatCurve.svelte";
@@ -35,7 +36,7 @@
   let savedNotice = $state(false);
   let saveError = $state<string | null>(null);
   let serverErrors = $state<Record<string, string>>({});
-  let baseline = $state<Record<string, SettingValue>>({});
+  let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
   const definitions = $derived(snapshot.definitions);
@@ -166,7 +167,7 @@
 
     const parsed = parseField(definition, raw);
 
-    return parsed.ok ? Number(parsed.value) : NaN;
+    return Result.isSuccess(parsed) ? Number(parsed.success) : NaN;
   }
 
   // Anchor links would change Home Assistant's URL, so scroll instead.
