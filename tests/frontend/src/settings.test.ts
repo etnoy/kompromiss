@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as Result from "effect/Result";
 import {
   crossFieldErrors,
   parseField,
@@ -39,24 +40,18 @@ const horizon = definition({
 });
 
 void test("numbers accept a decimal comma and a typographic minus", () => {
-  assert.deepEqual(parseField(target, "21,5"), { ok: true, value: 21.5 });
-  assert.deepEqual(parseField(definition({ minimum: -50 }), "−5"), {
-    ok: true,
-    value: -5,
-  });
+  assert.deepEqual(parseField(target, "21,5"), Result.succeed(21.5));
+  assert.deepEqual(
+    parseField(definition({ minimum: -50 }), "−5"),
+    Result.succeed(-5),
+  );
 });
 
 void test("out of range and malformed values are rejected", () => {
-  assert.deepEqual(parseField(target, ""), { ok: false, error: "required" });
-  assert.deepEqual(parseField(target, "warm"), {
-    ok: false,
-    error: "not_a_number",
-  });
-  assert.deepEqual(parseField(target, "40"), { ok: false, error: "too_high" });
-  assert.deepEqual(parseField(horizon, "1.5"), {
-    ok: false,
-    error: "whole_number",
-  });
+  assert.deepEqual(parseField(target, ""), Result.fail("required"));
+  assert.deepEqual(parseField(target, "warm"), Result.fail("not_a_number"));
+  assert.deepEqual(parseField(target, "40"), Result.fail("too_high"));
+  assert.deepEqual(parseField(horizon, "1.5"), Result.fail("whole_number"));
 });
 
 void test("only changed fields are sent", () => {

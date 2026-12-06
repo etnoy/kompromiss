@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type * as Schema from "effect/Schema";
+import { get } from "svelte/store";
+import {
+  NotConnected,
+  PanelSession,
+  type SessionState,
+} from "@kompromiss/lib/session.js";
+import type { Connection, OutgoingMessage } from "@kompromiss/lib/types.js";
+
+function snapshot(entryId: string) {
+  return {
+    entry_id: entryId,
+    title: entryId,
+    solved_at: null,
+    computation_ms: null,
+    sensors: { outdoor: "sensor.outdoor", indoor: "sensor.indoor" },
+    now: {
+      indoor: 21,
+      outdoor: -3,
+      simulated_outdoor: null,
+      offset: null,
+      medium: null,
+      power: null,
+    },
+    plan: [],
+    prices: [],
+    price: { enabled: false, currency: null },
+    settings: { target_temperature: 21 },
+    definitions: [],
+  };
+}
+
+// Records what the session asks of Home Assistant and lets a test push
+// subscription messages back.
+class FakeConnection implements Connection {
+  readonly log: string[] = [];
+  readonly listeners = new Map<string, (message: Schema.Json) => void>();
+  readonly replies = new Map<string, Schema.Json | Error>();
+
+  sendMessagePromise(message: OutgoingMessage) {
+    this.log.push(message.type);
+    const reply = this.replies.get(message.type);
+
+    return reply instanceof Error
+      ? Promise.reject({ code: "failed", message: reply.message })
+      : Promise.resolve(reply ?? null);
+  }
+
+  subscribeMessage(
+    callback: (message: Schema.Json) => void,
+    message: OutgoingMessage,
+  ): Promise<() => Promise<void>> {
+    const entryId = message.entry_id ?? "";
+    this.log.push(`subscribe ${entryId}`);
+    this.listeners.set(entryId, callback);
+
+    return Promise.resolve(() => {
+      this.log.push(`unsubscribe ${entryId}`);
+      this.listeners.delete(entryId);
+
+      return Promise.resolve();
+    });
+  }
+
+  push(entryId: string, message: Schema.Json) {
+    const listener = this.listeners.get(entryId);
+    assert.ok(listener, `no subscription for ${entryId}`);
+    listener(message);
+  }
+}
+
+function until(
+  session: PanelSession,
+  predicate: (state: SessionState) => boolean,
+) {
+  return new Promise<SessionState>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      unsubscribe();
+      reject(new Error(`Timed out: ${JSON.stringify(get(session.state))}`));
+    }, 1000);
+
+    const unsubscribe = session.state.subscribe((state) => {
+      if (!predicate(state)) {
+        return;
+      }
+
+      clearTimeout(timer);
+      queueMicrotask(() => unsubscribe());
+      resolve(state);
+    });
+  });
+}
+
+function subscribed(connection: FakeConnection, entryId: string) {
+  return new Promise<void>((resolve, reject) => {
+    const started = Date.now();
+
+    const poll = () => {
+      if (connection.listeners.has(entryId)) {
+        resolve();
+      } else if (Date.now() - started > 1000) {
+        reject(new Error(`Never subscribed to ${entryId}`));
+      } else {
+        setTimeout(poll, 1);
+      }
+    };
+
+    poll();
+  });
+}
+
+function connected() {
+  const connection = new FakeConnection();
+
+  connection.replies.set("kompromiss/entries", [
+    { entry_id: "a", title: "House" },
+    { entry_id: "b", title: "Cabin" },
+  ]);
+
+  const session = new PanelSession();
+  session.connect(connection);
+
+  return { connection, session };
+}
+
+void test("the first entry is followed once the entries load", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  connection.push("a", snapshot("a"));
+
+  const state = await until(session, (current) => current.status === "ready");
+  assert.equal(state.selected, "a");
+  assert.equal(state.snapshot?.entry_id, "a");
+  assert.equal(state.entries.length, 2);
+
+  await session.dispose();
+  assert.deepEqual(connection.log, [
+    "kompromiss/entries",
+    "subscribe a",
+    "unsubscribe a",
+  ]);
+});
+
+void test("switching entries closes the old subscription first", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  session.select("b");
+  await subscribed(connection, "b");
+
+  assert.deepEqual(connection.log.slice(1), [
+    "subscribe a",
+    "unsubscribe a",
+    "subscribe b",
+  ]);
+
+  connection.push("b", snapshot("b"));
+  const state = await until(session, (current) => current.status === "ready");
+  assert.equal(state.snapshot?.entry_id, "b");
+
+  await session.dispose();
+});
+
+void test("a snapshot the panel cannot read is reported", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  connection.push("a", { ...snapshot("a"), plan: "soon" });
+
+  const state = await until(session, (current) => current.status === "error");
+  assert.match(state.error ?? "", /Unexpected reply to kompromiss\/subscribe/);
+
+  // The failed stream released its subscription.
+  assert.equal(connection.listeners.size, 0);
+  await session.dispose();
+});
+
+void test("a rejected command shows Home Assistant's message", async () => {
+  const connection = new FakeConnection();
+  connection.replies.set("kompromiss/entries", new Error("Unauthorized"));
+
+  const session = new PanelSession();
+  session.connect(connection);
+
+  const state = await until(session, (current) => current.status === "error");
+  assert.equal(state.error, "Unauthorized");
+});
+
+void test("saving updates the snapshot's settings", async () => {
+  const { connection, session } = connected();
+
+  connection.replies.set("kompromiss/save_settings", {
+    saved: true,
+    settings: { target_temperature: 22 },
+  });
+
+  await subscribed(connection, "a");
+  connection.push("a", snapshot("a"));
+  await until(session, (current) => current.status === "ready");
+
+  const result = await session.save({ target_temperature: 22 });
+  assert.equal(result.saved, true);
+  assert.deepEqual(get(session.state).snapshot?.settings, {
+    target_temperature: 22,
+  });
+
+  await session.dispose();
+});
+
+void test("saving without a connection fails", async () => {
+  const session = new PanelSession();
+
+  await assert.rejects(
+    session.save({}),
+    (error) =>
+      error instanceof NotConnected && error.message === "Not connected",
+  );
+});
