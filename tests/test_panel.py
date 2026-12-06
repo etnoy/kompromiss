@@ -1,11 +1,13 @@
 """Set up the integration in Home Assistant and drive the panel's websocket API."""
 
 import asyncio
+from unittest.mock import patch
 
 from homeassistant.components import frontend
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.electricity import ElectricityPriceData
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
@@ -18,13 +20,13 @@ async def receive(client):
         return await client.receive_json()
 
 
-async def setup(hass):
+async def setup(hass, indoor="20.5", **options):
     hass.states.async_set(OUTDOOR, "-2.0")
-    hass.states.async_set(INDOOR, "20.5")
-    entry = mock_entry(**OPTIONS)
+    hass.states.async_set(INDOOR, indoor)
+    entry = mock_entry(**(OPTIONS | options))
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     return entry
 
 
@@ -57,17 +59,53 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert {definition["key"] for definition in snapshot["definitions"]} == set(
         snapshot["settings"]
     )
+    assert snapshot["now"]["indoor"] == 20.5
+    assert snapshot["now"]["outdoor"] == -2.0
+    assert len(snapshot["plan"]) == 8
+    assert all(row["indoor"] is not None for row in snapshot["plan"])
+    assert snapshot["solved_at"] is not None
 
-    # The controller reads sensors as they change. Once both have a reading
-    # it runs the optimizer and pushes the new plan.
-    hass.states.async_set(INDOOR, "20.8")
     hass.states.async_set(OUTDOOR, "-4.0")
     await hass.async_block_till_done()
     snapshot = (await receive(client))["event"]
     assert snapshot["now"]["outdoor"] == -4.0
     assert len(snapshot["plan"]) == 8
-    assert all(row["indoor"] is not None for row in snapshot["plan"])
-    assert snapshot["solved_at"] is not None
+
+
+async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):
+    entry = await setup(hass, indoor="unavailable")
+    client = await hass_ws_client(hass)
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    snapshot = (await receive(client))["event"]
+    assert snapshot["now"]["outdoor"] == -2.0
+    assert snapshot["now"]["indoor"] is None
+    assert snapshot["plan"] == []
+
+    hass.states.async_set(INDOOR, "20.8")
+    snapshot = (await receive(client))["event"]
+    assert snapshot["now"]["indoor"] == 20.8
+    assert len(snapshot["plan"]) == 8
+
+
+async def test_startup_plan_uses_shorter_available_price_horizon(hass):
+    prices = [ElectricityPriceData("", "", 1.0)] * 32
+    with patch(
+        "custom_components.kompromiss.controller.fetch_next_24h_prices_15m",
+        return_value=prices,
+    ):
+        entry = await setup(
+            hass,
+            prediction_horizon=64,
+            electricity_price_enabled=True,
+            electricity_price_area="SE3",
+            electricity_price_currency="SEK",
+        )
+
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert len(controller.state.projected_indoor_temperature) == len(prices)
 
 
 async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):

@@ -1,11 +1,13 @@
 """Controller for computing simulated outdoor temperature."""
 
+import asyncio
 import logging
 import time
 from collections.abc import Callable
+from math import isfinite
 from typing import Any, Final
 
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 
@@ -24,6 +26,16 @@ from .state import ControllerState
 _LOGGER: Final = logging.getLogger(__name__)
 
 
+def _temperature(state: State | None) -> float | None:
+    if state is None:
+        return None
+    try:
+        value = float(state.state)
+    except ValueError:
+        return None
+    return value if isfinite(value) else None
+
+
 class TemperatureController:
     """Coordinates data flow between sensors and regulator."""
 
@@ -37,6 +49,7 @@ class TemperatureController:
         self._actual_outdoor_temperature_entity_id = actual_temperature_entity_id
         self._indoor_temperature_entity_id = indoor_temperature_entity_id
         self._regulator: MPCRegulator = MPCRegulator()
+        self._regulation_lock = asyncio.Lock()
         self._unsub = None
         self._unsub_dispatchers = []
         self._subscribers: list[Callable[[float | None], Any]] = []
@@ -89,7 +102,7 @@ class TemperatureController:
             callback(self._state)
 
     async def async_subscribe(self) -> None:
-        """Register a listener for state updates."""
+        """Track sensor changes and plan from readings already available in HA."""
         self._unsub = async_track_state_change_event(
             self._hass,
             [
@@ -98,6 +111,7 @@ class TemperatureController:
             ],
             self._handle_state_change,
         )
+        await self._handle_state_change()
 
     def async_unsubscribe(self) -> None:
         if getattr(self, "_unsub", None):
@@ -109,52 +123,39 @@ class TemperatureController:
             unsub()
         self._unsub_dispatchers.clear()
 
-    async def _handle_state_change(self, event: Event[EventStateChangedData]) -> None:
-        """Runs on each outdoor temperature change and calls the regulator."""
-        new_state = event.data.get("new_state")
-
-        value = None
-
-        # Extract and store actual temperature
-        if new_state and new_state.state not in ("unknown", "unavailable"):
-            try:
-                value = float(new_state.state)
-            except (ValueError, TypeError):
-                # TODO: This error state must be handled better in the future
-                pass
-
-        entity_id = event.data.get("entity_id")
-        if entity_id == self._actual_outdoor_temperature_entity_id:
-            self._state.actual_outdoor_temperature = value
-        elif entity_id == self._indoor_temperature_entity_id:
-            self._state.indoor_temperature = value
-
-        if self._price_control_enabled and not self._state.electricity_price:
-            await self._update_price_data()
-
-        if self._price_control_enabled and not self._state.electricity_price:
-            raise RuntimeError("No electricity price data available")
-
-        self._regulator.set_state(self._state)
-
-        await self._regulate()
+    async def _handle_state_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        async with self._regulation_lock:
+            await self._regulate()
 
     async def _regulate(self) -> None:
         """Invoke the regulator to compute new simulated outdoor temperature."""
 
-        if self._state is None or not self._state.is_valid():
+        self._state.actual_outdoor_temperature = _temperature(
+            self._hass.states.get(self._actual_outdoor_temperature_entity_id)
+        )
+        self._state.indoor_temperature = _temperature(
+            self._hass.states.get(self._indoor_temperature_entity_id)
+        )
+        if not self._state.is_valid():
             _LOGGER.debug("Controller state is not valid, skipping regulation")
             return
 
         current_time = time.time()
 
-        if self._price_last_updated_at is None or (
-            current_time - self._price_last_updated_at
+        if self._price_control_enabled and (
+            not self._state.electricity_price
+            or self._price_last_updated_at is None
+            or current_time - self._price_last_updated_at
             >= ELECTRICITY_PRICE_UPDATE_INTERVAL
         ):
             await self._update_price_data()
-            self._regulator.set_state(self._state)
 
+        if self._price_control_enabled and not self._state.electricity_price:
+            return
+
+        self._regulator.set_state(self._state)
         await self._regulator.async_regulate()
         self._state = self._regulator.get_state()
         self._solved_at = time.time()
@@ -193,24 +194,21 @@ class TemperatureController:
 
     async def update_parameters_from_options(self, options: dict) -> None:
         """Update regulator parameters from config entry options."""
+        async with self._regulation_lock:
+            self._apply_options(options)
+            if self._unsub is not None:
+                await self._regulate()
 
-        update_price_data = False
-
+    def _apply_options(self, options: dict) -> None:
         price_control_enabled = options.get(
             ELECTRICITY_PRICE_ENABLED, self._price_control_enabled
         )
-        if price_control_enabled != self._price_control_enabled:
-            self._price_control_enabled = price_control_enabled
-            update_price_data = price_control_enabled
-
-        if self._price_control_enabled:
+        if price_control_enabled:
             price_area = options.get(ELECTRICITY_PRICE_AREA, self._price_area)
             if not price_area or price_area.strip() == "":
                 raise ValueError(
                     "Electricity price area must be set when price control is enabled"
                 )
-
-            self._price_area = price_area
 
             price_currency = options.get(
                 ELECTRICITY_PRICE_CURRENCY, self._price_currency
@@ -219,15 +217,15 @@ class TemperatureController:
                 raise ValueError(
                     "Electricity price currency must be set when price control is enabled"
                 )
-            self._price_currency = price_currency
         else:
-            self._state.electricity_price = []
-            self._price_area = None
-            self._price_currency = None
-
-        if self._price_control_enabled and update_price_data:
-            await self._update_price_data()
-            self._regulator.set_state(self._state)
+            price_area = None
+            price_currency = None
 
         self._regulator.update_parameters_from_options(options)
-        await self._regulate()
+        if (price_area, price_currency) != (self._price_area, self._price_currency):
+            self._state.electricity_price = []
+            self._price_last_updated_at = None
+
+        self._price_control_enabled = price_control_enabled
+        self._price_area = price_area
+        self._price_currency = price_currency
