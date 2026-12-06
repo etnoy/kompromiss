@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+overrides:
+  # ESLint still asks for 7.0.x; 7.1.1 fixes GHSA-ghv9-86vm-4v8m,
+  # GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f.
+  cross-spawn: ^7.1.2

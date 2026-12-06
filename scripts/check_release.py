@@ -37,6 +37,8 @@ assert shipped == expected, (
     f"Missing or unexpected frontend assets: {shipped ^ expected}"
 )
 
+for name in ("icon.png", "icon@2x.png"):
+    assert (integration / "brand" / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 for path in integration.rglob("*.json"):
     json.loads(path.read_text())
 hacs = json.loads((ROOT / "hacs.json").read_text())
