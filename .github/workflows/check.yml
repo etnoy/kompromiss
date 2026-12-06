@@ -19,6 +19,7 @@ jobs:
   # Kompromiss supports the Home Assistant releases from the last twelve months.
   # `python scripts/ha_matrix.py roll <minor>` rewrites the block below.
   matrix:
+    name: HA matrix
     strategy:
       matrix:
         # ha-matrix:start
