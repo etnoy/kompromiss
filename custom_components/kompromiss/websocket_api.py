@@ -1,5 +1,8 @@
 """Websocket commands used by the Kompromiss panel and dashboard card.
 
+The commands only check who may call them and pass the message on: views.py
+builds what they send, and SettingsService checks and saves changes.
+
 Everything is for admins except kompromiss/overview, which the dashboard card
 uses. It is read-only and sends only what Kompromiss's and Nord Pool's
 entities already show every user: temperatures, the plan, prices and status.
@@ -7,7 +10,6 @@ entities already show every user: temperatures, the plan, prices and status.
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
@@ -17,25 +19,14 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import (
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
-    DOMAIN,
-    INDOOR_TEMPERATURE_SENSOR,
-    MAXIMUM_INDOOR_TEMPERATURE,
-    MINIMUM_INDOOR_TEMPERATURE,
-    OUTPUT_ENTITY,
-    REPORTED_TEMPERATURE_SENSOR,
-    SUPPLY_TEMPERATURE_SENSOR,
-    TARGET_TEMPERATURE,
-    WEATHER_ENTITY,
-)
+from .const import DOMAIN
 from .controller import TemperatureController
+from .error import EntryNotFoundError
 from .indoor import entity_ids
-from .repositories import EntityRepository, WeatherRepository
-from .settings import current_settings, describe_settings, validate_settings
+from .repositories import Repositories
+from .services.settings import SettingsService
 from .state import ControllerState
-from .status import report, summary
-from .supply import heat_curve
+from .views import overview, snapshot
 
 _REGISTERED = "websocket_registered"
 
@@ -60,117 +51,6 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | None:
     controller = hass.data.get(DOMAIN, {}).get(entry_id)
     return controller if isinstance(controller, TemperatureController) else None
-
-
-def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, Any]]:
-    """Merge the regulator's projections into one row per time step.
-
-    The supply water is what the heat curve gives for the temperature sent.
-    """
-    series = {
-        "indoor": state.projected_indoor_temperature,
-        "floor": state.projected_floor_temperature,
-        "power": state.projected_thermal_power,
-        "simulated_outdoor": state.simulated_outdoor_temperatures,
-        "offset": state.outdoor_temperature_offsets,
-        # Only when the plan followed a weather forecast.
-        "outdoor": state.projected_outdoor_temperature,
-    }
-    steps = series["indoor"] or []
-    rows = []
-    for index, step in enumerate(steps):
-        row: dict[str, Any] = {"start": step["start_time"], "end": step["end_time"]}
-        for name, values in series.items():
-            value = (
-                values[index]["temperature"] if values and index < len(values) else None
-            )
-            row[name] = None if value is None else float(value)
-        sent = row["simulated_outdoor"]
-        row["supply"] = None if sent is None else heat_curve(*curve, sent)
-        rows.append(row)
-    return rows
-
-
-def _first(values: list[dict[str, Any]] | None) -> float | None:
-    return float(values[0]["temperature"]) if values else None
-
-
-def snapshot(
-    entry: ConfigEntry,
-    controller: TemperatureController,
-    panel_version: str | None = None,
-) -> dict[str, Any]:
-    """Return everything the panel shows for one config entry."""
-    state = controller.planning.state
-    return {
-        # Hash of the panel bundle Home Assistant serves now.
-        "panel_version": panel_version,
-        "entry_id": entry.entry_id,
-        "title": entry.title,
-        # Off while paused with the Enabled switch.
-        "enabled": controller.planning.enabled,
-        "solved_at": controller.planning.solved_at,
-        "next_plan_at": controller.next_plan_at,
-        "computation_ms": state.computation_time,
-        "sensors": {
-            "outdoor": controller.planning.outdoor_temperature_entity_id,
-            # The plan follows the median of these.
-            "indoor": controller.planning.indoor_temperature_entity_ids,
-        },
-        "indoor_sensors": controller.planning.indoor_sensors(),
-        "now": {
-            "indoor": state.indoor_temperature,
-            "outdoor": state.actual_outdoor_temperature,
-            "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
-            "offset": _first(state.outdoor_temperature_offsets),
-            "power": _first(state.projected_thermal_power),
-        },
-        "plan": _plan(state, controller.planning.supply.curve),
-        "supply": {
-            "entity_id": controller.planning.supply_temperature_entity_id,
-            "status": str(controller.planning.supply_status()),
-            "measured": controller.planning.supply.measured,
-            "expected": controller.planning.supply.expected,
-            "expected_real": controller.planning.supply.expected_real,
-        },
-        "model": {
-            "unexplained_heat": state.unexplained_heat,
-            "residual": state.prediction_residual,
-            "learning": state.model_learning,
-        },
-        "readiness": controller.readiness(),
-        "prices": [
-            {"start": point.start_time, "end": point.end_time, "price": point.price}
-            for point in (state.electricity_price or [])
-        ],
-        "price": _price(controller),
-        "weather": controller.planning.weather.status(),
-        "reported": {
-            "entity_id": controller.planning.reported.entity_id,
-            "status": str(controller.planning.reported.status(time.time())),
-            "value": controller.planning.reported.value,
-            "expected": controller.planning.reported.expected,
-        },
-        "output": {
-            "entity_id": controller.output.entity_id,
-            "value": controller.output.sent,
-            "source": controller.output.source,
-            "error": controller.output.error,
-        },
-        "settings": current_settings(dict(entry.options)),
-        "definitions": describe_settings(),
-    }
-
-
-def _price(controller: TemperatureController) -> dict[str, Any]:
-    """Where prices come from: Nord Pool's own area and currency."""
-    source = controller.planning.price_source()
-    return {
-        "enabled": controller.planning.price_control_enabled,
-        "area": source.area if source else None,
-        "currency": source.currency if source else None,
-        "areas": controller.planning.price_areas(),
-    }
 
 
 @websocket_api.websocket_command({vol.Required("type"): "kompromiss/entries"})
@@ -237,56 +117,6 @@ def _follow(
     forward()
 
 
-def overview(
-    entry: ConfigEntry, controller: TemperatureController, language: str | None
-) -> dict[str, Any]:
-    """What the dashboard card shows. Every user may read this, so it leaves
-    out the settings, entity IDs and error details the panel gets."""
-    state = controller.planning.state
-    status = report(controller)
-    settings = current_settings(dict(entry.options))
-    source = controller.planning.price_source()
-    return {
-        "title": entry.title,
-        "status": str(status.status),
-        "reason": status.reason,
-        "summary": summary(status, language),
-        "enabled": controller.planning.enabled,
-        "solved_at": controller.planning.solved_at,
-        "next_plan_at": controller.next_plan_at,
-        "now": {
-            "indoor": state.indoor_temperature,
-            "outdoor": state.actual_outdoor_temperature,
-            "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
-            "power": _first(state.projected_thermal_power),
-        },
-        "comfort": {
-            "target": settings[TARGET_TEMPERATURE],
-            "minimum": settings[MINIMUM_INDOOR_TEMPERATURE],
-            "maximum": settings[MAXIMUM_INDOOR_TEMPERATURE],
-        },
-        "plan": [
-            {
-                "start": row["start"],
-                "end": row["end"],
-                "indoor": row["indoor"],
-                "power": row["power"],
-                "simulated_outdoor": row["simulated_outdoor"],
-                # Only when the plan followed a weather forecast.
-                "outdoor": row["outdoor"],
-            }
-            for row in _plan(state, controller.planning.supply.curve)
-        ],
-        "prices": [
-            {"start": point.start_time, "end": point.end_time, "price": point.price}
-            for point in (state.electricity_price or [])
-        ]
-        if controller.planning.price_control_enabled
-        else [],
-        "currency": source.currency if source else None,
-    }
-
-
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "kompromiss/overview",
@@ -334,45 +164,12 @@ async def _async_forward(forward) -> None:
 async def _ws_save_settings(
     hass: HomeAssistant, connection, msg: dict[str, Any]
 ) -> None:
-    entry = hass.config_entries.async_get_entry(msg["entry_id"])
-    if entry is None or entry.domain != DOMAIN:
+    try:
+        result = _settings(hass).save_settings(msg["entry_id"], msg["settings"])
+    except EntryNotFoundError:
         connection.send_error(msg["id"], "not_found", "Kompromiss entry not found")
         return
-
-    try:
-        options = validate_settings(msg["settings"], dict(entry.options))
-        entities = EntityRepository(hass)
-        temperatures = {sensor.entity_id for sensor in entities.temperature_sensors()}
-        for key in (SUPPLY_TEMPERATURE_SENSOR, REPORTED_TEMPERATURE_SENSOR):
-            chosen = msg["settings"].get(key)
-            if chosen and chosen not in temperatures:
-                raise vol.Invalid("not_a_sensor", path=[key])
-        output = msg["settings"].get(OUTPUT_ENTITY)
-        if output and not entities.exists(output):
-            raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
-        weather = msg["settings"].get(WEATHER_ENTITY)
-        if weather:
-            if not entities.exists(weather):
-                raise vol.Invalid("no_such_entity", path=[WEATHER_ENTITY])
-            if not WeatherRepository(hass).has_hourly_forecast(weather):
-                raise vol.Invalid("no_hourly_forecast", path=[WEATHER_ENTITY])
-    except vol.Invalid as err:
-        # Validation failures are an expected answer, so they are a result the
-        # panel can attach to the offending field rather than a command error.
-        connection.send_result(
-            msg["id"],
-            {
-                "saved": False,
-                "field": str(err.path[0]) if err.path else None,
-                "error": err.error_message,
-            },
-        )
-        return
-
-    hass.config_entries.async_update_entry(entry, options=options)
-    connection.send_result(
-        msg["id"], {"saved": True, "settings": current_settings(options)}
-    )
+    connection.send_result(msg["id"], result.as_message())
 
 
 @websocket_api.websocket_command(
@@ -384,8 +181,7 @@ def _ws_temperature_sensors(
     hass: HomeAssistant, connection, msg: dict[str, Any]
 ) -> None:
     connection.send_result(
-        msg["id"],
-        [asdict(sensor) for sensor in EntityRepository(hass).temperature_sensors()],
+        msg["id"], [asdict(sensor) for sensor in _settings(hass).temperature_sensors()]
     )
 
 
@@ -403,46 +199,25 @@ def _ws_temperature_sensors(
 async def _ws_save_sensors(
     hass: HomeAssistant, connection, msg: dict[str, Any]
 ) -> None:
-    entry = hass.config_entries.async_get_entry(msg["entry_id"])
     controller = _controller(hass, msg["entry_id"])
-    if entry is None or controller is None:
-        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
-        return
-
     outdoor = msg["outdoor"]
     indoor = entity_ids(msg["indoor"])
-    if error := _sensors_error(hass, outdoor, indoor):
-        field, message = error
-        connection.send_result(
-            msg["id"], {"saved": False, "field": field, "error": message}
-        )
+    try:
+        if controller is None:
+            raise EntryNotFoundError(msg["entry_id"])
+        result = _settings(hass).save_sensors(msg["entry_id"], outdoor, indoor)
+    except EntryNotFoundError:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
+    if result.saved:
+        # Sensors live in the entry's data, which does not reload the options,
+        # so the controller hears about them here.
+        await controller.async_set_sensors(outdoor, indoor)
+    connection.send_result(msg["id"], result.as_message())
 
-    hass.config_entries.async_update_entry(
-        entry,
-        data={
-            **entry.data,
-            ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: outdoor,
-            INDOOR_TEMPERATURE_SENSOR: indoor,
-        },
+
+def _settings(hass: HomeAssistant) -> SettingsService:
+    repositories = Repositories.create(hass)
+    return SettingsService(
+        repositories.entries, repositories.entities, repositories.weather
     )
-    await controller.async_set_sensors(outdoor, indoor)
-    connection.send_result(msg["id"], {"saved": True})
-
-
-def _sensors_error(
-    hass: HomeAssistant, outdoor: str, indoor: list[str]
-) -> tuple[str, str] | None:
-    """The field and error that stop these sensors being saved, if any."""
-    if not indoor:
-        return "indoor", "sensor_required"
-    available = {
-        sensor.entity_id for sensor in EntityRepository(hass).temperature_sensors()
-    }
-    if outdoor not in available:
-        return "outdoor", "not_a_sensor"
-    if any(entity_id not in available for entity_id in indoor):
-        return "indoor", "not_a_sensor"
-    if outdoor in indoor:
-        return "indoor", "same_sensor"
-    return None

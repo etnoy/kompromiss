@@ -12,3 +12,7 @@ class OutputError(Exception):
 
 class WeatherError(Exception):
     """Raised when a weather entity cannot give an hourly forecast."""
+
+
+class EntryNotFoundError(Exception):
+    """Raised when a Kompromiss config entry does not exist."""

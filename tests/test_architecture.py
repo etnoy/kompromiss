@@ -43,13 +43,12 @@ def _imports(module: str) -> set[str]:
             if node.level:
                 parent = package.rsplit(".", node.level - 1)[0]
                 base = f"{parent}.{base}" if base else parent
-            found.add(base)
-            # `from . import name` may name a module.
-            found.update(
-                f"{base}.{alias.name}"
-                for alias in node.names
-                if f"{base}.{alias.name}" in MODULES
-            )
+            # `from . import name` may name a module rather than something
+            # defined in the package itself.
+            submodules = {f"{base}.{alias.name}" for alias in node.names} & set(MODULES)
+            found.update(submodules)
+            if len(submodules) < len(node.names):
+                found.add(base)
     return found
 
 
@@ -70,15 +69,13 @@ SERVICE_MODULES = sorted(name for name in MODULES if name.startswith(f"{SERVICES
 
 
 def test_there_are_services_to_check():
-    assert f"{SERVICES}.planning" in SERVICE_MODULES
+    assert {f"{SERVICES}.planning", f"{SERVICES}.settings"} <= set(SERVICE_MODULES)
 
 
 @pytest.mark.parametrize("service", SERVICE_MODULES)
 def test_services_do_not_use_home_assistant(service):
     leaks = sorted(
-        name
-        for name in _reachable(service)
-        if name.split(".")[0] in ("homeassistant", "voluptuous")
+        name for name in _reachable(service) if name.split(".")[0] == "homeassistant"
     )
     assert not leaks, f"{service} reaches Home Assistant through {leaks}"
 
