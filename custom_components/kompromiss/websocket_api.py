@@ -30,6 +30,7 @@ from .const import (
     WEATHER_ENTITY,
 )
 from .controller import TemperatureController
+from .history import LEADS, accuracy
 from .indoor import entity_ids
 from .repositories import EntityRepository, WeatherRepository
 from .settings import current_settings, describe_settings, validate_settings
@@ -38,6 +39,10 @@ from .status import report, summary
 from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
+# The 3-hour forecast is the one the card shows against the measurement.
+_CARD_LEAD = "3"
+# How far back the card may ask to look.
+_CARD_HISTORY_HOURS = 12
 
 
 @callback
@@ -49,6 +54,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_entries,
         _ws_subscribe,
         _ws_overview,
+        _ws_history,
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_save_sensors,
@@ -239,7 +245,10 @@ def _follow(
 
 
 def overview(
-    entry: ConfigEntry, controller: TemperatureController, language: str | None
+    entry: ConfigEntry,
+    controller: TemperatureController,
+    language: str | None,
+    history_hours: float = 0,
 ) -> dict[str, Any]:
     """What the dashboard card shows. Every user may read this, so it leaves
     out the settings, entity IDs and error details the panel gets."""
@@ -285,6 +294,19 @@ def overview(
         if controller.planning.price_control_enabled
         else [],
         "currency": source.currency if source else None,
+        # The measured indoor temperature and the forecast made three hours
+        # earlier, for the hours before now.
+        "history": [
+            {
+                "start": row["start"],
+                "end": row["end"],
+                "indoor": row["indoor"],
+                "predicted": row["predicted"][_CARD_LEAD],
+            }
+            for row in controller.history.rows(time.time(), history_hours)
+        ]
+        if history_hours > 0
+        else [],
     }
 
 
@@ -295,6 +317,10 @@ def overview(
         vol.Optional("entry_id"): str,
         # For the summary sentence; Home Assistant's language when left out.
         vol.Optional("language"): str,
+        # Hours of history before now; none when left out.
+        vol.Optional("history_hours", default=0): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=_CARD_HISTORY_HOURS)
+        ),
     }
 )
 @callback
@@ -315,12 +341,37 @@ def _ws_overview(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         msg["id"],
         entry,
         controller,
-        lambda: overview(entry, controller, language),
+        lambda: overview(entry, controller, language, msg["history_hours"]),
     )
 
 
 async def _async_forward(forward) -> None:
     forward()
+
+
+def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
+    """What was measured, told the heat pump and forecast over the last hours."""
+    rows = controller.history.rows(time.time(), hours)
+    return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "kompromiss/history",
+        vol.Required("entry_id"): str,
+        vol.Optional("hours", default=24): vol.All(
+            vol.Coerce(float), vol.Range(min=1, max=48)
+        ),
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_history(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    controller = _controller(hass, msg["entry_id"])
+    if controller is None:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
+        return
+    connection.send_result(msg["id"], history(controller, msg["hours"]))
 
 
 @websocket_api.websocket_command(

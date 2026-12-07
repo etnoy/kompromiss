@@ -1,7 +1,9 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import {
     adjustment,
     definedValues,
+    gapArea,
     hourTicks,
     linear,
     linePath,
@@ -12,7 +14,9 @@
     stepArea,
     stepPath,
     tickDigits,
+    timeline,
     type Segment,
+    type TimelineStep,
   } from "../chart.js";
   import {
     formatClock,
@@ -22,10 +26,13 @@
     formatTemperature,
   } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import type { PlanStep, PricePoint } from "../types.js";
+  import type { HistoryRow, PlanStep, PricePoint } from "../types.js";
 
   let {
     plan,
+    history = [],
+    lead = 3,
+    pastHours = 0,
     prices,
     priceEnabled,
     currency,
@@ -35,8 +42,16 @@
     t,
     locale,
     hour12,
+    tools,
+    lede,
   }: {
     plan: readonly PlanStep[];
+    // Quarter hours before now, from kompromiss/history.
+    history?: readonly HistoryRow[];
+    // Which forecast to compare the past with, in hours before.
+    lead?: number;
+    // How much of the history to show.
+    pastHours?: number;
     prices: readonly PricePoint[];
     priceEnabled: boolean;
     currency: string | null;
@@ -46,6 +61,9 @@
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
+    // Choices shown in the chart's header, and a line under it.
+    tools?: Snippet;
+    lede?: Snippet;
   } = $props();
 
   // Left gutter holds the y tick labels; keep in step with --kmp-gutter.
@@ -62,22 +80,85 @@
   let pointerX = $state(0);
 
   const plotWidth = $derived(Math.max(width - GUTTER - RIGHT, 120));
-  const start = $derived(Date.parse(plan[0]?.start ?? ""));
+
+  // The past, then the plan. Everything below works on these steps.
+  const steps = $derived(timeline(history, plan, lead, pastHours));
+  const start = $derived(Date.parse(steps[0]?.start ?? ""));
+  const now = $derived(Date.parse(plan[0]?.start ?? ""));
   const end = $derived(Date.parse(plan.at(-1)?.end ?? ""));
-  const hours = $derived(Math.round((end - start) / 3_600_000));
+  const hours = $derived(Math.round((end - now) / 3_600_000));
+  const hasPast = $derived(steps[0]?.past ?? false);
+  const firstPlanned = $derived(steps.findIndex((step) => !step.past));
   const x = $derived(linear([start, end], [GUTTER, GUTTER + plotWidth]));
-  const ticks = $derived(hourTicks(start, end, plotWidth < 420 ? 4 : 2));
+  const nowX = $derived(x(now));
+
+  // Leave room for the "Now" label on the time axis.
+  const ticks = $derived(
+    hourTicks(start, end, plotWidth < 420 ? 4 : 2).filter(
+      (tick) => !hasPast || Math.abs(x(tick) - nowX) > 28,
+    ),
+  );
 
   // Up means the heat pump is told it is colder outside, so it heats more.
-  const change = $derived(segments(plan, (step) => adjustment(step.offset)));
-  const indoor = $derived(segments(plan, (step) => step.indoor));
-  const outdoor = $derived(segments(plan, (step) => step.outdoor ?? null));
-  const sent = $derived(segments(plan, (step) => step.simulated_outdoor));
-  const power = $derived(segments(plan, (step) => step.power));
-  const supply = $derived(segments(plan, (step) => step.supply ?? null));
-  const price = $derived(priceSegments(prices, start, end));
+  const change = $derived(segments(steps, (step) => adjustment(step.offset)));
 
-  const hasForecast = $derived(definedValues(outdoor).length > 0);
+  const measured = $derived(
+    segments(steps, (step) => (step.past ? step.indoor : null)),
+  );
+
+  const indoor = $derived(
+    segments(steps, (step) => (step.past ? null : step.indoor)),
+  );
+
+  const predicted = $derived(
+    segments(steps, (step) => (step.past ? step.predicted : null)),
+  );
+
+  const hasPredicted = $derived(definedValues(predicted).length > 0);
+
+  // Plan rows carry an outdoor temperature only when a weather forecast was
+  // used.
+  const forecastAhead = $derived(
+    plan.some((step) => step.outdoor !== undefined && step.outdoor !== null),
+  );
+
+  // The outdoor temperature a step is drawn against: measured before now,
+  // then the forecast, or without one what the plan assumed.
+  function outdoorAt(step: TimelineStep) {
+    if (step.past || forecastAhead) {
+      return step.outdoor ?? null;
+    }
+
+    return step.simulated_outdoor === null || step.offset === null
+      ? null
+      : step.simulated_outdoor - step.offset;
+  }
+
+  const outdoor = $derived(
+    segments(steps, (step) => (step.past ? outdoorAt(step) : null)),
+  );
+
+  const outdoorAhead = $derived(
+    segments(steps, (step) => (step.past ? null : outdoorAt(step))),
+  );
+
+  // What the heat pump was told before now, and what the plan sends after.
+  const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
+  const power = $derived(segments(steps, (step) => step.power));
+  const supply = $derived(segments(steps, (step) => step.supply ?? null));
+
+  const price = $derived([
+    ...segments(
+      steps.filter((step) => step.past),
+      (step) => step.price,
+    ),
+    ...priceSegments(prices, now, end),
+  ]);
+
+  const hasForecast = $derived(
+    definedValues(outdoor).length > 0 || forecastAhead,
+  );
+
   const hasSupply = $derived(definedValues(supply).length > 0);
 
   function scale(values: number[], minSpan: number, height: number) {
@@ -97,17 +178,35 @@
   });
 
   const indoorScale = $derived(
-    scale([...definedValues(indoor), minimum, maximum], 2, TALL),
+    scale(
+      [
+        ...definedValues(indoor),
+        ...definedValues(measured),
+        ...definedValues(predicted),
+        minimum,
+        maximum,
+      ],
+      2,
+      TALL,
+    ),
   );
 
-  // The forecast and the temperature sent share one scale, so the gap between
-  // them is the heating adjustment drawn at its real size.
+  // The outdoor temperature and the temperature sent share one scale, so the
+  // gap between them is the heating adjustment drawn at its real size.
   const outdoorScale = $derived(
-    scale([...definedValues(outdoor), ...definedValues(sent)], 4, TALL),
+    scale(
+      [
+        ...definedValues(outdoor),
+        ...definedValues(outdoorAhead),
+        ...definedValues(sent),
+      ],
+      4,
+      TALL,
+    ),
   );
 
-  // One shaded band per step between the forecast and what is sent: below the
-  // forecast the heat pump is told it is colder, so it heats more.
+  // One shaded band per step between the outdoor temperature and what is
+  // sent: below it the heat pump is told it is colder, so it heats more.
   const gaps = $derived.by(() => {
     const bands: {
       index: number;
@@ -118,29 +217,28 @@
       height: number;
     }[] = [];
 
-    for (const [index, step] of plan.entries()) {
-      const forecast = step.outdoor;
+    for (const [index, step] of steps.entries()) {
+      const reference = outdoorAt(step);
       const told = step.simulated_outdoor;
 
       if (
-        forecast === undefined ||
-        forecast === null ||
+        reference === null ||
         told === null ||
-        Math.abs(told - forecast) < 0.05
+        Math.abs(told - reference) < 0.05
       ) {
         continue;
       }
 
       const left = x(Date.parse(step.start));
-      const top = outdoorScale.y(Math.max(told, forecast));
+      const top = outdoorScale.y(Math.max(told, reference));
 
       bands.push({
         index,
-        way: told < forecast ? "more" : "less",
+        way: told < reference ? "more" : "less",
         x: left,
         y: top,
         width: Math.max(x(Date.parse(step.end)) - left, 1),
-        height: Math.max(outdoorScale.y(Math.min(told, forecast)) - top, 1),
+        height: Math.max(outdoorScale.y(Math.min(told, reference)) - top, 1),
       });
     }
 
@@ -159,7 +257,14 @@
 
   const zero = $derived(changeScale.y(0));
 
-  const selected = $derived(hovered === null ? undefined : plan[hovered]);
+  const selected = $derived(hovered === null ? undefined : steps[hovered]);
+
+  // Measured minus forecast, for a past step.
+  const selectedMiss = $derived(
+    selected?.past && selected.indoor !== null && selected.predicted !== null
+      ? selected.indoor - selected.predicted
+      : null,
+  );
 
   const selectedChange = $derived(adjustment(selected?.offset ?? null));
 
@@ -212,7 +317,7 @@
 
     const time = start + ((local - GUTTER) / plotWidth) * (end - start);
 
-    const index = plan.findIndex(
+    const index = steps.findIndex(
       (step) => Date.parse(step.start) <= time && time < Date.parse(step.end),
     );
 
@@ -221,8 +326,9 @@
   }
 
   function keys(event: KeyboardEvent) {
-    const last = plan.length - 1;
-    const current = hovered ?? -1;
+    const last = steps.length - 1;
+    // The arrow keys start from now.
+    const current = hovered ?? firstPlanned - 1;
 
     let next: number;
 
@@ -260,7 +366,7 @@
 
     event.preventDefault();
     hovered = next;
-    pointerX = x(Date.parse(plan[hovered]?.start ?? "")) + 20;
+    pointerX = x(Date.parse(steps[hovered]?.start ?? "")) + 20;
   }
 
   const crosshair = $derived(
@@ -292,11 +398,21 @@
       return t("chart_hint");
     }
 
+    if (selected.past) {
+      return [
+        clock(Date.parse(selected.start)),
+        `${t("series_measured")} ${formatTemperature(selected.indoor, locale)}`,
+        `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
+        `${t("series_told")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
+        `${t("series_power_estimated")} ${formatPower(selected.power, locale)}`,
+      ].join(", ");
+    }
+
     return [
       clock(Date.parse(selected.start)),
       `${selectedLabel} ${formatSigned(selectedChange, locale)} °C`,
       `${t("series_sent")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
-      ...(hasForecast
+      ...(forecastAhead
         ? [
             `${t("series_forecast")} ${formatTemperature(selected.outdoor ?? null, locale)}`,
           ]
@@ -356,29 +472,56 @@
   {/if}
 {/snippet}
 
-<!-- The chart reads values for the step under the pointer or the arrow keys. -->
-<div
-  class="kmp-chart"
-  style:--kmp-gutter="{GUTTER}px"
-  tabindex="0"
-  role="slider"
-  aria-label={t("chart_label", { hours })}
-  aria-valuemin={0}
-  aria-valuemax={Math.max(plan.length - 1, 0)}
-  aria-valuenow={hovered ?? 0}
-  aria-valuetext={readout}
-  onkeydown={keys}
-  onblur={() => (hovered = null)}
->
-  <header class="kmp-chart-head">
-    <h2>{t("chart_label", { hours })}</h2>
-    <small>{t("chart_hint")}</small>
-  </header>
+<!-- The past is tinted and ends at a line marking now. -->
+{#snippet past(height: number)}
+  {#if hasPast}
+    <rect
+      x={GUTTER}
+      y="0"
+      width={Math.max(nowX - GUTTER, 0)}
+      {height}
+      fill="var(--kmp-past)"
+    />
+    <line
+      x1={nowX}
+      x2={nowX}
+      y1="0"
+      y2={height}
+      stroke="var(--kmp-axis)"
+      stroke-dasharray="2 2"
+    />
+  {/if}
+{/snippet}
 
+<div class="kmp-chart" style:--kmp-gutter="{GUTTER}px">
+  <header class="kmp-chart-head">
+    <div>
+      <h2>
+        {hasPast
+          ? t("chart_label_history", { past: pastHours, hours })
+          : t("chart_label", { hours })}
+      </h2>
+      <small>{t("chart_hint")}</small>
+    </div>
+    {@render tools?.()}
+  </header>
+  {@render lede?.()}
+
+  <!-- The plot reads values for the step under the pointer or the arrow keys. -->
   <div
     class="kmp-plot"
-    role="presentation"
+    tabindex="0"
+    role="slider"
+    aria-label={hasPast
+      ? t("chart_label_history", { past: pastHours, hours })
+      : t("chart_label", { hours })}
+    aria-valuemin={0}
+    aria-valuemax={Math.max(steps.length - 1, 0)}
+    aria-valuenow={hovered ?? 0}
+    aria-valuetext={readout}
     bind:clientWidth={width}
+    onkeydown={keys}
+    onblur={() => (hovered = null)}
     onpointermove={track}
     onpointerleave={() => (hovered = null)}
   >
@@ -408,6 +551,7 @@
           </clipPath>
         </defs>
         {@render grid(changeScale.ticks, changeScale.y, TALL, true)}
+        {@render past(TALL)}
         {#each [{ side: "above", color: "var(--kmp-more)" }, { side: "below", color: "var(--kmp-less)" }] as half (half.side)}
           <g clip-path="url(#{uid}-{half.side})">
             <path
@@ -438,11 +582,23 @@
     {#if hasForecast}
       <figure class="kmp-panel">
         <figcaption class="kmp-panel-head">
-          <h3>{t("panel_outdoor_sent")}, °C</h3>
+          <h3>
+            {t(
+              forecastAhead && !hasPast
+                ? "panel_outdoor_sent"
+                : "panel_outdoor_and_sent",
+            )}, °C
+          </h3>
           <ul class="kmp-legend">
+            {#if hasPast}
+              <li>
+                <span class="kmp-key" style:color="var(--kmp-outdoor)"
+                ></span>{t("series_measured")}
+              </li>
+            {/if}
             <li>
               <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-              ></span>{t("series_forecast")}
+              ></span>{t(forecastAhead ? "series_forecast" : "series_assumed")}
             </li>
             <li>
               <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
@@ -453,6 +609,7 @@
         </figcaption>
         <svg {width} height={TALL} aria-hidden="true">
           {@render grid(outdoorScale.ticks, outdoorScale.y, TALL)}
+          {@render past(TALL)}
           {#each gaps as gap (gap.index)}
             <rect
               x={gap.x}
@@ -465,6 +622,13 @@
           {/each}
           <path
             d={stepPath(outdoor, x, outdoorScale.y)}
+            fill="none"
+            stroke="var(--kmp-outdoor)"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d={stepPath(outdoorAhead, x, outdoorScale.y)}
             fill="none"
             stroke="var(--kmp-outdoor)"
             stroke-width="2"
@@ -485,8 +649,26 @@
 
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
-        <h3>{t("panel_projected_indoor")}, °C</h3>
+        <h3>
+          {t(hasPast ? "panel_indoor" : "panel_projected_indoor")}, °C
+        </h3>
         <ul class="kmp-legend">
+          {#if hasPast}
+            <li>
+              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
+                "series_measured",
+              )}
+            </li>
+          {/if}
+          {#if hasPredicted}
+            <li>
+              <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
+              ></span>{t("series_indoor_forecast", { lead })}
+            </li>
+            <li>
+              <span class="kmp-key miss"></span>{t("series_miss_area")}
+            </li>
+          {/if}
           <li>
             <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
               "series_planned",
@@ -499,6 +681,7 @@
       </figcaption>
       <svg {width} height={TALL} aria-hidden="true">
         {@render grid(indoorScale.ticks, indoorScale.y, TALL)}
+        {@render past(TALL)}
         <rect
           x={GUTTER}
           width={plotWidth}
@@ -528,6 +711,27 @@
           />
         {/each}
         <path
+          d={gapArea(measured, predicted, x, indoorScale.y)}
+          fill="var(--kmp-indoor)"
+          opacity="0.22"
+        />
+        <path
+          d={linePath(predicted, x, indoorScale.y)}
+          fill="none"
+          stroke="var(--kmp-indoor)"
+          stroke-width="1.5"
+          stroke-dasharray="4 3"
+          stroke-linejoin="round"
+        />
+        <path
+          d={linePath(measured, x, indoorScale.y)}
+          fill="none"
+          stroke="var(--kmp-measured)"
+          stroke-width="2"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+        <path
           d={linePath(indoor, x, indoorScale.y)}
           fill="none"
           stroke="var(--kmp-indoor)"
@@ -546,6 +750,7 @@
         </figcaption>
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(supplyScale.ticks, supplyScale.y, SHORT)}
+          {@render past(SHORT)}
           <path
             d={stepPath(supply, x, supplyScale.y)}
             fill="none"
@@ -564,6 +769,7 @@
       </figcaption>
       <svg {width} height={SHORT} aria-hidden="true">
         {@render grid(powerScale.ticks, powerScale.y, SHORT)}
+        {@render past(SHORT)}
         {#each power as item, index (item.start)}
           {#if item.value !== null && item.value > 0}
             {@const rect = bar(item, powerScale.y, SHORT)}
@@ -574,7 +780,8 @@
               height={rect.height}
               rx={Math.min(2, rect.width / 2)}
               fill="var(--kmp-heat)"
-              opacity={hovered === null || hovered === index ? 1 : 0.55}
+              opacity={(hovered === null || hovered === index ? 1 : 0.55) *
+                (steps[index]?.past ? 0.5 : 1)}
             />
           {/if}
         {/each}
@@ -601,6 +808,7 @@
       {:else}
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(priceScale.ticks, priceScale.y, SHORT)}
+          {@render past(SHORT)}
           <path
             d={stepPath(price, x, priceScale.y)}
             fill="none"
@@ -623,6 +831,16 @@
           fill="var(--text-color-kumo-subtle)">{clock(tick)}</text
         >
       {/each}
+      {#if hasPast}
+        <text
+          x={nowX}
+          y="14"
+          text-anchor="middle"
+          font-size="11"
+          font-weight="600"
+          fill="var(--text-color-kumo-default)">{t("card_now")}</text
+        >
+      {/if}
     </svg>
 
     {#if selected}
@@ -632,60 +850,104 @@
             Date.parse(selected.end),
           )}</strong
         >
-        <dl>
-          <dt>{formatSigned(selectedChange, locale)}&nbsp;°C</dt>
-          <dd>
-            <span
-              class="kmp-key area"
-              style:color={selectedWay
-                ? `var(--kmp-${selectedWay})`
-                : "var(--kmp-axis)"}
-            ></span>{selectedLabel}
-          </dd>
-          <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
-          <dd>
-            <span
-              class="kmp-key"
-              class:none={!hasForecast}
-              style:color="var(--kmp-sent)"
-            ></span>{t("series_sent")}
-          </dd>
-          {#if hasForecast && selected.outdoor !== undefined && selected.outdoor !== null}
-            <dt>{formatTemperature(selected.outdoor, locale)}</dt>
+        {#if selected.past}
+          <dl>
+            <dt>{formatTemperature(selected.indoor, locale)}</dt>
             <dd>
-              <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-              ></span>{t("series_forecast")}
-            </dd>
-          {/if}
-          <dt>{formatTemperature(selected.indoor, locale)}</dt>
-          <dd>
-            <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
-              "panel_indoor",
-            )}
-          </dd>
-          {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
-            <dt>{formatTemperature(selected.supply, locale)}</dt>
-            <dd>
-              <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
-                "series_supply",
+              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
+                "series_measured",
               )}
             </dd>
-          {/if}
-          <dt>{formatPower(selected.power, locale)}</dt>
-          <dd>
-            <span class="kmp-key block" style:color="var(--kmp-heat)"></span>{t(
-              "series_power",
-            )}
-          </dd>
-          {#if selectedPrice !== undefined && selectedPrice !== null}
-            <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
+            <dt>{formatTemperature(selected.predicted, locale)}</dt>
             <dd>
-              <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
-                "series_price",
+              <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
+              ></span>{t("series_indoor_forecast", { lead })}
+            </dd>
+            {#if selectedMiss !== null}
+              <dt>{formatSigned(selectedMiss, locale)}&nbsp;°C</dt>
+              <dd><span class="kmp-key none"></span>{t("series_miss")}</dd>
+            {/if}
+            <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
+            <dd>
+              <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
+                selected.paused ? "series_told_paused" : "series_told",
               )}
             </dd>
-          {/if}
-        </dl>
+            <dt>{formatTemperature(selected.outdoor ?? null, locale)}</dt>
+            <dd>
+              <span class="kmp-key" style:color="var(--kmp-outdoor)"></span>{t(
+                "step_outdoor_sensor",
+              )}
+            </dd>
+            <dt>{formatPower(selected.power, locale)}</dt>
+            <dd>
+              <span class="kmp-key block" style:color="var(--kmp-heat)"
+              ></span>{t("series_power_estimated")}
+            </dd>
+            {#if selectedPrice !== undefined && selectedPrice !== null}
+              <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
+                  "series_price",
+                )}
+              </dd>
+            {/if}
+          </dl>
+        {:else}
+          <dl>
+            <dt>{formatSigned(selectedChange, locale)}&nbsp;°C</dt>
+            <dd>
+              <span
+                class="kmp-key area"
+                style:color={selectedWay
+                  ? `var(--kmp-${selectedWay})`
+                  : "var(--kmp-axis)"}
+              ></span>{selectedLabel}
+            </dd>
+            <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
+            <dd>
+              <span
+                class="kmp-key"
+                class:none={!hasForecast}
+                style:color="var(--kmp-sent)"
+              ></span>{t("series_sent")}
+            </dd>
+            {#if forecastAhead && selected.outdoor !== undefined && selected.outdoor !== null}
+              <dt>{formatTemperature(selected.outdoor, locale)}</dt>
+              <dd>
+                <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
+                ></span>{t("series_forecast")}
+              </dd>
+            {/if}
+            <dt>{formatTemperature(selected.indoor, locale)}</dt>
+            <dd>
+              <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
+                "panel_indoor",
+              )}
+            </dd>
+            {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
+              <dt>{formatTemperature(selected.supply, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
+                  "series_supply",
+                )}
+              </dd>
+            {/if}
+            <dt>{formatPower(selected.power, locale)}</dt>
+            <dd>
+              <span class="kmp-key block" style:color="var(--kmp-heat)"
+              ></span>{t("series_power")}
+            </dd>
+            {#if selectedPrice !== undefined && selectedPrice !== null}
+              <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
+                  "series_price",
+                )}
+              </dd>
+            {/if}
+          </dl>
+        {/if}
       </div>
     {/if}
   </div>

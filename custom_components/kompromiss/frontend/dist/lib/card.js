@@ -64,11 +64,29 @@ export const Overview = Schema.Struct({
   // Empty unless prices steer the plan.
   prices: Schema.Array(PricePoint),
   currency: Schema.NullOr(Schema.String),
+  // The quarter hours before now: the measured indoor temperature and what
+  // the plan made three hours earlier expected. Empty unless asked for, and
+  // absent from older versions.
+  history: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        start: Schema.String,
+        end: Schema.String,
+        indoor: NullableNumber,
+        predicted: NullableNumber,
+      }),
+    ),
+  ),
 });
 export const decodeOverview = Schema.decodeUnknownOption(Overview);
 // Follows the overview until the returned function is called. A reply the
 // card cannot read, or a refused subscription, arrives as null.
-export function followOverview(connection, language, onUpdate) {
+export function followOverview(
+  connection,
+  language,
+  onUpdate,
+  historyHours = 0,
+) {
   let stop;
   let closed = false;
   connection
@@ -76,7 +94,9 @@ export function followOverview(connection, language, onUpdate) {
       (reply) => {
         onUpdate(Option.getOrNull(decodeOverview(reply)));
       },
-      { type: "kompromiss/overview", language },
+      historyHours > 0
+        ? { type: "kompromiss/overview", language, history_hours: historyHours }
+        : { type: "kompromiss/overview", language },
       // Home Assistant subscribes again after the socket reconnects.
       { resubscribe: true },
     )
@@ -102,11 +122,11 @@ export function direction(offset) {
   }
   return offset > 0 ? "less" : "more";
 }
-// One quantity from the plan, skipping steps without it.
-export function series(plan, field) {
+// One quantity from the plan or the history, skipping steps without it.
+export function series(plan, pick) {
   const points = [];
   for (const step of plan) {
-    const value = step[field];
+    const value = pick(step);
     const start = Date.parse(step.start);
     const end = Date.parse(step.end);
     if (value !== null && Number.isFinite(start) && Number.isFinite(end)) {
@@ -119,6 +139,11 @@ export function series(plan, field) {
 export function upcoming(points, now, hours) {
   const until = now + hours * 3_600_000;
   return points.filter((point) => point.end > now && point.start < until);
+}
+// The steps that end within the last hours and start before now.
+export function recent(points, now, hours) {
+  const since = now - hours * 3_600_000;
+  return points.filter((point) => point.end > since && point.start < now);
 }
 // Where the real and the sent outdoor temperature sit on the card's scale,
 // as percentages of its width. The scale widens with the gap, so a large

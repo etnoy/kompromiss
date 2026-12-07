@@ -236,6 +236,46 @@ export const Snapshot = Schema.Struct({
 
 export type Snapshot = typeof Snapshot.Type;
 
+// One quarter hour of history from kompromiss/history: the means of what each
+// plan saw, and what plans made 1, 3 and 6 hours earlier expected indoors.
+export const HistoryRow = Schema.Struct({
+  start: Schema.String,
+  end: Schema.String,
+  indoor: NullableNumber,
+  outdoor: NullableNumber,
+  // The temperature the heat pump was told: the plan's, or the real outdoor
+  // temperature without a plan or while paused.
+  told: NullableNumber,
+  // The heat the model expects for that, in W. There is no heat meter.
+  power: NullableNumber,
+  // Null unless prices steered the plan.
+  price: NullableNumber,
+  paused: Schema.Boolean,
+  // Keyed by lead in hours, as a string.
+  predicted: Schema.Record(Schema.String, NullableNumber),
+});
+
+export type HistoryRow = typeof HistoryRow.Type;
+
+// How far forecasts at one lead were from the measurement. The error is
+// measured minus predicted, so a positive bias means warmer than expected.
+export const Accuracy = Schema.Struct({
+  lead: Schema.Number,
+  count: Schema.Number,
+  bias: NullableNumber,
+  mean_abs: NullableNumber,
+});
+
+export type Accuracy = typeof Accuracy.Type;
+
+export const History = Schema.Struct({
+  leads: Schema.Array(Schema.Number),
+  rows: Schema.Array(HistoryRow),
+  accuracy: Schema.Array(Accuracy),
+});
+
+export type History = typeof History.Type;
+
 export const EntrySummary = Schema.Struct({
   entry_id: Schema.String,
   title: Schema.String,
@@ -284,6 +324,10 @@ export interface OutgoingMessage {
   indoor?: readonly string[];
   // For kompromiss/overview's summary sentence.
   language?: string;
+  // How far back kompromiss/history reaches.
+  hours?: number;
+  // Hours of history kompromiss/overview sends with the plan.
+  history_hours?: number;
 }
 
 // The parts of Home Assistant's websocket connection the panel uses. Replies

@@ -262,7 +262,8 @@
 
 .kc-value[data-series="indoor"],
 .kc-value[data-series="heat"],
-.kc-value[data-series="price"] {
+.kc-value[data-series="price"],
+.kc-value[data-series="miss"] {
   text-decoration-line: underline;
   text-decoration-thickness: 3px;
   text-underline-offset: 0.22em;
@@ -289,6 +290,13 @@
 
 .kc-value[data-series="price"] {
   text-decoration-color: var(--kc-price);
+}
+
+/* The same tint as the gap between measured and forecast in the strip. */
+.kc-value[data-series="miss"] {
+  text-decoration-color: color-mix(in srgb, var(--kc-indoor) 40%, transparent);
+  text-decoration-thickness: 0.5em;
+  text-underline-offset: -0.3em;
 }
 
 .kc-plan {
@@ -358,12 +366,46 @@
   white-space: nowrap;
 }
 
-.kc-plan-ticks span[data-at="50"] {
+.kc-plan-ticks span[data-align="middle"] {
   transform: translateX(-50%);
 }
 
-.kc-plan-ticks span[data-at="100"] {
+.kc-plan-ticks span[data-align="end"] {
   transform: translateX(-100%);
+}
+
+/* The hours before now: what was measured, over what was forecast. */
+.kc-plan-past {
+  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);
+}
+
+.kc-plan-now {
+  stroke: var(--kc-muted);
+  stroke-dasharray: 2 2;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-measured {
+  fill: none;
+  stroke: var(--kc-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-miss {
+  fill: color-mix(in srgb, var(--kc-indoor) 22%, transparent);
+}
+
+.kc-plan-forecast {
+  fill: none;
+  stroke: var(--kc-indoor);
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
 }
 
 /* Way into the panel, for admins */

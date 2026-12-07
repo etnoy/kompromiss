@@ -162,7 +162,7 @@
         </div>
 
         {#if view === "forecast"}
-          <ForecastView {snapshot} {t} locale={language} {hour12} />
+          <ForecastView {snapshot} {session} {t} locale={language} {hour12} />
         {:else}
           <SettingsView
             {snapshot}

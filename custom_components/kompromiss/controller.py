@@ -28,22 +28,37 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.start import async_at_started
 
 from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
-from .models import OutputCommand
+from .history import PlanHistory, Sample
+from .models import ElectricityPriceData, OutputCommand
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
 from .state import ControllerState
 
 
+def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
+    """The price that applies at `now`, if prices cover it."""
+    for point in prices:
+        try:
+            start = datetime.fromisoformat(point.start_time).timestamp()
+            end = datetime.fromisoformat(point.end_time).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if start <= now < end:
+            return float(point.price)
+    return None
+
+
 class TemperatureController:
     """Runs the planning service on Home Assistant's events and timers."""
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         hass: HomeAssistant,
         repositories: Repositories,
         actual_temperature_entity_id: str | None,
         indoor_temperature_entity_ids: list[str],
+        history: PlanHistory | None = None,
     ):
         self._hass = hass
         self.planning = PlanningService(
@@ -63,6 +78,8 @@ class TemperatureController:
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
         # Unix time of the next plan if no sensor changes before then.
         self._next_plan_at: float | None = None
+        # What was measured and planned, for looking back.
+        self.history = history or PlanHistory()
 
     @property
     def output(self) -> HeatPumpOutput:
@@ -248,8 +265,36 @@ class TemperatureController:
         """Plan, send the result, then tell subscribers."""
         await self._async_send(await self.planning.async_plan())
         self.planning.update_reported(self._expected_report())
+        self._record_history()
         self._schedule_next_plan()
         await self._notify_subscribers()
+
+    def _record_history(self) -> None:
+        """Note what the heat pump was told now, and the plan if it got one."""
+        now = time.time()
+        planning = self.planning
+        state = planning.state
+        outdoor = state.actual_outdoor_temperature
+        # Without a plan, or while paused, the heat pump runs on the real
+        # outdoor temperature.
+        planned = planning.planned
+        told = planned if planned is not None else outdoor
+        plan = state.projected_indoor_temperature if planned is not None else None
+        self.history.record(
+            now,
+            Sample(
+                indoor=state.indoor_temperature,
+                outdoor=outdoor,
+                told=told,
+                power=None if told is None else planning.heat_for(told),
+                price=_price_at(state.electricity_price, now)
+                if planning.price_control_enabled
+                else None,
+                paused=not planning.enabled,
+            ),
+            plan=[float(step["temperature"]) for step in plan] if plan else None,
+            time_step=planning.time_step,
+        )
 
     async def _async_send(self, command: OutputCommand) -> None:
         if command.value is None:

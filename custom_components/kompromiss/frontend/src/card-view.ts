@@ -10,6 +10,8 @@ import type { CardHass } from "./lib/card.js";
 export interface CardOptions {
   title: string;
   hours: number;
+  // Hours before now to show; 0 for none.
+  historyHours: number;
 }
 
 export class CardView {

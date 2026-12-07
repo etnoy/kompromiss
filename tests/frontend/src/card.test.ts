@@ -9,6 +9,7 @@ import {
   followOverview,
   gapScale,
   peak,
+  recent,
   series,
   upcoming,
   type Overview,
@@ -79,15 +80,18 @@ void test("the overview decodes, and a reply it cannot read does not", () => {
 void test("a plan series skips steps without the value", () => {
   const plan = decoded().plan;
 
-  assert.deepEqual(series(plan, "indoor"), [
-    {
-      start: Date.parse("2026-12-07T10:00:00Z"),
-      end: Date.parse("2026-12-07T11:00:00Z"),
-      value: 21.2,
-    },
-  ]);
   assert.deepEqual(
-    series(plan, "power").map((point) => point.value),
+    series(plan, (step) => step.indoor),
+    [
+      {
+        start: Date.parse("2026-12-07T10:00:00Z"),
+        end: Date.parse("2026-12-07T11:00:00Z"),
+        value: 21.2,
+      },
+    ],
+  );
+  assert.deepEqual(
+    series(plan, (step) => step.power).map((point) => point.value),
     [1200, 0],
   );
 });
@@ -205,4 +209,56 @@ void test("peak finds the first highest step, or the first lowest", () => {
   assert.equal(peak([]), null);
   assert.equal(peak(points)?.start, 1);
   assert.equal(peak(points, true)?.start, 0);
+});
+
+void test("the history before now decodes, and older versions without it do", () => {
+  const withHistory = Option.getOrThrow(
+    decodeOverview({
+      ...OVERVIEW,
+      history: [
+        {
+          start: "2026-12-07T09:00:00+00:00",
+          end: "2026-12-07T09:15:00+00:00",
+          indoor: 21,
+          predicted: null,
+        },
+        {
+          start: "2026-12-07T09:15:00+00:00",
+          end: "2026-12-07T09:30:00+00:00",
+          indoor: 21.1,
+          predicted: 20.9,
+        },
+      ],
+    }),
+  );
+
+  const history = withHistory.history ?? [];
+  const now = Date.parse("2026-12-07T10:00:00Z");
+
+  assert.deepEqual(
+    series(history, (step) => step.predicted).map((point) => point.value),
+    [20.9],
+  );
+  assert.deepEqual(
+    recent(
+      series(history, (step) => step.indoor),
+      now,
+      0.75,
+    ).map((point) => point.value),
+    [21.1],
+  );
+  assert.equal(decoded().history, undefined);
+});
+
+void test("the card asks for history only when it shows some", async () => {
+  const connection = fakeConnection([]);
+
+  followOverview(connection, "en", () => {}, 3);
+  followOverview(connection, "en", () => {});
+  await Promise.resolve();
+
+  assert.deepEqual(connection.sent, [
+    { type: "kompromiss/overview", language: "en", history_hours: 3 },
+    { type: "kompromiss/overview", language: "en" },
+  ]);
 });

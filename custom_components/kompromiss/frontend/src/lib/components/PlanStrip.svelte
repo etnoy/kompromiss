@@ -7,6 +7,9 @@
     indoor,
     power,
     prices,
+    past = [],
+    forecast = [],
+    pastHours = 0,
     now,
     hours,
     minimum,
@@ -20,6 +23,11 @@
     power: PlanPoint[];
     // Empty unless prices steer the plan.
     prices: PlanPoint[];
+    // Measured indoor temperature before now, and what the plan made three
+    // hours earlier expected.
+    past?: PlanPoint[];
+    forecast?: PlanPoint[];
+    pastHours?: number;
     now: number;
     hours: number;
     minimum: number | null;
@@ -46,12 +54,23 @@
     ),
   );
 
+  // The strip starts before now only when there is something to show there.
+  const begin = $derived(
+    past.length > 0 && pastHours > 0 ? now - pastHours * 3_600_000 : now,
+  );
+
   function x(time: number) {
-    return ((Math.min(Math.max(time, now), end) - now) / (end - now)) * 100;
+    return (
+      ((Math.min(Math.max(time, begin), end) - begin) / (end - begin)) * 100
+    );
   }
 
+  const nowAt = $derived(x(now));
+
   const range = $derived.by(() => {
-    const values = indoor.map((point) => point.value);
+    const values = [...indoor, ...past, ...forecast].map(
+      (point) => point.value,
+    );
 
     for (const value of [minimum, maximum, target]) {
       if (value !== null) {
@@ -75,7 +94,7 @@
     }
 
     const points = [
-      `0 ${y(indoor[0].value)}`,
+      `${nowAt} ${y(indoor[0].value)}`,
       ...indoor.map(
         (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
       ),
@@ -83,6 +102,69 @@
 
     return `M${points.join(" L")}`;
   });
+
+  // A line through the middle of each step, broken where steps are missing.
+  function trace(points: readonly PlanPoint[]) {
+    let path = "";
+    let previous: number | undefined;
+
+    for (const point of points) {
+      const command = previous === point.start ? "L" : "M";
+      path += `${command}${x((point.start + point.end) / 2)} ${y(point.value)}`;
+      previous = point.end;
+    }
+
+    return path;
+  }
+
+  const pastLine = $derived(trace(past));
+
+  // Between the measured and the forecast temperature, where both exist.
+  const miss = $derived.by(() => {
+    const forecastAt = new Map(forecast.map((point) => [point.start, point]));
+    let path = "";
+    let run: PlanPoint[] = [];
+
+    const close = () => {
+      if (run.length > 1) {
+        const top = run.map(
+          (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
+        );
+
+        const bottom = run
+          .toReversed()
+          .map(
+            (point) =>
+              `${x((point.start + point.end) / 2)} ${y(forecastAt.get(point.start)?.value ?? point.value)}`,
+          );
+
+        path += `M${[...top, ...bottom].join(" L")}Z`;
+      }
+
+      run = [];
+    };
+
+    for (const point of past) {
+      const previous = run.at(-1);
+
+      if (
+        !forecastAt.has(point.start) ||
+        (previous && previous.end !== point.start)
+      ) {
+        close();
+      }
+
+      if (forecastAt.has(point.start)) {
+        run.push(point);
+      }
+    }
+
+    close();
+
+    return path;
+  });
+
+  const forecastLine = $derived(trace(forecast));
 
   const most = $derived(Math.max(...power.map((point) => point.value), 1));
 
@@ -126,11 +208,46 @@
 
   const height = $derived(prices.length > 0 ? PRICE_BOTTOM + 2 : HEAT_BOTTOM);
 
-  const ticks = $derived([
-    { at: 0, text: t("card_now") },
-    { at: 50, text: formatClock((now + end) / 2, locale, hour12) },
-    { at: 100, text: formatClock(end, locale, hour12) },
-  ]);
+  const ticks = $derived.by(() => {
+    const last = {
+      at: 100,
+      align: "end",
+      text: formatClock(end, locale, hour12),
+    };
+
+    if (begin === now) {
+      return [
+        { at: 0, align: "start", text: t("card_now") },
+        {
+          at: 50,
+          align: "middle",
+          text: formatClock((now + end) / 2, locale, hour12),
+        },
+        last,
+      ];
+    }
+
+    const ticks = [{ at: nowAt, align: "middle", text: t("card_now") }, last];
+
+    // The start of the strip, unless it would run into "Now".
+    return nowAt > 18
+      ? [
+          { at: 0, align: "start", text: formatClock(begin, locale, hour12) },
+          ...ticks,
+        ]
+      : ticks;
+  });
+
+  const label = $derived(
+    [
+      t(prices.length > 0 ? "card_chart_label_prices" : "card_chart_label", {
+        hours,
+      }),
+      begin === now ? "" : t("card_chart_past", { past: pastHours }),
+    ]
+      .join(" ")
+      .trim(),
+  );
 </script>
 
 <figure class="kc-plan">
@@ -139,11 +256,18 @@
     data-prices={prices.length > 0}
     preserveAspectRatio="none"
     role="img"
-    aria-label={t(
-      prices.length > 0 ? "card_chart_label_prices" : "card_chart_label",
-      { hours },
-    )}
+    aria-label={label}
   >
+    {#if begin !== now}
+      <rect
+        class="kc-plan-past"
+        x="0"
+        y={INDOOR_TOP - 3}
+        width={nowAt}
+        height={INDOOR_BOTTOM - INDOOR_TOP + 6}
+      />
+      <line class="kc-plan-now" x1={nowAt} x2={nowAt} y1="0" y2={height} />
+    {/if}
     {#if minimum !== null && maximum !== null}
       <rect
         class="kc-plan-band"
@@ -178,6 +302,15 @@
         height={bar.height}
       />
     {/each}
+    {#if miss}
+      <path class="kc-plan-miss" d={miss} />
+    {/if}
+    {#if forecastLine}
+      <path class="kc-plan-forecast" d={forecastLine} />
+    {/if}
+    {#if pastLine}
+      <path class="kc-plan-measured" d={pastLine} />
+    {/if}
     <path class="kc-plan-indoor" d={line} />
     {#if priceLine}
       <path class="kc-plan-price" d={priceLine} />
@@ -185,7 +318,9 @@
   </svg>
   <div class="kc-plan-ticks" aria-hidden="true">
     {#each ticks as tick (tick.at)}
-      <span data-at={tick.at} style={`left: ${tick.at}%`}>{tick.text}</span>
+      <span data-align={tick.align} style={`left: ${tick.at}%`}
+        >{tick.text}</span
+      >
     {/each}
   </div>
 </figure>

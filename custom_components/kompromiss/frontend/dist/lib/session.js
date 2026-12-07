@@ -19,6 +19,7 @@ import * as Stream from "effect/Stream";
 import { get, writable } from "svelte/store";
 import {
   EntrySummary,
+  History,
   SaveResult,
   SaveSensorsResult,
   Snapshot,
@@ -261,6 +262,21 @@ export class PanelSession {
               connection,
               { type: "kompromiss/temperature_sensors" },
               Schema.Array(TemperatureSensor),
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  // What was measured, told the heat pump and forecast over the last hours.
+  history(entryId, hours) {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/history", entry_id: entryId, hours },
+              History,
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

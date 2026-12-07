@@ -129,6 +129,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._planned
 
     @property
+    def time_step(self) -> float:
+        """Seconds between the steps of a plan."""
+        return self._regulator.time_step
+
+    def heat_for(self, told: float) -> float:
+        """The heat the model expects from the heat pump when told `told`."""
+        return self._regulator.heat_for(told)
+
+    @property
     def price_control_enabled(self) -> bool:
         return self._price_control_enabled
 

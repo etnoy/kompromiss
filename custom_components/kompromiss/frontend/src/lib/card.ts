@@ -94,6 +94,19 @@ export const Overview = Schema.Struct({
   // Empty unless prices steer the plan.
   prices: Schema.Array(PricePoint),
   currency: Schema.NullOr(Schema.String),
+  // The quarter hours before now: the measured indoor temperature and what
+  // the plan made three hours earlier expected. Empty unless asked for, and
+  // absent from older versions.
+  history: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        start: Schema.String,
+        end: Schema.String,
+        indoor: NullableNumber,
+        predicted: NullableNumber,
+      }),
+    ),
+  ),
 });
 
 export type Overview = typeof Overview.Type;
@@ -106,6 +119,7 @@ export function followOverview(
   connection: Connection,
   language: string,
   onUpdate: (overview: Overview | null) => void,
+  historyHours = 0,
 ) {
   let stop: (() => Promise<void>) | undefined;
   let closed = false;
@@ -115,7 +129,9 @@ export function followOverview(
       (reply) => {
         onUpdate(Option.getOrNull(decodeOverview(reply)));
       },
-      { type: "kompromiss/overview", language },
+      historyHours > 0
+        ? { type: "kompromiss/overview", language, history_hours: historyHours }
+        : { type: "kompromiss/overview", language },
       // Home Assistant subscribes again after the socket reconnects.
       { resubscribe: true },
     )
@@ -155,15 +171,15 @@ export interface PlanPoint {
   value: number;
 }
 
-// One quantity from the plan, skipping steps without it.
-export function series(
-  plan: Overview["plan"],
-  field: "indoor" | "power" | "simulated_outdoor",
+// One quantity from the plan or the history, skipping steps without it.
+export function series<Step extends { start: string; end: string }>(
+  plan: readonly Step[],
+  pick: (step: Step) => number | null,
 ) {
   const points: PlanPoint[] = [];
 
   for (const step of plan) {
-    const value = step[field];
+    const value = pick(step);
     const start = Date.parse(step.start);
     const end = Date.parse(step.end);
 
@@ -184,6 +200,17 @@ export function upcoming(
   const until = now + hours * 3_600_000;
 
   return points.filter((point) => point.end > now && point.start < until);
+}
+
+// The steps that end within the last hours and start before now.
+export function recent(
+  points: readonly PlanPoint[],
+  now: number,
+  hours: number,
+) {
+  const since = now - hours * 3_600_000;
+
+  return points.filter((point) => point.end > since && point.start < now);
 }
 
 // Where the real and the sent outdoor temperature sit on the card's scale,

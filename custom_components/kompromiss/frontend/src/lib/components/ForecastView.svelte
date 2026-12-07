@@ -14,20 +14,154 @@
     formatTemperature,
   } from "../format.js";
   import type { MessageKey, Translate } from "../i18n/translations.js";
-  import type { Snapshot, SupplyStatus } from "../types.js";
+  import type { PanelSession } from "../session.js";
+  import type { History, Snapshot, SupplyStatus } from "../types.js";
   import { forecastTrend } from "../weather.js";
 
   let {
     snapshot,
+    session,
     t,
     locale,
     hour12,
   }: {
     snapshot: Snapshot;
+    session: PanelSession;
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
   } = $props();
+
+  // The history covers a day; the chart shows as much of it as chosen.
+  const HISTORY_HOURS = 24;
+
+  const PAST_CHOICES = [0, 6, 24];
+
+  const LEAD_CHOICES = [1, 3, 6];
+
+  // Accuracy needs a few quarter hours before it means anything.
+  const ENOUGH = 4;
+
+  // The history changes one quarter hour at a time, so fetching it after
+  // every plan, but not more than once a minute, keeps it current.
+  const REFRESH = 60_000;
+
+  // The choices are remembered per browser. Storage may be unavailable, as in
+  // a private window, and then the defaults apply.
+  function remembered(key: string, choices: number[], fallback: number) {
+    try {
+      const stored = globalThis.localStorage.getItem(key);
+
+      return stored !== null && choices.includes(Number(stored))
+        ? Number(stored)
+        : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function remember(key: string, value: number) {
+    try {
+      globalThis.localStorage.setItem(key, String(value));
+    } catch {
+      // Not remembered; the choice still applies until the page reloads.
+    }
+  }
+
+  let pastHours = $state(remembered("kompromiss.past", PAST_CHOICES, 6));
+  let lead = $state(remembered("kompromiss.lead", LEAD_CHOICES, 3));
+  let history = $state<History | null>(null);
+  let historyError = $state<string | null>(null);
+
+  function choosePast(hours: number) {
+    pastHours = hours;
+    remember("kompromiss.past", hours);
+  }
+
+  function chooseLead(hours: number) {
+    lead = hours;
+    remember("kompromiss.lead", hours);
+  }
+
+  let loadedEntry = "";
+  let loadedAt = 0;
+
+  $effect(() => {
+    const entryId = snapshot.entry_id;
+    // Read so a new plan fetches the history again.
+    void snapshot.solved_at;
+
+    if (entryId !== loadedEntry) {
+      history = null;
+      historyError = null;
+      loadedAt = 0;
+    }
+
+    const wait = Math.max(0, loadedAt + REFRESH - Date.now());
+
+    const timer = setTimeout(() => {
+      loadedEntry = entryId;
+      loadedAt = Date.now();
+      void loadHistory(entryId);
+    }, wait);
+
+    return () => clearTimeout(timer);
+  });
+
+  async function loadHistory(entryId: string) {
+    try {
+      const reply = await session.history(entryId, HISTORY_HOURS);
+
+      // Another entry may have been chosen while this one loaded.
+      if (loadedEntry !== entryId) {
+        return;
+      }
+
+      history = reply;
+      historyError = null;
+    } catch (cause) {
+      if (loadedEntry !== entryId) {
+        return;
+      }
+
+      historyError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
+  const accuracy = $derived(
+    history?.accuracy.find((item) => item.lead === lead),
+  );
+
+  const accuracyText = $derived.by(() => {
+    if (!history || !accuracy) {
+      return null;
+    }
+
+    if (
+      accuracy.count < ENOUGH ||
+      accuracy.mean_abs === null ||
+      accuracy.bias === null
+    ) {
+      return t("accuracy_collecting", { lead });
+    }
+
+    const sentence = t("accuracy", {
+      hours: HISTORY_HOURS,
+      lead,
+      error: formatTemperature(accuracy.mean_abs, locale),
+    });
+
+    // A lean smaller than a sensor's resolution is not worth a sentence.
+    if (Math.abs(accuracy.bias) < 0.05) {
+      return sentence;
+    }
+
+    const lean = t(accuracy.bias > 0 ? "accuracy_warmer" : "accuracy_colder", {
+      bias: formatTemperature(Math.abs(accuracy.bias), locale),
+    });
+
+    return `${sentence} ${lean}`;
+  });
 
   // Offsets this small do not change what the heat pump does.
   const THRESHOLD = 0.2;
@@ -305,6 +439,9 @@
 
   <ForecastChart
     plan={snapshot.plan}
+    history={history?.rows ?? []}
+    {lead}
+    {pastHours}
     prices={snapshot.prices}
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.currency}
@@ -314,7 +451,61 @@
     {t}
     {locale}
     {hour12}
-  />
+  >
+    {#snippet tools()}
+      <div class="kmp-history">
+        <div class="kmp-history-choice">
+          <span id="kmp-past-label">{t("history_past")}</span>
+          <div
+            class="kmp-segmented"
+            role="group"
+            aria-labelledby="kmp-past-label"
+          >
+            {#each PAST_CHOICES as hours (hours)}
+              <button
+                type="button"
+                aria-pressed={pastHours === hours}
+                onclick={() => choosePast(hours)}
+                >{hours === 0
+                  ? t("history_off")
+                  : t("history_hours", { hours })}</button
+              >
+            {/each}
+          </div>
+        </div>
+        <div class="kmp-history-choice">
+          <span aria-hidden="true">{t("history_lead")}</span>
+          <div
+            class="kmp-segmented"
+            role="group"
+            aria-label={t("history_lead_label")}
+          >
+            {#each LEAD_CHOICES as hours (hours)}
+              <button
+                type="button"
+                aria-pressed={lead === hours}
+                onclick={() => chooseLead(hours)}
+                >{t("history_hours", { hours })}</button
+              >
+            {/each}
+          </div>
+          <span aria-hidden="true">{t("history_lead_after")}</span>
+        </div>
+      </div>
+    {/snippet}
+    {#snippet lede()}
+      {#if historyError}
+        <p class="kmp-check" role="status">
+          {t("history_failed", { error: historyError })}
+        </p>
+      {:else if accuracyText}
+        <p class="kmp-accuracy">
+          {accuracyText}
+          <small>{t("accuracy_help")}</small>
+        </p>
+      {/if}
+    {/snippet}
+  </ForecastChart>
 
   {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
     <IndoorVote
