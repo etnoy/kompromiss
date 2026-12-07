@@ -72,6 +72,19 @@ class FakeWeather:
         return self.points
 
 
+class FakeLearnedHeat:
+    def __init__(self, saved: dict | None = None) -> None:
+        self.saved = saved
+        self.writes = 0
+
+    async def async_load(self) -> dict | None:
+        return self.saved
+
+    async def async_save(self, learned: dict) -> None:
+        self.saved = learned
+        self.writes += 1
+
+
 class Clock:
     def __init__(self) -> None:
         self.now = 1_000_000.0
@@ -86,6 +99,7 @@ def _service(
     indoor: list[str] | None = None,
     clock: Clock | None = None,
     weather: FakeWeather | None = None,
+    learned_heat: FakeLearnedHeat | None = None,
     **options,
 ) -> PlanningService:
     service = PlanningService(
@@ -94,6 +108,7 @@ def _service(
         weather or FakeWeather(),
         OUTDOOR,
         [INDOOR] if indoor is None else indoor,
+        learned_heat=learned_heat or FakeLearnedHeat(),
         clock=clock or Clock(),
     )
     service.apply_options(OPTIONS | options)
@@ -279,3 +294,23 @@ async def test_a_missing_forecast_does_not_stop_the_plan():
     assert (await service.async_plan()).source is OutputSource.PLAN
     assert service.state.outdoor_forecast == []
     assert service.weather.status()["error"] == "weather.home has no hourly forecast"
+
+
+async def test_learned_heat_is_restored_saved_on_change_and_cleared():
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    first = FakeLearnedHeat()
+    service = _service(entities, learned_heat=first)
+    await service.async_plan()
+    await service.async_plan()
+    # Nothing new was learned between the two plans.
+    assert first.writes == 1
+
+    store = FakeLearnedHeat(first.saved | {"disturbance": 450.0})
+    service = _service(entities, learned_heat=store)
+    await service.async_restore()
+    await service.async_plan()
+    assert service.state.unexplained_heat == 450.0
+
+    await service.async_clear_learned_heat()
+    assert service.state.unexplained_heat == 0.0
+    assert store.saved["disturbance"] == 0.0

@@ -18,6 +18,7 @@ a heat pump that ignores its input is not mistaken for a house model error.
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any
 
 import numpy as np
 
@@ -51,7 +52,8 @@ class DisturbanceEstimator:
         self._model: ThermalModel | None = None
         self.disturbance = 0.0
         self.residual: float | None = None
-        self.learned = False
+        # Whether the last window was learned from; None before the first.
+        self.learned: bool | None = None
         # The most unexplained heat to believe in either direction, in W.
         self.limit = float("inf")
         self._restart()
@@ -69,11 +71,26 @@ class DisturbanceEstimator:
         self._held_outdoor: float | None = None
 
     def reset(self) -> None:
-        """Forget everything, for a new model."""
+        """Forget everything, for a new model or when asked to."""
         self.disturbance = 0.0
         self.residual = None
-        self.learned = False
+        self.learned = None
         self._restart()
+
+    def saved(self) -> dict[str, Any] | None:
+        """What was learned and the model it belongs to, to keep over a restart."""
+        if self._model is None:
+            return None
+        return {
+            "a": self._model.a.tolist(),
+            "b": self._model.b.tolist(),
+            "disturbance": self.disturbance,
+        }
+
+    def restore(self, saved: dict[str, Any]) -> None:
+        """Continue from `saved`. A different model at the next update drops it."""
+        self._model = ThermalModel(np.array(saved["a"]), np.array(saved["b"]))
+        self.disturbance = float(saved["disturbance"])
 
     def hold(self, heat_sent: float, heat_real: float) -> None:
         """Record the heat each source gives from now until the next update."""

@@ -52,6 +52,7 @@ class TemperatureController:
             repositories.weather,
             actual_temperature_entity_id,
             indoor_temperature_entity_ids,
+            learned_heat=repositories.learned_heat,
         )
         self._output = HeatPumpOutput(hass, repositories.heat_pump)
         self._output.on_error_change = self._notify_subscribers
@@ -142,6 +143,15 @@ class TemperatureController:
         """Send the plan to the heat pump, or pause and hand it back."""
         async with self._regulation_lock:
             self.planning.set_enabled(enabled)
+            if self._started:
+                await self._regulate()
+            else:
+                await self._notify_subscribers()
+
+    async def async_clear_learned_heat(self) -> None:
+        """Forget the learned heat and plan without it."""
+        async with self._regulation_lock:
+            await self.planning.async_clear_learned_heat()
             if self._started:
                 await self._regulate()
             else:

@@ -288,6 +288,22 @@ export class PanelSession {
       }),
     );
   }
+  // The subscription sends a snapshot with the cleared value.
+  clearLearnedHeat() {
+    const connection = this.connection;
+    const entryId = get(this.state).selected;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection && entryId
+          ? yield* request(
+              connection,
+              { type: "kompromiss/clear_learned_heat", entry_id: entryId },
+              Schema.Null,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
   async dispose() {
     const fiber = this.fiber;
     this.connection?.removeEventListener("ready", this.reconnected);

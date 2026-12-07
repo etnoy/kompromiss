@@ -22,7 +22,12 @@ from ..const import (
     SUPPLY_TEMPERATURE_SENSOR,
     WEATHER_ENTITY,
 )
-from ..contracts import EntityReader, PriceReader, WeatherReader
+from ..contracts import (
+    EntityReader,
+    LearnedHeatStore,
+    PriceReader,
+    WeatherReader,
+)
 from ..error import PriceError
 from ..indoor import combine, outlier
 from ..models import OutputCommand, OutputSource, PriceSource, TrackedEntities
@@ -65,11 +70,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         outdoor_entity_id: str | None,
         indoor_entity_ids: list[str],
         *,
+        learned_heat: LearnedHeatStore,
         regulator: MPCRegulator | None = None,
         clock: Callable[[], float] = _now,
     ) -> None:
         self._entities = entities
         self._prices = prices
+        self._learned_heat = learned_heat
+        # What is stored of the learned heat, to write only changes.
+        self._stored: dict[str, Any] | None = None
         self._clock = clock
         self._regulator = regulator or MPCRegulator(clock=clock)
         self._outdoor_entity_id = outdoor_entity_id
@@ -290,6 +299,25 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._price_control_enabled = price_control_enabled
         self._price_area = price_area
 
+    async def async_restore(self) -> None:
+        """Continue from the heat learned before the restart."""
+        self._stored = await self._learned_heat.async_load()
+        if self._stored is not None:
+            self._regulator.restore_learned_heat(self._stored)
+
+    async def async_clear_learned_heat(self) -> None:
+        """Forget the learned heat, also in storage."""
+        self._regulator.clear_learned_heat()
+        await self._async_store_learned_heat()
+
+    async def _async_store_learned_heat(self) -> None:
+        # It changes at most once per learning window, so write it right away.
+        learned = self._regulator.learned_heat()
+        if learned == self._stored:
+            return
+        self._stored = learned
+        await self._learned_heat.async_save(learned)
+
     async def async_plan(self) -> OutputCommand:
         """Plan if possible and return what the heat pump should be told."""
         if await self._async_try_plan() and self._enabled:
@@ -401,6 +429,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state = self._regulator.get_state()
         self._solved_at = self._clock()
         self._plan_error = None
+        await self._async_store_learned_heat()
         self._state.handed_back = not self._enabled
         # From now on the heat pump is expected to follow the new plan.
         self._update_supply(self._solved_at)
