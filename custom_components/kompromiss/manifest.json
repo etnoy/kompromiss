@@ -1,12 +1,12 @@
 {
   "domain": "kompromiss",
   "name": "Kompromiss",
-  "codeowners": [
-    "@etnoy"
-  ],
   "after_dependencies": [
     "nordpool",
     "tibber"
+  ],
+  "codeowners": [
+    "@etnoy"
   ],
   "config_flow": true,
   "dependencies": [
