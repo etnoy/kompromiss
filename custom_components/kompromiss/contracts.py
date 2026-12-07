@@ -8,7 +8,7 @@ never import a repository or Home Assistant.
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from .models import ElectricityPriceData, EntityReading, ForecastPoint, PriceSource
 
@@ -43,3 +43,11 @@ class WeatherReader(Protocol):
     async def async_hourly(self, entity_id: str) -> list[ForecastPoint]:
         """The entity's hourly forecast, raising WeatherError on failure."""
         ...
+
+
+class LearnedHeatStore(Protocol):
+    async def async_load(self) -> dict[str, Any] | None:
+        """What was saved, or None."""
+        ...
+
+    async def async_save(self, learned: dict[str, Any]) -> None: ...

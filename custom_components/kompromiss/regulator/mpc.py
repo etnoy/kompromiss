@@ -47,7 +47,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Final
+from typing import Any, Final
 
 import casadi as ca
 import numpy as np
@@ -187,6 +187,20 @@ class MPCRegulator(Regulator):
     def get_state(self) -> ControllerState:
         """Return the current controller state."""
         return self._state
+
+    def learned_heat(self) -> dict[str, Any] | None:
+        """The unexplained heat to keep over a restart."""
+        return self._estimator.saved()
+
+    def restore_learned_heat(self, saved: dict[str, Any]) -> None:
+        self._estimator.restore(saved)
+
+    def clear_learned_heat(self) -> None:
+        """Start learning again from zero."""
+        self._estimator.reset()
+        self._state.unexplained_heat = self._estimator.disturbance
+        self._state.prediction_residual = self._estimator.residual
+        self._state.model_learning = self._estimator.learned
 
     def update_parameters_from_options(self, options: dict) -> None:
         """Update MPC parameters from config entry options.

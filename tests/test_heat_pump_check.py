@@ -42,6 +42,10 @@ async def snapshot(hass, hass_ws_client, entry):
     return (await receive(client))["event"]
 
 
+def _unexplained_heat(hass, entry):
+    return hass.data[const.DOMAIN][entry.entry_id].planning.state.unexplained_heat
+
+
 async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_client):
     entry = await setup(hass)
 
@@ -53,7 +57,7 @@ async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_c
     assert result["model"] == {
         "unexplained_heat": 0.0,
         "residual": None,
-        "learning": False,
+        "learning": None,
     }
 
 
@@ -123,6 +127,40 @@ async def test_plan_is_refreshed_on_a_schedule(hass, freezer):
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert controller.planning.solved_at > first
+
+
+async def test_learned_heat_survives_a_restart(hass, hass_storage):
+    entry = await setup(hass)
+    key = f"{const.DOMAIN}.{entry.entry_id}.learned_heat"
+    assert hass_storage[key]["data"]["disturbance"] == 0.0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+    hass_storage[key]["data"]["disturbance"] = 450.0
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _unexplained_heat(hass, entry) == 450.0
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert key not in hass_storage
+
+
+async def test_learned_heat_can_be_cleared(hass, hass_ws_client, hass_storage):
+    entry = await setup(hass)
+    key = f"{const.DOMAIN}.{entry.entry_id}.learned_heat"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass_storage[key]["data"]["disturbance"] = 450.0
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/clear_learned_heat", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+
+    assert _unexplained_heat(hass, entry) == 0.0
+    assert hass_storage[key]["data"]["disturbance"] == 0.0
 
 
 async def test_floor_heating_plans_the_slab_temperature(hass, hass_ws_client):

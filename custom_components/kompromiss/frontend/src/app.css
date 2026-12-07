@@ -1519,6 +1519,28 @@ nav button[aria-current="page"]:not(:disabled):hover,
   font-size: 11px;
 }
 
+.kmp-learned {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  max-width: 38rem;
+}
+
+.kmp-learned h3 {
+  font-size: 0.8125rem;
+}
+
+.kmp-learned p {
+  margin: 0;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-learned p.error {
+  color: var(--text-color-kumo-danger);
+}
+
 .kmp-savebar {
   position: fixed;
   right: 1.5rem;

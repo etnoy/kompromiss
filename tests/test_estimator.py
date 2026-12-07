@@ -73,6 +73,25 @@ def test_restarts_after_a_long_gap_instead_of_learning_from_it():
     assert estimator.residual is None
 
 
+def test_keeps_what_it_learned_for_the_same_model():
+    saved = _run_estimator(800.0).saved()
+    estimator = DisturbanceEstimator()
+    estimator.restore(saved)
+
+    estimator.update(0.0, house_model(R, C), 21.0, OUTDOOR, HeatSource.SENT)
+
+    assert estimator.disturbance == saved["disturbance"]
+
+
+def test_drops_what_it_learned_with_another_model():
+    estimator = DisturbanceEstimator()
+    estimator.restore(_run_estimator(800.0).saved())
+
+    estimator.update(0.0, house_model(0.004, C), 21.0, OUTDOOR, HeatSource.SENT)
+
+    assert estimator.disturbance == 0.0
+
+
 def test_floor_slab_starts_in_balance_with_todays_heat_loss():
     model = floor_heating_model(R, C, 0.0006, 1.5e7)
     state = DisturbanceEstimator().update(0.0, model, 21.0, OUTDOOR, HeatSource.SENT)
