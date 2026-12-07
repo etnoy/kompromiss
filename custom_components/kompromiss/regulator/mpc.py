@@ -149,6 +149,9 @@ class MPCParameters:
 # Which heat the heat pump delivered, judged from its supply water.
 _HEAT_SOURCE: Final = {
     SupplyStatus.FOLLOWING: HeatSource.SENT,
+    # On its way to the heat for the temperature sent, so it delivers neither
+    # that heat nor the heat for the real outdoor temperature.
+    SupplyStatus.CATCHING_UP: HeatSource.UNKNOWN,
     SupplyStatus.REAL_OUTDOOR: HeatSource.REAL,
     SupplyStatus.WARMER: HeatSource.UNKNOWN,
     SupplyStatus.COLDER: HeatSource.UNKNOWN,

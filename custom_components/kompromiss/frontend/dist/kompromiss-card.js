@@ -108,9 +108,12 @@ var en_default = {
   supply_no_sensor: "No supply water sensor",
   supply_waiting: "Checking\u2026",
   supply_following: "Follows Kompromiss",
+  supply_catching_up: "Catching up",
   supply_real_outdoor: "Not connected",
   supply_warmer: "Heats more than asked",
   supply_colder: "Heats less than asked",
+  supply_note_catching_up:
+    "The supply water is {measured} and moving towards the {expected} the heat curve gives for the temperature Kompromiss sends. The water takes a while to warm or cool, so Kompromiss does not learn from this time.",
   supply_note_real_outdoor:
     "The supply water is {measured}. The heat curve gives {real} for the real outdoor temperature and {expected} for the temperature Kompromiss sends, so the heat pump is not using Kompromiss's temperature yet.",
   supply_note_warmer:
@@ -479,9 +482,12 @@ var sv_default = {
   supply_no_sensor: "Ingen framledningsgivare",
   supply_waiting: "Kontrollerar\u2026",
   supply_following: "F\xF6ljer Kompromiss",
+  supply_catching_up: "Kommer ikapp",
   supply_real_outdoor: "Inte ansluten",
   supply_warmer: "V\xE4rmer mer \xE4n beg\xE4rt",
   supply_colder: "V\xE4rmer mindre \xE4n beg\xE4rt",
+  supply_note_catching_up:
+    "Framledningen \xE4r {measured} och n\xE4rmar sig de {expected} som v\xE4rmekurvan ger f\xF6r temperaturen Kompromiss skickar. Vattnet tar en stund att v\xE4rmas eller svalna, s\xE5 Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
   supply_note_real_outdoor:
     "Framledningen \xE4r {measured}. V\xE4rmekurvan ger {real} f\xF6r den verkliga utetemperaturen och {expected} f\xF6r temperaturen Kompromiss skickar, s\xE5 v\xE4rmepumpen anv\xE4nder inte Kompromiss temperatur \xE4n.",
   supply_note_warmer:

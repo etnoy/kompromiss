@@ -1,21 +1,28 @@
 """Check that the heat pump does what Kompromiss tells it, from its supply water.
 
 The heat pump turns the outdoor temperature it is given into a supply water
-temperature with its heat curve, and reaches it within minutes. A supply water
-sensor therefore shows quickly whether the heat pump follows the temperature
-Kompromiss sent, follows the real outdoor temperature instead (it is not
-connected, or Kompromiss is only simulating), or follows neither, for example
-while it makes hot water, defrosts or runs at its limit.
+temperature with its heat curve. A supply water sensor therefore shows whether
+the heat pump follows the temperature Kompromiss sent, follows the real outdoor
+temperature instead (it is not connected, or Kompromiss is only simulating), or
+follows neither, for example while it makes hot water, defrosts or runs at its
+limit.
 
 The heat pump's response and the sensor are both smoothed with the same time
 constant, so the comparison waits for the heat pump to settle after a change.
 A new verdict must also hold for a while before it counts, so a defrost of a
 few minutes passes unnoticed while an hour of hot water does not.
+
+The water in the heating system warms and cools much more slowly than the
+outdoor temperature Kompromiss sends changes, so the supply can take a long
+time to reach the heat curve. A supply outside the band that has moved towards
+the temperature Kompromiss sent over the last half hour, by more than changes
+in the real outdoor temperature explain, is catching up, not ignoring its input.
 """
 
 from __future__ import annotations
 
 import math
+from collections import deque
 from enum import StrEnum
 
 from .const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
@@ -31,12 +38,18 @@ SETTLE = 1800.0
 # How long a new verdict must hold before it replaces the old one, in seconds.
 # Defrosts take 5 to 10 minutes.
 PERSIST = 900.0
+# How far back to look for the supply moving towards the temperature sent, in
+# seconds, and how far it must have moved in that time, in °C.
+TREND = 1800.0
+TREND_MIN = 0.5
 
 
 class SupplyStatus(StrEnum):
     NO_SENSOR = "no_sensor"
     WAITING = "waiting"
     FOLLOWING = "following"
+    # Outside the band, but moving towards the temperature Kompromiss sent.
+    CATCHING_UP = "catching_up"
     REAL_OUTDOOR = "real_outdoor"
     WARMER = "warmer"
     COLDER = "colder"
@@ -97,6 +110,9 @@ class SupplyMonitor:
         self._candidate: SupplyStatus | None = None
         self._candidate_since: float | None = None
         self._stable: SupplyStatus | None = None
+        # Times, smoothed supply readings and heat curve values for the real
+        # outdoor temperature, from just before TREND ago until now.
+        self._history: deque[tuple[float, float, float | None]] = deque()
 
     @property
     def measured(self) -> float | None:
@@ -142,7 +158,8 @@ class SupplyMonitor:
         if outdoor is not None:
             self._expected_real.hold(heat_curve(*self.curve, outdoor))
 
-        verdict = self._verdict()
+        self._remember(now)
+        verdict = self._verdict(now)
         if verdict is not self._candidate:
             self._candidate = verdict
             self._candidate_since = now
@@ -163,7 +180,35 @@ class SupplyMonitor:
         self._promote(now)
         return self._stable or SupplyStatus.WAITING
 
-    def _verdict(self) -> SupplyStatus | None:
+    def _remember(self, now: float) -> None:
+        """Keep the readings since TREND ago, and the last one before that."""
+        if self.measured is None:
+            return
+        self._history.append((now, self.measured, self.expected_real))
+        while len(self._history) > 1 and self._history[1][0] <= now - TREND:
+            self._history.popleft()
+
+    def _catching_up(self, now: float) -> bool:
+        """Whether the supply has been moving towards the temperature sent.
+
+        Movement that a change in the real outdoor temperature explains does
+        not count, so a heat pump that ignores its input is not taken for a
+        slow one.
+        """
+        if self.measured is None or self.expected is None or not self._history:
+            return False
+        then, measured_then, real_then = self._history[0]
+        elapsed = now - then
+        if elapsed < TREND:
+            return False
+        moved = self.measured - measured_then
+        if real_then is not None and self.expected_real is not None:
+            moved -= self.expected_real - real_then
+        towards = math.copysign(1.0, self.expected - self.measured)
+        # After a long gap between readings, judge the rate, not the total.
+        return moved * towards * TREND / elapsed >= TREND_MIN
+
+    def _verdict(self, now: float) -> SupplyStatus | None:
         measured = self.measured
         if measured is None or (self.expected is None and self.expected_real is None):
             return None
@@ -172,6 +217,8 @@ class SupplyMonitor:
             and abs(measured - self.expected) <= self._tolerance
         ):
             return SupplyStatus.FOLLOWING
+        if self._catching_up(now):
+            return SupplyStatus.CATCHING_UP
         if (
             self.expected_real is not None
             and abs(measured - self.expected_real) <= self._tolerance
