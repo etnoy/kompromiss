@@ -6,6 +6,7 @@ import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
 
 export const GROUPS: readonly SettingGroup[] = [
   "sensors",
+  "output",
   "comfort",
   "price",
   "heat_pump",
@@ -115,7 +116,7 @@ export function parseField(
 
   const text = String(raw).trim();
 
-  if (["text", "sensor", "price_area"].includes(definition.kind)) {
+  if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
     return Result.succeed(text);
   }
 

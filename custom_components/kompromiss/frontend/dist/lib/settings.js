@@ -4,6 +4,7 @@
 import * as Result from "effect/Result";
 export const GROUPS = [
   "sensors",
+  "output",
   "comfort",
   "price",
   "heat_pump",
@@ -65,7 +66,7 @@ export function parseField(definition, raw) {
     return Result.succeed(raw === true);
   }
   const text = String(raw).trim();
-  if (["text", "sensor", "price_area"].includes(definition.kind)) {
+  if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
     return Result.succeed(text);
   }
   if (text === "") {

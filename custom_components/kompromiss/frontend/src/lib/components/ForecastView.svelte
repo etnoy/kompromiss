@@ -6,6 +6,7 @@
   import { adjustment } from "../chart.js";
   import {
     formatClock,
+    formatCountdown,
     formatNumber,
     formatPower,
     formatSigned,
@@ -91,6 +92,70 @@
       : null;
   });
 
+  // Ticks once a second for the countdown to the next plan.
+  let clock = $state(Date.now());
+
+  $effect(() => {
+    const timer = setInterval(() => {
+      clock = Date.now();
+    }, 1000);
+
+    return () => clearInterval(timer);
+  });
+
+  const nextPlan = $derived.by(() => {
+    if (snapshot.next_plan_at === null) {
+      return null;
+    }
+
+    const left = snapshot.next_plan_at * 1000 - clock;
+
+    return left > 0
+      ? t("fact_next", { countdown: formatCountdown(left) })
+      : t("fact_next_due");
+  });
+
+  const output = $derived(snapshot.output);
+
+  // What the device shows, in the facts row.
+  const outputFact = $derived.by(() => {
+    if (!output.entity_id) {
+      return t("output_none");
+    }
+
+    if (output.error === "unavailable") {
+      return t("output_unavailable");
+    }
+
+    return output.error
+      ? t("output_failed")
+      : formatTemperature(output.value, locale);
+  });
+
+  // Anything about the device that needs explaining.
+  const outputNote = $derived.by(() => {
+    if (!output.entity_id) {
+      return null;
+    }
+
+    if (output.error === "unavailable") {
+      return t("output_note_unavailable", { entity: output.entity_id });
+    }
+
+    if (output.error) {
+      return t("output_note_failed", {
+        entity: output.entity_id,
+        error: output.error,
+      });
+    }
+
+    return output.source === "fallback"
+      ? t("output_note_fallback", {
+          value: formatTemperature(output.value, locale),
+        })
+      : null;
+  });
+
   const heroParts = $derived(parts(t(heroKey)));
   const indoorParts = $derived(parts(t("hero_indoor")));
 
@@ -137,6 +202,12 @@
       <dt>{t("fact_power")}</dt>
       <dd>{formatPower(now.power, locale)}</dd>
     </div>
+    <div>
+      <dt>{t("fact_output")}</dt>
+      <dd class:muted={!output.entity_id || output.error !== null}>
+        {outputFact}
+      </dd>
+    </div>
     {#if supply.status !== "no_sensor"}
       <div>
         <dt>{t("fact_heat_pump")}</dt>
@@ -152,15 +223,21 @@
     <p class="kmp-solved">
       {#if snapshot.solved_at}
         {t("fact_solved", {
-          time: formatClock(snapshot.solved_at * 1000, locale, hour12),
+          time: formatClock(snapshot.solved_at * 1000, locale, hour12, true),
           ms: formatNumber(snapshot.computation_ms, locale, 0),
         })}
       {:else}
         {t("fact_not_solved")}
       {/if}
+      {#if nextPlan}
+        <span class="kmp-next" title={t("fact_next_help")}>{nextPlan}</span>
+      {/if}
     </p>
   </dl>
 
+  {#if outputNote}
+    <p class="kmp-check" role="status">{outputNote}</p>
+  {/if}
   {#if supplyNote}
     <p class="kmp-check" role="status">{supplyNote}</p>
   {/if}

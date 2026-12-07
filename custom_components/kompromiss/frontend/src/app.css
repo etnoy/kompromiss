@@ -538,6 +538,20 @@ nav button[aria-current="page"]:not(:disabled):hover {
   font-weight: 500;
 }
 
+/* The countdown sits under the planned time; fixed-width digits keep it
+   from shifting as it ticks. */
+.kmp-solved .kmp-next {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A fact with nothing to report yet, such as no device chosen. */
+.kmp-facts dd.muted {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
 /* Why the heat pump is not doing what Kompromiss sends. */
 .kmp-check {
   max-width: 48rem;

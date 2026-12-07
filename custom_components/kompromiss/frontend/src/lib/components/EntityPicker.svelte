@@ -11,7 +11,9 @@
     value,
     label,
     helper,
-    entities,
+    domains,
+    deviceClasses,
+    entities = null,
     onchange,
   }: {
     id: string;
@@ -19,9 +21,10 @@
     value: string;
     label: string;
     helper: string;
-    // The sensors Kompromiss accepts; null while they load, which offers
-    // every temperature sensor instead.
-    entities: readonly string[] | null;
+    domains: readonly string[];
+    deviceClasses?: readonly string[] | undefined;
+    // Only these entities, or null for every entity in the domains.
+    entities?: readonly string[] | null;
     onchange: (value: string) => void;
   } = $props();
 
@@ -53,8 +56,8 @@
         value,
         label,
         helper,
-        includeDomains: ["sensor"],
-        includeDeviceClasses: entities ? undefined : ["temperature"],
+        includeDomains: [...domains],
+        includeDeviceClasses: deviceClasses ? [...deviceClasses] : undefined,
         includeEntities: entities ? [...entities] : undefined,
       });
     });

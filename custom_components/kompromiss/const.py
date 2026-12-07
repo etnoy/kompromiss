@@ -63,6 +63,10 @@ DEFAULT_HEATER_THERMAL_POWER = 10000.0
 # follows the temperature Kompromiss sends
 SUPPLY_TEMPERATURE_SENSOR = "supply_temperature_sensor"
 DEFAULT_SUPPLY_TEMPERATURE_SENSOR = ""
+# Number entity that feeds the heat pump's outdoor sensor input, such as an
+# Ohmigo Ohm on WiFi. Empty leaves sending the temperature to the user.
+OUTPUT_ENTITY = "output_entity"
+DEFAULT_OUTPUT_ENTITY = ""
 # The heat pump's heat curve: supply water temperature = intercept + slope *
 # outdoor temperature. Only the supply check uses it; the plan assumes the
 # curve is tuned to hold the target temperature.

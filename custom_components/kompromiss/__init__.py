@@ -105,6 +105,10 @@ async def async_options_updated(hass: HomeAssistant, config_entry: ConfigEntry) 
 
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    controller = hass.data[DOMAIN].get(config_entry.entry_id)
+    if controller:
+        # Nothing updates the heat pump once Kompromiss is gone.
+        await controller.async_release()
     unload_ok = await hass.config_entries.async_unload_platforms(
         config_entry, PLATFORMS
     )

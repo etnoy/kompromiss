@@ -107,7 +107,24 @@
       value={String(value)}
       {label}
       helper={help}
+      domains={["sensor"]}
+      deviceClasses={sensors ? undefined : ["temperature"]}
       entities={sensors?.map((sensor) => sensor.entity_id) ?? null}
+      onchange={(entity) => onchange(entity)}
+    />
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+  </div>
+{:else if definition.kind === "output" && hass}
+  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
+    <EntityPicker
+      {id}
+      {hass}
+      value={String(value)}
+      {label}
+      helper={help}
+      domains={["number", "input_number"]}
       onchange={(entity) => onchange(entity)}
     />
     {#if error !== null}
@@ -172,7 +189,9 @@
       <input
         {id}
         type="text"
-        inputmode={definition.kind === "text" ? "text" : "decimal"}
+        inputmode={definition.kind === "text" || definition.kind === "output"
+          ? "text"
+          : "decimal"}
         autocomplete="off"
         spellcheck="false"
         value={String(value)}

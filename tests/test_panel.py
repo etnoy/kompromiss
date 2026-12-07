@@ -105,6 +105,9 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
         expected = intercept + slope * row["simulated_outdoor"]
         assert row["supply"] == pytest.approx(expected)
     assert snapshot["solved_at"] is not None
+    assert snapshot["next_plan_at"] == pytest.approx(
+        snapshot["solved_at"] + const.REPLAN_INTERVAL, abs=5
+    )
 
     hass.states.async_set(OUTDOOR, "-4.0")
     await hass.async_block_till_done()

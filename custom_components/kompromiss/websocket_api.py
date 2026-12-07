@@ -16,6 +16,7 @@ from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
+    OUTPUT_ENTITY,
     SUPPLY_TEMPERATURE_SENSOR,
 )
 from .controller import TemperatureController
@@ -86,6 +87,7 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
         "entry_id": entry.entry_id,
         "title": entry.title,
         "solved_at": controller.solved_at,
+        "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,
         "sensors": {
             "outdoor": controller.outdoor_temperature_entity_id,
@@ -117,6 +119,12 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             for point in (state.electricity_price or [])
         ],
         "price": _price(controller),
+        "output": {
+            "entity_id": controller.output.entity_id,
+            "value": controller.output.sent,
+            "source": controller.output.source,
+            "error": controller.output.error,
+        },
         "settings": current_settings(dict(entry.options)),
         "definitions": describe_settings(),
     }
@@ -208,6 +216,9 @@ async def _ws_save_settings(
             sensor["entity_id"] for sensor in temperature_sensors(hass)
         }:
             raise vol.Invalid("not_a_sensor", path=[SUPPLY_TEMPERATURE_SENSOR])
+        output = msg["settings"].get(OUTPUT_ENTITY)
+        if output and hass.states.get(output) is None:
+            raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the
         # panel can attach to the offending field rather than a command error.

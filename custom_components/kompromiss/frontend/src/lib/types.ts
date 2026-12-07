@@ -14,6 +14,9 @@ export const SettingKind = Schema.Literals([
   // One of the areas the Nord Pool integration is set up for, or an empty
   // string for its first.
   "price_area",
+  // A number or input_number entity ID for the device that feeds the heat
+  // pump, or an empty string for none.
+  "output",
 ]);
 
 export type SettingKind = typeof SettingKind.Type;
@@ -21,6 +24,7 @@ export type SettingKind = typeof SettingKind.Type;
 export const SettingGroup = Schema.Literals([
   // The outdoor and indoor sensors; the panel adds these fields itself.
   "sensors",
+  "output",
   "comfort",
   "price",
   "heat_pump",
@@ -141,6 +145,8 @@ export const Snapshot = Schema.Struct({
   entry_id: Schema.String,
   title: Schema.String,
   solved_at: NullableNumber,
+  // When the next plan is due if no sensor changes first.
+  next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
   // Null until the sensors are chosen in the panel.
   sensors: Schema.Struct({ outdoor: NullableString, indoor: NullableString }),
@@ -162,6 +168,15 @@ export const Snapshot = Schema.Struct({
     area: NullableString,
     currency: NullableString,
     areas: Schema.Array(Schema.String),
+  }),
+  // What was last set on the device that feeds the heat pump.
+  output: Schema.Struct({
+    entity_id: NullableString,
+    value: NullableNumber,
+    // "fallback" is the real outdoor temperature, sent when there is no plan.
+    source: Schema.NullOr(Schema.Literals(["plan", "fallback"])),
+    // "unavailable", or why Home Assistant refused the value.
+    error: NullableString,
   }),
   settings: Settings,
   definitions: Schema.Array(SettingDefinition),

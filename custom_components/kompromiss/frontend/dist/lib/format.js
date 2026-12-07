@@ -28,11 +28,14 @@ export function formatPower(value, locale) {
     ? "–"
     : `${formatNumber(value / 1000, locale, 1)}\u{A0}kW`;
 }
-export function formatClock(time, locale, hour12) {
+export function formatClock(time, locale, hour12, seconds = false) {
   const options = {
     hour: "2-digit",
     minute: "2-digit",
   };
+  if (seconds) {
+    options.second = "2-digit";
+  }
   if (hour12 !== undefined) {
     options.hour12 = hour12;
   }
@@ -44,4 +47,11 @@ export function hour12Preference(timeFormat) {
     return true;
   }
   return timeFormat === "24" ? false : undefined;
+}
+// A countdown as m:ss, never below zero.
+export function formatCountdown(milliseconds) {
+  const total = Math.max(Math.ceil(milliseconds / 1000), 0);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

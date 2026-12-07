@@ -14,6 +14,7 @@ function snapshot(entryId: string) {
     entry_id: entryId,
     title: entryId,
     solved_at: null,
+    next_plan_at: null,
     computation_ms: null,
     sensors: { outdoor: "sensor.outdoor", indoor: "sensor.indoor" },
     now: {
@@ -35,6 +36,7 @@ function snapshot(entryId: string) {
     readiness: [],
     prices: [],
     price: { enabled: false, area: null, currency: null, areas: [] },
+    output: { entity_id: null, value: null, source: null, error: null },
     settings: { target_temperature: 21 },
     definitions: [],
   };

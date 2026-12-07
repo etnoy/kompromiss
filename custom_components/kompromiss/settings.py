@@ -20,8 +20,8 @@ class Setting:
 
     key: str
     group: str
-    # "number", "integer", "boolean", "text", "sensor" or "price_area" (one of
-    # the areas Nord Pool is set up for)
+    # "number", "integer", "boolean", "text", "sensor", "price_area" (one of
+    # the areas Nord Pool is set up for) or "output" (a number entity)
     kind: str
     default: Any
     minimum: float | None = None
@@ -38,6 +38,13 @@ class Setting:
             # A sensor entity ID, or empty for none.
             return vol.All(
                 str, vol.Strip, vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+$"))
+            )
+        if self.kind == "output":
+            # A number or input_number entity ID, or empty for none.
+            return vol.All(
+                str,
+                vol.Strip,
+                vol.Any("", vol.Match(r"^(number|input_number)\.[a-z0-9_]+$")),
             )
         coerce = int if self.kind == "integer" else float
         return vol.All(
@@ -91,6 +98,13 @@ SETTINGS: tuple[Setting, ...] = (
         "price",
         "price_area",
         const.DEFAULT_ELECTRICITY_PRICE_AREA,
+    ),
+    # Sending the temperature
+    Setting(
+        const.OUTPUT_ENTITY,
+        "output",
+        "output",
+        const.DEFAULT_OUTPUT_ENTITY,
     ),
     # Heat pump
     Setting(
