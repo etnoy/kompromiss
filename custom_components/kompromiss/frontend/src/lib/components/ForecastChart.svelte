@@ -34,8 +34,8 @@
     locale,
     hour12,
   }: {
-    plan: PlanStep[];
-    prices: PricePoint[];
+    plan: readonly PlanStep[];
+    prices: readonly PricePoint[];
     priceEnabled: boolean;
     currency: string | null;
     outdoorNow: number | null;

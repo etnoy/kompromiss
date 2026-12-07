@@ -21,7 +21,7 @@
   // The search box only earns its place once the list gets long.
   const SEARCH_FROM = 7;
 
-  let sensors = $state<TemperatureSensor[] | null>(null);
+  let sensors = $state<readonly TemperatureSensor[] | null>(null);
   let loadError = $state<string | null>(null);
 
   let chosen = $state<Record<Role, string | null>>({

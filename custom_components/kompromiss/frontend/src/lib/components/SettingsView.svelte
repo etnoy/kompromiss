@@ -33,7 +33,7 @@
   let savedNotice = $state(false);
   let saveError = $state<string | null>(null);
   let serverErrors = $state<Record<string, string>>({});
-  let baseline = $state<Record<string, SettingValue>>({});
+  let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
   const definitions = $derived(snapshot.definitions);

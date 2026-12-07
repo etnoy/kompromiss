@@ -1,6 +1,33 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/session.ts by pnpm run build. Do not edit.
 // Talks to the kompromiss/* websocket commands and keeps the latest snapshot.
+//
+// The websocket work runs as Effect programs. Loading the entries and following
+// an entry's snapshots run in one fiber at a time: starting a new one interrupts
+// the last, which closes its subscription before the next one opens.
+// Effect modules are imported one by one; the "effect" barrel defeats tree
+// shaking and would add most of the library to the panel bundle.
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import { flow } from "effect/Function";
+import * as Queue from "effect/Queue";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { get, writable } from "svelte/store";
+import {
+  EntrySummary,
+  SaveResult,
+  SaveSensorsResult,
+  Snapshot,
+  TemperatureSensor,
+} from "./types.js";
+// Home Assistant rejected a websocket command.
+export class HomeAssistantError extends Data.TaggedError(
+  "HomeAssistantError",
+) {}
+// A reply did not match the shape in types.ts.
+export class InvalidReply extends Data.TaggedError("InvalidReply") {}
+export class NotConnected extends Data.TaggedError("NotConnected") {}
 // Home Assistant rejects websocket calls with plain { code, message } objects.
 function hasMessage(cause) {
   return (
@@ -10,8 +37,87 @@ function hasMessage(cause) {
     typeof cause.message === "string"
   );
 }
-function describeError(cause) {
-  return hasMessage(cause) ? cause.message : String(cause);
+function rejected(cause) {
+  return new HomeAssistantError({
+    message: hasMessage(cause) ? cause.message : String(cause),
+  });
+}
+function decodeReply(schema, command) {
+  return flow(
+    Schema.decodeUnknownEffect(schema),
+    Effect.mapError(
+      (error) =>
+        new InvalidReply({
+          command,
+          message: `Unexpected reply to ${command}: ${error.message}`,
+        }),
+    ),
+  );
+}
+function request(connection, message, schema) {
+  return Effect.tryPromise({
+    try: () => connection.sendMessagePromise(message),
+    catch: rejected,
+  }).pipe(Effect.flatMap(decodeReply(schema, message.type)));
+}
+// Snapshots for one entry. The subscription lives as long as the stream runs.
+// Only the newest snapshot matters, so a slow consumer skips stale ones.
+function snapshots(connection, entryId) {
+  const message = { type: "kompromiss/subscribe", entry_id: entryId };
+  const decodeSnapshot = decodeReply(Snapshot, message.type);
+  return Stream.callback(
+    (queue) =>
+      Effect.acquireRelease(
+        Effect.tryPromise({
+          try: () =>
+            connection.subscribeMessage((reply) => {
+              Queue.offerUnsafe(queue, reply);
+            }, message),
+          catch: rejected,
+        }),
+        // The socket may already be closed, leaving nothing to release.
+        (unsubscribe) => Effect.ignore(Effect.tryPromise(unsubscribe)),
+      ),
+    { bufferSize: 1, strategy: "sliding" },
+  ).pipe(Stream.mapEffect((reply) => decodeSnapshot(reply)));
+}
+function update(state, change) {
+  return Effect.sync(() => state.update(change));
+}
+function follow(state, connection, entryId) {
+  return snapshots(connection, entryId).pipe(
+    Stream.runForEach((snapshot) =>
+      update(state, (current) => ({
+        ...current,
+        snapshot,
+        status: "ready",
+        error: null,
+      })),
+    ),
+  );
+}
+function load(state, connection) {
+  return Effect.gen(function* () {
+    const entries = yield* request(
+      connection,
+      { type: "kompromiss/entries" },
+      Schema.Array(EntrySummary),
+    );
+    const previous = get(state).selected;
+    const selected = entries.some((entry) => entry.entry_id === previous)
+      ? previous
+      : (entries[0]?.entry_id ?? null);
+    yield* update(state, (current) => ({
+      ...current,
+      entries,
+      selected,
+      status: selected ? current.status : "empty",
+      error: null,
+    }));
+    if (selected) {
+      yield* follow(state, connection, selected);
+    }
+  });
 }
 export class PanelSession {
   state = writable({
@@ -22,150 +128,118 @@ export class PanelSession {
     error: null,
   });
   connection = null;
-  unsubscribe = null;
-  generation = 0;
-  async connect(connection) {
+  fiber = null;
+  connect(connection) {
     if (connection === this.connection) {
       return;
     }
     this.connection = connection;
-    await this.load();
+    this.run(load(this.state, connection));
   }
-  async load() {
+  select(entryId) {
     const connection = this.connection;
-    if (!connection) {
-      return;
-    }
-    try {
-      const entries = await connection.sendMessagePromise({
-        type: "kompromiss/entries",
-      });
-      let selected = null;
-      this.state.update((current) => {
-        selected = entries.some((entry) => entry.entry_id === current.selected)
-          ? current.selected
-          : (entries[0]?.entry_id ?? null);
-        return {
-          ...current,
-          entries,
-          selected,
-          status: selected ? current.status : "empty",
-          error: null,
-        };
-      });
-      if (selected) {
-        await this.subscribe(selected);
-      }
-    } catch (cause) {
-      this.fail(cause);
-    }
-  }
-  async select(entryId) {
     this.state.update((current) => ({
       ...current,
       selected: entryId,
       snapshot: null,
       status: "loading",
     }));
-    await this.subscribe(entryId);
-  }
-  async save(changes) {
-    const connection = this.connection;
-    let entryId = null;
-    this.state.update((current) => {
-      entryId = current.selected;
-      return current;
-    });
-    if (!connection || !entryId) {
-      throw new Error("Not connected");
+    if (connection) {
+      this.run(follow(this.state, connection, entryId));
     }
-    const result = await connection.sendMessagePromise({
-      type: "kompromiss/save_settings",
-      entry_id: entryId,
-      settings: changes,
-    });
-    if (result.saved) {
-      this.state.update((current) =>
-        current.snapshot
-          ? {
-              ...current,
-              snapshot: { ...current.snapshot, settings: result.settings },
-            }
-          : current,
-      );
-    }
-    return result;
   }
-  async temperatureSensors() {
-    if (!this.connection) {
-      throw new Error("Not connected");
-    }
-    return this.connection.sendMessagePromise({
-      type: "kompromiss/temperature_sensors",
-    });
-  }
-  async saveSensors(outdoor, indoor) {
+  save(changes) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
-    if (!connection || !entryId) {
-      throw new Error("Not connected");
-    }
-    return connection.sendMessagePromise({
-      type: "kompromiss/save_sensors",
-      entry_id: entryId,
-      outdoor,
-      indoor,
-    });
+    const state = this.state;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        if (!connection || !entryId) {
+          return yield* new NotConnected({ message: "Not connected" });
+        }
+        const result = yield* request(
+          connection,
+          {
+            type: "kompromiss/save_settings",
+            entry_id: entryId,
+            settings: changes,
+          },
+          SaveResult,
+        );
+        if (result.saved) {
+          yield* update(state, (current) =>
+            current.snapshot
+              ? {
+                  ...current,
+                  snapshot: { ...current.snapshot, settings: result.settings },
+                }
+              : current,
+          );
+        }
+        return result;
+      }),
+    );
+  }
+  temperatureSensors() {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/temperature_sensors" },
+              Schema.Array(TemperatureSensor),
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  // On success the subscription sends a snapshot with the new sensors.
+  saveSensors(outdoor, indoor) {
+    const connection = this.connection;
+    const entryId = get(this.state).selected;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        if (!connection || !entryId) {
+          return yield* new NotConnected({ message: "Not connected" });
+        }
+        return yield* request(
+          connection,
+          {
+            type: "kompromiss/save_sensors",
+            entry_id: entryId,
+            outdoor,
+            indoor,
+          },
+          SaveSensorsResult,
+        );
+      }),
+    );
   }
   async dispose() {
-    this.generation++;
+    const fiber = this.fiber;
     this.connection = null;
-    await this.release();
-  }
-  async subscribe(entryId) {
-    const connection = this.connection;
-    const generation = ++this.generation;
-    await this.release();
-    if (!connection) {
-      return;
+    this.fiber = null;
+    if (fiber) {
+      await Effect.runPromise(Fiber.interrupt(fiber));
     }
-    try {
-      const unsubscribe = await connection.subscribeMessage(
-        (snapshot) => {
-          if (generation !== this.generation) {
-            return;
-          }
-          this.state.update((current) => ({
+  }
+  // Replace the running program. The previous one is interrupted first, so its
+  // subscription is released even when it was still being opened.
+  run(program) {
+    const previous = this.fiber;
+    const state = this.state;
+    this.fiber = Effect.runFork(
+      (previous ? Fiber.interrupt(previous) : Effect.void).pipe(
+        Effect.andThen(program),
+        Effect.catch((error) =>
+          update(state, (current) => ({
             ...current,
-            snapshot,
-            status: "ready",
-            error: null,
-          }));
-        },
-        { type: "kompromiss/subscribe", entry_id: entryId },
-      );
-      if (generation === this.generation) {
-        this.unsubscribe = unsubscribe;
-      } else {
-        await unsubscribe();
-      }
-    } catch (cause) {
-      this.fail(cause);
-    }
-  }
-  async release() {
-    const unsubscribe = this.unsubscribe;
-    this.unsubscribe = null;
-    if (unsubscribe) {
-      // The socket may already be closed, in which case there is nothing to release.
-      await unsubscribe().catch(() => {});
-    }
-  }
-  fail(cause) {
-    this.state.update((current) => ({
-      ...current,
-      status: "error",
-      error: describeError(cause),
-    }));
+            status: "error",
+            error: error.message,
+          })),
+        ),
+      ),
+    );
   }
 }
