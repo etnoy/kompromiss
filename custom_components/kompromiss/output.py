@@ -21,7 +21,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
-from enum import StrEnum
 from typing import Final
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant
@@ -31,21 +30,13 @@ from homeassistant.helpers.event import (
 )
 
 from .error import OutputError
-from .models import NumberState
+from .models import NumberState, OutputSource
 from .repositories import HeatPumpRepository
 
 _LOGGER: Final = logging.getLogger(__name__)
 
 # Well inside the device's safety timer, so a few lost commands do not trip it.
 REPEAT_INTERVAL: Final = timedelta(seconds=60)
-
-
-class OutputSource(StrEnum):
-    """Where the value sent to the device came from."""
-
-    PLAN = "plan"
-    # No plan, so the real outdoor temperature.
-    FALLBACK = "fallback"
 
 
 def fit(number: NumberState, value: float) -> float:
