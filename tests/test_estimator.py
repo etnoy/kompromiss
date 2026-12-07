@@ -1,4 +1,4 @@
-"""Unexplained heat is learned and reported, but the plan does not use it."""
+"""Unexplained heat is learned, so a wrong model does not leave the house off target."""
 
 import numpy as np
 import pytest
@@ -133,40 +133,26 @@ async def _closed_loop(plant, options, learn, hours=36, indoor=None, sun=0.0):
     return float(house[0]), regulator
 
 
-async def test_a_wrong_model_is_reported():
+@pytest.mark.parametrize("learn", [False, True])
+async def test_offset_from_a_wrong_model_is_removed(learn):
     """The house loses heat 25 % faster than the model says."""
     leaky = house_model(0.004, C)
 
-    indoor, regulator = await _closed_loop(leaky, {}, True)
+    indoor, regulator = await _closed_loop(leaky, {}, learn)
 
-    # Nothing corrects the plan, so the house stays below the target.
-    assert indoor < TARGET - 0.5
-    # 250 W/K instead of 200 W/K across the indoor to outdoor difference.
-    assert regulator.get_state().unexplained_heat == pytest.approx(
-        -50 * (indoor - OUTDOOR), rel=0.1
-    )
+    if learn:
+        assert indoor == pytest.approx(TARGET, abs=0.1)
+        # 26 K across 250 W/K instead of 200 W/K: 1300 W more loss.
+        assert regulator.get_state().unexplained_heat == pytest.approx(-1300, rel=0.1)
+    else:
+        assert indoor < TARGET - 0.5
 
 
-@pytest.mark.parametrize("floor_heating", [False, True])
-async def test_the_plan_does_not_use_the_learned_heat(floor_heating):
-    plant = (
-        floor_heating_model(R, C, 0.0006, 1.5e7) if floor_heating else house_model(R, C)
-    )
-    options = {"floor_heating": floor_heating}
+async def test_sun_is_learned_and_heating_eases_off():
+    indoor, regulator = await _closed_loop(house_model(R, C), {}, True, sun=800.0)
 
-    _, learning = await _closed_loop(plant, options, True, sun=800.0)
-    _, ignoring = await _closed_loop(plant, options, False, sun=800.0)
-
-    assert learning.get_state().unexplained_heat > 400
-    assert ignoring.get_state().unexplained_heat == 0.0
-    for plan in (
-        "simulated_outdoor_temperatures",
-        "projected_indoor_temperature",
-        "projected_floor_temperature",
-    ):
-        assert getattr(learning.get_state(), plan) == getattr(
-            ignoring.get_state(), plan
-        )
+    assert indoor == pytest.approx(TARGET, abs=0.1)
+    assert regulator.get_state().unexplained_heat == pytest.approx(800, rel=0.1)
 
 
 async def test_floor_heating_warms_a_cold_house_without_ringing():

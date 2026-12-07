@@ -104,7 +104,7 @@ var en_default = {
     "The heat pump reads {value}, but it should read {expected}. They have been apart for over 10 minutes. Check the wiring between the device and the heat pump.",
   fact_unexplained: "Unexplained heat",
   fact_unexplained_help:
-    "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours. For information only: the plan does not use it.",
+    "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours and included in the plan.",
   supply_no_sensor: "No supply water sensor",
   supply_waiting: "Checking\u2026",
   supply_following: "Follows Kompromiss",
@@ -155,6 +155,12 @@ var en_default = {
   unsaved: "{count} unsaved changes",
   unsaved_one: "1 unsaved change",
   save_failed: "Could not save: {error}",
+  learned_heat: "Learned heat",
+  learned_heat_help:
+    "The unexplained heat Kompromiss has learned and plans with. It is kept over restarts. Clear it if it was learned from something unusual, such as a window left open or a fire in the stove.",
+  learned_heat_now: "Now {value} kW",
+  learned_heat_clear: "Clear learned heat",
+  learned_heat_failed: "Could not clear: {error}",
   default_value: "Default {value}",
   error_required: "Enter a value.",
   error_not_a_number: "Enter a number.",
@@ -420,7 +426,7 @@ var sv_default = {
     "V\xE4rmepumpen l\xE4ser {value}, men borde l\xE4sa {expected}. De har skilt sig i mer \xE4n 10 minuter. Kontrollera kablarna mellan enheten och v\xE4rmepumpen.",
   fact_unexplained: "Of\xF6rklarad v\xE4rme",
   fact_unexplained_help:
-    "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna. Visas bara som information: planen anv\xE4nder den inte.",
+    "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna och ing\xE5r i planen.",
   supply_no_sensor: "Ingen framledningsgivare",
   supply_waiting: "Kontrollerar\u2026",
   supply_following: "F\xF6ljer Kompromiss",
@@ -472,6 +478,12 @@ var sv_default = {
   unsaved: "{count} osparade \xE4ndringar",
   unsaved_one: "1 osparad \xE4ndring",
   save_failed: "Kunde inte spara: {error}",
+  learned_heat: "Inl\xE4rd v\xE4rme",
+  learned_heat_help:
+    "Den of\xF6rklarade v\xE4rme som Kompromiss har l\xE4rt sig och planerar med. Den sparas \xF6ver omstarter. Nollst\xE4ll den om den har l\xE4rts in av n\xE5got ovanligt, till exempel ett \xF6ppet f\xF6nster eller en brasa.",
+  learned_heat_now: "Nu {value} kW",
+  learned_heat_clear: "Nollst\xE4ll inl\xE4rd v\xE4rme",
+  learned_heat_failed: "Kunde inte nollst\xE4lla: {error}",
   default_value: "Standard {value}",
   error_required: "Ange ett v\xE4rde.",
   error_not_a_number: "Ange ett tal.",

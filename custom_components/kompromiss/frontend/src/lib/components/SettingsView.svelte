@@ -3,6 +3,7 @@
   import * as Result from "effect/Result";
   import { Button } from "kumo-svelte/components/button";
   import HeatCurve from "./HeatCurve.svelte";
+  import LearnedHeat from "./LearnedHeat.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatNumber } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
@@ -310,6 +311,14 @@
               highest={draftNumber("highest_simulated_temperature")}
               sent={snapshot.now.simulated_outdoor}
               measured={snapshot.supply.measured}
+              {t}
+              {locale}
+            />
+          {/if}
+          {#if group === "building"}
+            <LearnedHeat
+              value={snapshot.model.unexplained_heat}
+              {session}
               {t}
               {locale}
             />

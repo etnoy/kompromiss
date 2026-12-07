@@ -1491,11 +1491,11 @@ var Batch = class _Batch {
         this.#unlink();
         infinite_loop_guard();
       }
-      for (const root16 of this.#resolve()) {
+      for (const root17 of this.#resolve()) {
         try {
-          this.#traverse(root16, effects, render_effects);
+          this.#traverse(root17, effects, render_effects);
         } catch (e) {
-          reset_all(root16);
+          reset_all(root17);
           if (!this.#is_deferred()) this.discard();
           throw e;
         }
@@ -1574,9 +1574,9 @@ var Batch = class _Batch {
    * @param {Effect[]} effects
    * @param {Effect[]} render_effects
    */
-  #traverse(root16, effects, render_effects) {
-    root16.f ^= CLEAN;
-    var effect2 = root16.first;
+  #traverse(root17, effects, render_effects) {
+    root17.f ^= CLEAN;
+    var effect2 = root17.first;
     while (effect2 !== null) {
       var flags2 = effect2.f;
       var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
@@ -1840,8 +1840,8 @@ var Batch = class _Batch {
         }
         if (batch.#scheduled.length > 0 && !batch.#decrement_queued) {
           batch.apply();
-          for (var root16 of batch.#resolve()) {
-            batch.#traverse(root16, [], []);
+          for (var root17 of batch.#resolve()) {
+            batch.#traverse(root17, [], []);
           }
         }
         batch.deactivate();
@@ -3476,7 +3476,7 @@ function is_dirty(reaction) {
 function schedule_possible_effect_self_invalidation(
   signal,
   effect2,
-  root16 = true,
+  root17 = true,
 ) {
   var reactions = signal.reactions;
   if (reactions === null) return;
@@ -3497,7 +3497,7 @@ function schedule_possible_effect_self_invalidation(
         false,
       );
     } else if (effect2 === reaction) {
-      if (root16) {
+      if (root17) {
         set_signal_status(reaction, DIRTY);
       } else if ((reaction.f & CLEAN) !== 0) {
         set_signal_status(reaction, MAYBE_DIRTY);
@@ -4293,19 +4293,19 @@ function from_namespace(content, flags2, ns = "svg") {
       var fragment =
         /** @type {DocumentFragment} */
         create_fragment_from_html(wrapped);
-      var root16 =
+      var root17 =
         /** @type {Element} */
         get_first_child(fragment);
       if (is_fragment) {
         node = document.createDocumentFragment();
-        while (get_first_child(root16)) {
+        while (get_first_child(root17)) {
           node.appendChild(
             /** @type {TemplateNode} */
-            get_first_child(root16),
+            get_first_child(root17),
           );
         }
       } else {
-        node = /** @type {Element} */ get_first_child(root16);
+        node = /** @type {Element} */ get_first_child(root17);
       }
     }
     var clone =
@@ -14514,6 +14514,104 @@ function HeatCurve($$anchor, $$props) {
   pop();
 }
 
+// custom_components/kompromiss/frontend/src/lib/components/LearnedHeat.svelte
+var root10 = from_html(`<p role="status"> </p>`);
+var root_110 = from_html(`<p class="error" role="alert"> </p>`);
+var root_29 = from_html(
+  `<div class="kmp-learned"><h3> </h3> <p> </p> <!> <!> <!></div>`,
+);
+function LearnedHeat($$anchor, $$props) {
+  push($$props, true);
+  let clearing = state(false);
+  let error = state(null);
+  async function clear2() {
+    set(clearing, true);
+    set(error, null);
+    try {
+      await $$props.session.clearLearnedHeat();
+    } catch (cause) {
+      set(
+        error,
+        $$props.t("learned_heat_failed", {
+          error: cause instanceof Error ? cause.message : String(cause),
+        }),
+        true,
+      );
+    } finally {
+      set(clearing, false);
+    }
+  }
+  var div = root_29();
+  var h3 = child(div);
+  var text2 = only_child(h3, true);
+  var p = sibling(h3, 2);
+  var text_1 = only_child(p, true);
+  var node = sibling(p, 2);
+  {
+    var consequent = ($$anchor2) => {
+      var p_1 = root10();
+      var text_2 = only_child(p_1, true);
+      template_effect(
+        ($0) => set_text(text_2, $0),
+        [
+          () =>
+            $$props.t("learned_heat_now", {
+              value: formatSigned($$props.value / 1e3, $$props.locale),
+            }),
+        ],
+      );
+      append($$anchor2, p_1);
+    };
+    if_block(node, ($$render) => {
+      if ($$props.value !== null) $$render(consequent);
+    });
+  }
+  var node_1 = sibling(node, 2);
+  Button(node_1, {
+    variant: "secondary",
+    type: "button",
+    get loading() {
+      return get(clearing);
+    },
+    get disabled() {
+      return get(clearing);
+    },
+    onclick: () => void clear2(),
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text_3 = text();
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [() => $$props.t("learned_heat_clear")],
+      );
+      append($$anchor2, text_3);
+    },
+    $$slots: { default: true },
+  });
+  var node_2 = sibling(node_1, 2);
+  {
+    var consequent_1 = ($$anchor2) => {
+      var p_2 = root_110();
+      var text_4 = only_child(p_2, true);
+      template_effect(() => set_text(text_4, get(error)));
+      append($$anchor2, p_2);
+    };
+    if_block(node_2, ($$render) => {
+      if (get(error)) $$render(consequent_1);
+    });
+  }
+  reset(div);
+  template_effect(
+    ($0, $1) => {
+      set_text(text2, $0);
+      set_text(text_1, $1);
+    },
+    [() => $$props.t("learned_heat"), () => $$props.t("learned_heat_help")],
+  );
+  append($$anchor, div);
+  pop();
+}
+
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
 function make(compare) {
   return (self2, that) => (self2 === that ? 0 : compare(self2, that));
@@ -16175,8 +16273,8 @@ var FiberImpl = class {
     const previous = this.context;
     this.context = context3;
     if (previous !== void 0 && hasSameCache(previous, context3)) return;
-    const root16 = context3.cacheRoot;
-    const cache2 = (root16._fiberCache ??=
+    const root17 = context3.cacheRoot;
+    const cache2 = (root17._fiberCache ??=
       deriveFiberContextCache(previous, context3) ??
       makeFiberContextCache(context3));
     if (this.cache?.scheduler !== cache2.scheduler) {
@@ -20949,8 +21047,8 @@ function extractStructuralChecks(checks) {
   const out = checks.flatMap(extract);
   return isArrayNonEmpty2(out) ? out : void 0;
 }
-function everyNode(root16, predicate, proven) {
-  const nodes = /* @__PURE__ */ new Set([root16]);
+function everyNode(root17, predicate, proven) {
+  const nodes = /* @__PURE__ */ new Set([root17]);
   for (const ast of nodes) {
     if (proven?.has(ast)) continue;
     if (!predicate(ast)) return false;
@@ -20988,7 +21086,7 @@ function hasDirectionalParser(ast) {
     ast.encodingRun !== ast.run
   );
 }
-function canReuse(root16, edge) {
+function canReuse(root17, edge) {
   function same(ast) {
     if (isSuspend(ast)) return ast.thunk === edge;
     return (
@@ -21000,7 +21098,7 @@ function canReuse(root16, edge) {
       )
     );
   }
-  return everyNode(root16, same);
+  return everyNode(root17, same);
 }
 var types = /* @__PURE__ */ new WeakMap();
 var reversed = /* @__PURE__ */ new WeakMap();
@@ -22188,7 +22286,7 @@ function pickedEntity(event2) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/EntityPicker.svelte
-var root10 = from_html(`<ha-entity-picker></ha-entity-picker>`, 2);
+var root11 = from_html(`<ha-entity-picker></ha-entity-picker>`, 2);
 function EntityPicker($$anchor, $$props) {
   push($$props, true);
   let entities = prop($$props, "entities", 3, null);
@@ -22212,7 +22310,7 @@ function EntityPicker($$anchor, $$props) {
     });
     return () => element2.removeEventListener("value-changed", changed);
   }
-  var ha_entity_picker = root10();
+  var ha_entity_picker = root11();
   template_effect(() =>
     set_custom_element_data(ha_entity_picker, "id", $$props.id),
   );
@@ -22269,11 +22367,11 @@ function reading(sensor) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/IndoorSensorsField.svelte
-var root11 = from_html(
+var root12 = from_html(
   `<li><span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span> <!></li>`,
 );
-var root_110 = from_html(`<ul class="kmp-indoor-list"></ul>`);
-var root_29 = from_html(`<option> </option>`);
+var root_111 = from_html(`<ul class="kmp-indoor-list"></ul>`);
+var root_210 = from_html(`<option> </option>`);
 var root_39 = from_html(
   `<select class="kmp-indoor-add"><option> </option><!></select>`,
 );
@@ -22320,7 +22418,7 @@ function IndoorSensorsField($$anchor, $$props) {
   var node = sibling(span, 2);
   {
     var consequent = ($$anchor2) => {
-      var ul = root_110();
+      var ul = root_111();
       each(
         ul,
         20,
@@ -22328,7 +22426,7 @@ function IndoorSensorsField($$anchor, $$props) {
         (entityId) => entityId,
         ($$anchor3, entityId) => {
           const name = user_derived(() => find(entityId)?.name ?? entityId);
-          var li = root11();
+          var li = root12();
           var span_1 = child(li);
           var span_2 = child(span_1);
           var text_1 = only_child(span_2, true);
@@ -22438,7 +22536,7 @@ function IndoorSensorsField($$anchor, $$props) {
             () => get(addable),
             (sensor) => sensor.entity_id,
             ($$anchor4, sensor) => {
-              var option_1 = root_29();
+              var option_1 = root_210();
               var text_6 = only_child(option_1);
               var option_1_value = {};
               template_effect(
@@ -22626,7 +22724,7 @@ var en_default = {
     "The heat pump reads {value}, but it should read {expected}. They have been apart for over 10 minutes. Check the wiring between the device and the heat pump.",
   fact_unexplained: "Unexplained heat",
   fact_unexplained_help:
-    "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours. For information only: the plan does not use it.",
+    "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours and included in the plan.",
   supply_no_sensor: "No supply water sensor",
   supply_waiting: "Checking\u2026",
   supply_following: "Follows Kompromiss",
@@ -22677,6 +22775,12 @@ var en_default = {
   unsaved: "{count} unsaved changes",
   unsaved_one: "1 unsaved change",
   save_failed: "Could not save: {error}",
+  learned_heat: "Learned heat",
+  learned_heat_help:
+    "The unexplained heat Kompromiss has learned and plans with. It is kept over restarts. Clear it if it was learned from something unusual, such as a window left open or a fire in the stove.",
+  learned_heat_now: "Now {value} kW",
+  learned_heat_clear: "Clear learned heat",
+  learned_heat_failed: "Could not clear: {error}",
   default_value: "Default {value}",
   error_required: "Enter a value.",
   error_not_a_number: "Enter a number.",
@@ -22942,7 +23046,7 @@ var sv_default = {
     "V\xE4rmepumpen l\xE4ser {value}, men borde l\xE4sa {expected}. De har skilt sig i mer \xE4n 10 minuter. Kontrollera kablarna mellan enheten och v\xE4rmepumpen.",
   fact_unexplained: "Of\xF6rklarad v\xE4rme",
   fact_unexplained_help:
-    "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna. Visas bara som information: planen anv\xE4nder den inte.",
+    "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna och ing\xE5r i planen.",
   supply_no_sensor: "Ingen framledningsgivare",
   supply_waiting: "Kontrollerar\u2026",
   supply_following: "F\xF6ljer Kompromiss",
@@ -22994,6 +23098,12 @@ var sv_default = {
   unsaved: "{count} osparade \xE4ndringar",
   unsaved_one: "1 osparad \xE4ndring",
   save_failed: "Kunde inte spara: {error}",
+  learned_heat: "Inl\xE4rd v\xE4rme",
+  learned_heat_help:
+    "Den of\xF6rklarade v\xE4rme som Kompromiss har l\xE4rt sig och planerar med. Den sparas \xF6ver omstarter. Nollst\xE4ll den om den har l\xE4rts in av n\xE5got ovanligt, till exempel ett \xF6ppet f\xF6nster eller en brasa.",
+  learned_heat_now: "Nu {value} kW",
+  learned_heat_clear: "Nollst\xE4ll inl\xE4rd v\xE4rme",
+  learned_heat_failed: "Kunde inte nollst\xE4lla: {error}",
   default_value: "Standard {value}",
   error_required: "Ange ett v\xE4rde.",
   error_not_a_number: "Ange ett tal.",
@@ -23176,11 +23286,11 @@ function isMessageKey(key2) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
-var root12 = from_html(
+var root13 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <small class="hint"> </small></span></label></div>`,
 );
-var root_111 = from_html(`<small class="error"> </small>`);
-var root_210 = from_html(`<div><!> <!></div>`);
+var root_113 = from_html(`<small class="error"> </small>`);
+var root_211 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
 var root_47 = from_html(
   `<label> </label> <select></select> <small class="hint"> </small>`,
@@ -23242,7 +23352,7 @@ function SettingField($$anchor, $$props) {
   var node = first_child(fragment);
   {
     var consequent = ($$anchor2) => {
-      var div = root12();
+      var div = root13();
       let classes;
       var label_1 = child(div);
       var input = child(label_1);
@@ -23308,7 +23418,7 @@ function SettingField($$anchor, $$props) {
       }
     };
     var consequent_3 = ($$anchor2) => {
-      var div_1 = root_210();
+      var div_1 = root_211();
       let classes_1;
       var node_1 = child(div_1);
       {
@@ -23346,7 +23456,7 @@ function SettingField($$anchor, $$props) {
       var node_2 = sibling(node_1, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var small_1 = root_111();
+          var small_1 = root_113();
           var text_2 = only_child(small_1, true);
           template_effect(() => {
             set_attribute2(small_1, "id", `${get(id) ?? ""}-error`);
@@ -23369,7 +23479,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_1);
     };
     var consequent_5 = ($$anchor2) => {
-      var div_2 = root_210();
+      var div_2 = root_211();
       let classes_2;
       var node_3 = child(div_2);
       {
@@ -23397,7 +23507,7 @@ function SettingField($$anchor, $$props) {
       var node_4 = sibling(node_3, 2);
       {
         var consequent_4 = ($$anchor3) => {
-          var small_2 = root_111();
+          var small_2 = root_113();
           var text_3 = only_child(small_2, true);
           template_effect(() => {
             set_attribute2(small_2, "id", `${get(id) ?? ""}-error`);
@@ -23590,7 +23700,7 @@ function SettingField($$anchor, $$props) {
       var node_9 = sibling(select_1, 2);
       {
         var consequent_11 = ($$anchor3) => {
-          var small_4 = root_111();
+          var small_4 = root_113();
           var text_13 = only_child(small_4, true);
           template_effect(() => {
             set_attribute2(small_4, "id", `${get(id) ?? ""}-error`);
@@ -23662,7 +23772,7 @@ function SettingField($$anchor, $$props) {
       var node_11 = sibling(div_6, 2);
       {
         var consequent_14 = ($$anchor3) => {
-          var small_6 = root_111();
+          var small_6 = root_113();
           var text_17 = only_child(small_6, true);
           template_effect(() => {
             set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
@@ -23892,11 +24002,11 @@ function inGroup(definitions, group) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
-var root13 = from_html(`<li><button type="button"> </button></li>`);
-var root_113 = from_html(
-  `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!></div></section>`,
+var root14 = from_html(`<li><button type="button"> </button></li>`);
+var root_114 = from_html(
+  `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!> <!></div></section>`,
 );
-var root_211 = from_html(`<p> </p> <!> <!>`, 1);
+var root_212 = from_html(`<p> </p> <!> <!>`, 1);
 var root_311 = from_html(`<p> </p>`);
 var root_48 = from_html(`<p class="error"> </p>`);
 var root_57 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
@@ -24092,7 +24202,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var li = root13();
+      var li = root14();
       var button = child(li);
       var text_1 = only_child(button, true);
       reset(li);
@@ -24110,7 +24220,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var section_1 = root_113();
+      var section_1 = root_114();
       var header = child(section_1);
       var h2 = child(header);
       var text_2 = only_child(h2, true);
@@ -24207,6 +24317,28 @@ function SettingsView($$anchor, $$props) {
           if (group === "heat_pump") $$render(consequent);
         });
       }
+      var node_3 = sibling(node_2, 2);
+      {
+        var consequent_1 = ($$anchor3) => {
+          LearnedHeat($$anchor3, {
+            get value() {
+              return $$props.snapshot.model.unexplained_heat;
+            },
+            get session() {
+              return $$props.session;
+            },
+            get t() {
+              return $$props.t;
+            },
+            get locale() {
+              return $$props.locale;
+            },
+          });
+        };
+        if_block(node_3, ($$render) => {
+          if (group === "building") $$render(consequent_1);
+        });
+      }
       reset(div_1);
       reset(section_1);
       template_effect(
@@ -24226,18 +24358,18 @@ function SettingsView($$anchor, $$props) {
       append($$anchor2, section_1);
     },
   );
-  var node_3 = sibling(node, 2);
+  var node_4 = sibling(node, 2);
   {
-    var consequent_4 = ($$anchor2) => {
+    var consequent_5 = ($$anchor2) => {
       var div_2 = root_57();
-      var node_4 = child(div_2);
+      var node_5 = child(div_2);
       {
-        var consequent_1 = ($$anchor3) => {
-          var fragment_2 = root_211();
-          var p_1 = first_child(fragment_2);
+        var consequent_2 = ($$anchor3) => {
+          var fragment_3 = root_212();
+          var p_1 = first_child(fragment_3);
           var text_4 = only_child(p_1, true);
-          var node_5 = sibling(p_1, 2);
-          Button(node_5, {
+          var node_6 = sibling(p_1, 2);
+          Button(node_6, {
             variant: "ghost",
             type: "button",
             get disabled() {
@@ -24255,7 +24387,7 @@ function SettingsView($$anchor, $$props) {
             },
             $$slots: { default: true },
           });
-          var node_6 = sibling(node_5, 2);
+          var node_7 = sibling(node_6, 2);
           {
             let $0 = user_derived(
               () =>
@@ -24263,7 +24395,7 @@ function SettingsView($$anchor, $$props) {
                 Object.keys(get(review).errors).length > 0 ||
                 get(changeCount) === 0,
             );
-            Button(node_6, {
+            Button(node_7, {
               variant: "primary",
               type: "submit",
               get loading() {
@@ -24293,9 +24425,9 @@ function SettingsView($$anchor, $$props) {
                   : $$props.t("unsaved", { count: get(changeCount) }),
             ],
           );
-          append($$anchor3, fragment_2);
+          append($$anchor3, fragment_3);
         };
-        var consequent_2 = ($$anchor3) => {
+        var consequent_3 = ($$anchor3) => {
           var p_2 = root_311();
           var text_7 = only_child(p_2, true);
           template_effect(
@@ -24304,29 +24436,29 @@ function SettingsView($$anchor, $$props) {
           );
           append($$anchor3, p_2);
         };
-        if_block(node_4, ($$render) => {
-          if (get(dirty)) $$render(consequent_1);
-          else if (get(savedNotice)) $$render(consequent_2, 1);
+        if_block(node_5, ($$render) => {
+          if (get(dirty)) $$render(consequent_2);
+          else if (get(savedNotice)) $$render(consequent_3, 1);
         });
       }
-      var node_7 = sibling(node_4, 2);
+      var node_8 = sibling(node_5, 2);
       {
-        var consequent_3 = ($$anchor3) => {
+        var consequent_4 = ($$anchor3) => {
           var p_3 = root_48();
           var text_8 = only_child(p_3, true);
           template_effect(() => set_text(text_8, get(saveError)));
           append($$anchor3, p_3);
         };
-        if_block(node_7, ($$render) => {
-          if (get(saveError)) $$render(consequent_3);
+        if_block(node_8, ($$render) => {
+          if (get(saveError)) $$render(consequent_4);
         });
       }
       reset(div_2);
       append($$anchor2, div_2);
     };
-    if_block(node_3, ($$render) => {
+    if_block(node_4, ($$render) => {
       if (get(dirty) || get(savedNotice) || get(saveError))
-        $$render(consequent_4);
+        $$render(consequent_5);
     });
   }
   reset(form_1);
@@ -24347,11 +24479,11 @@ delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SetupView.svelte
 var marker = ($$anchor, done3 = noop) => {
-  var span = root_114();
+  var span = root_115();
   var node = child(span);
   {
     var consequent = ($$anchor2) => {
-      var svg = root14();
+      var svg = root15();
       append($$anchor2, svg);
     };
     if_block(node, ($$render) => {
@@ -24361,13 +24493,13 @@ var marker = ($$anchor, done3 = noop) => {
   reset(span);
   append($$anchor, span);
 };
-var root14 = from_svg(
+var root15 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_114 = from_html(
+var root_115 = from_html(
   `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
-var root_212 = from_html(
+var root_213 = from_html(
   `<input class="kmp-setup-search" type="search" autocomplete="off"/>`,
 );
 var root_312 = from_html(
@@ -24386,7 +24518,7 @@ var root_103 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div>`,
   1,
 );
-var root_115 = from_html(
+var root_116 = from_html(
   `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_123 = from_html(
@@ -24408,7 +24540,7 @@ function SetupView($$anchor, $$props) {
     var node_1 = first_child(fragment);
     {
       var consequent_1 = ($$anchor3) => {
-        var input = root_212();
+        var input = root_213();
         remove_input_defaults(input);
         template_effect(
           ($0, $1) => {
@@ -24749,7 +24881,7 @@ function SetupView($$anchor, $$props) {
               const selected = user_derived(() =>
                 get(indoor).includes(get(sensor).entity_id),
               );
-              var label_1 = root_115();
+              var label_1 = root_116();
               var input_2 = child(label_1);
               remove_input_defaults(input_2);
               var node_14 = sibling(input_2, 2);
@@ -24911,9 +25043,9 @@ function SetupView($$anchor, $$props) {
 delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
-var root15 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
-var root_116 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_213 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
+var root16 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
+var root_117 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_214 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_313 = from_html(`<option> </option>`);
 var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
 var root_59 = from_html(
@@ -24985,7 +25117,7 @@ function App($$anchor, $$props) {
   var node = child(main);
   {
     var consequent = ($$anchor2) => {
-      var div_2 = root15();
+      var div_2 = root16();
       var p = child(div_2);
       var text_1 = only_child(p, true);
       var node_1 = sibling(p, 2);
@@ -25025,7 +25157,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_116();
+      var div_3 = root_117();
       var p_1 = child(div_3);
       var text_3 = only_child(p_1, true);
       reset(div_3);
@@ -25036,7 +25168,7 @@ function App($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var consequent_3 = ($$anchor2) => {
-      var div_4 = root_213();
+      var div_4 = root_214();
       var node_2 = child(div_4);
       Loader(node_2, {});
       var p_2 = sibling(node_2, 2);
@@ -28352,6 +28484,28 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: 11px;
 }
 
+.kmp-learned {
+  flex-direction: column;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: .375rem;
+  max-width: 38rem;
+  display: flex;
+}
+
+.kmp-learned h3 {
+  font-size: .8125rem;
+}
+
+.kmp-learned p {
+  color: var(--text-color-kumo-subtle);
+  margin: 0;
+}
+
+.kmp-learned p.error {
+  color: var(--text-color-kumo-danger);
+}
+
 .kmp-savebar {
   z-index: 4;
   background: var(--color-kumo-base);
@@ -29914,6 +30068,22 @@ var PanelSession = class {
           },
           SaveSensorsResult,
         );
+      }),
+    );
+  }
+  // The subscription sends a snapshot with the cleared value.
+  clearLearnedHeat() {
+    const connection = this.connection;
+    const entryId = get2(this.state).selected;
+    return runPromise2(
+      gen2(function* () {
+        return connection && entryId
+          ? yield* request(
+              connection,
+              { type: "kompromiss/clear_learned_heat", entry_id: entryId },
+              Null2,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
       }),
     );
   }

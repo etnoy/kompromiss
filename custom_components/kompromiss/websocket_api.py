@@ -51,6 +51,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_save_sensors,
+        _ws_clear_learned_heat,
     ):
         websocket_api.async_register_command(hass, command)
     data[_REGISTERED] = True
@@ -416,6 +417,26 @@ async def _ws_save_sensors(
     )
     await controller.async_set_sensors(outdoor, indoor)
     connection.send_result(msg["id"], {"saved": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "kompromiss/clear_learned_heat",
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_clear_learned_heat(
+    hass: HomeAssistant, connection, msg: dict[str, Any]
+) -> None:
+    controller = _controller(hass, msg["entry_id"])
+    if controller is None:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
+        return
+
+    await controller.async_clear_learned_heat()
+    connection.send_result(msg["id"])
 
 
 def _sensors_error(

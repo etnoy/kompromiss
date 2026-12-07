@@ -1,12 +1,11 @@
-"""Learn the heat the house model does not explain.
+"""Learn the heat the house model does not explain (offset-free MPC).
 
-No model of a real house is exact. The estimator compares where the model said
-the indoor temperature would be after an hour with where it is, and nudges an
-unexplained heat term (sun, people, appliances, model error) to close the gap.
-
-That term is information only: it tells how far off the model is. The plan
-does not use it, and neither do the unmeasured temperatures the estimator
-hands the planner, which are modelled as if nothing had been learned.
+No model of a real house is exact. Without correction, a model that loses heat
+a little too slowly makes the plan settle a little too cold, forever. The
+estimator compares where the model said the indoor temperature would be after
+an hour with where it is, and nudges an unexplained heat term (sun, people,
+appliances, model error) to close the gap. The plan includes that term, which
+removes the steady offset.
 
 Each window needs to know which heat the heat pump really delivered. With a
 supply water sensor the controller can tell: the heat for the temperature
@@ -45,11 +44,7 @@ class HeatSource(StrEnum):
 
 
 class DisturbanceEstimator:
-    """Tracks unexplained heat and the states no sensor measures.
-
-    It runs the model twice: with the unexplained heat, to learn it, and
-    without, for the states the planner starts from.
-    """
+    """Tracks unexplained heat and the states no sensor measures."""
 
     def __init__(self, window: float = WINDOW, gain: float = GAIN) -> None:
         self._window = window
@@ -64,9 +59,7 @@ class DisturbanceEstimator:
         self._restart()
 
     def _restart(self) -> None:
-        # Window start states: with the unexplained heat and without it.
         self._start_state: np.ndarray | None = None
-        self._plan_state: np.ndarray | None = None
         self._start_time: float | None = None
         self._last_time: float | None = None
         self._heat_integral = 0.0
@@ -78,7 +71,7 @@ class DisturbanceEstimator:
         self._held_outdoor: float | None = None
 
     def reset(self) -> None:
-        """Forget everything, for a new model."""
+        """Forget everything, for a new model or when asked to."""
         self.disturbance = 0.0
         self.residual = None
         self.learned = None
@@ -115,8 +108,7 @@ class DisturbanceEstimator:
 
         `source` says which heat the heat pump delivered since the last update.
         The returned state has the measured indoor temperature and the
-        modelled temperatures of anything unmeasured, such as a floor slab. It
-        does not depend on the unexplained heat.
+        estimated temperatures of anything unmeasured, such as a floor slab.
         """
         if not model.same_as(self._model):
             self._model = model
@@ -141,11 +133,10 @@ class DisturbanceEstimator:
         self._held_outdoor = outdoor
 
         elapsed = now - self._start_time
-        predicted = self._predict(model, elapsed, self._start_state, self.disturbance)
-        planned = self._predict(model, elapsed, self._plan_state, 0.0)
-        planned[ROOM] = indoor
+        predicted = self._predict(model, elapsed)
         if elapsed < self._window:
-            return planned
+            predicted[ROOM] = indoor
+            return predicted
 
         residual = indoor - predicted[ROOM]
         self.residual = float(residual)
@@ -163,51 +154,32 @@ class DisturbanceEstimator:
 
         predicted[ROOM] = indoor
         self._start_state = predicted
-        self._plan_state = planned
         self._start_time = now
         self._heat_integral = 0.0
         self._outdoor_integral = 0.0
         self._trusted = True
-        return planned.copy()
+        return predicted.copy()
 
-    def _predict(
-        self,
-        model: ThermalModel,
-        elapsed: float,
-        start: np.ndarray,
-        disturbance: float,
-    ) -> np.ndarray:
+    def _predict(self, model: ThermalModel, elapsed: float) -> np.ndarray:
         if elapsed <= 0:
-            return start.copy()
+            return self._start_state.copy()
         ad, bd = model.discretize(elapsed)
         inputs = np.zeros(3)
         inputs[HEAT] = self._heat_integral / elapsed
         inputs[OUTDOOR] = self._outdoor_integral / elapsed
-        inputs[DISTURBANCE] = disturbance
-        return ad @ start + bd @ inputs
+        inputs[DISTURBANCE] = self.disturbance
+        return ad @ self._start_state + bd @ inputs
 
     def _start(
         self, now: float, model: ThermalModel, indoor: float, outdoor: float
     ) -> np.ndarray:
-        """Begin a window and return the state the planner starts from.
-
-        The house is assumed to be in balance at today's readings.
+        """Begin a window, assuming the house is in balance at today's readings.
 
         Unmeasured states start where they would settle if the heat matched
         what the house loses right now. Later windows correct them as the
         model runs alongside the measurements.
         """
         self._restart()
-        self._start_state = self._balanced(model, indoor, outdoor, self.disturbance)
-        self._plan_state = self._balanced(model, indoor, outdoor, 0.0)
-        self._start_time = now
-        self._last_time = now
-        self._held_outdoor = outdoor
-        return self._plan_state.copy()
-
-    def _balanced(
-        self, model: ThermalModel, indoor: float, outdoor: float, disturbance: float
-    ) -> np.ndarray:
         loss = indoor - outdoor
         inputs = np.zeros(3)
         inputs[OUTDOOR] = outdoor
@@ -219,8 +191,12 @@ class DisturbanceEstimator:
         per_watt = (
             model.steady_state(unit)[ROOM] - model.steady_state(np.zeros(3))[ROOM]
         )
-        inputs[HEAT] = loss / per_watt - disturbance
-        inputs[DISTURBANCE] = disturbance
+        inputs[HEAT] = loss / per_watt - self.disturbance
+        inputs[DISTURBANCE] = self.disturbance
         state = model.steady_state(inputs)
         state[ROOM] = indoor
-        return state
+        self._start_state = state
+        self._start_time = now
+        self._last_time = now
+        self._held_outdoor = outdoor
+        return state.copy()

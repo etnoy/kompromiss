@@ -1,8 +1,5 @@
-from typing import Any
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
 
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -19,14 +16,8 @@ from .const import (
 from .controller import TemperatureController
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
-from .repositories import Repositories
+from .repositories import LearnedHeatRepository, Repositories
 from .websocket_api import async_register_websocket_commands
-
-
-def _learned_heat_store(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> Store[dict[str, Any]]:
-    return Store(hass, 1, f"{DOMAIN}.{config_entry.entry_id}.learned_heat")
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -83,7 +74,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     actual_temp_entity_id = config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
     controller = TemperatureController(
         hass,
-        Repositories.create(hass),
+        Repositories.create(hass, config_entry.entry_id),
         actual_temp_entity_id,
         entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
     )
@@ -91,7 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     # Apply initial parameters from options if they exist
     if config_entry.options:
         await controller.update_parameters_from_options(config_entry.options)
-    await controller.async_restore(_learned_heat_store(hass, config_entry))
+    await controller.async_restore()
 
     hass.data[DOMAIN][config_entry.entry_id] = controller
 
@@ -142,4 +133,4 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
     async_remove_panel(hass, config_entry.entry_id, removing=True)
-    await _learned_heat_store(hass, config_entry).async_remove()
+    await LearnedHeatRepository(hass, config_entry.entry_id).async_remove()

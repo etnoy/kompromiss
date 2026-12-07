@@ -417,3 +417,13 @@ void test("choosing sensors without a connection fails", async () => {
     (error) => error instanceof NotConnected,
   );
 });
+
+void test("clearing the learned heat is sent for the selected entry", async () => {
+  const { connection, session } = connected();
+  await subscribed(connection, "a");
+
+  await session.clearLearnedHeat();
+
+  assert.ok(connection.log.includes("kompromiss/clear_learned_heat"));
+  await session.dispose();
+});
