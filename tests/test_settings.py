@@ -59,6 +59,7 @@ def test_partial_update_merges_and_coerces():
             const.LOWEST_SIMULATED_TEMPERATURE,
             "lowest_above_highest",
         ),
+        ({const.WEATHER_ENTITY: "sensor.outdoor"}, const.WEATHER_ENTITY, None),
         ({"unknown": 1}, "unknown", None),
     ],
 )

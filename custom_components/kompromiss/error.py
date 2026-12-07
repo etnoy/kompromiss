@@ -8,3 +8,7 @@ class PriceError(Exception):
 
 class OutputError(Exception):
     """Raised when the device that feeds the heat pump cannot be set."""
+
+
+class WeatherError(Exception):
+    """Raised when a weather entity cannot give an hourly forecast."""

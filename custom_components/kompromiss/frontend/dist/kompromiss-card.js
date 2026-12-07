@@ -125,7 +125,6 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_outdoor: "Outdoor temperature",
   panel_power: "Heat output",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
@@ -320,6 +319,26 @@ var en_default = {
   card_price_low: "Electricity is cheapest around {time}.",
   card_chart_label_prices:
     "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+  group_weather: "Weather forecast",
+  group_weather_help:
+    "Optional. With a forecast the plan heats ahead of a cold night and holds back before a mild day. Without one it assumes the outdoor temperature stays where it is.",
+  weather_entity: "Weather",
+  weather_entity_help:
+    "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
+  weather_updated: "The plan follows the forecast fetched at {time}.",
+  weather_waiting: "Fetching the forecast. The next plan will use it.",
+  weather_failed:
+    "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
+  error_no_hourly_forecast:
+    "That weather entity has no hourly forecast. Choose another one.",
+  series_forecast: "Forecast outdoors",
+  panel_outdoor_sent: "Outdoor forecast and sent temperature",
+  forecast_falling: "The forecast drops to {forecast} around {time}.",
+  forecast_rising: "The forecast rises to {forecast} around {time}.",
+  forecast_steady:
+    "The forecast stays near {forecast} for the next {hours} hours.",
+  card_forecast_falling: "Coldest outside around {time}, at {forecast}.",
+  card_forecast_rising: "Warmest outside around {time}, at {forecast}.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -448,7 +467,6 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_outdoor: "Utetemperatur",
   panel_power: "V\xE4rmeeffekt",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
@@ -646,6 +664,26 @@ var sv_default = {
   card_price_low: "Elen \xE4r billigast kring {time}.",
   card_chart_label_prices:
     "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
+  group_weather: "V\xE4derprognos",
+  group_weather_help:
+    "Valfritt. Med en prognos v\xE4rmer planen i f\xF6rv\xE4g inf\xF6r en kall natt och h\xE5ller igen inf\xF6r en mild dag. Utan prognos antar den att utetemperaturen ligger kvar d\xE4r den \xE4r.",
+  weather_entity: "V\xE4der",
+  weather_entity_help:
+    "En v\xE4derentitet med timprognos, till exempel Met.no eller SMHI. Planen utg\xE5r fr\xE5n din utegivare och g\xE5r \xF6ver till prognosen under de n\xE4rmaste timmarna. L\xE4mna tomt f\xF6r att planera utan prognos.",
+  weather_updated: "Planen f\xF6ljer prognosen som h\xE4mtades {time}.",
+  weather_waiting: "H\xE4mtar prognosen. N\xE4sta plan anv\xE4nder den.",
+  weather_failed:
+    "Kunde inte h\xE4mta n\xE5gon prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
+  error_no_hourly_forecast:
+    "Den v\xE4derentiteten har ingen timprognos. V\xE4lj en annan.",
+  series_forecast: "Prognos ute",
+  panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
+  forecast_falling: "Prognosen sjunker till {forecast} kring {time}.",
+  forecast_rising: "Prognosen stiger till {forecast} kring {time}.",
+  forecast_steady:
+    "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
+  card_forecast_falling: "Kallast ute kring {time}, med {forecast}.",
+  card_forecast_rising: "Varmast ute kring {time}, med {forecast}.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

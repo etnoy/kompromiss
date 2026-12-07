@@ -80,6 +80,14 @@ DEFAULT_HEAT_CURVE_SLOPE = -0.7
 HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
 DEFAULT_HEAT_CURVE_INTERCEPT = 35.0
 
+# Optional weather entity whose hourly forecast tells the plan how the outdoor
+# temperature will change. Empty plans as if it stays at today's reading.
+WEATHER_ENTITY = "weather_entity"
+DEFAULT_WEATHER_ENTITY = ""
+# Ask the weather entity for a new forecast this often, in seconds. A forecast
+# is also refetched when the weather entity updates.
+WEATHER_UPDATE_INTERVAL = 30 * 60
+
 # Plan again this often even when no sensor changes, in seconds
 REPLAN_INTERVAL = 15 * 60
 
