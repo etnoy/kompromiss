@@ -5,6 +5,7 @@
   import { isMessageKey, type Translate } from "../i18n/translations.js";
   import type { DraftValue } from "../settings.js";
   import { reading } from "../setup.js";
+  import { hasHourlyForecast } from "../weather.js";
   import type {
     SettingDefinition,
     Snapshot,
@@ -146,6 +147,22 @@
       <small id="{id}-error" class="error">{error}</small>
     {/if}
   </div>
+{:else if definition.kind === "weather" && hass}
+  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
+    <EntityPicker
+      {id}
+      {hass}
+      value={String(value)}
+      {label}
+      helper={help}
+      domains={["weather"]}
+      filter={hasHourlyForecast}
+      onchange={(entity) => onchange(entity)}
+    />
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+  </div>
 {:else if definition.kind === "price_area"}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     {#if (price?.areas.length ?? 0) > 1}
@@ -204,7 +221,7 @@
       <input
         {id}
         type="text"
-        inputmode={definition.kind === "text" || definition.kind === "output"
+        inputmode={["text", "output", "weather"].includes(definition.kind)
           ? "text"
           : "decimal"}
         autocomplete="off"

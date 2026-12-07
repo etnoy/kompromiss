@@ -237,5 +237,14 @@
   "card_open": "Open Kompromiss",
   "card_chart_label": "Planned indoor temperature and heat output for the next {hours} hours",
   "card_price_low": "Electricity is cheapest around {time}.",
-  "card_chart_label_prices": "Planned indoor temperature, heat output and electricity price for the next {hours} hours"
+  "card_chart_label_prices": "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+  "group_weather": "Weather forecast",
+  "group_weather_help": "Optional. With a forecast the plan heats ahead of a cold night and holds back before a mild day. Without one it assumes the outdoor temperature stays where it is.",
+  "weather_entity": "Weather",
+  "weather_entity_help": "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
+  "weather_updated": "The plan follows the forecast fetched at {time}.",
+  "weather_waiting": "Fetching the forecast. It is used from the next plan.",
+  "weather_failed": "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
+  "error_no_hourly_forecast": "That weather entity has no hourly forecast. Choose another one.",
+  "series_forecast": "Forecast outdoors"
 }

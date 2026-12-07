@@ -7,6 +7,7 @@ import pytest
 
 from custom_components.kompromiss.models import ElectricityPriceData
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
+from custom_components.kompromiss.weather import ForecastPoint
 
 TARGET = 21.0
 OUTDOOR = -2.0
@@ -202,3 +203,56 @@ async def test_impossible_range_is_reported():
 
     with pytest.raises(RuntimeError, match="simulated outdoor temperature"):
         await _plan(regulator, 5.0)
+
+
+def _forecast(regulator: MPCRegulator, temperatures) -> None:
+    """Hourly forecast points starting at the regulator's clock."""
+    now = regulator._clock()  # pylint: disable=protected-access
+    regulator.get_state().outdoor_forecast = [
+        ForecastPoint(now + hour * 3600, temperature)
+        for hour, temperature in enumerate(temperatures)
+    ]
+
+
+async def test_a_steady_forecast_plans_as_without_one():
+    with_forecast = _regulator()
+    _forecast(with_forecast, [OUTDOOR] * 12)
+
+    simulated, indoor, _ = await _plan(with_forecast, TARGET)
+    plain, _, _ = await _plan(_regulator(), TARGET)
+
+    np.testing.assert_allclose(simulated, plain, atol=0.01)
+    np.testing.assert_allclose(indoor, TARGET, atol=0.01)
+
+
+async def test_a_cold_night_ahead_is_heated_for_in_advance():
+    """Without a forecast the plan only reacts once the house is cooling."""
+    cold = [OUTDOOR] * 3 + [-20.0] * 9
+    with_forecast = _regulator()
+    _forecast(with_forecast, cold)
+
+    _, indoor, power = await _plan(with_forecast, TARGET)
+    _, _, unaware = await _plan(_regulator(), TARGET)
+    state = with_forecast.get_state()
+    expected = [point["temperature"] for point in state.projected_outdoor_temperature]
+
+    # More heat is planned for the cold hours, and the plan starts ahead of it.
+    assert power[12:].mean() > unaware[12:].mean() + 1000
+    assert power[:12].sum() > unaware[:12].sum()
+    assert indoor.min() >= 19.5 - 0.05
+    assert expected[0] == pytest.approx(OUTDOOR, abs=0.1)
+    assert expected[-1] == pytest.approx(-20.0)
+    for offset, sent, outdoor in zip(
+        state.outdoor_temperature_offsets,
+        state.simulated_outdoor_temperatures,
+        expected,
+        strict=True,
+    ):
+        assert offset["temperature"] == pytest.approx(sent["temperature"] - outdoor)
+
+
+async def test_without_a_forecast_no_outdoor_projection_is_reported():
+    regulator = _regulator()
+    await _plan(regulator, TARGET)
+
+    assert regulator.get_state().projected_outdoor_temperature is None

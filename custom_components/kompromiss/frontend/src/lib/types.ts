@@ -19,6 +19,8 @@ export const SettingKind = Schema.Literals([
   // A number or input_number entity ID for the device that feeds the heat
   // pump, or an empty string for none.
   "output",
+  // A weather entity with an hourly forecast, or an empty string for none.
+  "weather",
 ]);
 
 export type SettingKind = typeof SettingKind.Type;
@@ -29,6 +31,7 @@ export const SettingGroup = Schema.Literals([
   "output",
   "comfort",
   "price",
+  "weather",
   "heat_pump",
   "building",
   "optimizer",
@@ -209,6 +212,14 @@ export const Snapshot = Schema.Struct({
     area: NullableString,
     currency: NullableString,
     areas: Schema.Array(Schema.String),
+  }),
+  // The weather entity whose hourly forecast the plan follows.
+  weather: Schema.Struct({
+    entity_id: NullableString,
+    // When the forecast the plan uses was fetched; null without one.
+    updated_at: NullableNumber,
+    // Why the last fetch failed; the plan then holds the outdoor reading.
+    error: NullableString,
   }),
   // What was last set on the device that feeds the heat pump.
   output: Schema.Struct({

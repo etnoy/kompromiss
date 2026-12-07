@@ -1,10 +1,10 @@
 // Generated from custom_components/kompromiss/frontend/src/kompromiss-panel.ts by pnpm run build. Do not edit.
-// node_modules/.pnpm/esm-env@1.2.2/node_modules/esm-env/dev-fallback.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/esm-env@1.2.2/node_modules/esm-env/dev-fallback.js
 var node_env = globalThis.process?.env?.NODE_ENV;
 var dev_fallback_default =
   node_env && !node_env.toLowerCase().startsWith("prod");
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/utils.js
 var is_array = Array.isArray;
 var index_of = Array.prototype.indexOf;
 var includes = Array.prototype.includes;
@@ -45,7 +45,7 @@ function fallback(value, fallback2, lazy = false) {
     : value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/constants.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/constants.js
 var DERIVED = 1 << 1;
 var EFFECT = 1 << 2;
 var RENDER_EFFECT = 1 << 3;
@@ -96,7 +96,7 @@ var ELEMENT_NODE = 1;
 var TEXT_NODE = 3;
 var COMMENT_NODE = 8;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/constants.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/constants.js
 var EACH_ITEM_REACTIVE = 1;
 var EACH_INDEX_REACTIVE = 1 << 1;
 var EACH_IS_CONTROLLED = 1 << 2;
@@ -126,7 +126,7 @@ var NAMESPACE_HTML = "http://www.w3.org/1999/xhtml";
 var NAMESPACE_SVG = "http://www.w3.org/2000/svg";
 var ATTACHMENT_KEY = "@attach";
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/warnings.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/warnings.js
 var bold = "font-weight: bold";
 var normal = "font-weight: normal";
 function await_reactivity_loss(name) {
@@ -247,7 +247,7 @@ https://svelte.dev/e/svelte_boundary_reset_noop`,
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/hydration.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/hydration.js
 var hydrating = false;
 function set_hydrating(value) {
   hydrating = value;
@@ -318,7 +318,7 @@ function read_hydration_instruction(node) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/equality.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/equality.js
 function equals(value) {
   return value === this.v;
 }
@@ -333,7 +333,7 @@ function safe_equals(value) {
   return !safe_not_equal(value, this.v);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/errors.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/errors.js
 function invariant_violation(message) {
   if (dev_fallback_default) {
     const error = new Error(`invariant_violation
@@ -368,7 +368,7 @@ https://svelte.dev/e/set_context_after_init`);
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/errors.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/errors.js
 function async_derived_orphan() {
   if (dev_fallback_default) {
     const error = new Error(`async_derived_orphan
@@ -568,12 +568,12 @@ https://svelte.dev/e/svelte_boundary_reset_onerror`);
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/flags/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/flags/index.js
 var async_mode_flag = false;
 var legacy_mode_flag = false;
 var tracing_mode_flag = false;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/tracing.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/tracing.js
 var tracing_expressions = null;
 function tag(source2, label) {
   source2.label = label;
@@ -585,7 +585,7 @@ function tag_proxy(value, label) {
   return value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/dev.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/dev.js
 function get_error(label) {
   const error = new Error();
   const stack2 = get_stack();
@@ -638,7 +638,7 @@ function invariant(condition, message) {
   if (!condition) invariant_violation(message);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/context.js
 function get_parent_context(context3) {
   let parent = context3.p;
   while (parent !== null && parent.c === null) {
@@ -653,7 +653,7 @@ function get_or_init_context_map(context3, name) {
   return (context3.c ??= new Map(get_parent_context(context3) || void 0));
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/context.js
 var component_context = null;
 function set_component_context(context3) {
   component_context = context3;
@@ -740,7 +740,7 @@ function is_runes() {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/task.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/task.js
 var micro_tasks = [];
 function run_micro_tasks() {
   var tasks = micro_tasks;
@@ -762,7 +762,7 @@ function flush_tasks() {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/status.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/status.js
 var STATUS_MASK = ~(DIRTY | MAYBE_DIRTY | CLEAN);
 function set_signal_status(signal, status) {
   signal.f = (signal.f & STATUS_MASK) | status;
@@ -775,7 +775,7 @@ function update_derived_status(derived3) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/utils.js
 function defer_effect(effect2, dirty_effects, maybe_dirty_effects) {
   if ((effect2.f & DIRTY) !== 0) {
     dirty_effects.add(effect2);
@@ -785,7 +785,7 @@ function defer_effect(effect2, dirty_effects, maybe_dirty_effects) {
   set_signal_status(effect2, CLEAN);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
 function autofocus(dom, value) {
   if (value) {
     const body = document.body;
@@ -819,7 +819,7 @@ function add_form_reset_listener() {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
 function without_reactive_context(fn2) {
   var previous_reaction = active_reaction;
   var previous_effect = active_effect;
@@ -853,7 +853,7 @@ function listen_to_event_and_reset_event(
   add_form_reset_listener();
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/async.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/async.js
 function flatten(blockers, sync4, async2, fn2) {
   const d = is_runes() ? derived : derived_safe_equal;
   var pending2 = blockers.filter((b) => !b.settled);
@@ -973,7 +973,7 @@ function increment_pending() {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
 var reactivity_loss_tracker = null;
 function set_reactivity_loss_tracker(v) {
   reactivity_loss_tracker = v;
@@ -1265,7 +1265,7 @@ function unfreeze_derived_effects(derived3) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/batch.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/batch.js
 var first_batch = null;
 var last_batch = null;
 var current_batch = null;
@@ -2170,7 +2170,7 @@ function reset_all(effect2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/sources.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/sources.js
 var eager_effects = /* @__PURE__ */ new Set();
 var old_values = /* @__PURE__ */ new Map();
 function set_eager_effects(v) {
@@ -2380,7 +2380,7 @@ function mark_reactions(signal, status, updated_during_traversal) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/proxy.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/proxy.js
 var regex_is_valid_identifier = /^[a-zA-Z_$][a-zA-Z_$0-9]*$/;
 function proxy(value) {
   if (
@@ -2688,7 +2688,7 @@ function inspectable_array(array2) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/equality.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/equality.js
 function init_array_prototype_warnings() {
   const array_prototype2 = Array.prototype;
   const cleanup = Array.__svelte_cleanup;
@@ -2739,7 +2739,7 @@ function init_array_prototype_warnings() {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/operations.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/operations.js
 var $window;
 var $document;
 var is_firefox;
@@ -2912,7 +2912,7 @@ function merge_text_nodes(text2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/error-handling.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/error-handling.js
 var adjustments = /* @__PURE__ */ new WeakMap();
 function handle_error(error) {
   var effect2 = active_effect;
@@ -3000,7 +3000,7 @@ function apply_adjustments(error) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/effects.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/effects.js
 function validate_effect(rune) {
   if (active_effect === null) {
     if (active_reaction === null) {
@@ -3394,10 +3394,10 @@ function move_effect(effect2, fragment) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/legacy.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/legacy.js
 var captured_signals = null;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/runtime.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/runtime.js
 var is_destroying_effect = false;
 function set_is_destroying_effect(value) {
   is_destroying_effect = value;
@@ -3916,7 +3916,7 @@ function untrack(fn2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/utils.js
 function is_capture_event(name) {
   return (
     name.endsWith("capture") &&
@@ -4054,7 +4054,7 @@ function is_raw_text_element(name) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/events.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/events.js
 var event_symbol = /* @__PURE__ */ Symbol("events");
 var all_registered_events = /* @__PURE__ */ new Set();
 var root_event_handles = /* @__PURE__ */ new Set();
@@ -4209,7 +4209,7 @@ function handle_event_propagation(event2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/reconciler.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/reconciler.js
 var policy =
   // We gotta write it like this because after downleveling the pure comment may end up in the wrong location
   globalThis?.window?.trustedTypes &&
@@ -4234,7 +4234,7 @@ function create_fragment_from_html(html2) {
   return elem.content;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/template.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/template.js
 function assign_nodes(start, end) {
   var effect2 =
     /** @type {Effect} */
@@ -4394,7 +4394,7 @@ function props_id() {
   return `c${window.__svelte.uid++}`;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/reactivity/create-subscriber.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/reactivity/create-subscriber.js
 function createSubscriber(start) {
   let subscribers = 0;
   let version = source(0);
@@ -4425,7 +4425,7 @@ function createSubscriber(start) {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/boundary.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/boundary.js
 var flags = EFFECT_TRANSPARENT | EFFECT_PRESERVED;
 function boundary(node, props, children, transform_error) {
   new Boundary(node, props, children, transform_error);
@@ -4872,7 +4872,7 @@ var Boundary = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/render.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/render.js
 var should_intro = true;
 function set_should_intro(value) {
   should_intro = value;
@@ -5068,7 +5068,7 @@ function unmount(component2, options) {
   return Promise.resolve();
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/branches.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/branches.js
 var BranchManager = class {
   /** @type {TemplateNode} */
   anchor;
@@ -5239,7 +5239,7 @@ var BranchManager = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
 function if_block(node, fn2, elseif = false) {
   var marker2;
   if (hydrating) {
@@ -5278,7 +5278,7 @@ function if_block(node, fn2, elseif = false) {
   }, flags2);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/key.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/key.js
 var NAN = /* @__PURE__ */ Symbol("NaN");
 function key(node, get_key, render_fn) {
   if (hydrating) {
@@ -5298,7 +5298,7 @@ function key(node, get_key, render_fn) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
 function index(_, i) {
   return i;
 }
@@ -5816,7 +5816,7 @@ function validate_each_keys(array2, key_fn) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
 function snippet(node, get_snippet, ...args2) {
   var branches = new BranchManager(node);
   block(() => {
@@ -5831,7 +5831,7 @@ function snippet(node, get_snippet, ...args2) {
   }, EFFECT_TRANSPARENT);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js
 function component(node, get_component, render_fn) {
   var hydration_start_node;
   if (hydrating) {
@@ -5868,13 +5868,13 @@ function component(node, get_component, render_fn) {
   }, EFFECT_TRANSPARENT);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/transitions.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/transitions.js
 var animation_effect_override = null;
 function set_animation_effect_override(v) {
   animation_effect_override = v;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js
 function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
   let was_hydrating = hydrating;
   if (hydrating) {
@@ -5967,7 +5967,7 @@ function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attachments.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attachments.js
 function attach(node, get_fn) {
   var fn2 = void 0;
   var e;
@@ -5989,7 +5989,7 @@ function attach(node, get_fn) {
   });
 }
 
-// node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
 function r(e) {
   var t,
     f,
@@ -6009,7 +6009,7 @@ function clsx() {
   return n;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/attributes.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/attributes.js
 function clsx2(value) {
   if (typeof value === "object") {
     return clsx(value);
@@ -6146,7 +6146,7 @@ function to_style(value, styles) {
   return value == null ? null : String(value);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/class.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/class.js
 function set_class(dom, is_html, value, hash3, prev_classes, next_classes) {
   var prev =
     /** @type {any} */
@@ -6174,7 +6174,7 @@ function set_class(dom, is_html, value, hash3, prev_classes, next_classes) {
   return next_classes;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/style.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/style.js
 function update_styles(dom, prev = {}, next2, priority) {
   for (var key2 in next2) {
     var value = next2[key2];
@@ -6212,7 +6212,7 @@ function set_style(dom, value, prev_styles, next_styles) {
   return next_styles;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
 function set_selected(option2, selected) {
   if (selected) {
     if (!option2.hasAttribute("selected")) option2.setAttribute("selected", "");
@@ -6326,7 +6326,7 @@ function is_selectedcontent_mutation(entry) {
   return false;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
 var CLASS = /* @__PURE__ */ Symbol("class");
 var STYLE = /* @__PURE__ */ Symbol("style");
 var IS_CUSTOM_ELEMENT = /* @__PURE__ */ Symbol("is custom element");
@@ -6783,7 +6783,7 @@ function srcset_url_equal(element2, srcset) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
 function bind_value(input, get4, set2 = get4) {
   var batches = /* @__PURE__ */ new WeakSet();
   listen_to_event_and_reset_event(input, "input", async (is_reset) => {
@@ -6858,7 +6858,7 @@ function to_number(value) {
   return value === "" ? null : +value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/size.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/size.js
 var ResizeObserverSingleton = class _ResizeObserverSingleton {
   /** */
   #listeners = /* @__PURE__ */ new WeakMap();
@@ -6920,7 +6920,7 @@ function bind_element_size(element2, type, set2) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
 function is_bound_this(bound_value, element_or_component) {
   return (
     bound_value === element_or_component ||
@@ -6981,7 +6981,7 @@ function bind_this(
   return element_or_component;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/utils.js
 function subscribe_to_store(store, run4, invalidate) {
   if (store == null) {
     run4(void 0);
@@ -6998,7 +6998,7 @@ function subscribe_to_store(store, run4, invalidate) {
   return unsub.unsubscribe ? () => unsub.unsubscribe() : unsub;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/shared/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/shared/index.js
 var subscriber_queue = [];
 function writable(value, start = noop) {
   let stop = null;
@@ -7055,7 +7055,7 @@ function get2(store) {
   return value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
 var is_store_binding = false;
 function capture_store_binding(fn2) {
   var previous_is_store_binding = is_store_binding;
@@ -7067,7 +7067,7 @@ function capture_store_binding(fn2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/props.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/props.js
 var rest_props_handler = {
   get(target, key2) {
     if (target.exclude.has(key2)) return;
@@ -7308,7 +7308,7 @@ function prop(props, key2, flags2, fallback2) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/legacy/legacy-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/legacy/legacy-client.js
 function createClassComponent(options) {
   return new Svelte4Component(options);
 }
@@ -7413,7 +7413,7 @@ var Svelte4Component = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/custom-element.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/custom-element.js
 var SvelteElement;
 if (typeof HTMLElement === "function") {
   SvelteElement = class extends HTMLElement {
@@ -7653,7 +7653,7 @@ function get_custom_elements_slots(element2) {
   return result2;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/index-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/index-client.js
 if (dev_fallback_default) {
   let throw_rune_error = function (rune) {
     if (!(rune in globalThis)) {
@@ -7704,7 +7704,7 @@ function init_update_callbacks(context3) {
   return (l.u ??= { a: [], b: [], m: [] });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/index-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/index-client.js
 function fromStore(store) {
   let value =
     /** @type {V} */
@@ -7742,17 +7742,17 @@ function fromStore(store) {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/disclose-version.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/disclose-version.js
 if (typeof window !== "undefined") {
   ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(
     PUBLIC_VERSION,
   );
 }
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/tables.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/tables.js
 var P = 48;
 var U = (s, o = 0) => {
   const out = new Int32Array(s.length);
@@ -7916,7 +7916,7 @@ var tables_generated_default = {
   orderSensitiveModifiers,
 };
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/engine.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/engine.js
 var IS_JSC = "line" in /* @__PURE__ */ new Error();
 var EXTERNAL = -1;
 var DEAD = -1;
@@ -9086,12 +9086,12 @@ var wrapClsx = (mergeString, fresh) => {
   };
 };
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/index.js
 var instance = /* @__PURE__ */ createEngine(tables_generated_default);
 var cn = /* @__PURE__ */ wrapClsx(instance.mergeString, instance);
 var twMerge = instance.merge;
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/context.js
 var BANNER_ACTION_CONTEXT = /* @__PURE__ */ Symbol("kumo-banner-action");
 function setBannerActionContext(context3) {
   setContext(BANNER_ACTION_CONTEXT, context3);
@@ -9105,7 +9105,7 @@ function getBannerActionContext() {
   );
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/Banner.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/Banner.svelte
 var KUMO_BANNER_BASE_STYLES = "flex w-full";
 var KUMO_BANNER_VARIANTS = {
   variant: {
@@ -9510,7 +9510,7 @@ function Banner($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/loader/Loader.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/loader/Loader.svelte
 var KUMO_LOADER_VARIANTS = {
   size: {
     xs: {
@@ -9584,7 +9584,7 @@ function TooltipProvider($$anchor, $$props) {
   append($$anchor, fragment);
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/Button.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/Button.svelte
 var rest_excludes3 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -9987,7 +9987,7 @@ function Button($$anchor, $$props) {
   return pop($$exports);
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/LinkButton.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/LinkButton.svelte
 var rest_excludes4 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -10090,7 +10090,7 @@ function LinkButton($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/BannerAction.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/BannerAction.svelte
 var rest_excludes5 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -10254,7 +10254,7 @@ function BannerAction($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/index.js
 var Banner2 = Object.assign(Banner, {
   Action: BannerAction,
 });
@@ -11439,10 +11439,10 @@ delegate(["keydown", "pointermove"]);
 var root5 = from_html(`<th scope="col"> </th>`);
 var root_15 = from_html(`<td> </td>`);
 var root_24 = from_html(
-  `<tr><th scope="row"> </th><td> </td><td> </td><td> </td><td> </td><!><!></tr>`,
+  `<tr><th scope="row"> </th><td> </td><!><td> </td><td> </td><td> </td><!><!></tr>`,
 );
 var root_34 = from_html(
-  `<details class="kmp-table"><summary> </summary> <div class="kmp-table-scroll"><table><thead><tr><th scope="col"> </th><th scope="col"> </th><th scope="col"> </th><th scope="col"> </th><th scope="col"> </th><!><!></tr></thead><tbody></tbody></table></div></details>`,
+  `<details class="kmp-table"><summary> </summary> <div class="kmp-table-scroll"><table><thead><tr><th scope="col"> </th><th scope="col"> </th><!><th scope="col"> </th><th scope="col"> </th><th scope="col"> </th><!><!></tr></thead><tbody></tbody></table></div></details>`,
 );
 function ForecastTable($$anchor, $$props) {
   push($$props, true);
@@ -11455,6 +11455,11 @@ function ForecastTable($$anchor, $$props) {
   );
   const showPrice = user_derived(
     () => $$props.priceEnabled && get(price).length > 0,
+  );
+  const showOutdoor = user_derived(() =>
+    $$props.plan.some(
+      (step) => step.outdoor !== void 0 && step.outdoor !== null,
+    ),
   );
   const showFloor = user_derived(() =>
     $$props.plan.some((step) => step.floor !== void 0 && step.floor !== null),
@@ -11470,40 +11475,55 @@ function ForecastTable($$anchor, $$props) {
   var text_1 = only_child(th, true);
   var th_1 = sibling(th);
   var text_2 = only_child(th_1, true);
-  var th_2 = sibling(th_1);
-  var text_3 = only_child(th_2, true);
-  var th_3 = sibling(th_2);
+  var node = sibling(th_1);
+  {
+    var consequent = ($$anchor2) => {
+      var th_2 = root5();
+      var text_3 = only_child(th_2, true);
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [() => $$props.t("series_forecast")],
+      );
+      append($$anchor2, th_2);
+    };
+    if_block(node, ($$render) => {
+      if (get(showOutdoor)) $$render(consequent);
+    });
+  }
+  var th_3 = sibling(node);
   var text_4 = only_child(th_3, true);
   var th_4 = sibling(th_3);
   var text_5 = only_child(th_4, true);
-  var node = sibling(th_4);
-  {
-    var consequent = ($$anchor2) => {
-      var th_5 = root5();
-      var text_6 = only_child(th_5, true);
-      template_effect(
-        ($0) => set_text(text_6, $0),
-        [() => $$props.t("series_floor")],
-      );
-      append($$anchor2, th_5);
-    };
-    if_block(node, ($$render) => {
-      if (get(showFloor)) $$render(consequent);
-    });
-  }
-  var node_1 = sibling(node);
+  var th_5 = sibling(th_4);
+  var text_6 = only_child(th_5, true);
+  var node_1 = sibling(th_5);
   {
     var consequent_1 = ($$anchor2) => {
       var th_6 = root5();
       var text_7 = only_child(th_6, true);
       template_effect(
         ($0) => set_text(text_7, $0),
-        [() => $$props.t("series_price")],
+        [() => $$props.t("series_floor")],
       );
       append($$anchor2, th_6);
     };
     if_block(node_1, ($$render) => {
-      if (get(showPrice)) $$render(consequent_1);
+      if (get(showFloor)) $$render(consequent_1);
+    });
+  }
+  var node_2 = sibling(node_1);
+  {
+    var consequent_2 = ($$anchor2) => {
+      var th_7 = root5();
+      var text_8 = only_child(th_7, true);
+      template_effect(
+        ($0) => set_text(text_8, $0),
+        [() => $$props.t("series_price")],
+      );
+      append($$anchor2, th_7);
+    };
+    if_block(node_2, ($$render) => {
+      if (get(showPrice)) $$render(consequent_2);
     });
   }
   reset(tr);
@@ -11516,38 +11536,53 @@ function ForecastTable($$anchor, $$props) {
     (step) => step.start,
     ($$anchor2, step) => {
       var tr_1 = root_24();
-      var th_7 = child(tr_1);
-      var text_8 = only_child(th_7, true);
-      var td = sibling(th_7);
-      var text_9 = only_child(td);
-      var td_1 = sibling(td);
-      var text_10 = only_child(td_1, true);
-      var td_2 = sibling(td_1);
-      var text_11 = only_child(td_2, true);
-      var td_3 = sibling(td_2);
-      var text_12 = only_child(td_3, true);
-      var node_2 = sibling(td_3);
-      {
-        var consequent_2 = ($$anchor3) => {
-          var td_4 = root_15();
-          var text_13 = only_child(td_4, true);
-          template_effect(
-            ($0) => set_text(text_13, $0),
-            [() => formatTemperature(get(step).floor, $$props.locale)],
-          );
-          append($$anchor3, td_4);
-        };
-        if_block(node_2, ($$render) => {
-          if (get(showFloor)) $$render(consequent_2);
-        });
-      }
-      var node_3 = sibling(node_2);
+      var th_8 = child(tr_1);
+      var text_9 = only_child(th_8, true);
+      var td = sibling(th_8);
+      var text_10 = only_child(td);
+      var node_3 = sibling(td);
       {
         var consequent_3 = ($$anchor3) => {
-          var td_5 = root_15();
-          var text_14 = only_child(td_5, true);
+          var td_1 = root_15();
+          var text_11 = only_child(td_1, true);
           template_effect(
-            ($0) => set_text(text_14, $0),
+            ($0) => set_text(text_11, $0),
+            [() => formatTemperature(get(step).outdoor, $$props.locale)],
+          );
+          append($$anchor3, td_1);
+        };
+        if_block(node_3, ($$render) => {
+          if (get(showOutdoor)) $$render(consequent_3);
+        });
+      }
+      var td_2 = sibling(node_3);
+      var text_12 = only_child(td_2, true);
+      var td_3 = sibling(td_2);
+      var text_13 = only_child(td_3, true);
+      var td_4 = sibling(td_3);
+      var text_14 = only_child(td_4, true);
+      var node_4 = sibling(td_4);
+      {
+        var consequent_4 = ($$anchor3) => {
+          var td_5 = root_15();
+          var text_15 = only_child(td_5, true);
+          template_effect(
+            ($0) => set_text(text_15, $0),
+            [() => formatTemperature(get(step).floor, $$props.locale)],
+          );
+          append($$anchor3, td_5);
+        };
+        if_block(node_4, ($$render) => {
+          if (get(showFloor)) $$render(consequent_4);
+        });
+      }
+      var node_5 = sibling(node_4);
+      {
+        var consequent_5 = ($$anchor3) => {
+          var td_6 = root_15();
+          var text_16 = only_child(td_6, true);
+          template_effect(
+            ($0) => set_text(text_16, $0),
             [
               () =>
                 formatNumber(
@@ -11557,20 +11592,20 @@ function ForecastTable($$anchor, $$props) {
                 ),
             ],
           );
-          append($$anchor3, td_5);
+          append($$anchor3, td_6);
         };
-        if_block(node_3, ($$render) => {
-          if (get(showPrice)) $$render(consequent_3);
+        if_block(node_5, ($$render) => {
+          if (get(showPrice)) $$render(consequent_5);
         });
       }
       reset(tr_1);
       template_effect(
         ($0, $1, $2, $3, $4) => {
-          set_text(text_8, $0);
-          set_text(text_9, `${$1 ?? ""}\xA0\xB0C`);
-          set_text(text_10, $2);
-          set_text(text_11, $3);
-          set_text(text_12, $4);
+          set_text(text_9, $0);
+          set_text(text_10, `${$1 ?? ""}\xA0\xB0C`);
+          set_text(text_12, $2);
+          set_text(text_13, $3);
+          set_text(text_14, $4);
         },
         [
           () => formatClock(get(step).start, $$props.locale, $$props.hour12),
@@ -11592,9 +11627,9 @@ function ForecastTable($$anchor, $$props) {
       set_text(text2, $0);
       set_text(text_1, $1);
       set_text(text_2, $2);
-      set_text(text_3, $3);
-      set_text(text_4, $4);
-      set_text(text_5, $5);
+      set_text(text_4, $3);
+      set_text(text_5, $4);
+      set_text(text_6, $5);
     },
     [
       () => $$props.t("table_show"),
@@ -12636,7 +12671,7 @@ function ForecastView($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
 var pipeArguments = (self2, args2) => {
   let ret = self2;
   for (let i = 0; i < args2.length; i++) ret = args2[i](ret);
@@ -12653,7 +12688,7 @@ var Class = /* @__PURE__ */ (function () {
   return PipeableBase;
 })();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Function.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Function.js
 var dual = function (arity, body) {
   switch (arity) {
     case 0:
@@ -12757,7 +12792,7 @@ function memoizeIdempotent(f) {
   };
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
 function ownEnumerableKeys(self2) {
   const keys = Object.keys(self2);
   for (const key2 of Object.getOwnPropertySymbols(self2)) {
@@ -12789,7 +12824,7 @@ function assignProperties(self2, source2) {
   }
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
 var errorSiteKeys = [
   "line",
   "column",
@@ -12875,13 +12910,13 @@ var mix = (h) => {
 var combine = (self2, b) =>
   mix(Math.imul(self2, 2654435761) + Math.imul(b, 2246822507));
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/predicate.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/predicate.js
 var hasProperty = (self2, property) =>
   ((typeof self2 === "object" && self2 !== null) ||
     typeof self2 === "function") &&
   property in self2;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Hash.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Hash.js
 var symbol = "~effect/Hash";
 var hash2 = (self2) => {
   switch (typeof self2) {
@@ -13009,7 +13044,7 @@ var hashSetElement = (element2) => combine(setSeed, hash2(element2));
 var randomHashCache = /* @__PURE__ */ new WeakMap();
 var visitedObjects = /* @__PURE__ */ new WeakSet();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Equal.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Equal.js
 var symbol2 = "~effect/Equal";
 function equals3() {
   if (arguments.length === 1) {
@@ -13212,7 +13247,7 @@ var equalEntries = (self2, that) =>
 var isEqual = (u) =>
   hasProperty(u, symbol2) && typeof u[symbol2] === "function";
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
 function isString(input) {
   return typeof input === "string";
 }
@@ -13249,7 +13284,7 @@ function isIterable(input) {
   return hasProperty2(input, Symbol.iterator) || isString(input);
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Redactable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Redactable.js
 var symbolRedactable = /* @__PURE__ */ Symbol.for("~effect/Redactable");
 var isRedactable = (u) => hasProperty2(u, symbolRedactable);
 function redact(u) {
@@ -13273,7 +13308,7 @@ var emptyContext = {
   },
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Formatter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Formatter.js
 function format(input, options) {
   const space = options?.space ?? 0;
   const ancestors = /* @__PURE__ */ new WeakSet();
@@ -13496,7 +13531,7 @@ function isJsonPrimitiveWrapper(object) {
   return false;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Inspectable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Inspectable.js
 var NodeInspectSymbol = /* @__PURE__ */ Symbol.for(
   "nodejs.util.inspect.custom",
 );
@@ -13571,7 +13606,7 @@ var Class2 = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stackTraceLimit.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stackTraceLimit.js
 var isStackTraceLimitWritable = () => {
   const desc = Object.getOwnPropertyDescriptor(Error, "stackTraceLimit");
   if (desc === void 0) {
@@ -13589,7 +13624,7 @@ var setStackTraceLimit = (value) => {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Utils.js
 var SingleShotGen = class {
   constructor(self2) {
     this.value = self2;
@@ -13643,7 +13678,7 @@ var pickInternalCall = () => {
 };
 var internalCall = /* @__PURE__ */ pickInternalCall();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/core.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/core.js
 var EffectTypeId = `~effect/Effect`;
 var ExitTypeId = `~effect/Exit`;
 var effectVariance = {
@@ -14124,7 +14159,7 @@ var done = (value) => {
   return exitFail(Done(value));
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
 var TypeId = "~effect/Option";
 var CommonProto = {
   [TypeId]: {
@@ -14197,7 +14232,7 @@ var SomeImpl = function (value) {
 SomeImpl.prototype = SomeProto;
 var some = (value) => new SomeImpl(value);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/result.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/result.js
 var TypeId2 = "~effect/Result";
 var CommonProto2 = {
   [TypeId2]: {
@@ -14274,7 +14309,7 @@ var SuccessImpl = function (success) {
 SuccessImpl.prototype = SuccessProto;
 var succeed = (success) => new SuccessImpl(success);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
 var succeed2 = succeed;
 var fail2 = fail;
 var isFailure2 = isFailure;
@@ -14514,7 +14549,7 @@ function HeatCurve($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
 function make(compare) {
   return (self2, that) => (self2 === that ? 0 : compare(self2, that));
 }
@@ -14533,7 +14568,7 @@ var min = (O) =>
     self2 === that || O(self2, that) < 1 ? self2 : that,
   );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Option.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Option.js
 var none2 = () => none;
 var some2 = some;
 var isNone2 = isNone;
@@ -14546,13 +14581,13 @@ var getOrElse = /* @__PURE__ */ dual(2, (self2, onNone) =>
 );
 var getOrUndefined = /* @__PURE__ */ getOrElse(constUndefined);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
 var isArrayNonEmpty = (self2) => self2.length > 0;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
 var normalize = (n) => (n > 0 ? Math.floor(n) : 0);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
 var Array2 = globalThis.Array;
 var fromIterable = (collection) =>
   Array2.isArray(collection) ? collection : Array2.from(collection);
@@ -14563,14 +14598,14 @@ var empty = () => [];
 var of = (a) => [a];
 var map = /* @__PURE__ */ dual(2, (self2, f) => self2.map(f));
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
 var Prototype2 = (options) =>
   makePrimitiveProto({
     op: options.label,
     [evaluate]: options.evaluate,
   });
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
 var SchedulerKey = "effect/Scheduler";
 var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
 var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
@@ -14602,7 +14637,7 @@ var runtimeKeys = [
 ];
 var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
 var ServiceTypeId = "~effect/Context/Service";
 var Service = function () {
   function KeyClass() {}
@@ -14910,7 +14945,7 @@ var merge = /* @__PURE__ */ dual(2, (self2, that) => {
 });
 var Reference = Service;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Duration.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Duration.js
 var TypeId4 = "~effect/Duration";
 var bigint0 = /* @__PURE__ */ BigInt(0);
 var bigint1 = /* @__PURE__ */ BigInt(1);
@@ -15261,7 +15296,7 @@ var equals4 = /* @__PURE__ */ dual(2, (self2, that) =>
   Equivalence(self2, that),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
 var defaultScheduler;
 var getDefaultScheduler = () => (defaultScheduler ??= new MixedScheduler());
 var setMicrotask = (f) => {
@@ -15401,10 +15436,10 @@ var MixedSchedulerDispatcher = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Data.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Data.js
 var TaggedError2 = TaggedError;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/EncodingError.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/EncodingError.js
 var EncodingErrorTypeId = "~effect/encoding/EncodingError";
 var EncodingError = class
   extends /* @__PURE__ */ TaggedError2("EncodingError")
@@ -15421,7 +15456,7 @@ var EncodingError = class
   [EncodingErrorTypeId] = EncodingErrorTypeId;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Hex.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Hex.js
 var random2 = (length) => {
   switch (length) {
     case 16:
@@ -15517,7 +15552,7 @@ var random32 = () => {
   );
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Tracer.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Tracer.js
 var make4 = (options) => options;
 var DisablePropagation = /* @__PURE__ */ Reference(
   "effect/Tracer/DisablePropagation",
@@ -15603,7 +15638,7 @@ var NativeSpan = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/references.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/references.js
 var TracerTimingEnabled = /* @__PURE__ */ Reference(
   "effect/References/TracerTimingEnabled",
   {
@@ -15641,7 +15676,7 @@ var CurrentLogSpans = /* @__PURE__ */ Reference(
   },
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/effect.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/effect.js
 var Interrupt = class extends ReasonBase {
   constructor(fiberId2, annotations = constEmptyAnnotations) {
     super("Interrupt", annotations, "Interrupted");
@@ -18062,7 +18097,7 @@ var tracerLogger = /* @__PURE__ */ loggerMake(
 );
 var undefined_ = /* @__PURE__ */ succeed3(void 0);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
 var isFailReason2 = isFailReason;
 var fromReasons = causeFromReasons;
 var die2 = causeDie;
@@ -18070,27 +18105,27 @@ var map3 = causeMap;
 var isDone2 = isDone;
 var done2 = done;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
 var succeed4 = exitSucceed;
 var failCause2 = exitFailCause;
 var fail4 = exitFail;
 var void_2 = exitVoid;
 var isSuccess3 = exitIsSuccess;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scope.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scope.js
 var makeUnsafe2 = scopeMakeUnsafe;
 var provide = provideScope;
 var addFinalizer = scopeAddFinalizer;
 var forkUnsafe2 = scopeForkUnsafe;
 var close = scopeClose;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
 var String2 = globalThis.String;
 var loneSurrogate = /[\uD800-\uDFFF]/u;
 var isWellFormed = (self2) =>
   self2.isWellFormed?.() ?? !loneSurrogate.test(self2);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pull.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pull.js
 var catchDone = /* @__PURE__ */ dual(2, (effect2, f) =>
   catchCauseFilter(effect2, filterDoneLeftover, (l) => f(l)),
 );
@@ -18136,7 +18171,7 @@ var matchEffect2 = /* @__PURE__ */ dual(2, (self2, options) =>
   }),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schedule.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schedule.js
 var TypeId5 = "~effect/Schedule";
 var CurrentMetadata = /* @__PURE__ */ Reference(
   "effect/Schedule/CurrentMetadata",
@@ -18294,7 +18329,7 @@ var while_ = /* @__PURE__ */ dual(2, (self2, predicate) =>
 );
 var forever2 = /* @__PURE__ */ spaced(zero);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schedule.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schedule.js
 var retryOrElse = /* @__PURE__ */ dual(3, (self2, policy2, orElse) =>
   flatMap(toStepWithMetadata(policy2), (step) => {
     let meta = CurrentMetadata.defaultValue();
@@ -18349,7 +18384,7 @@ var buildFromOptions = (options) => {
   return schedule2;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effect.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effect.js
 var whileLoop2 = whileLoop;
 var tryPromise2 = tryPromise;
 var succeed5 = succeed3;
@@ -18391,7 +18426,7 @@ var mapErrorEager2 = mapErrorEager;
 var flatMapEager2 = flatMapEager;
 var fnUntracedEager2 = fnUntracedEager;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
 var decodeNative = (str, decodedLength, options) => {
   if (str.length < 128) return void 0;
   const NativeUint8Array = Uint8Array;
@@ -18455,7 +18490,7 @@ var stripCrlf = (str) =>
     ? str
     : str.replace(/[\n\r]/g, "");
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Base64.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Base64.js
 var encode = (input) =>
   encodeBytes(typeof input === "string" ? encoder.encode(input) : input);
 var decode = (str) => {
@@ -18612,7 +18647,7 @@ var getCode = (charCode) => {
   return codes[charCode];
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/annotations.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/annotations.js
 function resolve(ast) {
   return ast.checks
     ? ast.checks[ast.checks.length - 1].annotations
@@ -18627,7 +18662,7 @@ var getExpected = /* @__PURE__ */ memoize((ast) => {
   return ast.getExpected(getExpected);
 });
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/parser.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/parser.js
 var missing = /* @__PURE__ */ Symbol.for("effect/schema/parser/missing");
 var succeed6 = succeed4;
 var missingExit = /* @__PURE__ */ succeed6(missing);
@@ -18642,7 +18677,7 @@ var toOption = (value) => (value === missing ? none2() : some2(value));
 var fromOptionExit = (option2) =>
   option2._tag === "None" ? missingExit : succeed6(option2.value);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaIssue.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaIssue.js
 var TypeId6 = "~effect/SchemaIssue/Issue";
 function isIssue(u) {
   return hasProperty2(u, TypeId6) && u[TypeId6] === TypeId6;
@@ -18976,7 +19011,7 @@ function findMessage(issue) {
   if (typeof message === "string") return message;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/cause.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/cause.js
 function getSchemaIssue(cause) {
   let issue;
   for (const reason of cause.reasons) {
@@ -18997,7 +19032,7 @@ function getSchemaIssueOrThrow(cause, message) {
   return issue;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaGetter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaGetter.js
 var makeGetter = (fields) => Object.assign(Object.create(Prototype), fields);
 var passthrough_ = /* @__PURE__ */ makeGetter({
   _tag: "Passthrough",
@@ -19054,7 +19089,7 @@ function decodeBase64() {
   );
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaTransformation.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaTransformation.js
 var TypeId7 = "~effect/SchemaTransformation/Transformation";
 var Transformation = class extends Class {
   [TypeId7] = TypeId7;
@@ -19124,7 +19159,7 @@ var uint8ArrayFromBase64String = /* @__PURE__ */ new Transformation(
   /* @__PURE__ */ encodeBase64(),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaAST.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaAST.js
 function makeGuard(tag2) {
   return (ast) => ast._tag === tag2;
 }
@@ -21213,7 +21248,7 @@ function getConstructorDescriptor(ast) {
   return isFunction(getDescriptor) ? getDescriptor(ast.typeParameters) : void 0;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/interpreter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/interpreter.js
 var flatMapTransformation = (result2, current, f) =>
   isSameExit(result2) ? f(current) : flatMapEager2(result2, f);
 function compileTransformation(transformation) {
@@ -21430,7 +21465,7 @@ function compile(ast, compile2, compileField2, base, specialize) {
   };
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/compilerRegistry.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/compilerRegistry.js
 var invalid2 = /* @__PURE__ */ Symbol();
 var cache = /* @__PURE__ */ new WeakMap();
 var compiler;
@@ -21551,7 +21586,7 @@ function resolve2(ast) {
   return entry;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaParser.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaParser.js
 function makeEffect(schema) {
   const ast = schema.ast;
   let entry;
@@ -21694,7 +21729,7 @@ function constructSync(entry, input, options) {
 }
 var normalCompiler = (ast) => resolve2(ast).parser;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/make.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/make.js
 var TypeId9 = "~effect/Schema/Schema";
 var RebuildOptions = /* @__PURE__ */ Symbol();
 var SchemaProto = {
@@ -21762,13 +21797,13 @@ function make6(ast, options) {
   return self2;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Struct.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Struct.js
 var lambda = (f) => f;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schemaError.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schemaError.js
 var SchemaErrorTypeId = "~effect/Schema/SchemaError";
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schema.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schema.js
 function declareConstructor() {
   return (typeParameters, run4, annotations) => {
     return make7(
@@ -22208,6 +22243,7 @@ function EntityPicker($$anchor, $$props) {
           ? [...$$props.deviceClasses]
           : void 0,
         includeEntities: entities() ? [...entities()] : void 0,
+        entityFilter: $$props.filter,
       });
     });
     return () => element2.removeEventListener("value-changed", changed);
@@ -22836,6 +22872,19 @@ var en_default = {
   card_price_low: "Electricity is cheapest around {time}.",
   card_chart_label_prices:
     "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+  group_weather: "Weather forecast",
+  group_weather_help:
+    "Optional. With a forecast the plan heats ahead of a cold night and holds back before a mild day. Without one it assumes the outdoor temperature stays where it is.",
+  weather_entity: "Weather",
+  weather_entity_help:
+    "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
+  weather_updated: "The plan follows the forecast fetched at {time}.",
+  weather_waiting: "Fetching the forecast. It is used from the next plan.",
+  weather_failed:
+    "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
+  error_no_hourly_forecast:
+    "That weather entity has no hourly forecast. Choose another one.",
+  series_forecast: "Forecast outdoors",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -23156,6 +23205,19 @@ var sv_default = {
   card_price_low: "Elen \xE4r billigast kring {time}.",
   card_chart_label_prices:
     "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
+  group_weather: "V\xE4derprognos",
+  group_weather_help:
+    "Valfritt. Med en prognos v\xE4rmer planen i f\xF6rv\xE4g inf\xF6r en kall natt och h\xE5ller igen inf\xF6r en mild dag. Utan prognos antar den att utetemperaturen ligger kvar d\xE4r den \xE4r.",
+  weather_entity: "V\xE4der",
+  weather_entity_help:
+    "En v\xE4derentitet med timprognos, till exempel Met.no eller SMHI. Planen utg\xE5r fr\xE5n din utegivare och g\xE5r \xF6ver till prognosen under de n\xE4rmaste timmarna. L\xE4mna tomt f\xF6r att planera utan prognos.",
+  weather_updated: "Planen f\xF6ljer prognosen som h\xE4mtades {time}.",
+  weather_waiting: "H\xE4mtar prognosen. Den anv\xE4nds fr\xE5n n\xE4sta plan.",
+  weather_failed:
+    "Kunde inte h\xE4mta n\xE5gon prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
+  error_no_hourly_forecast:
+    "Den v\xE4derentiteten har ingen timprognos. V\xE4lj en annan.",
+  series_forecast: "Prognos ute",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -23173,6 +23235,13 @@ function translator(language) {
 }
 function isMessageKey(key2) {
   return key2 in en_default;
+}
+
+// custom_components/kompromiss/frontend/src/lib/weather.ts
+var FORECAST_HOURLY = 2;
+function hasHourlyForecast(state2) {
+  const features = state2.attributes.supported_features ?? 0;
+  return Number.isSafeInteger(features) && (features & FORECAST_HOURLY) !== 0;
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
@@ -23419,94 +23488,48 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_2);
     };
-    var consequent_8 = ($$anchor2) => {
-      var div_3 = root_64();
+    var consequent_7 = ($$anchor2) => {
+      var div_3 = root_210();
       let classes_3;
       var node_5 = child(div_3);
       {
+        let $0 = user_derived(() => String($$props.value));
+        EntityPicker(node_5, {
+          get id() {
+            return get(id);
+          },
+          get hass() {
+            return hass();
+          },
+          get value() {
+            return get($0);
+          },
+          get label() {
+            return get(label);
+          },
+          get helper() {
+            return get(help);
+          },
+          domains: ["weather"],
+          get filter() {
+            return hasHourlyForecast;
+          },
+          onchange: (entity) => $$props.onchange(entity),
+        });
+      }
+      var node_6 = sibling(node_5, 2);
+      {
         var consequent_6 = ($$anchor3) => {
-          var fragment_2 = root_47();
-          var label_2 = first_child(fragment_2);
-          var text_4 = only_child(label_2, true);
-          var select = sibling(label_2, 2);
-          each(
-            select,
-            20,
-            () => price()?.areas ?? [],
-            (area) => area,
-            ($$anchor4, area) => {
-              var option2 = root_310();
-              var text_5 = only_child(option2, true);
-              var option_value = {};
-              template_effect(() => {
-                set_text(text_5, area);
-                if (option_value !== (option_value = area)) {
-                  option2.value = (option2.__value = option_value) ?? "";
-                }
-              });
-              append($$anchor4, option2);
-            },
-          );
-          reset(select);
-          var select_value;
-          init_select(select);
-          var small_3 = sibling(select, 2);
-          var text_6 = only_child(small_3, true);
-          template_effect(
-            ($0, $1) => {
-              set_attribute2(label_2, "for", get(id));
-              set_text(text_4, get(label));
-              set_attribute2(select, "id", get(id));
-              set_attribute2(
-                select,
-                "aria-describedby",
-                `${get(id) ?? ""}-help`,
-              );
-              if (select_value !== (select_value = $0)) {
-                ((select.value = (select.__value = select_value) ?? ""),
-                  select_option(select, select_value));
-              }
-              set_attribute2(small_3, "id", `${get(id) ?? ""}-help`);
-              set_text(text_6, $1);
-            },
-            [
-              () => String($$props.value) || (price()?.area ?? ""),
-              () => $$props.t("price_source_choose"),
-            ],
-          );
-          delegated("change", select, (event2) =>
-            $$props.onchange(event2.currentTarget.value),
-          );
-          append($$anchor3, fragment_2);
+          var small_3 = root_111();
+          var text_4 = only_child(small_3, true);
+          template_effect(() => {
+            set_attribute2(small_3, "id", `${get(id) ?? ""}-error`);
+            set_text(text_4, $$props.error);
+          });
+          append($$anchor3, small_3);
         };
-        var consequent_7 = ($$anchor3) => {
-          var p = root_56();
-          var text_7 = only_child(p, true);
-          template_effect(
-            ($0) => set_text(text_7, $0),
-            [
-              () =>
-                $$props.t("price_source", {
-                  area: price().area,
-                  currency: price().currency ?? "",
-                }),
-            ],
-          );
-          append($$anchor3, p);
-        };
-        var alternate = ($$anchor3) => {
-          var p_1 = root_56();
-          var text_8 = only_child(p_1, true);
-          template_effect(
-            ($0) => set_text(text_8, $0),
-            [() => $$props.t("price_source_missing")],
-          );
-          append($$anchor3, p_1);
-        };
-        if_block(node_5, ($$render) => {
-          if ((price()?.areas.length ?? 0) > 1) $$render(consequent_6);
-          else if (price()?.area) $$render(consequent_7, 1);
-          else $$render(alternate, -1);
+        if_block(node_6, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_6);
         });
       }
       reset(div_3);
@@ -23519,37 +23542,137 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_3);
     };
-    var consequent_12 = ($$anchor2) => {
-      var div_4 = root_73();
+    var consequent_10 = ($$anchor2) => {
+      var div_4 = root_64();
       let classes_4;
-      var label_3 = child(div_4);
-      var text_9 = only_child(label_3, true);
-      var select_1 = sibling(label_3, 2);
-      var node_6 = child(select_1);
+      var node_7 = child(div_4);
       {
+        var consequent_8 = ($$anchor3) => {
+          var fragment_2 = root_47();
+          var label_2 = first_child(fragment_2);
+          var text_5 = only_child(label_2, true);
+          var select = sibling(label_2, 2);
+          each(
+            select,
+            20,
+            () => price()?.areas ?? [],
+            (area) => area,
+            ($$anchor4, area) => {
+              var option2 = root_310();
+              var text_6 = only_child(option2, true);
+              var option_value = {};
+              template_effect(() => {
+                set_text(text_6, area);
+                if (option_value !== (option_value = area)) {
+                  option2.value = (option2.__value = option_value) ?? "";
+                }
+              });
+              append($$anchor4, option2);
+            },
+          );
+          reset(select);
+          var select_value;
+          init_select(select);
+          var small_4 = sibling(select, 2);
+          var text_7 = only_child(small_4, true);
+          template_effect(
+            ($0, $1) => {
+              set_attribute2(label_2, "for", get(id));
+              set_text(text_5, get(label));
+              set_attribute2(select, "id", get(id));
+              set_attribute2(
+                select,
+                "aria-describedby",
+                `${get(id) ?? ""}-help`,
+              );
+              if (select_value !== (select_value = $0)) {
+                ((select.value = (select.__value = select_value) ?? ""),
+                  select_option(select, select_value));
+              }
+              set_attribute2(small_4, "id", `${get(id) ?? ""}-help`);
+              set_text(text_7, $1);
+            },
+            [
+              () => String($$props.value) || (price()?.area ?? ""),
+              () => $$props.t("price_source_choose"),
+            ],
+          );
+          delegated("change", select, (event2) =>
+            $$props.onchange(event2.currentTarget.value),
+          );
+          append($$anchor3, fragment_2);
+        };
         var consequent_9 = ($$anchor3) => {
+          var p = root_56();
+          var text_8 = only_child(p, true);
+          template_effect(
+            ($0) => set_text(text_8, $0),
+            [
+              () =>
+                $$props.t("price_source", {
+                  area: price().area,
+                  currency: price().currency ?? "",
+                }),
+            ],
+          );
+          append($$anchor3, p);
+        };
+        var alternate = ($$anchor3) => {
+          var p_1 = root_56();
+          var text_9 = only_child(p_1, true);
+          template_effect(
+            ($0) => set_text(text_9, $0),
+            [() => $$props.t("price_source_missing")],
+          );
+          append($$anchor3, p_1);
+        };
+        if_block(node_7, ($$render) => {
+          if ((price()?.areas.length ?? 0) > 1) $$render(consequent_8);
+          else if (price()?.area) $$render(consequent_9, 1);
+          else $$render(alternate, -1);
+        });
+      }
+      reset(div_4);
+      template_effect(
+        () =>
+          (classes_4 = set_class(div_4, 1, "kmp-field wide", null, classes_4, {
+            changed: $$props.changed,
+            invalid: $$props.error !== null,
+          })),
+      );
+      append($$anchor2, div_4);
+    };
+    var consequent_14 = ($$anchor2) => {
+      var div_5 = root_73();
+      let classes_5;
+      var label_3 = child(div_5);
+      var text_10 = only_child(label_3, true);
+      var select_1 = sibling(label_3, 2);
+      var node_8 = child(select_1);
+      {
+        var consequent_11 = ($$anchor3) => {
           var option_1 = root_310();
-          var text_10 = only_child(option_1, true);
+          var text_11 = only_child(option_1, true);
           option_1.value = option_1.__value = "";
           template_effect(
-            ($0) => set_text(text_10, $0),
+            ($0) => set_text(text_11, $0),
             [() => $$props.t("sensor_none")],
           );
           append($$anchor3, option_1);
         };
-        if_block(node_6, ($$render) => {
-          if (!get(required)) $$render(consequent_9);
+        if_block(node_8, ($$render) => {
+          if (!get(required)) $$render(consequent_11);
         });
       }
-      var node_7 = sibling(node_6);
+      var node_9 = sibling(node_8);
       {
-        var consequent_10 = ($$anchor3) => {
+        var consequent_12 = ($$anchor3) => {
           var option_2 = root_310();
-          var text_11 = only_child(option_2, true);
+          var text_12 = only_child(option_2, true);
           var option_2_value = {};
           template_effect(
             ($0, $1) => {
-              set_text(text_11, $0);
+              set_text(text_12, $0);
               if (option_2_value !== (option_2_value = $1)) {
                 option_2.value = (option_2.__value = option_2_value) ?? "";
               }
@@ -23558,23 +23681,23 @@ function SettingField($$anchor, $$props) {
           );
           append($$anchor3, option_2);
         };
-        if_block(node_7, ($$render) => {
-          if (get(missing2)) $$render(consequent_10);
+        if_block(node_9, ($$render) => {
+          if (get(missing2)) $$render(consequent_12);
         });
       }
-      var node_8 = sibling(node_7);
+      var node_10 = sibling(node_9);
       each(
-        node_8,
+        node_10,
         17,
         () => sensors() ?? [],
         (sensor) => sensor.entity_id,
         ($$anchor3, sensor) => {
           var option_3 = root_310();
-          var text_12 = only_child(option_3, true);
+          var text_13 = only_child(option_3, true);
           var option_3_value = {};
           template_effect(
             ($0) => {
-              set_text(text_12, $0);
+              set_text(text_13, $0);
               if (option_3_value !== (option_3_value = get(sensor).entity_id)) {
                 option_3.value = (option_3.__value = option_3_value) ?? "";
               }
@@ -23587,32 +23710,32 @@ function SettingField($$anchor, $$props) {
       reset(select_1);
       var select_1_value;
       init_select(select_1);
-      var node_9 = sibling(select_1, 2);
+      var node_11 = sibling(select_1, 2);
       {
-        var consequent_11 = ($$anchor3) => {
-          var small_4 = root_111();
-          var text_13 = only_child(small_4, true);
+        var consequent_13 = ($$anchor3) => {
+          var small_5 = root_111();
+          var text_14 = only_child(small_5, true);
           template_effect(() => {
-            set_attribute2(small_4, "id", `${get(id) ?? ""}-error`);
-            set_text(text_13, $$props.error);
+            set_attribute2(small_5, "id", `${get(id) ?? ""}-error`);
+            set_text(text_14, $$props.error);
           });
-          append($$anchor3, small_4);
+          append($$anchor3, small_5);
         };
-        if_block(node_9, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_11);
+        if_block(node_11, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_13);
         });
       }
-      var small_5 = sibling(node_9, 2);
-      var text_14 = only_child(small_5, true);
-      reset(div_4);
+      var small_6 = sibling(node_11, 2);
+      var text_15 = only_child(small_6, true);
+      reset(div_5);
       template_effect(
         ($0) => {
-          classes_4 = set_class(div_4, 1, "kmp-field wide", null, classes_4, {
+          classes_5 = set_class(div_5, 1, "kmp-field wide", null, classes_5, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
           set_attribute2(label_3, "for", get(id));
-          set_text(text_9, get(label));
+          set_text(text_10, get(label));
           set_attribute2(select_1, "id", get(id));
           set_attribute2(
             select_1,
@@ -23628,85 +23751,78 @@ function SettingField($$anchor, $$props) {
             ((select_1.value = (select_1.__value = select_1_value) ?? ""),
               select_option(select_1, select_1_value));
           }
-          set_attribute2(small_5, "id", `${get(id) ?? ""}-help`);
-          set_text(text_14, get(help));
+          set_attribute2(small_6, "id", `${get(id) ?? ""}-help`);
+          set_text(text_15, get(help));
         },
         [() => String($$props.value)],
       );
       delegated("change", select_1, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_4);
+      append($$anchor2, div_5);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_5 = root_93();
-      let classes_5;
-      var label_4 = child(div_5);
-      var text_15 = only_child(label_4, true);
-      var div_6 = sibling(label_4, 2);
-      var input_1 = child(div_6);
+      var div_6 = root_93();
+      let classes_6;
+      var label_4 = child(div_6);
+      var text_16 = only_child(label_4, true);
+      var div_7 = sibling(label_4, 2);
+      var input_1 = child(div_7);
       remove_input_defaults(input_1);
-      var node_10 = sibling(input_1, 2);
-      {
-        var consequent_13 = ($$anchor3) => {
-          var span_1 = root_83();
-          var text_16 = only_child(span_1, true);
-          template_effect(() => set_text(text_16, $$props.definition.unit));
-          append($$anchor3, span_1);
-        };
-        if_block(node_10, ($$render) => {
-          if ($$props.definition.unit) $$render(consequent_13);
-        });
-      }
-      reset(div_6);
-      var node_11 = sibling(div_6, 2);
-      {
-        var consequent_14 = ($$anchor3) => {
-          var small_6 = root_111();
-          var text_17 = only_child(small_6, true);
-          template_effect(() => {
-            set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
-            set_text(text_17, $$props.error);
-          });
-          append($$anchor3, small_6);
-        };
-        if_block(node_11, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_14);
-        });
-      }
-      var small_7 = sibling(node_11, 2);
-      var text_18 = child(small_7);
-      var node_12 = sibling(text_18);
+      var node_12 = sibling(input_1, 2);
       {
         var consequent_15 = ($$anchor3) => {
-          var text_19 = text();
-          template_effect(() => set_text(text_19, `${get(fallback2) ?? ""}.`));
-          append($$anchor3, text_19);
+          var span_1 = root_83();
+          var text_17 = only_child(span_1, true);
+          template_effect(() => set_text(text_17, $$props.definition.unit));
+          append($$anchor3, span_1);
         };
         if_block(node_12, ($$render) => {
-          if (get(fallback2)) $$render(consequent_15);
+          if ($$props.definition.unit) $$render(consequent_15);
         });
       }
-      reset(small_7);
-      reset(div_5);
+      reset(div_7);
+      var node_13 = sibling(div_7, 2);
+      {
+        var consequent_16 = ($$anchor3) => {
+          var small_7 = root_111();
+          var text_18 = only_child(small_7, true);
+          template_effect(() => {
+            set_attribute2(small_7, "id", `${get(id) ?? ""}-error`);
+            set_text(text_18, $$props.error);
+          });
+          append($$anchor3, small_7);
+        };
+        if_block(node_13, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_16);
+        });
+      }
+      var small_8 = sibling(node_13, 2);
+      var text_19 = child(small_8);
+      var node_14 = sibling(text_19);
+      {
+        var consequent_17 = ($$anchor3) => {
+          var text_20 = text();
+          template_effect(() => set_text(text_20, `${get(fallback2) ?? ""}.`));
+          append($$anchor3, text_20);
+        };
+        if_block(node_14, ($$render) => {
+          if (get(fallback2)) $$render(consequent_17);
+        });
+      }
+      reset(small_8);
+      reset(div_6);
       template_effect(
-        ($0) => {
-          classes_5 = set_class(div_5, 1, "kmp-field", null, classes_5, {
+        ($0, $1) => {
+          classes_6 = set_class(div_6, 1, "kmp-field", null, classes_6, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
           set_attribute2(label_4, "for", get(id));
-          set_text(text_15, get(label));
+          set_text(text_16, get(label));
           set_attribute2(input_1, "id", get(id));
-          set_attribute2(
-            input_1,
-            "inputmode",
-            $$props.definition.kind === "text" ||
-              $$props.definition.kind === "output"
-              ? "text"
-              : "decimal",
-          );
-          set_value(input_1, $0);
+          set_attribute2(input_1, "inputmode", $0);
+          set_value(input_1, $1);
           set_attribute2(
             input_1,
             "aria-invalid",
@@ -23717,15 +23833,21 @@ function SettingField($$anchor, $$props) {
             "aria-describedby",
             `${get(id) ?? ""}-help${$$props.error === null ? "" : ` ${get(id)}-error`}`,
           );
-          set_attribute2(small_7, "id", `${get(id) ?? ""}-help`);
-          set_text(text_18, `${get(help) ?? ""} `);
+          set_attribute2(small_8, "id", `${get(id) ?? ""}-help`);
+          set_text(text_19, `${get(help) ?? ""} `);
         },
-        [() => String($$props.value)],
+        [
+          () =>
+            ["text", "output", "weather"].includes($$props.definition.kind)
+              ? "text"
+              : "decimal",
+          () => String($$props.value),
+        ],
       );
       delegated("input", input_1, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_5);
+      append($$anchor2, div_6);
     };
     if_block(node, ($$render) => {
       if ($$props.definition.kind === "boolean") $$render(consequent);
@@ -23734,9 +23856,11 @@ function SettingField($$anchor, $$props) {
         $$render(consequent_3, 2);
       else if ($$props.definition.kind === "output" && hass())
         $$render(consequent_5, 3);
+      else if ($$props.definition.kind === "weather" && hass())
+        $$render(consequent_7, 4);
       else if ($$props.definition.kind === "price_area")
-        $$render(consequent_8, 4);
-      else if ($$props.definition.kind === "sensor") $$render(consequent_12, 5);
+        $$render(consequent_10, 5);
+      else if ($$props.definition.kind === "sensor") $$render(consequent_14, 6);
       else $$render(alternate_1, -1);
     });
   }
@@ -23751,6 +23875,7 @@ var GROUPS = [
   "output",
   "comfort",
   "price",
+  "weather",
   "heat_pump",
   "building",
   "optimizer",
@@ -23806,7 +23931,11 @@ function parseField(definition, raw) {
     return succeed2(raw === true);
   }
   const text2 = String(raw).trim();
-  if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
+  if (
+    ["text", "sensor", "price_area", "output", "weather"].includes(
+      definition.kind,
+    )
+  ) {
     return succeed2(text2);
   }
   if (definition.kind === "sensors") {
@@ -23893,11 +24022,11 @@ function inGroup(definitions, group) {
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root13 = from_html(`<li><button type="button"> </button></li>`);
-var root_113 = from_html(
-  `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!></div></section>`,
+var root_113 = from_html(`<p> </p>`);
+var root_211 = from_html(
+  `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!> <!></div></section>`,
 );
-var root_211 = from_html(`<p> </p> <!> <!>`, 1);
-var root_311 = from_html(`<p> </p>`);
+var root_311 = from_html(`<p> </p> <!> <!>`, 1);
 var root_48 = from_html(`<p class="error"> </p>`);
 var root_57 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
 var root_65 = from_html(
@@ -24080,6 +24209,23 @@ function SettingsView($$anchor, $$props) {
     const key2 = `group_${group}`;
     return isMessageKey(key2) ? $$props.t(key2) : group;
   }
+  function weatherNote(weather) {
+    if (!weather.entity_id) {
+      return "";
+    }
+    if (weather.error !== null) {
+      return $$props.t("weather_failed", { error: weather.error });
+    }
+    return weather.updated_at === null
+      ? $$props.t("weather_waiting")
+      : $$props.t("weather_updated", {
+          time: formatClock(
+            weather.updated_at * 1e3,
+            $$props.locale,
+            hour12Preference($$props.hass?.locale?.time_format),
+          ),
+        });
+  }
   function groupHelp(group) {
     const key2 = `group_${group}_help`;
     return isMessageKey(key2) ? $$props.t(key2) : "";
@@ -24110,7 +24256,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var section_1 = root_113();
+      var section_1 = root_211();
       var header = child(section_1);
       var h2 = child(header);
       var text_2 = only_child(h2, true);
@@ -24165,7 +24311,38 @@ function SettingsView($$anchor, $$props) {
       );
       var node_2 = sibling(node_1, 2);
       {
-        var consequent = ($$anchor3) => {
+        var consequent_1 = ($$anchor3) => {
+          const note = user_derived(() =>
+            weatherNote($$props.snapshot.weather),
+          );
+          var fragment_1 = comment();
+          var node_3 = first_child(fragment_1);
+          {
+            var consequent = ($$anchor4) => {
+              var p_1 = root_113();
+              let classes;
+              var text_4 = only_child(p_1, true);
+              template_effect(() => {
+                classes = set_class(p_1, 1, "hint wide", null, classes, {
+                  error: $$props.snapshot.weather.error !== null,
+                });
+                set_text(text_4, get(note));
+              });
+              append($$anchor4, p_1);
+            };
+            if_block(node_3, ($$render) => {
+              if (get(note)) $$render(consequent);
+            });
+          }
+          append($$anchor3, fragment_1);
+        };
+        if_block(node_2, ($$render) => {
+          if (group === "weather") $$render(consequent_1);
+        });
+      }
+      var node_4 = sibling(node_2, 2);
+      {
+        var consequent_2 = ($$anchor3) => {
           {
             let $0 = user_derived(() => draftNumber("heat_curve_slope"));
             let $1 = user_derived(() => draftNumber("heat_curve_intercept"));
@@ -24203,8 +24380,8 @@ function SettingsView($$anchor, $$props) {
             });
           }
         };
-        if_block(node_2, ($$render) => {
-          if (group === "heat_pump") $$render(consequent);
+        if_block(node_4, ($$render) => {
+          if (group === "heat_pump") $$render(consequent_2);
         });
       }
       reset(div_1);
@@ -24226,18 +24403,18 @@ function SettingsView($$anchor, $$props) {
       append($$anchor2, section_1);
     },
   );
-  var node_3 = sibling(node, 2);
+  var node_5 = sibling(node, 2);
   {
-    var consequent_4 = ($$anchor2) => {
+    var consequent_6 = ($$anchor2) => {
       var div_2 = root_57();
-      var node_4 = child(div_2);
+      var node_6 = child(div_2);
       {
-        var consequent_1 = ($$anchor3) => {
-          var fragment_2 = root_211();
-          var p_1 = first_child(fragment_2);
-          var text_4 = only_child(p_1, true);
-          var node_5 = sibling(p_1, 2);
-          Button(node_5, {
+        var consequent_3 = ($$anchor3) => {
+          var fragment_3 = root_311();
+          var p_2 = first_child(fragment_3);
+          var text_5 = only_child(p_2, true);
+          var node_7 = sibling(p_2, 2);
+          Button(node_7, {
             variant: "ghost",
             type: "button",
             get disabled() {
@@ -24246,16 +24423,16 @@ function SettingsView($$anchor, $$props) {
             onclick: discard,
             children: ($$anchor4, $$slotProps) => {
               next();
-              var text_5 = text();
+              var text_6 = text();
               template_effect(
-                ($0) => set_text(text_5, $0),
+                ($0) => set_text(text_6, $0),
                 [() => $$props.t("discard")],
               );
-              append($$anchor4, text_5);
+              append($$anchor4, text_6);
             },
             $$slots: { default: true },
           });
-          var node_6 = sibling(node_5, 2);
+          var node_8 = sibling(node_7, 2);
           {
             let $0 = user_derived(
               () =>
@@ -24263,7 +24440,7 @@ function SettingsView($$anchor, $$props) {
                 Object.keys(get(review).errors).length > 0 ||
                 get(changeCount) === 0,
             );
-            Button(node_6, {
+            Button(node_8, {
               variant: "primary",
               type: "submit",
               get loading() {
@@ -24274,18 +24451,18 @@ function SettingsView($$anchor, $$props) {
               },
               children: ($$anchor4, $$slotProps) => {
                 next();
-                var text_6 = text();
+                var text_7 = text();
                 template_effect(
-                  ($02) => set_text(text_6, $02),
+                  ($02) => set_text(text_7, $02),
                   [() => $$props.t(get(saving) ? "saving" : "save")],
                 );
-                append($$anchor4, text_6);
+                append($$anchor4, text_7);
               },
               $$slots: { default: true },
             });
           }
           template_effect(
-            ($0) => set_text(text_4, $0),
+            ($0) => set_text(text_5, $0),
             [
               () =>
                 get(changeCount) === 1
@@ -24293,40 +24470,40 @@ function SettingsView($$anchor, $$props) {
                   : $$props.t("unsaved", { count: get(changeCount) }),
             ],
           );
-          append($$anchor3, fragment_2);
+          append($$anchor3, fragment_3);
         };
-        var consequent_2 = ($$anchor3) => {
-          var p_2 = root_311();
-          var text_7 = only_child(p_2, true);
+        var consequent_4 = ($$anchor3) => {
+          var p_3 = root_113();
+          var text_8 = only_child(p_3, true);
           template_effect(
-            ($0) => set_text(text_7, $0),
+            ($0) => set_text(text_8, $0),
             [() => $$props.t("saved")],
           );
-          append($$anchor3, p_2);
-        };
-        if_block(node_4, ($$render) => {
-          if (get(dirty)) $$render(consequent_1);
-          else if (get(savedNotice)) $$render(consequent_2, 1);
-        });
-      }
-      var node_7 = sibling(node_4, 2);
-      {
-        var consequent_3 = ($$anchor3) => {
-          var p_3 = root_48();
-          var text_8 = only_child(p_3, true);
-          template_effect(() => set_text(text_8, get(saveError)));
           append($$anchor3, p_3);
         };
-        if_block(node_7, ($$render) => {
-          if (get(saveError)) $$render(consequent_3);
+        if_block(node_6, ($$render) => {
+          if (get(dirty)) $$render(consequent_3);
+          else if (get(savedNotice)) $$render(consequent_4, 1);
+        });
+      }
+      var node_9 = sibling(node_6, 2);
+      {
+        var consequent_5 = ($$anchor3) => {
+          var p_4 = root_48();
+          var text_9 = only_child(p_4, true);
+          template_effect(() => set_text(text_9, get(saveError)));
+          append($$anchor3, p_4);
+        };
+        if_block(node_9, ($$render) => {
+          if (get(saveError)) $$render(consequent_5);
         });
       }
       reset(div_2);
       append($$anchor2, div_2);
     };
-    if_block(node_3, ($$render) => {
+    if_block(node_5, ($$render) => {
       if (get(dirty) || get(savedNotice) || get(saveError))
-        $$render(consequent_4);
+        $$render(consequent_6);
     });
   }
   reset(form_1);
@@ -25260,6 +25437,19 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
       --tw-ring-offset-color: #fff;
       --tw-ring-offset-shadow: 0 0 #0000;
       --tw-outline-style: solid;
+      --tw-blur: initial;
+      --tw-brightness: initial;
+      --tw-contrast: initial;
+      --tw-grayscale: initial;
+      --tw-hue-rotate: initial;
+      --tw-invert: initial;
+      --tw-opacity: initial;
+      --tw-saturate: initial;
+      --tw-sepia: initial;
+      --tw-drop-shadow: initial;
+      --tw-drop-shadow-color: initial;
+      --tw-drop-shadow-alpha: 100%;
+      --tw-drop-shadow-size: initial;
       --fade-left-n: 0;
       --fade-right-n: 0;
     }
@@ -26740,6 +26930,10 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   .outline {
     outline-style: var(--tw-outline-style);
     outline-width: 1px;
+  }
+
+  .filter {
+    filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
 
   .transition-colors {
@@ -28596,14 +28790,80 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   inherits: false;
   initial-value: solid;
 }
+
+@property --tw-blur {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-invert {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false
+}
+
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false
+}
 `;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
 var join = fiberJoin;
 var interrupt2 = fiberInterrupt;
 var runIn = fiberRunIn;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
 var Empty = /* @__PURE__ */ Symbol.for("effect/MutableList/Empty");
 var make8 = () => ({
   head: void 0,
@@ -28722,7 +28982,7 @@ var take = (self2) => {
   return message;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Queue.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Queue.js
 var TypeId10 = "~effect/Queue";
 var EnqueueTypeId = "~effect/Queue/Enqueue";
 var DequeueTypeId = "~effect/Queue/Dequeue";
@@ -29060,7 +29320,7 @@ var finalize = (self2, exit3, deferNotify = false) => {
   else notify();
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Semaphore.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Semaphore.js
 var makeUnsafe3 = (permits) => new SemaphoreImpl(permits);
 var firstAvailableWaiter = (self2) => {
   if (self2.free < self2.waiterPermitsLowerBound) return void 0;
@@ -29237,7 +29497,7 @@ var SemaphoreImpl = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Channel.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Channel.js
 var TypeId12 = "~effect/Channel";
 var isChannel = (u) => hasProperty2(u, TypeId12);
 var ChannelProto = {
@@ -29436,7 +29696,7 @@ var runForEach = /* @__PURE__ */ dual(2, (self2, f) =>
   ),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stream.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stream.js
 var TypeId13 = "~effect/Stream";
 var streamVariance = {
   _R: identity,
@@ -29454,7 +29714,7 @@ Stream.prototype = {
 };
 var fromChannel = (channel) => new Stream(channel);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Stream.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Stream.js
 var TypeId14 = "~effect/Stream";
 var isStream = (u) => hasProperty2(u, TypeId14);
 var fromChannel2 = fromChannel;
@@ -29496,6 +29756,8 @@ var SettingKind = Literals([
   // A number or input_number entity ID for the device that feeds the heat
   // pump, or an empty string for none.
   "output",
+  // A weather entity with an hourly forecast, or an empty string for none.
+  "weather",
 ]);
 var SettingGroup = Literals([
   // The outdoor and indoor sensors; the panel adds these fields itself.
@@ -29503,6 +29765,7 @@ var SettingGroup = Literals([
   "output",
   "comfort",
   "price",
+  "weather",
   "heat_pump",
   "building",
   "optimizer",
@@ -29633,6 +29896,14 @@ var Snapshot = Struct({
     area: NullableString,
     currency: NullableString,
     areas: ArraySchema(String5),
+  }),
+  // The weather entity whose hourly forecast the plan follows.
+  weather: Struct({
+    entity_id: NullableString,
+    // When the forecast the plan uses was fetched; null without one.
+    updated_at: NullableNumber,
+    // Why the last fetch failed; the plan then holds the outdoor reading.
+    error: NullableString,
   }),
   // What was last set on the device that feeds the heat pump.
   output: Struct({

@@ -237,5 +237,14 @@
   "card_open": "Öppna Kompromiss",
   "card_chart_label": "Planerad innetemperatur och värmeeffekt de närmaste {hours} timmarna",
   "card_price_low": "Elen är billigast kring {time}.",
-  "card_chart_label_prices": "Planerad innetemperatur, värmeeffekt och elpris de närmaste {hours} timmarna"
+  "card_chart_label_prices": "Planerad innetemperatur, värmeeffekt och elpris de närmaste {hours} timmarna",
+  "group_weather": "Väderprognos",
+  "group_weather_help": "Valfritt. Med en prognos värmer planen i förväg inför en kall natt och håller igen inför en mild dag. Utan prognos antar den att utetemperaturen ligger kvar där den är.",
+  "weather_entity": "Väder",
+  "weather_entity_help": "En väderentitet med timprognos, till exempel Met.no eller SMHI. Planen utgår från din utegivare och går över till prognosen under de närmaste timmarna. Lämna tomt för att planera utan prognos.",
+  "weather_updated": "Planen följer prognosen som hämtades {time}.",
+  "weather_waiting": "Hämtar prognosen. Den används från nästa plan.",
+  "weather_failed": "Kunde inte hämta någon prognos, så planen antar att utetemperaturen ligger kvar: {error}",
+  "error_no_hourly_forecast": "Den väderentiteten har ingen timprognos. Välj en annan.",
+  "series_forecast": "Prognos ute"
 }

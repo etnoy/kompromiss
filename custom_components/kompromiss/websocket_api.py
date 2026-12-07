@@ -27,6 +27,7 @@ from .const import (
     REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
     TARGET_TEMPERATURE,
+    WEATHER_ENTITY,
 )
 from .controller import TemperatureController
 from .indoor import entity_ids
@@ -35,6 +36,7 @@ from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
 from .status import report, summary
 from .supply import heat_curve
+from .weather import supports_hourly
 
 _REGISTERED = "websocket_registered"
 
@@ -72,6 +74,8 @@ def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, 
         "power": state.projected_thermal_power,
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
+        # Only when the plan followed a weather forecast.
+        "outdoor": state.projected_outdoor_temperature,
     }
     steps = series["indoor"] or []
     rows = []
@@ -141,6 +145,7 @@ def snapshot(
             for point in (state.electricity_price or [])
         ],
         "price": _price(controller),
+        "weather": controller.weather.status(),
         "reported": {
             "entity_id": controller.reported.entity_id,
             "status": str(controller.reported.status(time.time())),
@@ -344,6 +349,13 @@ async def _ws_save_settings(
         output = msg["settings"].get(OUTPUT_ENTITY)
         if output and not entities.exists(output):
             raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
+        weather = msg["settings"].get(WEATHER_ENTITY)
+        if weather:
+            state = hass.states.get(weather)
+            if state is None:
+                raise vol.Invalid("no_such_entity", path=[WEATHER_ENTITY])
+            if not supports_hourly(state):
+                raise vol.Invalid("no_hourly_forecast", path=[WEATHER_ENTITY])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the
         # panel can attach to the offending field rather than a command error.
