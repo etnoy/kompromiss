@@ -44,6 +44,8 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 # Admin panel
 Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor sensor and one or more indoor sensors, listing each sensor with its current reading. With several indoor sensors, the forecast view shows them on one scale with a line at the median the plan follows. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
 
+The forecast view also looks back. Left of "now", the chart shows the measured indoor temperature next to what a plan made one, three or six hours earlier expected for the same moment, with the difference filled in. The other panels continue to the left as well: what the heat pump was told, the heat the model estimates that gave, the price and the outdoor temperature. Above the chart, one sentence says how far off the forecasts were over the last 24 hours and whether the house tended to end up warmer or colder. If the three-hour forecasts keep missing by more than a few tenths of a degree in the same direction, check the house model's settings (thermal resistance and thermal mass). Plans made while Kompromiss was paused are left out, because the heat pump never got them. Kompromiss keeps two days of history in Home Assistant's `.storage` folder, so it survives a restart.
+
 # Dashboard
 Three entities tell you what Kompromiss is doing without opening the panel:
 
@@ -55,12 +57,14 @@ Kompromiss also comes with its own card. Look for Kompromiss in the card picker,
 
 ```yaml
 type: custom:kompromiss-card
-# Optional: the card's name, and how many hours of the plan to show (1 to 48).
+# Optional: the card's name, how many hours of the plan to show (1 to 48),
+# and how many hours before now to show (0 to 12).
 title: Kompromiss
 hours: 12
+history_hours: 3
 ```
 
-The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump, the indoor temperature against your target, and the planned indoor temperature, heat output and electricity price for the next hours. The switch in its corner pauses Kompromiss. Admins also get a link to the panel.
+The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump, the indoor temperature against your target, and the planned indoor temperature, heat output and electricity price for the next hours. To the left of now it shows the measured indoor temperature and, as a dashed line, the forecast made three hours earlier, and it says how close the two stayed. The switch in its corner pauses Kompromiss. Admins also get a link to the panel.
 
 The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the Nord Pool integration already show every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
 

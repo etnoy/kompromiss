@@ -88,6 +88,7 @@ var EACH_INDEX_REACTIVE = 1 << 1;
 var EACH_IS_CONTROLLED = 1 << 2;
 var EACH_IS_ANIMATED = 1 << 3;
 var EACH_ITEM_IMMUTABLE = 1 << 4;
+var PROPS_IS_IMMUTABLE = 1;
 var PROPS_IS_RUNES = 1 << 1;
 var PROPS_IS_UPDATED = 1 << 2;
 var PROPS_IS_BINDABLE = 1 << 3;
@@ -414,6 +415,17 @@ https://svelte.dev/e/hydration_failed`);
     throw error;
   } else {
     throw new Error(`https://svelte.dev/e/hydration_failed`);
+  }
+}
+function props_invalid_value(key2) {
+  if (dev_fallback_default) {
+    const error = new Error(`props_invalid_value
+Cannot do \`bind:${key2}={undefined}\` when \`${key2}\` has a fallback value
+https://svelte.dev/e/props_invalid_value`);
+    error.name = "Svelte error";
+    throw error;
+  } else {
+    throw new Error(`https://svelte.dev/e/props_invalid_value`);
   }
 }
 function rune_outside_svelte(rune) {
@@ -5772,6 +5784,159 @@ function get2(store) {
   return value;
 }
 
+// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
+var is_store_binding = false;
+function capture_store_binding(fn2) {
+  var previous_is_store_binding = is_store_binding;
+  try {
+    is_store_binding = false;
+    return [fn2(), is_store_binding];
+  } finally {
+    is_store_binding = previous_is_store_binding;
+  }
+}
+
+// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/props.js
+function prop(props, key2, flags2, fallback2) {
+  var runes = !legacy_mode_flag || (flags2 & PROPS_IS_RUNES) !== 0;
+  var bindable = (flags2 & PROPS_IS_BINDABLE) !== 0;
+  var lazy = (flags2 & PROPS_IS_LAZY_INITIAL) !== 0;
+  var fallback_value =
+    /** @type {V} */
+    fallback2;
+  var fallback_dirty = true;
+  var fallback_signal =
+    /** @type {Derived<V> | undefined} */
+    void 0;
+  var get_fallback = () => {
+    if (lazy && runes) {
+      fallback_signal ??= derived(
+        /** @type {() => V} */
+        fallback2,
+      );
+      return get(fallback_signal);
+    }
+    if (fallback_dirty) {
+      fallback_dirty = false;
+      fallback_value = lazy
+        ? untrack(
+            /** @type {() => V} */
+            fallback2,
+          )
+        : /** @type {V} */
+          fallback2;
+    }
+    return fallback_value;
+  };
+  let setter;
+  if (bindable) {
+    var is_entry_props = STATE_SYMBOL in props || LEGACY_PROPS in props;
+    setter =
+      get_descriptor(props, key2)?.set ??
+      (is_entry_props && key2 in props ? (v) => (props[key2] = v) : void 0);
+  }
+  var initial_value;
+  var is_store_sub = false;
+  if (bindable) {
+    [initial_value, is_store_sub] = capture_store_binding(
+      () =>
+        /** @type {V} */
+        props[key2],
+    );
+  } else {
+    initial_value = /** @type {V} */ props[key2];
+  }
+  if (initial_value === void 0 && fallback2 !== void 0) {
+    initial_value = get_fallback();
+    if (setter) {
+      if (runes) props_invalid_value(key2);
+      setter(initial_value);
+    }
+  }
+  var getter;
+  if (runes) {
+    getter = () => {
+      var value =
+        /** @type {V} */
+        props[key2];
+      if (value === void 0) return get_fallback();
+      fallback_dirty = true;
+      return value;
+    };
+  } else {
+    getter = () => {
+      var value =
+        /** @type {V} */
+        props[key2];
+      if (value !== void 0) {
+        fallback_value = /** @type {V} */ void 0;
+      }
+      return value === void 0 ? fallback_value : value;
+    };
+  }
+  if (runes && (flags2 & PROPS_IS_UPDATED) === 0) {
+    return getter;
+  }
+  if (setter) {
+    var legacy_parent = props.$$legacy;
+    return (
+      /** @type {() => V} */
+      (
+        function (value, mutation) {
+          if (arguments.length > 0) {
+            if (!runes || !mutation || legacy_parent || is_store_sub) {
+              setter(mutation ? getter() : value);
+            }
+            return value;
+          }
+          return getter();
+        }
+      )
+    );
+  }
+  var overridden = false;
+  var d = ((flags2 & PROPS_IS_IMMUTABLE) !== 0 ? derived : derived_safe_equal)(
+    () => {
+      overridden = false;
+      return getter();
+    },
+  );
+  if (dev_fallback_default) {
+    d.label = key2;
+  }
+  if (bindable) get(d);
+  var parent_effect =
+    /** @type {Effect} */
+    active_effect;
+  return (
+    /** @type {() => V} */
+    (
+      function (value, mutation) {
+        if (arguments.length > 0) {
+          const new_value = mutation
+            ? get(d)
+            : runes && bindable
+              ? proxy(value)
+              : value;
+          set(d, new_value);
+          overridden = true;
+          if (fallback_value !== void 0) {
+            fallback_value = new_value;
+          }
+          return value;
+        }
+        if (
+          (is_destroying_effect && overridden) ||
+          (parent_effect.f & DESTROYED) !== 0
+        ) {
+          return d.v;
+        }
+        return get(d);
+      }
+    )
+  );
+}
+
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/legacy/legacy-client.js
 function createClassComponent(options) {
   return new Svelte4Component(options);
@@ -6185,7 +6350,7 @@ function fromStore(store) {
 
 // custom_components/kompromiss/frontend/src/card.css
 var card_default =
-  '/*\n * Dashboard card. Colours follow the panel: each one always means the same\n * quantity, so the card reads like a small piece of the panel. Everything\n * else comes from the Home Assistant theme.\n */\n\n:host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-indoor: #8a56e8;\n  --kc-heat: #f47230;\n  --kc-price: #00b894;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-indoor: #a586ec;\n  --kc-heat: #e76624;\n  --kc-price: #00a888;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-indoor: CanvasText;\n    --kc-heat: CanvasText;\n    --kc-price: CanvasText;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n/* Name and pause switch */\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-switch {\n  position: relative;\n  flex: none;\n  width: 2.25rem;\n  height: 1.25rem;\n  padding: 0;\n  border: 0;\n  border-radius: 0.625rem;\n  background: var(--switch-unchecked-track-color, var(--kc-rule));\n  cursor: pointer;\n}\n\n.kc-switch span {\n  position: absolute;\n  top: 0.125rem;\n  left: 0.125rem;\n  width: 1rem;\n  height: 1rem;\n  border-radius: 50%;\n  background: var(--switch-unchecked-button-color, #fafafa);\n  box-shadow: 0 1px 2px color-mix(in srgb, #000 30%, transparent);\n  transition: transform 150ms ease;\n}\n\n.kc-switch[aria-checked="true"] {\n  background: var(--switch-checked-track-color, var(--primary-color, #03a9f4));\n}\n\n.kc-switch[aria-checked="true"] span {\n  background: var(--switch-checked-button-color, #fff);\n  transform: translateX(1rem);\n}\n\n.kc-switch:disabled {\n  cursor: progress;\n  opacity: 0.6;\n}\n\n.kc-switch:focus-visible,\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n/* What Kompromiss does right now */\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/*\n * The real and the sent outdoor temperature on one scale. The band between\n * them is the adjustment, in the colour the panel gives it.\n */\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n/* Indoors and the plan */\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/* Sentences that share a line, separated the way text would be. */\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="indoor"],\n.kc-value[data-series="heat"],\n.kc-value[data-series="price"] {\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-value[data-series="indoor"] {\n  text-decoration-color: var(--kc-indoor);\n}\n\n.kc-value[data-series="heat"] {\n  text-decoration-color: var(--kc-heat);\n}\n\n.kc-value[data-series="price"] {\n  text-decoration-color: var(--kc-price);\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 4.5rem;\n  overflow: visible;\n}\n\n.kc-plan-band {\n  fill: color-mix(in srgb, var(--kc-indoor) 10%, transparent);\n}\n\n.kc-plan-target {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-floor {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-heat {\n  fill: var(--kc-heat);\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.5rem;\n}\n\n.kc-plan-price {\n  fill: none;\n  stroke: var(--kc-price);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-indoor {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-at="50"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-at="100"] {\n  transform: translateX(-100%);\n}\n\n/* Way into the panel, for admins */\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .kc-switch span {\n    transition: none;\n  }\n}\n';
+  '/*\n * Dashboard card. Colours follow the panel: each one always means the same\n * quantity, so the card reads like a small piece of the panel. Everything\n * else comes from the Home Assistant theme.\n */\n\n:host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-indoor: #8a56e8;\n  --kc-heat: #f47230;\n  --kc-price: #00b894;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-indoor: #a586ec;\n  --kc-heat: #e76624;\n  --kc-price: #00a888;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-indoor: CanvasText;\n    --kc-heat: CanvasText;\n    --kc-price: CanvasText;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n/* Name and pause switch */\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-switch {\n  position: relative;\n  flex: none;\n  width: 2.25rem;\n  height: 1.25rem;\n  padding: 0;\n  border: 0;\n  border-radius: 0.625rem;\n  background: var(--switch-unchecked-track-color, var(--kc-rule));\n  cursor: pointer;\n}\n\n.kc-switch span {\n  position: absolute;\n  top: 0.125rem;\n  left: 0.125rem;\n  width: 1rem;\n  height: 1rem;\n  border-radius: 50%;\n  background: var(--switch-unchecked-button-color, #fafafa);\n  box-shadow: 0 1px 2px color-mix(in srgb, #000 30%, transparent);\n  transition: transform 150ms ease;\n}\n\n.kc-switch[aria-checked="true"] {\n  background: var(--switch-checked-track-color, var(--primary-color, #03a9f4));\n}\n\n.kc-switch[aria-checked="true"] span {\n  background: var(--switch-checked-button-color, #fff);\n  transform: translateX(1rem);\n}\n\n.kc-switch:disabled {\n  cursor: progress;\n  opacity: 0.6;\n}\n\n.kc-switch:focus-visible,\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n/* What Kompromiss does right now */\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/*\n * The real and the sent outdoor temperature on one scale. The band between\n * them is the adjustment, in the colour the panel gives it.\n */\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n/* Indoors and the plan */\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/* Sentences that share a line, separated the way text would be. */\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="indoor"],\n.kc-value[data-series="heat"],\n.kc-value[data-series="price"],\n.kc-value[data-series="miss"] {\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-value[data-series="indoor"] {\n  text-decoration-color: var(--kc-indoor);\n}\n\n.kc-value[data-series="heat"] {\n  text-decoration-color: var(--kc-heat);\n}\n\n.kc-value[data-series="price"] {\n  text-decoration-color: var(--kc-price);\n}\n\n/* The same tint as the gap between measured and forecast in the strip. */\n.kc-value[data-series="miss"] {\n  text-decoration-color: color-mix(in srgb, var(--kc-indoor) 40%, transparent);\n  text-decoration-thickness: 0.5em;\n  text-underline-offset: -0.3em;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 4.5rem;\n  overflow: visible;\n}\n\n.kc-plan-band {\n  fill: color-mix(in srgb, var(--kc-indoor) 10%, transparent);\n}\n\n.kc-plan-target {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-floor {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-heat {\n  fill: var(--kc-heat);\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.5rem;\n}\n\n.kc-plan-price {\n  fill: none;\n  stroke: var(--kc-price);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-indoor {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n/* The hours before now: what was measured, over what was forecast. */\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-measured {\n  fill: none;\n  stroke: var(--kc-ink);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-miss {\n  fill: color-mix(in srgb, var(--kc-indoor) 22%, transparent);\n}\n\n.kc-plan-forecast {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-dasharray: 4 3;\n  stroke-linejoin: round;\n  stroke-width: 1.5px;\n  vector-effect: non-scaling-stroke;\n}\n\n/* Way into the panel, for admins */\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .kc-switch span {\n    transition: none;\n  }\n}\n';
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
@@ -13276,6 +13441,33 @@ var Snapshot = Struct({
   settings: Settings,
   definitions: ArraySchema(SettingDefinition),
 });
+var HistoryRow = Struct({
+  start: String5,
+  end: String5,
+  indoor: NullableNumber,
+  outdoor: NullableNumber,
+  // The temperature the heat pump was told: the plan's, or the real outdoor
+  // temperature without a plan or while paused.
+  told: NullableNumber,
+  // The heat the model expects for that, in W. There is no heat meter.
+  power: NullableNumber,
+  // Null unless prices steered the plan.
+  price: NullableNumber,
+  paused: Boolean3,
+  // Keyed by lead in hours, as a string.
+  predicted: Record(String5, NullableNumber),
+});
+var Accuracy = Struct({
+  lead: Number4,
+  count: Number4,
+  bias: NullableNumber,
+  mean_abs: NullableNumber,
+});
+var History = Struct({
+  leads: ArraySchema(Number4),
+  rows: ArraySchema(HistoryRow),
+  accuracy: ArraySchema(Accuracy),
+});
 var EntrySummary = Struct({
   entry_id: String5,
   title: String5,
@@ -13357,9 +13549,22 @@ var Overview = Struct({
   // Empty unless prices steer the plan.
   prices: ArraySchema(PricePoint),
   currency: NullOr(String5),
+  // The quarter hours before now: the measured indoor temperature and what
+  // the plan made three hours earlier expected. Empty unless asked for, and
+  // absent from older versions.
+  history: optional2(
+    ArraySchema(
+      Struct({
+        start: String5,
+        end: String5,
+        indoor: NullableNumber2,
+        predicted: NullableNumber2,
+      }),
+    ),
+  ),
 });
 var decodeOverview = decodeUnknownOption2(Overview);
-function followOverview(connection, language, onUpdate) {
+function followOverview(connection, language, onUpdate, historyHours = 0) {
   let stop;
   let closed = false;
   connection
@@ -13367,7 +13572,9 @@ function followOverview(connection, language, onUpdate) {
       (reply) => {
         onUpdate(getOrNull(decodeOverview(reply)));
       },
-      { type: "kompromiss/overview", language },
+      historyHours > 0
+        ? { type: "kompromiss/overview", language, history_hours: historyHours }
+        : { type: "kompromiss/overview", language },
       // Home Assistant subscribes again after the socket reconnects.
       { resubscribe: true },
     )
@@ -13392,10 +13599,10 @@ function direction(offset) {
   }
   return offset > 0 ? "less" : "more";
 }
-function series(plan, field) {
+function series(plan, pick) {
   const points = [];
   for (const step of plan) {
-    const value = step[field];
+    const value = pick(step);
     const start = Date.parse(step.start);
     const end = Date.parse(step.end);
     if (value !== null && Number.isFinite(start) && Number.isFinite(end)) {
@@ -13407,6 +13614,10 @@ function series(plan, field) {
 function upcoming(points, now, hours) {
   const until = now + hours * 36e5;
   return points.filter((point) => point.end > now && point.start < until);
+}
+function recent(points, now, hours) {
+  const since = now - hours * 36e5;
+  return points.filter((point) => point.end > since && point.start < now);
 }
 function gapScale(outdoor, sent) {
   const low = Math.min(outdoor, sent);
@@ -13577,16 +13788,26 @@ function OutdoorGap($$anchor, $$props) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/PlanStrip.svelte
-var root2 = from_svg(`<rect class="kc-plan-band" x="0" width="100"></rect>`);
-var root_12 = from_svg(`<line class="kc-plan-target" x1="0" x2="100"></line>`);
-var root_22 = from_svg(`<rect class="kc-plan-heat"></rect>`);
-var root_3 = from_svg(`<path class="kc-plan-price"></path>`);
-var root_4 = from_html(`<span> </span>`);
-var root_5 = from_html(
-  `<figure class="kc-plan"><svg preserveAspectRatio="none" role="img"><!><!><line class="kc-plan-floor" x1="0" x2="100"></line><!><path class="kc-plan-indoor"></path><!></svg> <div class="kc-plan-ticks" aria-hidden="true"></div></figure>`,
+var root2 = from_svg(
+  `<rect class="kc-plan-past" x="0"></rect><line class="kc-plan-now" y1="0"></line>`,
+  1,
+);
+var root_12 = from_svg(`<rect class="kc-plan-band" x="0" width="100"></rect>`);
+var root_22 = from_svg(`<line class="kc-plan-target" x1="0" x2="100"></line>`);
+var root_3 = from_svg(`<rect class="kc-plan-heat"></rect>`);
+var root_4 = from_svg(`<path class="kc-plan-miss"></path>`);
+var root_5 = from_svg(`<path class="kc-plan-forecast"></path>`);
+var root_6 = from_svg(`<path class="kc-plan-measured"></path>`);
+var root_7 = from_svg(`<path class="kc-plan-price"></path>`);
+var root_8 = from_html(`<span> </span>`);
+var root_9 = from_html(
+  `<figure class="kc-plan"><svg preserveAspectRatio="none" role="img"><!><!><!><line class="kc-plan-floor" x1="0" x2="100"></line><!><!><!><!><path class="kc-plan-indoor"></path><!></svg> <div class="kc-plan-ticks" aria-hidden="true"></div></figure>`,
 );
 function PlanStrip($$anchor, $$props) {
   push($$props, true);
+  let past = prop($$props, "past", 19, () => []),
+    forecast = prop($$props, "forecast", 19, () => []),
+    pastHours = prop($$props, "pastHours", 3, 0);
   const INDOOR_TOP = 3;
   const INDOOR_BOTTOM = 37;
   const HEAT_TOP = 42;
@@ -13599,15 +13820,23 @@ function PlanStrip($$anchor, $$props) {
       Math.max(...$$props.indoor.map((point) => point.end), $$props.now + 36e5),
     ),
   );
+  const begin = user_derived(() =>
+    past().length > 0 && pastHours() > 0
+      ? $$props.now - pastHours() * 36e5
+      : $$props.now,
+  );
   function x(time) {
     return (
-      ((Math.min(Math.max(time, $$props.now), get(end)) - $$props.now) /
-        (get(end) - $$props.now)) *
+      ((Math.min(Math.max(time, get(begin)), get(end)) - get(begin)) /
+        (get(end) - get(begin))) *
       100
     );
   }
+  const nowAt = user_derived(() => x($$props.now));
   const range = user_derived(() => {
-    const values = $$props.indoor.map((point) => point.value);
+    const values = [...$$props.indoor, ...past(), ...forecast()].map(
+      (point) => point.value,
+    );
     for (const value of [$$props.minimum, $$props.maximum, $$props.target]) {
       if (value !== null) {
         values.push(value);
@@ -13627,13 +13856,59 @@ function PlanStrip($$anchor, $$props) {
       return "";
     }
     const points = [
-      `0 ${y($$props.indoor[0].value)}`,
+      `${get(nowAt)} ${y($$props.indoor[0].value)}`,
       ...$$props.indoor.map(
         (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
       ),
     ];
     return `M${points.join(" L")}`;
   });
+  function trace2(points) {
+    let path = "";
+    let previous;
+    for (const point of points) {
+      const command = previous === point.start ? "L" : "M";
+      path += `${command}${x((point.start + point.end) / 2)} ${y(point.value)}`;
+      previous = point.end;
+    }
+    return path;
+  }
+  const pastLine = user_derived(() => trace2(past()));
+  const miss = user_derived(() => {
+    const forecastAt = new Map(forecast().map((point) => [point.start, point]));
+    let path = "";
+    let run4 = [];
+    const close = () => {
+      if (run4.length > 1) {
+        const top = run4.map(
+          (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
+        );
+        const bottom = run4
+          .toReversed()
+          .map(
+            (point) =>
+              `${x((point.start + point.end) / 2)} ${y(forecastAt.get(point.start)?.value ?? point.value)}`,
+          );
+        path += `M${[...top, ...bottom].join(" L")}Z`;
+      }
+      run4 = [];
+    };
+    for (const point of past()) {
+      const previous = run4.at(-1);
+      if (
+        !forecastAt.has(point.start) ||
+        (previous && previous.end !== point.start)
+      ) {
+        close();
+      }
+      if (forecastAt.has(point.start)) {
+        run4.push(point);
+      }
+    }
+    close();
+    return path;
+  });
+  const forecastLine = user_derived(() => trace2(forecast()));
   const most = user_derived(() =>
     Math.max(...$$props.power.map((point) => point.value), 1),
   );
@@ -13671,91 +13946,184 @@ function PlanStrip($$anchor, $$props) {
   const height = user_derived(() =>
     $$props.prices.length > 0 ? PRICE_BOTTOM + 2 : HEAT_BOTTOM,
   );
-  const ticks = user_derived(() => [
-    { at: 0, text: $$props.t("card_now") },
-    {
-      at: 50,
-      text: formatClock(
-        ($$props.now + get(end)) / 2,
-        $$props.locale,
-        $$props.hour12,
-      ),
-    },
-    {
+  const ticks = user_derived(() => {
+    const last = {
       at: 100,
+      align: "end",
       text: formatClock(get(end), $$props.locale, $$props.hour12),
-    },
-  ]);
-  var figure = root_5();
+    };
+    if (get(begin) === $$props.now) {
+      return [
+        { at: 0, align: "start", text: $$props.t("card_now") },
+        {
+          at: 50,
+          align: "middle",
+          text: formatClock(
+            ($$props.now + get(end)) / 2,
+            $$props.locale,
+            $$props.hour12,
+          ),
+        },
+        last,
+      ];
+    }
+    const ticks2 = [
+      {
+        at: get(nowAt),
+        align: "middle",
+        text: $$props.t("card_now"),
+      },
+      last,
+    ];
+    return get(nowAt) > 18
+      ? [
+          {
+            at: 0,
+            align: "start",
+            text: formatClock(get(begin), $$props.locale, $$props.hour12),
+          },
+          ...ticks2,
+        ]
+      : ticks2;
+  });
+  const label = user_derived(() =>
+    [
+      $$props.t(
+        $$props.prices.length > 0
+          ? "card_chart_label_prices"
+          : "card_chart_label",
+        { hours: $$props.hours },
+      ),
+      get(begin) === $$props.now
+        ? ""
+        : $$props.t("card_chart_past", { past: pastHours() }),
+    ]
+      .join(" ")
+      .trim(),
+  );
+  var figure = root_9();
   var svg = child(figure);
   var node = child(svg);
   {
     var consequent = ($$anchor2) => {
-      var rect = root2();
+      var fragment = root2();
+      var rect = first_child(fragment);
+      set_attribute2(rect, "y", INDOOR_TOP - 3);
+      set_attribute2(rect, "height", INDOOR_BOTTOM - INDOOR_TOP + 6);
+      var line_1 = sibling(rect);
+      template_effect(() => {
+        set_attribute2(rect, "width", get(nowAt));
+        set_attribute2(line_1, "x1", get(nowAt));
+        set_attribute2(line_1, "x2", get(nowAt));
+        set_attribute2(line_1, "y2", get(height));
+      });
+      append($$anchor2, fragment);
+    };
+    if_block(node, ($$render) => {
+      if (get(begin) !== $$props.now) $$render(consequent);
+    });
+  }
+  var node_1 = sibling(node);
+  {
+    var consequent_1 = ($$anchor2) => {
+      var rect_1 = root_12();
       template_effect(
         ($0, $1) => {
-          set_attribute2(rect, "y", $0);
-          set_attribute2(rect, "height", $1);
+          set_attribute2(rect_1, "y", $0);
+          set_attribute2(rect_1, "height", $1);
         },
         [
           () => y($$props.maximum),
           () => y($$props.minimum) - y($$props.maximum),
         ],
       );
-      append($$anchor2, rect);
+      append($$anchor2, rect_1);
     };
-    if_block(node, ($$render) => {
+    if_block(node_1, ($$render) => {
       if ($$props.minimum !== null && $$props.maximum !== null)
-        $$render(consequent);
+        $$render(consequent_1);
     });
   }
-  var node_1 = sibling(node);
+  var node_2 = sibling(node_1);
   {
-    var consequent_1 = ($$anchor2) => {
-      var line_1 = root_12();
+    var consequent_2 = ($$anchor2) => {
+      var line_2 = root_22();
       template_effect(
         ($0, $1) => {
-          set_attribute2(line_1, "y1", $0);
-          set_attribute2(line_1, "y2", $1);
+          set_attribute2(line_2, "y1", $0);
+          set_attribute2(line_2, "y2", $1);
         },
         [() => y($$props.target), () => y($$props.target)],
       );
-      append($$anchor2, line_1);
+      append($$anchor2, line_2);
     };
-    if_block(node_1, ($$render) => {
-      if ($$props.target !== null) $$render(consequent_1);
+    if_block(node_2, ($$render) => {
+      if ($$props.target !== null) $$render(consequent_2);
     });
   }
-  var line_2 = sibling(node_1);
-  set_attribute2(line_2, "y1", HEAT_BOTTOM);
-  set_attribute2(line_2, "y2", HEAT_BOTTOM);
-  var node_2 = sibling(line_2);
+  var line_3 = sibling(node_2);
+  set_attribute2(line_3, "y1", HEAT_BOTTOM);
+  set_attribute2(line_3, "y2", HEAT_BOTTOM);
+  var node_3 = sibling(line_3);
   each(
-    node_2,
+    node_3,
     17,
     () => get(bars),
     index,
     ($$anchor2, bar) => {
-      var rect_1 = root_22();
+      var rect_2 = root_3();
       template_effect(() => {
-        set_attribute2(rect_1, "x", get(bar).x);
-        set_attribute2(rect_1, "y", get(bar).y);
-        set_attribute2(rect_1, "width", get(bar).width);
-        set_attribute2(rect_1, "height", get(bar).height);
+        set_attribute2(rect_2, "x", get(bar).x);
+        set_attribute2(rect_2, "y", get(bar).y);
+        set_attribute2(rect_2, "width", get(bar).width);
+        set_attribute2(rect_2, "height", get(bar).height);
       });
-      append($$anchor2, rect_1);
+      append($$anchor2, rect_2);
     },
   );
-  var path = sibling(node_2);
-  var node_3 = sibling(path);
+  var node_4 = sibling(node_3);
   {
-    var consequent_2 = ($$anchor2) => {
-      var path_1 = root_3();
-      template_effect(() => set_attribute2(path_1, "d", get(priceLine)));
+    var consequent_3 = ($$anchor2) => {
+      var path_1 = root_4();
+      template_effect(() => set_attribute2(path_1, "d", get(miss)));
       append($$anchor2, path_1);
     };
-    if_block(node_3, ($$render) => {
-      if (get(priceLine)) $$render(consequent_2);
+    if_block(node_4, ($$render) => {
+      if (get(miss)) $$render(consequent_3);
+    });
+  }
+  var node_5 = sibling(node_4);
+  {
+    var consequent_4 = ($$anchor2) => {
+      var path_2 = root_5();
+      template_effect(() => set_attribute2(path_2, "d", get(forecastLine)));
+      append($$anchor2, path_2);
+    };
+    if_block(node_5, ($$render) => {
+      if (get(forecastLine)) $$render(consequent_4);
+    });
+  }
+  var node_6 = sibling(node_5);
+  {
+    var consequent_5 = ($$anchor2) => {
+      var path_3 = root_6();
+      template_effect(() => set_attribute2(path_3, "d", get(pastLine)));
+      append($$anchor2, path_3);
+    };
+    if_block(node_6, ($$render) => {
+      if (get(pastLine)) $$render(consequent_5);
+    });
+  }
+  var path_4 = sibling(node_6);
+  var node_7 = sibling(path_4);
+  {
+    var consequent_6 = ($$anchor2) => {
+      var path_5 = root_7();
+      template_effect(() => set_attribute2(path_5, "d", get(priceLine)));
+      append($$anchor2, path_5);
+    };
+    if_block(node_7, ($$render) => {
+      if (get(priceLine)) $$render(consequent_6);
     });
   }
   reset(svg);
@@ -13766,10 +14134,10 @@ function PlanStrip($$anchor, $$props) {
     () => get(ticks),
     (tick2) => tick2.at,
     ($$anchor2, tick2) => {
-      var span = root_4();
+      var span = root_8();
       var text2 = only_child(span, true);
       template_effect(() => {
-        set_attribute2(span, "data-at", get(tick2).at);
+        set_attribute2(span, "data-align", get(tick2).align);
         set_style(span, `left: ${get(tick2).at}%`);
         set_text(text2, get(tick2).text);
       });
@@ -13778,23 +14146,12 @@ function PlanStrip($$anchor, $$props) {
   );
   reset(div);
   reset(figure);
-  template_effect(
-    ($0) => {
-      set_attribute2(svg, "viewBox", `0 0 100 ${get(height)}`);
-      set_attribute2(svg, "data-prices", $$props.prices.length > 0);
-      set_attribute2(svg, "aria-label", $0);
-      set_attribute2(path, "d", get(line));
-    },
-    [
-      () =>
-        $$props.t(
-          $$props.prices.length > 0
-            ? "card_chart_label_prices"
-            : "card_chart_label",
-          { hours: $$props.hours },
-        ),
-    ],
-  );
+  template_effect(() => {
+    set_attribute2(svg, "viewBox", `0 0 100 ${get(height)}`);
+    set_attribute2(svg, "data-prices", $$props.prices.length > 0);
+    set_attribute2(svg, "aria-label", get(label));
+    set_attribute2(path_4, "d", get(line));
+  });
   append($$anchor, figure);
   pop();
 }
@@ -13965,6 +14322,32 @@ var en_default = {
   series_price: "Price",
   series_floor: "Floor",
   series_supply: "Supply water",
+  chart_label_history:
+    "The last {past} hours and the plan for the next {hours}",
+  history_past: "Look back",
+  history_off: "Off",
+  history_hours: "{hours} h",
+  history_lead: "Forecast made",
+  history_lead_after: "earlier",
+  history_lead_label: "When the forecast was made",
+  history_failed: "Kompromiss could not load its history: {error}",
+  series_measured: "Measured",
+  series_forecast: "Forecast from {lead} h earlier",
+  series_miss: "Measured minus forecast",
+  series_miss_area: "Difference",
+  series_assumed: "Assumed by the plan",
+  series_outdoor_forecast: "Forecast",
+  series_told: "Told the heat pump",
+  series_told_paused: "Told the heat pump while paused",
+  series_power_estimated: "Estimated heat output",
+  accuracy:
+    "Over the last {hours} hours, the forecasts made {lead} h earlier were off by {error} on average.",
+  accuracy_warmer: "The house ended up {bias} warmer than they said.",
+  accuracy_colder: "The house ended up {bias} colder than they said.",
+  accuracy_collecting:
+    "There is not enough history yet. A forecast made {lead} h earlier can only be checked once those {lead} hours have passed.",
+  accuracy_help:
+    "Each forecast assumes the outdoor temperature stays where it was and the plan is carried out. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
@@ -14138,6 +14521,10 @@ var en_default = {
   card_price_low: "Electricity is cheapest around {time}.",
   card_chart_label_prices:
     "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+  card_chart_past:
+    "Before now: the measured indoor temperature for the last {past} hours, and the forecast made three hours earlier.",
+  card_history_close:
+    "Over the last {hours} hours, indoors stayed within {error} of the forecast made three hours earlier.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -14282,6 +14669,32 @@ var sv_default = {
   series_price: "Pris",
   series_floor: "Golv",
   series_supply: "Framledning",
+  chart_label_history:
+    "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
+  history_past: "Bak\xE5t",
+  history_off: "Av",
+  history_hours: "{hours} h",
+  history_lead: "Prognos gjord",
+  history_lead_after: "tidigare",
+  history_lead_label: "N\xE4r prognosen gjordes",
+  history_failed: "Kompromiss kunde inte l\xE4sa in sin historik: {error}",
+  series_measured: "Uppm\xE4tt",
+  series_forecast: "Prognos fr\xE5n {lead} h tidigare",
+  series_miss: "Uppm\xE4tt minus prognos",
+  series_miss_area: "Skillnad",
+  series_assumed: "Planen r\xE4knar med",
+  series_outdoor_forecast: "Prognos",
+  series_told: "Skickat till v\xE4rmepumpen",
+  series_told_paused: "Skickat till v\xE4rmepumpen under paus",
+  series_power_estimated: "Uppskattad v\xE4rmeeffekt",
+  accuracy:
+    "De senaste {hours} timmarna l\xE5g prognoserna fr\xE5n {lead} h tidigare i snitt {error} fel.",
+  accuracy_warmer: "Huset blev {bias} varmare \xE4n de sa.",
+  accuracy_colder: "Huset blev {bias} kallare \xE4n de sa.",
+  accuracy_collecting:
+    "Det finns inte tillr\xE4ckligt med historik \xE4n. En prognos som gjordes {lead} h tidigare g\xE5r att pr\xF6va f\xF6rst n\xE4r de {lead} timmarna har g\xE5tt.",
+  accuracy_help:
+    "Varje prognos r\xE4knar med att utetemperaturen ligger kvar och att planen f\xF6ljs. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
   now: "Nu",
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
@@ -14458,6 +14871,10 @@ var sv_default = {
   card_price_low: "Elen \xE4r billigast kring {time}.",
   card_chart_label_prices:
     "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
+  card_chart_past:
+    "F\xF6re nu: den uppm\xE4tta innetemperaturen de senaste {past} timmarna och prognosen som gjordes tre timmar tidigare.",
+  card_history_close:
+    "De senaste {hours} timmarna l\xE5g innetemperaturen inom {error} fr\xE5n prognosen som gjordes tre timmar tidigare.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -14483,13 +14900,13 @@ var root_23 = from_html(`<p class="kc-detail"> </p>`);
 var root_32 = from_html(`<p class="kc-line"><!></p>`);
 var root_42 = from_html(`<span class="kc-sentence"><!></span>`);
 var root_52 = from_html(
-  `<!> <p class="kc-line"><span class="kc-sentence"><!></span> <!></p>`,
+  `<!> <p class="kc-line"><!> <span class="kc-sentence"><!></span> <!></p>`,
   1,
 );
-var root_6 = from_html(
+var root_62 = from_html(
   `<footer class="kc-footer"><a href="/kompromiss"> </a></footer>`,
 );
-var root_7 = from_html(
+var root_72 = from_html(
   `<ha-card><div class="kc-root"><header class="kc-header"><h2> </h2> <!></header> <p class="kc-heading" aria-live="polite"> </p> <!> <!> <!> <!> <!> <!></div></ha-card>`,
   2,
 );
@@ -14531,6 +14948,7 @@ function OverviewCard($$anchor, $$props) {
     );
     append($$anchor2, fragment);
   };
+  let historyHours = prop($$props, "historyHours", 3, 0);
   const hassValue = user_derived(() => fromStore($$props.hass));
   const current = user_derived(() => get(hassValue).current);
   const language = user_derived(
@@ -14549,9 +14967,14 @@ function OverviewCard($$anchor, $$props) {
     if (!get(connection)) {
       return;
     }
-    return followOverview(get(connection), get(language), (value) => {
-      set(overview, value, true);
-    });
+    return followOverview(
+      get(connection),
+      get(language),
+      (value) => {
+        set(overview, value, true);
+      },
+      historyHours(),
+    );
   });
   const sent = user_derived(() => get(overview)?.now.simulated_outdoor ?? null);
   const outdoor = user_derived(() => get(overview)?.now.outdoor ?? null);
@@ -14625,12 +15048,35 @@ function OverviewCard($$anchor, $$props) {
   });
   const plan = user_derived(() => get(overview)?.plan ?? []);
   const indoorPlan = user_derived(() =>
-    upcoming(series(get(plan), "indoor"), get(now), $$props.hours),
+    upcoming(
+      series(get(plan), (step) => step.indoor),
+      get(now),
+      $$props.hours,
+    ),
   );
   const powerPlan = user_derived(() =>
-    upcoming(series(get(plan), "power"), get(now), $$props.hours),
+    upcoming(
+      series(get(plan), (step) => step.power),
+      get(now),
+      $$props.hours,
+    ),
   );
   const strongest = user_derived(() => peak(get(powerPlan)));
+  const history = user_derived(() => get(overview)?.history ?? []);
+  const pastIndoor = user_derived(() =>
+    recent(
+      series(get(history), (step) => step.indoor),
+      get(now),
+      historyHours(),
+    ),
+  );
+  const pastForecast = user_derived(() =>
+    recent(
+      series(get(history), (step) => step.predicted),
+      get(now),
+      historyHours(),
+    ),
+  );
   const prices = user_derived(() => {
     const points = [];
     for (const segment of priceSegments(
@@ -14645,6 +15091,19 @@ function OverviewCard($$anchor, $$props) {
     return points;
   });
   const cheapest = user_derived(() => peak(get(prices), true));
+  const forecastMiss = user_derived(() => {
+    const forecastAt = new Map(
+      get(pastForecast).map((point) => [point.start, point.value]),
+    );
+    const misses = [];
+    for (const point of get(pastIndoor)) {
+      const forecast = forecastAt.get(point.start);
+      if (forecast !== void 0) {
+        misses.push(Math.abs(point.value - forecast));
+      }
+    }
+    return misses.length >= 2 ? Math.max(...misses) : null;
+  });
   const heatNote = user_derived(() => {
     if (!get(strongest) || get(strongest).value <= 0) {
       return null;
@@ -14695,7 +15154,7 @@ function OverviewCard($$anchor, $$props) {
       new CustomEvent("location-changed", { detail: { replace: false } }),
     );
   }
-  var ha_card = root_7();
+  var ha_card = root_72();
   var div = child(ha_card);
   var header = child(div);
   var h2 = child(header);
@@ -14814,7 +15273,7 @@ function OverviewCard($$anchor, $$props) {
   }
   var node_8 = sibling(node_6, 2);
   {
-    var consequent_8 = ($$anchor2) => {
+    var consequent_9 = ($$anchor2) => {
       var fragment_4 = root_52();
       var node_9 = first_child(fragment_4);
       PlanStrip(node_9, {
@@ -14826,6 +15285,15 @@ function OverviewCard($$anchor, $$props) {
         },
         get prices() {
           return get(prices);
+        },
+        get past() {
+          return get(pastIndoor);
+        },
+        get forecast() {
+          return get(pastForecast);
+        },
+        get pastHours() {
+          return historyHours();
         },
         get now() {
           return get(now);
@@ -14853,10 +15321,38 @@ function OverviewCard($$anchor, $$props) {
         },
       });
       var p_4 = sibling(node_9, 2);
-      var span_1 = child(p_4);
-      var node_10 = child(span_1);
+      var node_10 = child(p_4);
       {
         var consequent_6 = ($$anchor3) => {
+          var span_1 = root_42();
+          var node_11 = child(span_1);
+          {
+            let $0 = user_derived(() =>
+              get(t)("card_history_close", { hours: historyHours() }),
+            );
+            let $1 = user_derived(() => ({
+              "{error}": {
+                text: formatTemperature(get(forecastMiss), get(locale)),
+                series: "miss",
+              },
+            }));
+            sentence(
+              node_11,
+              () => get($0),
+              () => get($1),
+            );
+          }
+          reset(span_1);
+          append($$anchor3, span_1);
+        };
+        if_block(node_10, ($$render) => {
+          if (get(forecastMiss) !== null) $$render(consequent_6);
+        });
+      }
+      var span_2 = sibling(node_10, 2);
+      var node_12 = child(span_2);
+      {
+        var consequent_7 = ($$anchor3) => {
           {
             let $0 = user_derived(() => get(t)("card_heat_peak"));
             sentence(
@@ -14877,17 +15373,17 @@ function OverviewCard($$anchor, $$props) {
           );
           append($$anchor3, text_6);
         };
-        if_block(node_10, ($$render) => {
-          if (get(heatNote)) $$render(consequent_6);
+        if_block(node_12, ($$render) => {
+          if (get(heatNote)) $$render(consequent_7);
           else $$render(alternate_1, -1);
         });
       }
-      reset(span_1);
-      var node_11 = sibling(span_1, 2);
+      reset(span_2);
+      var node_13 = sibling(span_2, 2);
       {
-        var consequent_7 = ($$anchor3) => {
-          var span_2 = root_42();
-          var node_12 = child(span_2);
+        var consequent_8 = ($$anchor3) => {
+          var span_3 = root_42();
+          var node_14 = child(span_3);
           {
             let $0 = user_derived(() => get(t)("card_price_low"));
             let $1 = user_derived(() => ({
@@ -14901,29 +15397,29 @@ function OverviewCard($$anchor, $$props) {
               },
             }));
             sentence(
-              node_12,
+              node_14,
               () => get($0),
               () => get($1),
             );
           }
-          reset(span_2);
-          append($$anchor3, span_2);
+          reset(span_3);
+          append($$anchor3, span_3);
         };
-        if_block(node_11, ($$render) => {
-          if (get(cheapest)) $$render(consequent_7);
+        if_block(node_13, ($$render) => {
+          if (get(cheapest)) $$render(consequent_8);
         });
       }
       reset(p_4);
       append($$anchor2, fragment_4);
     };
     if_block(node_8, ($$render) => {
-      if (get(overview) && get(indoorPlan).length > 1) $$render(consequent_8);
+      if (get(overview) && get(indoorPlan).length > 1) $$render(consequent_9);
     });
   }
-  var node_13 = sibling(node_8, 2);
+  var node_15 = sibling(node_8, 2);
   {
-    var consequent_9 = ($$anchor2) => {
-      var footer = root_6();
+    var consequent_10 = ($$anchor2) => {
+      var footer = root_62();
       var a = child(footer);
       var text_7 = only_child(a, true);
       reset(footer);
@@ -14934,8 +15430,8 @@ function OverviewCard($$anchor, $$props) {
       delegated("click", a, openPanel);
       append($$anchor2, footer);
     };
-    if_block(node_13, ($$render) => {
-      if (get(current)?.user?.is_admin) $$render(consequent_9);
+    if_block(node_15, ($$render) => {
+      if (get(current)?.user?.is_admin) $$render(consequent_10);
     });
   }
   reset(div);

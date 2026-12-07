@@ -166,6 +166,46 @@ async def test_overview_is_open_to_users_who_are_not_admins(
         overview
     )
     assert OUTDOOR not in str(overview) and INDOOR not in str(overview)
+    # No history unless the card asks for it.
+    assert overview["history"] == []
+
+    await client.send_json({"id": 3, "type": "kompromiss/history", "entry_id": "x"})
+    response = await receive(client)
+    assert response["error"]["code"] == "unauthorized"
+
+
+async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/history", "entry_id": entry.entry_id, "hours": 2}
+    )
+    history = (await receive(client))["result"]
+
+    assert history["leads"] == [1, 3, 6]
+    now = history["rows"][-1]
+    assert now["indoor"] == 20.5
+    assert now["outdoor"] == -2.0
+    assert now["told"] is not None
+    assert now["power"] is not None
+    assert now["paused"] is False
+    # The first plan was just made, so nothing forecast this moment yet.
+    assert set(now["predicted"]) == {"1", "3", "6"}
+    assert [item["count"] for item in history["accuracy"]] == [0, 0, 0]
+    # Two hours of quarter hours, and the one under way.
+    assert 8 <= len(history["rows"]) <= 9
+
+    await client.send_json({"id": 2, "type": "kompromiss/overview", "history_hours": 3})
+    assert (await receive(client))["success"]
+    overview = (await receive(client))["event"]
+    assert overview["history"][-1]["indoor"] == 20.5
+    assert set(overview["history"][-1]) == {"start", "end", "indoor", "predicted"}
+
+    await client.send_json(
+        {"id": 3, "type": "kompromiss/history", "entry_id": "missing"}
+    )
+    assert (await receive(client))["error"]["code"] == "not_found"
 
 
 async def test_overview_follows_the_pause_switch(hass, hass_ws_client):

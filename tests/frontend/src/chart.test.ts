@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   adjustment,
+  gapArea,
   hourTicks,
   linePath,
   niceDomain,
@@ -11,8 +12,10 @@ import {
   stepArea,
   stepPath,
   tickDigits,
+  timeline,
   type Segment,
 } from "@kompromiss/lib/chart.js";
+import type { HistoryRow, PlanStep } from "@kompromiss/lib/types.js";
 
 const identity = (value: number) => value;
 
@@ -110,4 +113,95 @@ void test("a warmer temperature sent to the heat pump is a negative adjustment",
   assert.equal(adjustment(4), -4);
   assert.equal(adjustment(-2.5), 2.5);
   assert.equal(adjustment(null), null);
+});
+
+function pastRow(
+  start: number,
+  end: number,
+  indoor: number | null,
+): HistoryRow {
+  return {
+    start: at(start),
+    end: at(end),
+    indoor,
+    outdoor: indoor === null ? null : -2,
+    told: indoor === null ? null : 5,
+    power: 1000,
+    price: null,
+    paused: false,
+    predicted: { "1": 20.5, "3": 20.8, "6": null },
+  };
+}
+
+function planStep(start: number, end: number): PlanStep {
+  return {
+    start: at(start),
+    end: at(end),
+    indoor: 21,
+    power: 2000,
+    simulated_outdoor: 4,
+    offset: 6,
+  };
+}
+
+void test("the timeline puts history before the plan and clips it at now", () => {
+  const history = [
+    pastRow(0, 15, 20),
+    pastRow(15, 30, null),
+    pastRow(30, 45, 20.4),
+    // The quarter hour under way overlaps the plan.
+    pastRow(45, 50, 20.6),
+  ];
+
+  const steps = timeline(history, [planStep(48, 63)], 3, 0.5);
+
+  assert.deepEqual(
+    steps.map((step) => [step.start, step.end, step.past]),
+    [
+      [at(18), at(30), true],
+      [at(30), at(45), true],
+      [at(45), at(48), true],
+      [at(48), at(63), false],
+    ],
+  );
+  // Gaps stay empty so the lines break there.
+  assert.equal(steps[0]?.indoor, null);
+  assert.equal(steps[1]?.predicted, 20.8);
+  // The heat pump was told 5 °C with -2 °C outside: 7 degrees warmer.
+  assert.equal(steps[1]?.offset, 7);
+  assert.equal(steps[1]?.outdoor, -2);
+  assert.equal(steps[3]?.predicted, null);
+});
+
+void test("without a past window the timeline is the plan", () => {
+  const steps = timeline([pastRow(0, 15, 20)], [planStep(15, 30)], 1, 0);
+
+  assert.deepEqual(
+    steps.map((step) => step.past),
+    [false],
+  );
+});
+
+void test("the gap between two lines is one shape per run where both exist", () => {
+  const upper: Segment[] = [
+    { start: 0, end: 2, value: 3 },
+    { start: 2, end: 4, value: 4 },
+    { start: 4, end: 6, value: null },
+    { start: 6, end: 8, value: 5 },
+    { start: 8, end: 10, value: 6 },
+  ];
+
+  const lower: Segment[] = [
+    { start: 0, end: 2, value: 1 },
+    { start: 2, end: 4, value: 2 },
+    { start: 4, end: 6, value: 2 },
+    { start: 6, end: 8, value: 2 },
+    { start: 8, end: 10, value: null },
+  ];
+
+  // The second run has one step, too short to enclose anything.
+  assert.equal(
+    gapArea(upper, lower, identity, identity),
+    "M1.0,3.0L3.0,4.0L3.0,2.0L1.0,1.0Z",
+  );
 });

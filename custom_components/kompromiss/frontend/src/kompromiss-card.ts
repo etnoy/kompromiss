@@ -13,10 +13,15 @@ const TAG = "kompromiss-card";
 const DEFAULT_HOURS = 12;
 const MAX_HOURS = 48;
 
+// A few hours back show whether the plan held, without crowding the plan.
+const DEFAULT_HISTORY_HOURS = 3;
+const MAX_HISTORY_HOURS = 12;
+
 interface CardConfig {
   type: string;
   title?: string;
   hours?: number;
+  history_hours?: number;
 }
 
 interface CustomCardEntry {
@@ -38,7 +43,11 @@ export class KompromissCard extends HTMLElement {
   private view: CardView | undefined;
   private loading: Promise<void> | undefined;
   private current: CardHass | null = null;
-  private options: CardOptions = { title: "Kompromiss", hours: DEFAULT_HOURS };
+  private options: CardOptions = {
+    title: "Kompromiss",
+    hours: DEFAULT_HOURS,
+    historyHours: DEFAULT_HISTORY_HOURS,
+  };
 
   constructor() {
     super();
@@ -56,7 +65,23 @@ export class KompromissCard extends HTMLElement {
       throw new Error(`hours must be a whole number from 1 to ${MAX_HOURS}`);
     }
 
-    this.options = { title: config.title ?? "Kompromiss", hours };
+    const historyHours = config.history_hours ?? DEFAULT_HISTORY_HOURS;
+
+    if (
+      !Number.isSafeInteger(historyHours) ||
+      historyHours < 0 ||
+      historyHours > MAX_HISTORY_HOURS
+    ) {
+      throw new Error(
+        `history_hours must be a whole number from 0 to ${MAX_HISTORY_HOURS}`,
+      );
+    }
+
+    this.options = {
+      title: config.title ?? "Kompromiss",
+      hours,
+      historyHours,
+    };
 
     if (this.isConnected) {
       this.view?.render(this.options);

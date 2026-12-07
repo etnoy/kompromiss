@@ -34,6 +34,14 @@
   --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
   --kmp-outdoor: var(--kmp-ink-muted);
+  /* What was measured, drawn in the text colour so it reads as fact. */
+  --kmp-measured: var(--primary-text-color, #212121);
+  /* Tint behind the hours before now. */
+  --kmp-past: color-mix(
+    in srgb,
+    var(--primary-text-color, #212121) 4%,
+    transparent
+  );
   --kmp-grid: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 9%,
@@ -358,6 +366,8 @@
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
     --kmp-supply: CanvasText;
+    --kmp-measured: CanvasText;
+    --kmp-past: transparent;
   }
 }
 
@@ -442,8 +452,9 @@ main {
   margin-bottom: 1.75rem;
 }
 
-/* Segmented view switcher. */
-nav {
+/* Segmented view switcher, and the chart's smaller segmented choices. */
+nav,
+.kmp-segmented {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -453,7 +464,9 @@ nav {
 }
 
 nav button,
-nav button:not([data-kumo-part]) {
+nav button:not([data-kumo-part]),
+.kmp-segmented button,
+.kmp-segmented button:not([data-kumo-part]) {
   min-height: 2rem;
   padding: 0 0.875rem;
   border-radius: 0.5rem;
@@ -462,13 +475,16 @@ nav button:not([data-kumo-part]) {
   color: var(--text-color-kumo-subtle);
 }
 
-nav button:not(:disabled):hover {
+nav button:not(:disabled):hover,
+.kmp-segmented button:not(:disabled):hover {
   background: transparent;
   color: var(--text-color-kumo-default);
 }
 
 nav button[aria-current="page"],
-nav button[aria-current="page"]:not(:disabled):hover {
+nav button[aria-current="page"]:not(:disabled):hover,
+.kmp-segmented button[aria-pressed="true"],
+.kmp-segmented button[aria-pressed="true"]:not(:disabled):hover {
   background: var(--color-kumo-base);
   color: var(--text-color-kumo-strong);
   box-shadow:
@@ -1087,7 +1103,7 @@ nav button[aria-current="page"]:not(:disabled):hover {
   touch-action: pan-y;
 }
 
-.kmp-chart:focus-visible {
+.kmp-plot:focus-visible {
   outline: 2px solid var(--color-kumo-focus);
   outline-offset: 2px;
 }
@@ -1162,6 +1178,14 @@ nav button[aria-current="page"]:not(:disabled):hover {
 .kmp-key.area {
   height: 0.5rem;
   background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* The filled gap between the measured and the forecast temperature. */
+.kmp-key.miss {
+  height: 0.625rem;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kmp-indoor) 22%, transparent);
 }
 
 .kmp-key.none {
@@ -1548,4 +1572,47 @@ nav button[aria-current="page"]:not(:disabled):hover {
 
 .kmp-plot .kmp-tooltip {
   top: 1.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Looking back: how much history the chart shows, which forecast it compares
+   with, and how far off those forecasts were.
+   ------------------------------------------------------------------------ */
+
+.kmp-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.kmp-history-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+.kmp-segmented button,
+.kmp-segmented button:not([data-kumo-part]) {
+  white-space: nowrap;
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.kmp-accuracy {
+  max-width: 44rem;
+  margin: 0 0 1.25rem;
+  color: var(--text-color-kumo-default);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.kmp-accuracy small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
 }

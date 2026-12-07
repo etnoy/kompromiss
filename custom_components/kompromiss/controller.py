@@ -34,11 +34,13 @@ from .const import (
     SUPPLY_TEMPERATURE_SENSOR,
 )
 from .electricity import (
+    ElectricityPriceData,
     PriceSource,
     fetch_next_24h_prices_15m,
     nord_pool_sources,
     price_source,
 )
+from .history import PlanHistory, Sample
 from .indoor import combine, outlier
 from .output import HeatPumpOutput, OutputSource
 from .output import reading as _temperature
@@ -61,6 +63,19 @@ def _step(step: str, status: str, **details: str | None) -> dict[str, Any]:
     } | details
 
 
+def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
+    """The price that applies at `now`, if prices cover it."""
+    for point in prices:
+        try:
+            start = datetime.fromisoformat(point.start_time).timestamp()
+            end = datetime.fromisoformat(point.end_time).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if start <= now < end:
+            return float(point.price)
+    return None
+
+
 class TemperatureController:  # pylint: disable=too-many-public-methods
     """Coordinates data flow between sensors and regulator.
 
@@ -73,6 +88,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         hass: HomeAssistant,
         actual_temperature_entity_id: str | None,
         indoor_temperature_entity_ids: list[str],
+        history: PlanHistory | None = None,
     ):
         self._hass = hass
         self._actual_outdoor_temperature_entity_id = actual_temperature_entity_id
@@ -113,6 +129,8 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         # The heat pump's outdoor reading and what it should be.
         self.reported = ReportedCheck()
         self._unsub_reported = None
+        # What was measured, sent and expected, for looking back.
+        self.history = history or PlanHistory()
 
     @property
     def state(self) -> ControllerState:
@@ -482,8 +500,34 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             self._planned = None
             await self._send_fallback()
         self._update_reported()
+        self._record_history()
         self._schedule_next_plan()
         await self._notify_subscribers()
+
+    def _record_history(self) -> None:
+        """Note what the heat pump was told now, and the plan if it got one."""
+        now = time.time()
+        state = self._state
+        outdoor = state.actual_outdoor_temperature
+        # Without a plan, or while paused, the heat pump runs on the real
+        # outdoor temperature.
+        told = self._planned if self._planned is not None else outdoor
+        plan = state.projected_indoor_temperature if self._planned is not None else None
+        self.history.record(
+            now,
+            Sample(
+                indoor=state.indoor_temperature,
+                outdoor=outdoor,
+                told=told,
+                power=None if told is None else self._regulator.heat_for(told),
+                price=_price_at(state.electricity_price, now)
+                if self._price_control_enabled
+                else None,
+                paused=not self._enabled,
+            ),
+            plan=[float(step["temperature"]) for step in plan] if plan else None,
+            time_step=self._regulator.time_step,
+        )
 
     async def _try_regulate(self) -> bool:
         """Invoke the regulator; return whether it made a plan."""

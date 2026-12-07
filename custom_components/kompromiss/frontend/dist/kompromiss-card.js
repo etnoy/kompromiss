@@ -141,6 +141,32 @@ var en_default = {
   series_price: "Price",
   series_floor: "Floor",
   series_supply: "Supply water",
+  chart_label_history:
+    "The last {past} hours and the plan for the next {hours}",
+  history_past: "Look back",
+  history_off: "Off",
+  history_hours: "{hours} h",
+  history_lead: "Forecast made",
+  history_lead_after: "earlier",
+  history_lead_label: "When the forecast was made",
+  history_failed: "Kompromiss could not load its history: {error}",
+  series_measured: "Measured",
+  series_forecast: "Forecast from {lead} h earlier",
+  series_miss: "Measured minus forecast",
+  series_miss_area: "Difference",
+  series_assumed: "Assumed by the plan",
+  series_outdoor_forecast: "Forecast",
+  series_told: "Told the heat pump",
+  series_told_paused: "Told the heat pump while paused",
+  series_power_estimated: "Estimated heat output",
+  accuracy:
+    "Over the last {hours} hours, the forecasts made {lead} h earlier were off by {error} on average.",
+  accuracy_warmer: "The house ended up {bias} warmer than they said.",
+  accuracy_colder: "The house ended up {bias} colder than they said.",
+  accuracy_collecting:
+    "There is not enough history yet. A forecast made {lead} h earlier can only be checked once those {lead} hours have passed.",
+  accuracy_help:
+    "Each forecast assumes the outdoor temperature stays where it was and the plan is carried out. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
@@ -314,6 +340,10 @@ var en_default = {
   card_price_low: "Electricity is cheapest around {time}.",
   card_chart_label_prices:
     "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+  card_chart_past:
+    "Before now: the measured indoor temperature for the last {past} hours, and the forecast made three hours earlier.",
+  card_history_close:
+    "Over the last {hours} hours, indoors stayed within {error} of the forecast made three hours earlier.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -458,6 +488,32 @@ var sv_default = {
   series_price: "Pris",
   series_floor: "Golv",
   series_supply: "Framledning",
+  chart_label_history:
+    "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
+  history_past: "Bak\xE5t",
+  history_off: "Av",
+  history_hours: "{hours} h",
+  history_lead: "Prognos gjord",
+  history_lead_after: "tidigare",
+  history_lead_label: "N\xE4r prognosen gjordes",
+  history_failed: "Kompromiss kunde inte l\xE4sa in sin historik: {error}",
+  series_measured: "Uppm\xE4tt",
+  series_forecast: "Prognos fr\xE5n {lead} h tidigare",
+  series_miss: "Uppm\xE4tt minus prognos",
+  series_miss_area: "Skillnad",
+  series_assumed: "Planen r\xE4knar med",
+  series_outdoor_forecast: "Prognos",
+  series_told: "Skickat till v\xE4rmepumpen",
+  series_told_paused: "Skickat till v\xE4rmepumpen under paus",
+  series_power_estimated: "Uppskattad v\xE4rmeeffekt",
+  accuracy:
+    "De senaste {hours} timmarna l\xE5g prognoserna fr\xE5n {lead} h tidigare i snitt {error} fel.",
+  accuracy_warmer: "Huset blev {bias} varmare \xE4n de sa.",
+  accuracy_colder: "Huset blev {bias} kallare \xE4n de sa.",
+  accuracy_collecting:
+    "Det finns inte tillr\xE4ckligt med historik \xE4n. En prognos som gjordes {lead} h tidigare g\xE5r att pr\xF6va f\xF6rst n\xE4r de {lead} timmarna har g\xE5tt.",
+  accuracy_help:
+    "Varje prognos r\xE4knar med att utetemperaturen ligger kvar och att planen f\xF6ljs. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
   now: "Nu",
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
@@ -634,6 +690,10 @@ var sv_default = {
   card_price_low: "Elen \xE4r billigast kring {time}.",
   card_chart_label_prices:
     "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
+  card_chart_past:
+    "F\xF6re nu: den uppm\xE4tta innetemperaturen de senaste {past} timmarna och prognosen som gjordes tre timmar tidigare.",
+  card_history_close:
+    "De senaste {hours} timmarna l\xE5g innetemperaturen inom {error} fr\xE5n prognosen som gjordes tre timmar tidigare.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -654,11 +714,17 @@ function translator(language) {
 var TAG = "kompromiss-card";
 var DEFAULT_HOURS = 12;
 var MAX_HOURS = 48;
+var DEFAULT_HISTORY_HOURS = 3;
+var MAX_HISTORY_HOURS = 12;
 var KompromissCard = class extends HTMLElement {
   view;
   loading;
   current = null;
-  options = { title: "Kompromiss", hours: DEFAULT_HOURS };
+  options = {
+    title: "Kompromiss",
+    hours: DEFAULT_HOURS,
+    historyHours: DEFAULT_HISTORY_HOURS,
+  };
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -671,7 +737,21 @@ var KompromissCard = class extends HTMLElement {
     if (!Number.isSafeInteger(hours) || hours < 1 || hours > MAX_HOURS) {
       throw new Error(`hours must be a whole number from 1 to ${MAX_HOURS}`);
     }
-    this.options = { title: config.title ?? "Kompromiss", hours };
+    const historyHours = config.history_hours ?? DEFAULT_HISTORY_HOURS;
+    if (
+      !Number.isSafeInteger(historyHours) ||
+      historyHours < 0 ||
+      historyHours > MAX_HISTORY_HOURS
+    ) {
+      throw new Error(
+        `history_hours must be a whole number from 0 to ${MAX_HISTORY_HOURS}`,
+      );
+    }
+    this.options = {
+      title: config.title ?? "Kompromiss",
+      hours,
+      historyHours,
+    };
     if (this.isConnected) {
       this.view?.render(this.options);
     }

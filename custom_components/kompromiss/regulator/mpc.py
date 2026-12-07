@@ -210,6 +210,15 @@ class MPCRegulator(Regulator):
         """
         return outdoor + self._parameters.thermal_resistance * disturbance
 
+    @property
+    def time_step(self) -> float:
+        """Length of one plan step, in seconds."""
+        return float(self._parameters.time_step)
+
+    def heat_for(self, told: float) -> float:
+        """Heat the model expects when the heat pump is told this temperature."""
+        return self._clamped_heat(told)
+
     def _clamped_heat(self, outdoor: float) -> float:
         """Heat for an outdoor temperature, within what the heat pump can give."""
         return float(

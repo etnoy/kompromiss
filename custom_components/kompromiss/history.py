@@ -1,0 +1,254 @@
+"""What Kompromiss measured, told the heat pump and expected, for looking back.
+
+Every plan starts from the measured indoor temperature, so the plan in force
+at a moment always predicted that moment well. A useful comparison needs a
+lead time: what a plan made one, three or six hours earlier expected for this
+moment. The history therefore keeps two things:
+
+- Quarter-hour buckets, aligned to the clock, with the mean of what each
+  regulation saw: indoor and outdoor temperature, the temperature the heat
+  pump was told, the heat the model says that gives, and the price.
+- The first carried-out plan of each bucket, with its projected indoor
+  temperatures as far as the longest lead needs.
+
+Plans made while paused are not kept: the heat pump got the real outdoor
+temperature, not the plan, so their forecasts say nothing about the model.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from bisect import bisect_right
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Final
+
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
+
+_LOGGER: Final = logging.getLogger(__name__)
+
+# One bucket per quarter hour, the same resolution as the plan and the prices.
+BUCKET: Final = 900
+# How far back the history reaches.
+RETENTION: Final = 48 * 3600
+# Lead times, in hours, that forecasts are compared at.
+LEADS: Final = (1, 3, 6)
+LONGEST_LEAD: Final = max(LEADS) * 3600
+# Writes are gathered for this long; Home Assistant flushes them on shutdown.
+SAVE_DELAY: Final = 300
+STORAGE_VERSION: Final = 1
+# The averaged quantities, in the order rows list them.
+_MEANS: Final = ("indoor", "outdoor", "told", "power", "price")
+
+
+@dataclass(frozen=True, slots=True)
+class Sample:
+    """What one regulation saw. None where it had no value."""
+
+    indoor: float | None
+    outdoor: float | None
+    # The temperature the heat pump was told.
+    told: float | None
+    # The heat the model expects for that, in W.
+    power: float | None
+    price: float | None
+    paused: bool
+
+
+def history_store(hass: HomeAssistant, entry_id: str) -> Store:
+    """Where one entry's history is kept between restarts."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.history.{entry_id}")
+
+
+def _bucket(time: float) -> int:
+    return int(time // BUCKET) * BUCKET
+
+
+def _iso(time: float) -> str:
+    return datetime.fromtimestamp(time, tz=UTC).isoformat()
+
+
+def _mean(pair: list[float] | None) -> float | None:
+    if not pair or not pair[1]:
+        return None
+    return pair[0] / pair[1]
+
+
+class PlanHistory:
+    """The last two days of measurements, inputs and forecasts."""
+
+    def __init__(self, store: Store | None = None) -> None:
+        self._store = store
+        # Bucket start -> quantity -> [sum, count], plus "paused".
+        self._buckets: dict[int, dict[str, Any]] = {}
+        # Carried-out plans, oldest first: (made_at, time_step, indoor).
+        self._plans: list[tuple[float, float, list[float]]] = []
+
+    async def async_load(self) -> None:
+        """Read the history saved before the last restart.
+
+        History that does not load is dropped: losing it must never stop
+        Kompromiss from starting.
+        """
+        if self._store is None:
+            return
+        try:
+            data = await self._store.async_load()
+            if data is not None:
+                self._restore(data)
+        except (HomeAssistantError, KeyError, TypeError, ValueError) as err:
+            _LOGGER.warning("Starting a new plan history: %s", err)
+            self._buckets = {}
+            self._plans = []
+
+    async def async_save(self) -> None:
+        """Write the history now, for when Kompromiss stops."""
+        if self._store is not None:
+            await self._store.async_save(self._serialize())
+
+    def _restore(self, data: dict[str, Any]) -> None:
+        buckets = {}
+        for start, values in data["buckets"].items():
+            bucket: dict[str, Any] = {"paused": bool(values.get("paused", False))}
+            for name in _MEANS:
+                if name in values:
+                    total, count = values[name]
+                    bucket[name] = [float(total), int(count)]
+            buckets[int(start)] = bucket
+        plans = [
+            (float(made_at), float(step), [float(value) for value in indoor])
+            for made_at, step, indoor in data["plans"]
+        ]
+        self._buckets = buckets
+        self._plans = sorted(plans, key=lambda plan: plan[0])
+
+    def _serialize(self) -> dict[str, Any]:
+        return {
+            "buckets": {str(start): values for start, values in self._buckets.items()},
+            "plans": [list(plan) for plan in self._plans],
+        }
+
+    def record(
+        self,
+        now: float,
+        sample: Sample,
+        plan: list[float] | None = None,
+        time_step: float | None = None,
+    ) -> None:
+        """Add what one regulation saw and, if it was carried out, its plan.
+
+        `plan` is the projected indoor temperature at the start of each plan
+        step, so plan[0] is the measurement and plan[k] is k time steps later.
+        """
+        start = _bucket(now)
+        bucket = self._buckets.setdefault(start, {"paused": False})
+        for name in _MEANS:
+            value = getattr(sample, name)
+            if value is None or not math.isfinite(value):
+                continue
+            pair = bucket.setdefault(name, [0.0, 0])
+            pair[0] += float(value)
+            pair[1] += 1
+        bucket["paused"] = bucket["paused"] or sample.paused
+
+        first_in_bucket = not self._plans or _bucket(self._plans[-1][0]) != start
+        if plan and time_step and not sample.paused and first_in_bucket:
+            # A lead can fall up to one bucket after the plan was made.
+            needed = math.ceil((LONGEST_LEAD + BUCKET) / time_step) + 1
+            self._plans.append(
+                (now, float(time_step), [float(value) for value in plan[:needed]])
+            )
+
+        self._prune(now)
+        if self._store is not None:
+            self._store.async_delay_save(self._serialize, SAVE_DELAY)
+
+    def _prune(self, now: float) -> None:
+        oldest = _bucket(now - RETENTION)
+        for start in [start for start in self._buckets if start < oldest]:
+            del self._buckets[start]
+        # Plans are kept a lead longer than the buckets they forecast.
+        keep_from = oldest - LONGEST_LEAD - BUCKET
+        self._plans = [plan for plan in self._plans if plan[0] >= keep_from]
+
+    def predicted(self, at: float, lead: float) -> float | None:
+        """What the plan made `lead` seconds before `at` expected indoors at `at`.
+
+        Only a plan made within one bucket of that moment counts, so a gap
+        such as a restart leaves no forecast rather than a stale one.
+        """
+        made_by = at - lead
+        index = bisect_right(self._plans, made_by, key=lambda plan: plan[0]) - 1
+        if index < 0:
+            return None
+        made_at, time_step, indoor = self._plans[index]
+        if made_by - made_at > BUCKET:
+            return None
+        position = (at - made_at) / time_step
+        last = len(indoor) - 1
+        if position > last:
+            # Past the end of the plan.
+            return None
+        below = math.floor(position)
+        if below == last:
+            return indoor[last]
+        share = position - below
+        return indoor[below] * (1 - share) + indoor[below + 1] * share
+
+    def rows(self, now: float, hours: float) -> list[dict[str, Any]]:
+        """One row per bucket over the last `hours`, oldest first.
+
+        The current bucket ends at `now`. Buckets without readings, such as
+        during a restart, have nulls so a chart breaks its lines there.
+        """
+        current = _bucket(now)
+        start = _bucket(now - min(hours * 3600, RETENTION))
+        rows = []
+        while start <= current:
+            end = min(start + BUCKET, now)
+            if end > start:
+                bucket = self._buckets.get(start, {})
+                middle = (start + end) / 2
+                row: dict[str, Any] = {"start": _iso(start), "end": _iso(end)}
+                for name in _MEANS:
+                    row[name] = _mean(bucket.get(name))
+                row["paused"] = bool(bucket.get("paused", False))
+                row["predicted"] = {
+                    str(lead): self.predicted(middle, lead * 3600) for lead in LEADS
+                }
+                rows.append(row)
+            start += BUCKET
+        return rows
+
+
+def accuracy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """How far the forecasts at each lead were from what was measured.
+
+    The error is measured minus predicted, so a positive bias means the house
+    ended up warmer than the plan expected.
+    """
+    result = []
+    for lead in LEADS:
+        errors = [
+            row["indoor"] - row["predicted"][str(lead)]
+            for row in rows
+            if row["indoor"] is not None and row["predicted"][str(lead)] is not None
+        ]
+        result.append(
+            {
+                "lead": lead,
+                "count": len(errors),
+                "bias": sum(errors) / len(errors) if errors else None,
+                "mean_abs": (
+                    sum(abs(error) for error in errors) / len(errors)
+                    if errors
+                    else None
+                ),
+            }
+        )
+    return result

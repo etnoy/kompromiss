@@ -7,6 +7,7 @@
     enabledSwitch,
     followOverview,
     peak,
+    recent,
     series,
     upcoming,
     type CardHass,
@@ -27,10 +28,12 @@
     hass,
     title,
     hours,
+    historyHours = 0,
   }: {
     hass: Readable<CardHass | null>;
     title: string;
     hours: number;
+    historyHours?: number;
   } = $props();
 
   const hassValue = $derived(fromStore(hass));
@@ -55,9 +58,14 @@
       return;
     }
 
-    return followOverview(connection, language, (value) => {
-      overview = value;
-    });
+    return followOverview(
+      connection,
+      language,
+      (value) => {
+        overview = value;
+      },
+      historyHours,
+    );
   });
 
   const sent = $derived(overview?.now.simulated_outdoor ?? null);
@@ -150,9 +158,41 @@
   });
 
   const plan = $derived(overview?.plan ?? []);
-  const indoorPlan = $derived(upcoming(series(plan, "indoor"), now, hours));
-  const powerPlan = $derived(upcoming(series(plan, "power"), now, hours));
+
+  const indoorPlan = $derived(
+    upcoming(
+      series(plan, (step) => step.indoor),
+      now,
+      hours,
+    ),
+  );
+
+  const powerPlan = $derived(
+    upcoming(
+      series(plan, (step) => step.power),
+      now,
+      hours,
+    ),
+  );
+
   const strongest = $derived(peak(powerPlan));
+  const history = $derived(overview?.history ?? []);
+
+  const pastIndoor = $derived(
+    recent(
+      series(history, (step) => step.indoor),
+      now,
+      historyHours,
+    ),
+  );
+
+  const pastForecast = $derived(
+    recent(
+      series(history, (step) => step.predicted),
+      now,
+      historyHours,
+    ),
+  );
 
   // Prices over the same hours as the plan.
   const prices = $derived.by(() => {
@@ -172,6 +212,26 @@
   });
 
   const cheapest = $derived(peak(prices, true));
+
+  // The furthest the measured temperature strayed from the forecast made
+  // three hours before, over the hours shown before now.
+  const forecastMiss = $derived.by(() => {
+    const forecastAt = new Map(
+      pastForecast.map((point) => [point.start, point.value]),
+    );
+
+    const misses: number[] = [];
+
+    for (const point of pastIndoor) {
+      const forecast = forecastAt.get(point.start);
+
+      if (forecast !== undefined) {
+        misses.push(Math.abs(point.value - forecast));
+      }
+    }
+
+    return misses.length >= 2 ? Math.max(...misses) : null;
+  });
 
   const heatNote = $derived.by(() => {
     if (!strongest || strongest.value <= 0) {
@@ -309,6 +369,9 @@
         indoor={indoorPlan}
         power={powerPlan}
         {prices}
+        past={pastIndoor}
+        forecast={pastForecast}
+        pastHours={historyHours}
         {now}
         {hours}
         minimum={overview.comfort.minimum}
@@ -319,6 +382,19 @@
         {hour12}
       />
       <p class="kc-line">
+        {#if forecastMiss !== null}
+          <span class="kc-sentence">
+            {@render sentence(
+              t("card_history_close", { hours: historyHours }),
+              {
+                "{error}": {
+                  text: formatTemperature(forecastMiss, locale),
+                  series: "miss",
+                },
+              },
+            )}
+          </span>
+        {/if}
         <span class="kc-sentence">
           {#if heatNote}
             {@render sentence(t("card_heat_peak"), {

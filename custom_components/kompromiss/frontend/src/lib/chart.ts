@@ -1,6 +1,6 @@
 // Geometry for the forecast chart. Kept free of DOM and Svelte so it can be tested.
 
-import type { PlanStep, PricePoint } from "./types.js";
+import type { HistoryRow, PlanStep, PricePoint } from "./types.js";
 
 export interface Segment {
   start: number;
@@ -88,9 +88,9 @@ export function tickDigits(ticks: readonly number[]) {
     : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
 }
 
-export function segments(
-  plan: readonly PlanStep[],
-  pick: (step: PlanStep) => number | null,
+export function segments<Step extends { start: string; end: string }>(
+  plan: readonly Step[],
+  pick: (step: Step) => number | null,
 ): Segment[] {
   return plan.map((step) => ({
     start: Date.parse(step.start),
@@ -248,6 +248,56 @@ export function linePath(
   return path;
 }
 
+// The area between two midpoint lines over the same steps, one closed shape
+// per run of steps where both have a value. Draws how far apart they are.
+export function gapArea(
+  upper: readonly Segment[],
+  lower: readonly Segment[],
+  x: (time: number) => number,
+  y: (value: number) => number,
+) {
+  let path = "";
+  let run: { px: string; top: string; bottom: string }[] = [];
+
+  const close = () => {
+    if (run.length > 1) {
+      const forward = run.map((point) => `${point.px},${point.top}`);
+
+      const back = run
+        .toReversed()
+        .map((point) => `${point.px},${point.bottom}`);
+
+      path += `M${[...forward, ...back].join("L")}Z`;
+    }
+
+    run = [];
+  };
+
+  for (const [index, item] of upper.entries()) {
+    const other = lower[index];
+
+    if (
+      item.value === null ||
+      other?.value === null ||
+      other === undefined ||
+      other.start !== item.start
+    ) {
+      close();
+      continue;
+    }
+
+    run.push({
+      px: x((item.start + item.end) / 2).toFixed(1),
+      top: y(item.value).toFixed(1),
+      bottom: y(other.value).toFixed(1),
+    });
+  }
+
+  close();
+
+  return path;
+}
+
 export function segmentAt(items: readonly Segment[], time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
@@ -265,4 +315,78 @@ export function hourTicks(start: number, end: number, every: number) {
   }
 
   return ticks;
+}
+
+// One step on the chart: a quarter hour of history before now, or a step of
+// the plan. Past steps use the plan's fields for what happened: indoor is the
+// measurement, simulated_outdoor what the heat pump was told and outdoor the
+// measured outdoor temperature.
+export interface TimelineStep extends PlanStep {
+  past: boolean;
+  // What the plan made `lead` hours earlier expected indoors.
+  predicted: number | null;
+  // The price at the time; the plan's prices come from the price list.
+  price: number | null;
+  paused: boolean;
+}
+
+const HOUR = 3_600_000;
+
+function iso(time: number) {
+  return new Date(time).toISOString();
+}
+
+// History for the `pastHours` before the plan starts, then the plan. History
+// is clipped so it never overlaps the plan.
+export function timeline(
+  history: readonly HistoryRow[],
+  plan: readonly PlanStep[],
+  lead: number,
+  pastHours: number,
+): TimelineStep[] {
+  const now = Date.parse(plan[0]?.start ?? "");
+  const from = now - pastHours * HOUR;
+  const steps: TimelineStep[] = [];
+
+  if (pastHours > 0 && Number.isFinite(now)) {
+    for (const row of history) {
+      const start = Math.max(Date.parse(row.start), from);
+      const end = Math.min(Date.parse(row.end), now);
+
+      if (!(end > start)) {
+        continue;
+      }
+
+      steps.push({
+        start: iso(start),
+        end: iso(end),
+        indoor: row.indoor,
+        power: row.power,
+        simulated_outdoor: row.told,
+        offset:
+          row.told === null || row.outdoor === null
+            ? null
+            : row.told - row.outdoor,
+        outdoor: row.outdoor,
+        floor: null,
+        supply: null,
+        past: true,
+        predicted: row.predicted[String(lead)] ?? null,
+        price: row.price,
+        paused: row.paused,
+      });
+    }
+  }
+
+  for (const step of plan) {
+    steps.push({
+      ...step,
+      past: false,
+      predicted: null,
+      price: null,
+      paused: false,
+    });
+  }
+
+  return steps;
 }

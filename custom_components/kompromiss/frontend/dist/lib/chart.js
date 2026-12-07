@@ -161,6 +161,41 @@ export function linePath(items, x, y) {
   }
   return path;
 }
+// The area between two midpoint lines over the same steps, one closed shape
+// per run of steps where both have a value. Draws how far apart they are.
+export function gapArea(upper, lower, x, y) {
+  let path = "";
+  let run = [];
+  const close = () => {
+    if (run.length > 1) {
+      const forward = run.map((point) => `${point.px},${point.top}`);
+      const back = run
+        .toReversed()
+        .map((point) => `${point.px},${point.bottom}`);
+      path += `M${[...forward, ...back].join("L")}Z`;
+    }
+    run = [];
+  };
+  for (const [index, item] of upper.entries()) {
+    const other = lower[index];
+    if (
+      item.value === null ||
+      other?.value === null ||
+      other === undefined ||
+      other.start !== item.start
+    ) {
+      close();
+      continue;
+    }
+    run.push({
+      px: x((item.start + item.end) / 2).toFixed(1),
+      top: y(item.value).toFixed(1),
+      bottom: y(other.value).toFixed(1),
+    });
+  }
+  close();
+  return path;
+}
 export function segmentAt(items, time) {
   return items.find((item) => item.start <= time && time < item.end);
 }
@@ -175,4 +210,52 @@ export function hourTicks(start, end, every) {
     }
   }
   return ticks;
+}
+const HOUR = 3_600_000;
+function iso(time) {
+  return new Date(time).toISOString();
+}
+// History for the `pastHours` before the plan starts, then the plan. History
+// is clipped so it never overlaps the plan.
+export function timeline(history, plan, lead, pastHours) {
+  const now = Date.parse(plan[0]?.start ?? "");
+  const from = now - pastHours * HOUR;
+  const steps = [];
+  if (pastHours > 0 && Number.isFinite(now)) {
+    for (const row of history) {
+      const start = Math.max(Date.parse(row.start), from);
+      const end = Math.min(Date.parse(row.end), now);
+      if (!(end > start)) {
+        continue;
+      }
+      steps.push({
+        start: iso(start),
+        end: iso(end),
+        indoor: row.indoor,
+        power: row.power,
+        simulated_outdoor: row.told,
+        offset:
+          row.told === null || row.outdoor === null
+            ? null
+            : row.told - row.outdoor,
+        outdoor: row.outdoor,
+        floor: null,
+        supply: null,
+        past: true,
+        predicted: row.predicted[String(lead)] ?? null,
+        price: row.price,
+        paused: row.paused,
+      });
+    }
+  }
+  for (const step of plan) {
+    steps.push({
+      ...step,
+      past: false,
+      predicted: null,
+      price: null,
+      paused: false,
+    });
+  }
+  return steps;
 }
