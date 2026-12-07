@@ -31,6 +31,7 @@
   --kmp-indoor: #8a56e8;
   --kmp-heat: #f47230;
   --kmp-price: #00b894;
+  --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
   --kmp-outdoor: var(--kmp-ink-muted);
   --kmp-grid: color-mix(
@@ -346,6 +347,7 @@
   --kmp-indoor: #a586ec;
   --kmp-heat: #e76624;
   --kmp-price: #00a888;
+  --kmp-supply: #e8609f;
 }
 
 @media (forced-colors: active) {
@@ -355,6 +357,7 @@
     --kmp-indoor: CanvasText;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
+    --kmp-supply: CanvasText;
   }
 }
 

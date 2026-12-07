@@ -70,6 +70,8 @@ export const PlanStep = Schema.Struct({
   outdoor: Schema.optional(NullableNumber),
   // Floor slab temperature. Null unless the house has floor heating.
   floor: Schema.optional(NullableNumber),
+  // Supply water the heat curve gives for the temperature sent.
+  supply: Schema.optional(NullableNumber),
 });
 
 export type PlanStep = typeof PlanStep.Type;
@@ -222,7 +224,10 @@ export interface Connection {
   subscribeMessage(
     callback: (message: Schema.Json) => void,
     message: OutgoingMessage,
+    options?: { resubscribe?: boolean },
   ): Promise<() => Promise<void>>;
+  addEventListener(event: "ready", listener: () => void): void;
+  removeEventListener(event: "ready", listener: () => void): void;
 }
 
 export interface HomeAssistant {

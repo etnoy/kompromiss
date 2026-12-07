@@ -46,14 +46,35 @@ class FakeConnection implements Connection {
   readonly log: string[] = [];
   readonly listeners = new Map<string, (message: Schema.Json) => void>();
   readonly replies = new Map<string, Schema.Json | Error>();
+  // Rejections to hand out, oldest first, before the replies above apply.
+  readonly rejections: unknown[] = [];
+  readonly ready = new Set<() => void>();
 
   sendMessagePromise(message: OutgoingMessage) {
     this.log.push(message.type);
     const reply = this.replies.get(message.type);
 
+    if (this.rejections.length > 0) {
+      return Promise.reject(this.rejections.shift());
+    }
+
     return reply instanceof Error
       ? Promise.reject({ code: "failed", message: reply.message })
       : Promise.resolve(reply ?? null);
+  }
+
+  addEventListener(_event: "ready", listener: () => void) {
+    this.ready.add(listener);
+  }
+
+  removeEventListener(_event: "ready", listener: () => void) {
+    this.ready.delete(listener);
+  }
+
+  reconnect() {
+    for (const listener of this.ready) {
+      listener();
+    }
   }
 
   subscribeMessage(
@@ -101,14 +122,23 @@ function until(
   });
 }
 
-function subscribed(connection: FakeConnection, entryId: string) {
+// Waits until the session has subscribed to the entry `times` times in all.
+function subscribed(
+  connection: FakeConnection,
+  entryId: string,
+  times = 1,
+  timeout = 1000,
+) {
+  const count = () =>
+    connection.log.filter((type) => type === `subscribe ${entryId}`).length;
+
   return new Promise<void>((resolve, reject) => {
     const started = Date.now();
 
     const poll = () => {
-      if (connection.listeners.has(entryId)) {
+      if (connection.listeners.has(entryId) && count() >= times) {
         resolve();
-      } else if (Date.now() - started > 1000) {
+      } else if (Date.now() - started > timeout) {
         reject(new Error(`Never subscribed to ${entryId}`));
       } else {
         setTimeout(poll, 1);
@@ -195,6 +225,80 @@ void test("a rejected command shows Home Assistant's message", async () => {
 
   const state = await until(session, (current) => current.status === "error");
   assert.equal(state.error, "Unauthorized");
+});
+
+void test("a dropped socket shows the library's message", async () => {
+  const connection = new FakeConnection();
+
+  connection.rejections.push({
+    type: "result",
+    success: false,
+    error: { code: "home_assistant_error", message: "Something broke" },
+  });
+
+  const session = new PanelSession();
+  session.connect(connection);
+
+  const state = await until(session, (current) => current.status === "error");
+  assert.equal(state.error, "Something broke");
+});
+
+void test("a restart is retried without showing an error", async () => {
+  const connection = new FakeConnection();
+
+  connection.replies.set("kompromiss/entries", [
+    { entry_id: "a", title: "House" },
+  ]);
+
+  // The socket drops, then Home Assistant is up before Kompromiss is.
+  connection.rejections.push(
+    {
+      type: "result",
+      success: false,
+      error: { code: 3, message: "Connection lost" },
+    },
+    { code: "unknown_command", message: "Unknown command." },
+  );
+
+  const session = new PanelSession();
+  const statuses = new Set<string>();
+  const stop = session.state.subscribe((state) => statuses.add(state.status));
+  session.connect(connection);
+
+  await subscribed(connection, "a", 1, 5000);
+  connection.push("a", snapshot("a"));
+  await until(session, (current) => current.status === "ready");
+
+  stop();
+  assert.ok(!statuses.has("error"));
+  assert.equal(
+    connection.log.filter((type) => type === "kompromiss/entries").length,
+    3,
+  );
+
+  await session.dispose();
+});
+
+void test("the session loads again when the socket is back", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  connection.push("a", snapshot("a"));
+  await until(session, (current) => current.status === "ready");
+
+  connection.reconnect();
+  await subscribed(connection, "a", 2);
+
+  assert.deepEqual(connection.log, [
+    "kompromiss/entries",
+    "subscribe a",
+    "unsubscribe a",
+    "kompromiss/entries",
+    "subscribe a",
+  ]);
+
+  await session.dispose();
+  assert.equal(connection.ready.size, 0);
 });
 
 void test("saving updates the snapshot's settings", async () => {

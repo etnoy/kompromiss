@@ -21,6 +21,7 @@ from .const import (
 from .controller import TemperatureController
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
+from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
 _TEMPERATURE_UNITS = {"°C", "°F", "K"}
@@ -47,8 +48,11 @@ def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | N
     return controller if isinstance(controller, TemperatureController) else None
 
 
-def _plan(state: ControllerState) -> list[dict[str, Any]]:
-    """Merge the regulator's projections into one row per time step."""
+def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, Any]]:
+    """Merge the regulator's projections into one row per time step.
+
+    The supply water is what the heat curve gives for the temperature sent.
+    """
     series = {
         "indoor": state.projected_indoor_temperature,
         "floor": state.projected_floor_temperature,
@@ -65,6 +69,8 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
                 values[index]["temperature"] if values and index < len(values) else None
             )
             row[name] = None if value is None else float(value)
+        sent = row["simulated_outdoor"]
+        row["supply"] = None if sent is None else heat_curve(*curve, sent)
         rows.append(row)
     return rows
 
@@ -92,7 +98,7 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             "offset": _first(state.outdoor_temperature_offsets),
             "power": _first(state.projected_thermal_power),
         },
-        "plan": _plan(state),
+        "plan": _plan(state, controller.supply.curve),
         "supply": {
             "entity_id": controller.supply_temperature_entity_id,
             "status": str(controller.supply_status()),

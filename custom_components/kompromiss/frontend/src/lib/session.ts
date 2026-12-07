@@ -10,7 +10,10 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { flow } from "effect/Function";
+import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { get, writable, type Writable } from "svelte/store";
@@ -35,9 +38,11 @@ export interface SessionState {
   error: string | null;
 }
 
-// Home Assistant rejected a websocket command.
+// Home Assistant rejected a websocket command. Transient rejections come from
+// a restart: the socket dropped, or Kompromiss is not set up again yet.
 export class HomeAssistantError extends Data.TaggedError("HomeAssistantError")<{
   readonly message: string;
+  readonly transient: boolean;
 }> {}
 
 // A reply did not match the shape in types.ts.
@@ -52,19 +57,40 @@ export class NotConnected extends Data.TaggedError("NotConnected")<{
 
 export type SessionError = HomeAssistantError | InvalidReply | NotConnected;
 
-// Home Assistant rejects websocket calls with plain { code, message } objects.
-function hasMessage(cause: unknown): cause is { message: string } {
-  return (
-    typeof cause === "object" &&
-    cause !== null &&
-    "message" in cause &&
-    typeof cause.message === "string"
-  );
-}
+// Home Assistant rejects a command with { code, message }. The websocket
+// library rejects with a whole result message when the socket drops.
+const RejectionReason = Schema.Struct({
+  code: Schema.Union([Schema.String, Schema.Number]),
+  message: Schema.String,
+});
+
+const Rejection = Schema.Union([
+  RejectionReason,
+  Schema.Struct({ error: RejectionReason }),
+]);
+
+const decodeRejection = Schema.decodeUnknownOption(Rejection);
+
+// 3 is the websocket library's "connection lost". The other two are what
+// Home Assistant answers while it is still setting Kompromiss up.
+const TRANSIENT_CODES: ReadonlySet<string | number> = new Set([
+  3,
+  "unknown_command",
+  "not_found",
+]);
 
 function rejected(cause: unknown) {
-  return new HomeAssistantError({
-    message: hasMessage(cause) ? cause.message : String(cause),
+  return Option.match(decodeRejection(cause), {
+    onNone: () =>
+      new HomeAssistantError({ message: String(cause), transient: false }),
+    onSome: (rejection) => {
+      const reason = "error" in rejection ? rejection.error : rejection;
+
+      return new HomeAssistantError({
+        message: reason.message,
+        transient: TRANSIENT_CODES.has(reason.code),
+      });
+    },
   });
 }
 
@@ -103,9 +129,14 @@ function snapshots(connection: Connection, entryId: string) {
       Effect.acquireRelease(
         Effect.tryPromise({
           try: () =>
-            connection.subscribeMessage((reply) => {
-              Queue.offerUnsafe(queue, reply);
-            }, message),
+            connection.subscribeMessage(
+              (reply) => {
+                Queue.offerUnsafe(queue, reply);
+              },
+              message,
+              // The session subscribes again itself once the socket is back.
+              { resubscribe: false },
+            ),
           catch: rejected,
         }),
         // The socket may already be closed, leaving nothing to release.
@@ -167,6 +198,16 @@ function load(state: Writable<SessionState>, connection: Connection) {
   });
 }
 
+// How many transient failures in a row pass before the panel says so. With the
+// backoff below that is about half a minute, longer than a normal restart.
+const QUIET_FAILURES = 5;
+
+// 1, 2, 4, 8 … seconds between attempts, never more than 30.
+const backoff = Schedule.min([
+  Schedule.exponential("1 second"),
+  Schedule.spaced("30 seconds"),
+]);
+
 export class PanelSession {
   readonly state = writable<SessionState>({
     status: "loading",
@@ -179,12 +220,23 @@ export class PanelSession {
   private connection: Connection | null = null;
   private fiber: Fiber.Fiber<void> | null = null;
 
+  // Home Assistant keeps the same connection object across a restart and
+  // fires "ready" once the socket is open again. The old subscription died
+  // with the socket, so load everything again.
+  private readonly reconnected = () => {
+    if (this.connection) {
+      this.run(load(this.state, this.connection));
+    }
+  };
+
   connect(connection: Connection) {
     if (connection === this.connection) {
       return;
     }
 
+    this.connection?.removeEventListener("ready", this.reconnected);
     this.connection = connection;
+    connection.addEventListener("ready", this.reconnected);
     this.run(load(this.state, connection));
   }
 
@@ -283,6 +335,7 @@ export class PanelSession {
 
   async dispose() {
     const fiber = this.fiber;
+    this.connection?.removeEventListener("ready", this.reconnected);
     this.connection = null;
     this.fiber = null;
 
@@ -293,21 +346,41 @@ export class PanelSession {
 
   // Replace the running program. The previous one is interrupted first, so its
   // subscription is released even when it was still being opened.
+  //
+  // Transient failures are retried. The panel keeps what it showed and only
+  // reports the failure once it has lasted a while.
   private run(program: Effect.Effect<void, SessionError>) {
     const previous = this.fiber;
     const state = this.state;
+    let failures = 0;
 
-    this.fiber = Effect.runFork(
-      (previous ? Fiber.interrupt(previous) : Effect.void).pipe(
-        Effect.andThen(program),
-        Effect.catch((error) =>
-          update(state, (current) => ({
+    const report = (error: SessionError) => {
+      failures += 1;
+      const quiet = isTransient(error) && failures < QUIET_FAILURES;
+
+      return quiet
+        ? Effect.void
+        : update(state, (current) => ({
             ...current,
             status: "error",
             error: error.message,
-          })),
+          }));
+    };
+
+    this.fiber = Effect.runFork(
+      (previous ? Fiber.interrupt(previous) : Effect.void).pipe(
+        Effect.andThen(
+          program.pipe(
+            Effect.tapError(report),
+            Effect.retry({ schedule: backoff, while: isTransient }),
+          ),
         ),
+        Effect.ignore,
       ),
     );
   }
+}
+
+function isTransient(error: SessionError) {
+  return Predicate.isTagged(error, "HomeAssistantError") && error.transient;
 }

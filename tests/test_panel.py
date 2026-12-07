@@ -3,6 +3,7 @@
 import asyncio
 from unittest.mock import patch
 
+import pytest
 from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
@@ -96,6 +97,13 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert snapshot["now"]["outdoor"] == -2.0
     assert len(snapshot["plan"]) == 8
     assert all(row["indoor"] is not None for row in snapshot["plan"])
+    slope, intercept = (
+        const.DEFAULT_HEAT_CURVE_SLOPE,
+        const.DEFAULT_HEAT_CURVE_INTERCEPT,
+    )
+    for row in snapshot["plan"]:
+        expected = intercept + slope * row["simulated_outdoor"]
+        assert row["supply"] == pytest.approx(expected)
     assert snapshot["solved_at"] is not None
 
     hass.states.async_set(OUTDOOR, "-4.0")

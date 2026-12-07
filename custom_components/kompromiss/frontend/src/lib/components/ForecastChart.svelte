@@ -73,9 +73,11 @@
   const indoor = $derived(segments(plan, (step) => step.indoor));
   const outdoor = $derived(segments(plan, (step) => step.outdoor ?? null));
   const power = $derived(segments(plan, (step) => step.power));
+  const supply = $derived(segments(plan, (step) => step.supply ?? null));
   const price = $derived(priceSegments(prices, start, end));
 
   const hasForecast = $derived(definedValues(outdoor).length > 0);
+  const hasSupply = $derived(definedValues(supply).length > 0);
 
   function scale(values: number[], minSpan: number, height: number) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
@@ -98,6 +100,8 @@
   );
 
   const outdoorScale = $derived(scale(definedValues(outdoor), 4, SHORT));
+
+  const supplyScale = $derived(scale(definedValues(supply), 4, SHORT));
 
   const powerScale = $derived.by(() => {
     const kilowatts = definedValues(power).map((value) => value / 1000);
@@ -247,6 +251,7 @@
       `${selectedLabel} ${formatSigned(selectedChange, locale)} °C`,
       `${t("series_sent")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
       `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
+      `${t("series_supply")} ${formatTemperature(selected.supply ?? null, locale)}`,
       `${t("series_power")} ${formatPower(selected.power, locale)}`,
     ].join(", ");
   });
@@ -381,7 +386,7 @@
 
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
-        <h3>{t("panel_indoor")}, °C</h3>
+        <h3>{t("panel_projected_indoor")}, °C</h3>
         <ul class="kmp-legend">
           <li>
             <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
@@ -434,6 +439,25 @@
         {@render cursor(TALL)}
       </svg>
     </figure>
+
+    {#if hasSupply}
+      <figure class="kmp-panel">
+        <figcaption class="kmp-panel-head">
+          <h3>{t("panel_projected_supply")}, °C</h3>
+        </figcaption>
+        <svg {width} height={SHORT} aria-hidden="true">
+          {@render grid(supplyScale.ticks, supplyScale.y, SHORT)}
+          <path
+            d={stepPath(supply, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-supply)"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          {@render cursor(SHORT)}
+        </svg>
+      </figure>
+    {/if}
 
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
@@ -547,6 +571,14 @@
               "panel_indoor",
             )}
           </dd>
+          {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
+            <dt>{formatTemperature(selected.supply, locale)}</dt>
+            <dd>
+              <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
+                "series_supply",
+              )}
+            </dd>
+          {/if}
           <dt>{formatPower(selected.power, locale)}</dt>
           <dd>
             <span class="kmp-key block" style:color="var(--kmp-heat)"></span>{t(
