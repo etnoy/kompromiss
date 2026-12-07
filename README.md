@@ -52,7 +52,20 @@ Three entities tell you what Kompromiss is doing without opening the panel:
 * `sensor.kompromiss_summary` says the same in a sentence, such as "Holding back heating by 13.3 degrees. The heat pump is told it is 19.0 °C outside. It is really 5.7 °C." It follows Home Assistant's language (English or Swedish).
 * `switch.kompromiss_enabled` pauses Kompromiss. While it is off, Kompromiss keeps planning, but the heat pump gets the real outdoor temperature and runs on its own heat curve. The switch keeps its position across restarts.
 
-A card with all three:
+Kompromiss also comes with its own card. Look for Kompromiss in the card picker, or add it in YAML:
+
+```yaml
+type: custom:kompromiss-card
+# Optional: the card's name, and how many hours of the plan to show (1 to 48).
+title: Kompromiss
+hours: 12
+```
+
+The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump, the indoor temperature against your target, and the planned indoor temperature, heat output and electricity price for the next hours. The switch in its corner pauses Kompromiss. Admins also get a link to the panel.
+
+The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the Nord Pool integration already show every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
+
+To build the same overview from Home Assistant's own cards:
 
 ```yaml
 type: vertical-stack

@@ -22247,6 +22247,36 @@ var en_default = {
   simulated_outdoor_move_penalty: "Weight: steady output",
   simulated_outdoor_move_penalty_help:
     "Higher gives fewer and smaller changes to the temperature sent to the heat pump.",
+  card_description:
+    "What Kompromiss tells the heat pump, and its plan for the next hours.",
+  card_less: "Holding back heating by {offset}",
+  card_more: "Boosting heating by {offset}",
+  card_same: "Heating as usual",
+  card_same_detail:
+    "The heat pump gets the real outdoor temperature, {actual}.",
+  card_paused: "Paused",
+  card_paused_detail:
+    "The heat pump gets the real outdoor temperature and runs on its own heat curve.",
+  card_waiting: "Waiting",
+  card_setup: "Not set up yet",
+  card_error: "Needs attention",
+  card_missing: "Kompromiss is not running",
+  card_missing_detail:
+    "Its entities are missing or unavailable. Check that the integration is added and has started.",
+  card_outdoor: "outdoors",
+  card_sent: "sent to the heat pump",
+  card_planning_only:
+    "No device is chosen, so the heat pump does not get this plan.",
+  card_heat_peak: "Heats most around {time}, at {power}.",
+  card_heat_none: "No heating planned in the hours shown.",
+  card_now: "Now",
+  card_control: "Control the heat pump",
+  card_open: "Open Kompromiss",
+  card_chart_label:
+    "Planned indoor temperature and heat output for the next {hours} hours",
+  card_price_low: "Electricity is cheapest around {time}.",
+  card_chart_label_prices:
+    "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -22522,6 +22552,36 @@ var sv_default = {
   simulated_outdoor_move_penalty: "Vikt: j\xE4mn styrning",
   simulated_outdoor_move_penalty_help:
     "H\xF6gre ger f\xE4rre och mindre \xE4ndringar av temperaturen som skickas till v\xE4rmepumpen.",
+  card_description:
+    "Vad Kompromiss s\xE4ger till v\xE4rmepumpen, och planen f\xF6r de n\xE4rmaste timmarna.",
+  card_less: "H\xE5ller igen v\xE4rmen med {offset}",
+  card_more: "\xD6kar v\xE4rmen med {offset}",
+  card_same: "V\xE4rmer som vanligt",
+  card_same_detail:
+    "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}.",
+  card_paused: "Pausad",
+  card_paused_detail:
+    "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen och g\xE5r p\xE5 sin egen v\xE4rmekurva.",
+  card_waiting: "V\xE4ntar",
+  card_setup: "Inte inst\xE4lld \xE4n",
+  card_error: "Beh\xF6ver \xE5tg\xE4rdas",
+  card_missing: "Kompromiss k\xF6rs inte",
+  card_missing_detail:
+    "Dess entiteter saknas eller \xE4r inte tillg\xE4ngliga. Kontrollera att integrationen \xE4r tillagd och har startat.",
+  card_outdoor: "ute",
+  card_sent: "till v\xE4rmepumpen",
+  card_planning_only:
+    "Ingen enhet \xE4r vald, s\xE5 v\xE4rmepumpen f\xE5r inte planen.",
+  card_heat_peak: "V\xE4rmer mest kring {time}, med {power}.",
+  card_heat_none: "Ingen v\xE4rme planerad under timmarna som visas.",
+  card_now: "Nu",
+  card_control: "Styr v\xE4rmepumpen",
+  card_open: "\xD6ppna Kompromiss",
+  card_chart_label:
+    "Planerad innetemperatur och v\xE4rmeeffekt de n\xE4rmaste {hours} timmarna",
+  card_price_low: "Elen \xE4r billigast kring {time}.",
+  card_chart_label_prices:
+    "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -25229,6 +25289,10 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .relative {
     position: relative;
+  }
+
+  .static {
+    position: static;
   }
 
   .inset-0 {

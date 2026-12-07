@@ -1,8 +1,14 @@
-"""Websocket commands used by the Kompromiss admin panel."""
+"""Websocket commands used by the Kompromiss panel and dashboard card.
+
+Everything is for admins except kompromiss/overview, which the dashboard card
+uses. It is read-only and sends only what Kompromiss's and Nord Pool's
+entities already show every user: temperatures, the plan, prices and status.
+"""
 
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -17,13 +23,17 @@ from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
+    MAXIMUM_INDOOR_TEMPERATURE,
+    MINIMUM_INDOOR_TEMPERATURE,
     OUTPUT_ENTITY,
     REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
+    TARGET_TEMPERATURE,
 )
 from .controller import TemperatureController
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
+from .status import report, summary
 from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
@@ -38,6 +48,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     for command in (
         _ws_entries,
         _ws_subscribe,
+        _ws_overview,
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_save_sensors,
@@ -183,14 +194,28 @@ def _ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
 
+    _follow(
+        connection,
+        msg["id"],
+        entry,
+        controller,
+        lambda: snapshot(entry, controller, hass.data[DOMAIN].get("panel_version")),
+    )
+
+
+def _follow(
+    connection,
+    msg_id: int,
+    entry: ConfigEntry,
+    controller: TemperatureController,
+    build: Callable[[], dict[str, Any]],
+) -> None:
+    """Send what build returns now, and again whenever the plan or the options
+    change, until the subscription ends."""
+
     @callback
     def forward(_state: ControllerState | None = None) -> None:
-        connection.send_message(
-            websocket_api.event_message(
-                msg["id"],
-                snapshot(entry, controller, hass.data[DOMAIN].get("panel_version")),
-            )
-        )
+        connection.send_message(websocket_api.event_message(msg_id, build()))
 
     controller.async_subscribe_sensor(forward)
     remove_listener = entry.add_update_listener(
@@ -202,9 +227,88 @@ def _ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         controller.async_unsubscribe_sensor(forward)
         remove_listener()
 
-    connection.subscriptions[msg["id"]] = unsubscribe
-    connection.send_result(msg["id"])
+    connection.subscriptions[msg_id] = unsubscribe
+    connection.send_result(msg_id)
     forward()
+
+
+def overview(
+    entry: ConfigEntry, controller: TemperatureController, language: str | None
+) -> dict[str, Any]:
+    """What the dashboard card shows. Every user may read this, so it leaves
+    out the settings, entity IDs and error details the panel gets."""
+    state = controller.state
+    status = report(controller)
+    settings = current_settings(dict(entry.options))
+    source = controller.price_source()
+    return {
+        "title": entry.title,
+        "status": str(status.status),
+        "reason": status.reason,
+        "summary": summary(status, language),
+        "enabled": controller.enabled,
+        "solved_at": controller.solved_at,
+        "next_plan_at": controller.next_plan_at,
+        "now": {
+            "indoor": state.indoor_temperature,
+            "outdoor": state.actual_outdoor_temperature,
+            "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
+            "power": _first(state.projected_thermal_power),
+        },
+        "comfort": {
+            "target": settings[TARGET_TEMPERATURE],
+            "minimum": settings[MINIMUM_INDOOR_TEMPERATURE],
+            "maximum": settings[MAXIMUM_INDOOR_TEMPERATURE],
+        },
+        "plan": [
+            {
+                "start": row["start"],
+                "end": row["end"],
+                "indoor": row["indoor"],
+                "power": row["power"],
+                "simulated_outdoor": row["simulated_outdoor"],
+            }
+            for row in _plan(state, controller.supply.curve)
+        ],
+        "prices": [
+            {"start": point.start_time, "end": point.end_time, "price": point.price}
+            for point in (state.electricity_price or [])
+        ]
+        if controller.price_control_enabled
+        else [],
+        "currency": source.currency if source else None,
+    }
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "kompromiss/overview",
+        # The first loaded entry when left out; the card does not know the IDs.
+        vol.Optional("entry_id"): str,
+        # For the summary sentence; Home Assistant's language when left out.
+        vol.Optional("language"): str,
+    }
+)
+@callback
+def _ws_overview(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    loaded = [
+        (entry, controller)
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if (controller := _controller(hass, entry.entry_id))
+        and msg.get("entry_id", entry.entry_id) == entry.entry_id
+    ]
+    if not loaded:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
+        return
+    entry, controller = loaded[0]
+    language = msg.get("language") or hass.config.language
+    _follow(
+        connection,
+        msg["id"],
+        entry,
+        controller,
+        lambda: overview(entry, controller, language),
+    )
 
 
 async def _async_forward(forward) -> None:

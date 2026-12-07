@@ -252,6 +252,8 @@ export interface OutgoingMessage {
   settings?: Settings;
   outdoor?: string;
   indoor?: string;
+  // For kompromiss/overview's summary sentence.
+  language?: string;
 }
 
 // The parts of Home Assistant's websocket connection the panel uses. Replies
