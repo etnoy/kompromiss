@@ -81,6 +81,12 @@ export function priceSegments(prices, windowStart, windowEnd) {
   }
   return result;
 }
+// How much more the heat pump heats than it would on its own, in degrees of
+// outdoor temperature. The offset raises the temperature the heat pump is told,
+// so a positive offset means less heat.
+export function adjustment(offset) {
+  return offset === null ? null : 0 - offset;
+}
 export function definedValues(items) {
   const values = [];
   for (const item of items) {
@@ -109,6 +115,35 @@ export function stepPath(items, x, y) {
     previousEnd = item.end;
   }
   return path;
+}
+// The area between a step line and a baseline, one closed shape per unbroken
+// run of segments.
+export function stepArea(items, x, y, baseline) {
+  const base = y(baseline).toFixed(1);
+  let path = "";
+  let previousEnd;
+  for (const item of items) {
+    if (item.value === null) {
+      if (previousEnd !== undefined) {
+        path += `V${base}Z`;
+      }
+      previousEnd = undefined;
+      continue;
+    }
+    const left = x(item.start).toFixed(1);
+    const right = x(item.end).toFixed(1);
+    const top = y(item.value).toFixed(1);
+    if (previousEnd === item.start) {
+      path += `V${top}H${right}`;
+    } else {
+      if (previousEnd !== undefined) {
+        path += `V${base}Z`;
+      }
+      path += `M${left},${base}V${top}H${right}`;
+    }
+    previousEnd = item.end;
+  }
+  return previousEnd === undefined ? path : `${path}V${base}Z`;
 }
 // A line through each segment's midpoint, broken at gaps.
 export function linePath(items, x, y) {

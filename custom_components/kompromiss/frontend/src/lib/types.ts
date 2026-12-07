@@ -25,6 +25,8 @@ export interface PlanStep {
   power: number | null;
   simulated_outdoor: number | null;
   offset: number | null;
+  // Forecast outdoor temperature. Absent unless a weather forecast is set up.
+  outdoor?: number | null;
 }
 
 export interface PricePoint {

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  adjustment,
   hourTicks,
   linePath,
   niceDomain,
   niceStep,
   priceSegments,
   segmentAt,
+  stepArea,
   stepPath,
   tickDigits,
   type Segment,
@@ -88,4 +90,24 @@ void test("hour ticks land on whole hours", () => {
     hourTicks(start, end, 2).map((tick) => new Date(tick).getHours()),
     [16, 18, 20],
   );
+});
+
+void test("step areas close to the baseline and break at gaps", () => {
+  const items: Segment[] = [
+    { start: 0, end: 10, value: 5 },
+    { start: 10, end: 20, value: -3 },
+    { start: 20, end: 30, value: null },
+    { start: 30, end: 40, value: 2 },
+  ];
+
+  assert.equal(
+    stepArea(items, identity, identity, 0),
+    "M0.0,0.0V5.0H10.0V-3.0H20.0V0.0ZM30.0,0.0V2.0H40.0V0.0Z",
+  );
+});
+
+void test("a warmer temperature sent to the heat pump is a negative adjustment", () => {
+  assert.equal(adjustment(4), -4);
+  assert.equal(adjustment(-2.5), 2.5);
+  assert.equal(adjustment(null), null);
 });
