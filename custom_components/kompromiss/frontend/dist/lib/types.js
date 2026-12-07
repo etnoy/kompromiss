@@ -10,6 +10,8 @@ export const SettingKind = Schema.Literals([
   "text",
   // A sensor entity ID, or an empty string for none.
   "sensor",
+  // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
+  "sensors",
   // One of the areas the Nord Pool integration is set up for, or an empty
   // string for its first.
   "price_area",
@@ -116,6 +118,14 @@ export const ModelCheck = Schema.Struct({
   // False while the heat pump follows neither input, so nothing is learned.
   learning: Schema.NullOr(Schema.Boolean),
 });
+export const IndoorSensor = Schema.Struct({
+  entity_id: Schema.String,
+  // Null when Home Assistant has no such entity.
+  name: NullableString,
+  value: NullableNumber,
+  // Far above or below the median, such as a room with a fire going.
+  outlier: Schema.NullOr(Schema.Literals(["warmer", "colder"])),
+});
 export const Snapshot = Schema.Struct({
   // Hash of the panel bundle Home Assistant serves.
   panel_version: Schema.optional(NullableString),
@@ -127,8 +137,14 @@ export const Snapshot = Schema.Struct({
   // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
-  // Null until the sensors are chosen in the panel.
-  sensors: Schema.Struct({ outdoor: NullableString, indoor: NullableString }),
+  // Null and empty until the sensors are chosen in the panel. The plan follows
+  // the median of the indoor sensors.
+  sensors: Schema.Struct({
+    outdoor: NullableString,
+    indoor: Schema.Array(Schema.String),
+  }),
+  // Each indoor sensor's reading at the last plan.
+  indoor_sensors: Schema.Array(IndoorSensor),
   now: Schema.Struct({
     indoor: NullableNumber,
     outdoor: NullableNumber,

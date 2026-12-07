@@ -16,7 +16,15 @@ function snapshot(entryId: string) {
     solved_at: null,
     next_plan_at: null,
     computation_ms: null,
-    sensors: { outdoor: "sensor.outdoor", indoor: "sensor.indoor" },
+    sensors: { outdoor: "sensor.outdoor", indoor: ["sensor.indoor"] },
+    indoor_sensors: [
+      {
+        entity_id: "sensor.indoor",
+        name: "Indoor",
+        value: 21,
+        outlier: null,
+      },
+    ],
     now: {
       indoor: 21,
       outdoor: -3,
@@ -390,7 +398,11 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
   const sensors = await session.temperatureSensors();
   assert.equal(sensors[0]?.entity_id, "sensor.balcony");
 
-  const result = await session.saveSensors("sensor.balcony", "sensor.hall");
+  const result = await session.saveSensors("sensor.balcony", [
+    "sensor.hall",
+    "sensor.bedroom",
+  ]);
+
   assert.deepEqual(result, { saved: true });
   assert.ok(connection.log.includes("kompromiss/save_sensors"));
 
@@ -401,7 +413,7 @@ void test("choosing sensors without a connection fails", async () => {
   const session = new PanelSession();
 
   await assert.rejects(
-    session.saveSensors("sensor.a", "sensor.b"),
+    session.saveSensors("sensor.a", ["sensor.b"]),
     (error) => error instanceof NotConnected,
   );
 });

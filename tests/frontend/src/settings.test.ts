@@ -100,7 +100,7 @@ void test("the highest allowed temperature cannot be below the target", () => {
 void test("the outdoor and indoor sensors are required and must differ", () => {
   const saved = withSensors(
     { target_temperature: 21 },
-    { outdoor: "sensor.outdoor", indoor: "sensor.hall" },
+    { outdoor: "sensor.outdoor", indoor: ["sensor.hall"] },
   );
 
   const cleared = {
@@ -114,7 +114,7 @@ void test("the outdoor and indoor sensors are required and must differ", () => {
 
   const same = {
     ...toDraft(saved, SENSOR_DEFINITIONS),
-    [INDOOR_SENSOR]: "sensor.outdoor",
+    [INDOOR_SENSOR]: "sensor.hall,sensor.outdoor",
   };
 
   assert.deepEqual(reviewDraft(same, saved, SENSOR_DEFINITIONS).errors, {
@@ -125,16 +125,22 @@ void test("the outdoor and indoor sensors are required and must differ", () => {
 void test("changing one sensor saves both, apart from the options", () => {
   const saved = withSensors(
     { target_temperature: 21 },
-    { outdoor: "sensor.outdoor", indoor: "sensor.hall" },
+    { outdoor: "sensor.outdoor", indoor: ["sensor.hall"] },
   );
 
   assert.deepEqual(
     splitChanges(
-      { [INDOOR_SENSOR]: "sensor.bedroom", target_temperature: 21.5 },
+      {
+        [INDOOR_SENSOR]: "sensor.hall,sensor.bedroom",
+        target_temperature: 21.5,
+      },
       saved,
     ),
     {
-      sensors: { outdoor: "sensor.outdoor", indoor: "sensor.bedroom" },
+      sensors: {
+        outdoor: "sensor.outdoor",
+        indoor: ["sensor.hall", "sensor.bedroom"],
+      },
       options: { target_temperature: 21.5 },
     },
   );

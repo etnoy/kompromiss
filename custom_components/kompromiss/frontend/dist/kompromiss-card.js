@@ -23,15 +23,24 @@ var en_default = {
   hero_same:
     "Passing the real outdoor temperature, {actual}, to the heat pump.",
   hero_indoor: "Indoors it is {indoor}. The target is {target}.",
+  vote_title: "Indoor sensors",
+  vote_middle: "Kompromiss plans from the middle reading, {value}.",
+  vote_many:
+    "A room with a fire going counts no more than one that is a little warm.",
+  vote_two:
+    "With two sensors, the middle reading is their average. Add a third so one warm room cannot pull it up.",
+  vote_warmer: "Warmer than the rest",
+  vote_colder: "Colder than the rest",
+  vote_missing: "No reading",
   setup_title: "Choose your temperature sensors",
   setup_intro:
-    "Kompromiss plans from two readings, one outside and one indoors. Each sensor shows its current value to help you find the right one.",
+    "Kompromiss plans from one sensor outside and one or more indoors. Each sensor shows its current value to help you find the right one.",
   setup_outdoor_question: "Which sensor measures the temperature outside?",
   setup_outdoor_help:
     "Pick one in the shade, away from walls that warm up in the sun. Your heat pump's own outdoor sensor is a good choice if Home Assistant can read it.",
-  setup_indoor_question: "Which sensor measures the temperature indoors?",
+  setup_indoor_question: "Which sensors measure the temperature indoors?",
   setup_indoor_help:
-    "Pick one in a room you spend time in, away from radiators and direct sun. Kompromiss keeps this room close to your target temperature.",
+    "Tick sensors in rooms you use. Kompromiss keeps the middle reading near your target, so with three or more sensors, a room warmed by the sun or a fireplace does not turn down the heat for the whole house.",
   setup_search: "Search by name, room or ID",
   setup_no_match: "No sensor matches the search.",
   setup_no_sensors:
@@ -39,9 +48,11 @@ var en_default = {
   setup_load_failed: "Could not load the sensors: {error}",
   setup_start: "Start planning",
   setup_change: "Change",
-  setup_error_same_sensor: "Choose two different sensors.",
+  setup_error_same_sensor:
+    "The outdoor sensor cannot also count as an indoor sensor.",
   setup_error_not_a_sensor:
     "That sensor no longer reports a temperature. Choose another one.",
+  setup_error_sensor_required: "Choose at least one indoor sensor.",
   checklist_title: "Waiting for the first plan",
   checklist_intro:
     "Kompromiss makes a plan as soon as everything below is ready.",
@@ -160,7 +171,7 @@ var en_default = {
     "That sensor does not report a temperature. Choose another one.",
   error_no_such_entity: "Home Assistant has no entity with that ID.",
   group_sensors: "Temperature sensors",
-  group_sensors_help: "The two readings Kompromiss plans from.",
+  group_sensors_help: "The readings Kompromiss plans from.",
   group_output: "Heat pump input",
   group_output_help:
     "The device that stands in for the heat pump's outdoor sensor, such as an Ohmigo Ohm on WiFi.",
@@ -173,11 +184,16 @@ var en_default = {
   outdoor_temperature_sensor: "Outdoor sensor",
   outdoor_temperature_sensor_help:
     "Pick one in the shade, away from walls that warm up in the sun. The heat pump's own outdoor sensor works well if Home Assistant can read it.",
-  indoor_temperature_sensor: "Indoor sensor",
+  indoor_temperature_sensor: "Indoor sensors",
   indoor_temperature_sensor_help:
-    "Kompromiss keeps this room near the target. Pick one in a room you use, away from radiators and direct sun.",
-  error_sensor_required: "Choose a sensor. Planning needs both.",
-  error_same_sensor: "Choose a different sensor from the outdoor one.",
+    "Kompromiss keeps the middle reading near the target. With three or more sensors, one room warmed by the sun or a fireplace cannot pull it up.",
+  indoor_add: "Add an indoor sensor",
+  indoor_remove: "Remove {name}",
+  indoor_remove_short: "Remove",
+  error_sensor_required:
+    "Choose a sensor. Planning needs one outside and at least one indoors.",
+  error_same_sensor:
+    "The outdoor sensor is in this list. Remove it or choose another outdoor sensor.",
   group_comfort: "Comfort",
   group_comfort_help: "How warm the house should be.",
   group_price: "Electricity price",
@@ -323,15 +339,24 @@ var sv_default = {
     "Pausad. V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}, och g\xE5r p\xE5 sin egen v\xE4rmekurva. Sl\xE5 p\xE5 Kompromiss Aktiverad f\xF6r att skicka planen igen.",
   hero_same: "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}.",
   hero_indoor: "Inne \xE4r det {indoor}. M\xE5let \xE4r {target}.",
+  vote_title: "Innegivare",
+  vote_middle: "Kompromiss planerar efter mittv\xE4rdet, {value}.",
+  vote_many:
+    "Ett rum med en brasa r\xE4knas inte mer \xE4n ett som \xE4r lite varmt.",
+  vote_two:
+    "Med tv\xE5 givare blir mittv\xE4rdet deras medelv\xE4rde. L\xE4gg till en tredje s\xE5 kan inte ett varmt rum dra upp det.",
+  vote_warmer: "Varmare \xE4n de andra",
+  vote_colder: "Kallare \xE4n de andra",
+  vote_missing: "Inget v\xE4rde",
   setup_title: "V\xE4lj dina temperaturgivare",
   setup_intro:
-    "Kompromiss planerar utifr\xE5n tv\xE5 v\xE4rden, ett ute och ett inne. Varje givare visar sitt aktuella v\xE4rde s\xE5 att du hittar r\xE4tt.",
+    "Kompromiss planerar utifr\xE5n en givare ute och en eller flera inne. Varje givare visar sitt aktuella v\xE4rde s\xE5 att du hittar r\xE4tt.",
   setup_outdoor_question: "Vilken givare m\xE4ter temperaturen ute?",
   setup_outdoor_help:
     "V\xE4lj en som sitter i skugga, en bit fr\xE5n v\xE4ggar som v\xE4rms av solen. V\xE4rmepumpens egen utegivare \xE4r ett bra val om Home Assistant kan l\xE4sa den.",
-  setup_indoor_question: "Vilken givare m\xE4ter temperaturen inne?",
+  setup_indoor_question: "Vilka givare m\xE4ter temperaturen inne?",
   setup_indoor_help:
-    "V\xE4lj en i ett rum d\xE4r du brukar vara, en bit fr\xE5n element och direkt solljus. Kompromiss h\xE5ller det h\xE4r rummet n\xE4ra din m\xE5ltemperatur.",
+    "Kryssa i givare i rum som ni anv\xE4nder. Kompromiss h\xE5ller mittv\xE4rdet n\xE4ra din m\xE5ltemperatur, s\xE5 med tre eller fler givare s\xE4nker inte ett rum som v\xE4rms av solen eller en brasa v\xE4rmen i hela huset.",
   setup_search: "S\xF6k p\xE5 namn, rum eller ID",
   setup_no_match: "Ingen givare matchar s\xF6kningen.",
   setup_no_sensors:
@@ -339,9 +364,11 @@ var sv_default = {
   setup_load_failed: "Kunde inte l\xE4sa in givarna: {error}",
   setup_start: "B\xF6rja planera",
   setup_change: "\xC4ndra",
-  setup_error_same_sensor: "V\xE4lj tv\xE5 olika givare.",
+  setup_error_same_sensor:
+    "Utegivaren kan inte ocks\xE5 r\xE4knas som innegivare.",
   setup_error_not_a_sensor:
     "Den givaren rapporterar inte l\xE4ngre en temperatur. V\xE4lj en annan.",
+  setup_error_sensor_required: "V\xE4lj minst en innegivare.",
   checklist_title: "V\xE4ntar p\xE5 den f\xF6rsta planen",
   checklist_intro:
     "Kompromiss g\xF6r en plan s\xE5 snart allt nedan \xE4r klart.",
@@ -461,8 +488,7 @@ var sv_default = {
     "Den givaren rapporterar ingen temperatur. V\xE4lj en annan.",
   error_no_such_entity: "Home Assistant har ingen entitet med det id:t.",
   group_sensors: "Temperaturgivare",
-  group_sensors_help:
-    "De tv\xE5 m\xE4tv\xE4rden Kompromiss planerar utifr\xE5n.",
+  group_sensors_help: "M\xE4tv\xE4rdena Kompromiss planerar utifr\xE5n.",
   group_output: "V\xE4rmepumpens givaring\xE5ng",
   group_output_help:
     "Enheten som ers\xE4tter v\xE4rmepumpens utegivare, till exempel en Ohmigo Ohm on WiFi.",
@@ -477,9 +503,14 @@ var sv_default = {
     "V\xE4lj en i skugga, en bit fr\xE5n v\xE4ggar som v\xE4rms av solen. V\xE4rmepumpens egen utegivare fungerar bra om Home Assistant kan l\xE4sa den.",
   indoor_temperature_sensor: "Innegivare",
   indoor_temperature_sensor_help:
-    "Kompromiss h\xE5ller det h\xE4r rummet n\xE4ra m\xE5let. V\xE4lj en i ett rum ni anv\xE4nder, en bit fr\xE5n element och direkt solljus.",
-  error_sensor_required: "V\xE4lj en givare. Planeringen beh\xF6ver b\xE5da.",
-  error_same_sensor: "V\xE4lj en annan givare \xE4n utegivaren.",
+    "Kompromiss h\xE5ller mittv\xE4rdet n\xE4ra m\xE5let. Med tre eller fler givare kan inte ett enda rum som v\xE4rms av solen eller en brasa dra upp det.",
+  indoor_add: "L\xE4gg till en innegivare",
+  indoor_remove: "Ta bort {name}",
+  indoor_remove_short: "Ta bort",
+  error_sensor_required:
+    "V\xE4lj en givare. Planeringen beh\xF6ver en ute och minst en inne.",
+  error_same_sensor:
+    "Utegivaren finns i listan. Ta bort den eller v\xE4lj en annan utegivare.",
   group_comfort: "Komfort",
   group_comfort_help: "Hur varmt huset ska vara.",
   group_price: "Elpris",

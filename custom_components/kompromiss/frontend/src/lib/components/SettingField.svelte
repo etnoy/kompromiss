@@ -1,5 +1,6 @@
 <script lang="ts">
   import EntityPicker from "./EntityPicker.svelte";
+  import IndoorSensorsField from "./IndoorSensorsField.svelte";
   import { formatNumber } from "../format.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
   import type { DraftValue } from "../settings.js";
@@ -99,6 +100,20 @@
       </span>
     </label>
   </div>
+{:else if definition.kind === "sensors"}
+  <IndoorSensorsField
+    {id}
+    {label}
+    {help}
+    value={String(value)}
+    {changed}
+    {error}
+    {t}
+    {locale}
+    {sensors}
+    {hass}
+    onchange={(entities) => onchange(entities)}
+  />
 {:else if definition.kind === "sensor" && hass}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <EntityPicker

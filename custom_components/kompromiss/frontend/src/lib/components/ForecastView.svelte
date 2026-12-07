@@ -2,6 +2,7 @@
   import { Banner } from "kumo-svelte/components/banner";
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
+  import IndoorVote from "./IndoorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import { adjustment } from "../chart.js";
   import {
@@ -288,6 +289,15 @@
     {locale}
     {hour12}
   />
+
+  {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
+    <IndoorVote
+      readings={snapshot.indoor_sensors}
+      middle={now.indoor}
+      {t}
+      {locale}
+    />
+  {/if}
 
   <ForecastTable
     plan={snapshot.plan}

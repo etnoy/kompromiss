@@ -884,6 +884,197 @@ nav button[aria-current="page"]:not(:disabled):hover {
 }
 
 /* ---------------------------------------------------------------------------
+   Indoor sensors: one row per sensor on a shared axis. A single line in the
+   indoor colour runs down through every row at the middle reading, with a
+   faint band for readings close enough to count as agreeing.
+   ------------------------------------------------------------------------ */
+
+.kmp-vote {
+  max-width: 44rem;
+  margin: 2rem 0;
+}
+
+.kmp-vote h3 {
+  margin: 0;
+  color: var(--text-color-kumo-strong);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.kmp-vote-intro {
+  max-width: 38rem;
+  margin: 0.25rem 0 1rem;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+}
+
+.kmp-vote-plot {
+  --kmp-vote-name: 10rem;
+  --kmp-vote-value: 9rem;
+  --kmp-vote-gap: 1rem;
+  --kmp-vote-axis: 2rem;
+
+  position: relative;
+}
+
+.kmp-vote-guide {
+  position: absolute;
+  top: 0;
+  right: calc(var(--kmp-vote-value) + var(--kmp-vote-gap));
+  bottom: var(--kmp-vote-axis);
+  left: calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
+  background: linear-gradient(
+    to right,
+    transparent var(--band-from),
+    color-mix(in srgb, var(--kmp-indoor) 7%, transparent) var(--band-from)
+      var(--band-to),
+    transparent var(--band-to)
+  );
+}
+
+.kmp-vote-guide::after {
+  position: absolute;
+  top: 0;
+  bottom: -0.375rem;
+  left: var(--middle);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--kmp-indoor);
+  content: "";
+}
+
+.kmp-vote ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-vote li {
+  display: grid;
+  grid-template-columns:
+    var(--kmp-vote-name) minmax(0, 1fr)
+    var(--kmp-vote-value);
+  align-items: center;
+  column-gap: var(--kmp-vote-gap);
+  min-height: 2.75rem;
+}
+
+.kmp-vote-name {
+  overflow: hidden;
+  color: var(--text-color-kumo-default);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kmp-vote-track {
+  position: relative;
+  align-self: stretch;
+}
+
+.kmp-vote-track::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--kmp-grid);
+  content: "";
+}
+
+.kmp-vote-dot {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--text-color-kumo-strong);
+  translate: -50% -50%;
+  transition: left 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.kmp-vote li[data-middle] .kmp-vote-dot {
+  background: var(--kmp-indoor);
+}
+
+/* Left out of the middle reading: an empty ring, and quieter text. */
+.kmp-vote li[data-outlier] .kmp-vote-dot {
+  border: 2px solid var(--kmp-ink-muted);
+  background: var(--color-kumo-canvas);
+}
+
+.kmp-vote li[data-outlier] .kmp-vote-name,
+.kmp-vote li[data-missing] .kmp-vote-name {
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-vote-value {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-color-kumo-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+
+.kmp-vote-value small {
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.kmp-vote-axis {
+  position: relative;
+  height: var(--kmp-vote-axis);
+  margin: 0 calc(var(--kmp-vote-value) + var(--kmp-vote-gap)) 0
+    calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
+}
+
+.kmp-vote-axis .kmp-value {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--middle);
+  color: var(--text-color-kumo-strong);
+  font-size: 0.875rem;
+  translate: -50% 0;
+}
+
+@media (max-width: 32rem) {
+  .kmp-vote-plot {
+    --kmp-vote-name: 6.5rem;
+    --kmp-vote-value: 5.75rem;
+    --kmp-vote-gap: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kmp-vote-dot {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kmp-vote-guide {
+    background: none;
+  }
+
+  .kmp-vote-guide::after,
+  .kmp-vote-dot,
+  .kmp-vote li[data-middle] .kmp-vote-dot {
+    background: CanvasText;
+  }
+
+  .kmp-vote li[data-outlier] .kmp-vote-dot {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Forecast chart
    ------------------------------------------------------------------------ */
 
@@ -1176,6 +1367,45 @@ nav button[aria-current="page"]:not(:disabled):hover {
 .kmp-field small {
   font-size: 0.8125rem;
   line-height: 1.4;
+}
+
+/* Indoor sensors: the chosen ones as rows, with the picker for one more
+   underneath. */
+.kmp-indoor-label {
+  color: var(--text-color-kumo-default);
+}
+
+.kmp-indoor-list {
+  max-width: 36rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 0.5rem;
+  background: var(--color-kumo-base);
+  list-style: none;
+}
+
+.kmp-indoor-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+  border-bottom: 1px solid var(--color-kumo-hairline);
+}
+
+.kmp-indoor-list li:last-child {
+  border-bottom: 0;
+}
+
+.kmp-indoor-list .kmp-value.missing {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+.kmp-indoor-field ha-entity-picker,
+.kmp-indoor-add {
+  max-width: 36rem;
 }
 
 .kmp-input {

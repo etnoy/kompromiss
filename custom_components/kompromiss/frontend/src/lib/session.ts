@@ -360,7 +360,7 @@ export class PanelSession {
   }
 
   // On success the subscription sends a snapshot with the new sensors.
-  saveSensors(outdoor: string, indoor: string) {
+  saveSensors(outdoor: string, indoor: readonly string[]) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
 

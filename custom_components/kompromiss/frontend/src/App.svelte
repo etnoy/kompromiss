@@ -130,7 +130,7 @@
           <Loader />
           <p>{t("loading")}</p>
         </div>
-      {:else if !snapshot.sensors.outdoor || !snapshot.sensors.indoor}
+      {:else if !snapshot.sensors.outdoor || snapshot.sensors.indoor.length === 0}
         {#key snapshot.entry_id}
           <SetupView {session} {t} locale={language} />
         {/key}

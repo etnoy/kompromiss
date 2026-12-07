@@ -56,14 +56,16 @@ class Report:
 # pylint: disable=line-too-long
 MESSAGES: Final[dict[str, dict[str, str]]] = {
     "en": {
-        "setup": "Choose an outdoor and an indoor sensor in the Kompromiss panel to start.",
+        "setup": "Choose an outdoor sensor and at least one indoor sensor in the Kompromiss panel to start.",
         "paused": "Paused. The heat pump runs on its own heat curve.",
         "waiting_outdoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
+        "waiting_indoor_sensors": "Waiting for the indoor sensors to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_prices": "Fetching electricity prices from Nord Pool. Until then the heat pump runs on its own heat curve.",
         "waiting_plan": "Making the first plan.",
         "error_outdoor_sensor": "{entity} does not exist. Choose another outdoor sensor in the Kompromiss panel.",
         "error_indoor_sensor": "{entity} does not exist. Choose another indoor sensor in the Kompromiss panel.",
+        "error_indoor_sensors": "None of the indoor sensors exist. Choose others in the Kompromiss panel.",
         "error_prices": "Could not fetch electricity prices from Nord Pool, so the heat pump runs on its own heat curve.",
         "error_plan": "Could not make a plan, so the heat pump runs on its own heat curve. The Home Assistant log has the details.",
         "error_output_unavailable": "{entity} is unavailable, so the heat pump does not get the plan.",
@@ -79,14 +81,16 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "degrees": "{value} degrees",
     },
     "sv": {
-        "setup": "Välj en utegivare och en innegivare i Kompromiss-panelen för att börja.",
+        "setup": "Välj en utegivare och minst en innegivare i Kompromiss-panelen för att börja.",
         "paused": "Pausad. Värmepumpen går på sin egen värmekurva.",
         "waiting_outdoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
+        "waiting_indoor_sensors": "Väntar på att innegivarna ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_prices": "Hämtar elpriser från Nord Pool. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_plan": "Gör den första planen.",
         "error_outdoor_sensor": "{entity} finns inte. Välj en annan utegivare i Kompromiss-panelen.",
         "error_indoor_sensor": "{entity} finns inte. Välj en annan innegivare i Kompromiss-panelen.",
+        "error_indoor_sensors": "Ingen av innegivarna finns. Välj andra i Kompromiss-panelen.",
         "error_prices": "Kunde inte hämta elpriser från Nord Pool, så värmepumpen går på sin egen värmekurva.",
         "error_plan": "Kunde inte göra en plan, så värmepumpen går på sin egen värmekurva. Home Assistants logg har detaljerna.",
         "error_output_unavailable": "{entity} är inte tillgänglig, så värmepumpen får inte planen.",
@@ -113,7 +117,7 @@ def report(controller: TemperatureController) -> Report:
     """Work out the status, most pressing first."""
     if not (
         controller.outdoor_temperature_entity_id
-        and controller.indoor_temperature_entity_id
+        and controller.indoor_temperature_entity_ids
     ):
         return Report(Status.SETUP, "setup")
     if not controller.enabled:
@@ -153,9 +157,16 @@ def _unready(controller: TemperatureController) -> Report | None:
         if step["status"] == "done":
             continue
         status = Status.ERROR if step["status"] == "failed" else Status.WAITING
+        reason = f"{status}_{step['step']}"
+        # With several indoor sensors, the plan waits for all of them.
+        if (
+            step["step"] == "indoor_sensor"
+            and len(controller.indoor_temperature_entity_ids) > 1
+        ):
+            reason += "s"
         return Report(
             status,
-            f"{status}_{step['step']}",
+            reason,
             {"entity": step["name"] or step["entity_id"]},
             step["error"],
         )

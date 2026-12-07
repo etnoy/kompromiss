@@ -2,8 +2,10 @@
   import { onMount } from "svelte";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
+  import IndoorVote from "./IndoorVote.svelte";
   import { formatNumber } from "../format.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { vote } from "../indoor.js";
   import type { PanelSession } from "../session.js";
   import { candidates, reading, type Role } from "../setup.js";
   import type { TemperatureSensor } from "../types.js";
@@ -24,23 +26,37 @@
   let sensors = $state<readonly TemperatureSensor[] | null>(null);
   let loadError = $state<string | null>(null);
 
-  let chosen = $state<Record<Role, string | null>>({
-    outdoor: null,
-    indoor: null,
-  });
+  // One outdoor sensor, and any number of indoor ones whose middle reading
+  // the plan follows.
+  let outdoor = $state<string | null>(null);
+  let indoor = $state<readonly string[]>([]);
 
   let search = $state<Record<Role, string>>({ outdoor: "", indoor: "" });
-  let editing = $state<Role | null>(null);
+  let editingOutdoor = $state(false);
   let saving = $state(false);
   let saveError = $state<string | null>(null);
 
-  const roles: { role: Role; series: string }[] = [
-    { role: "outdoor", series: "measured" },
-    { role: "indoor", series: "indoor" },
-  ];
+  const ready = $derived(outdoor !== null && indoor.length > 0);
 
-  const other: Record<Role, Role> = { outdoor: "indoor", indoor: "outdoor" };
-  const ready = $derived(chosen.outdoor !== null && chosen.indoor !== null);
+  // The outdoor question closes once answered. The indoor one stays open,
+  // since there is no telling when someone has ticked their last room.
+  const outdoorOpen = $derived(outdoor === null || editingOutdoor);
+  const indoorOpen = $derived(outdoor !== null && !editingOutdoor);
+
+  // What the plan would follow with the sensors ticked so far.
+  const preview = $derived(
+    vote(
+      indoor.map((entityId) => {
+        const sensor = find(entityId);
+
+        return {
+          entity_id: entityId,
+          name: sensor?.name ?? null,
+          value: sensor ? reading(sensor) : null,
+        };
+      }),
+    ),
+  );
 
   onMount(async () => {
     try {
@@ -50,32 +66,35 @@
     }
   });
 
-  function choose(role: Role, entityId: string) {
-    chosen = { ...chosen, [role]: entityId };
-    editing = null;
+  function find(entityId: string | null) {
+    return sensors?.find((sensor) => sensor.entity_id === entityId);
+  }
+
+  function chooseOutdoor(entityId: string) {
+    outdoor = entityId;
+    // A sensor cannot count as both outside and inside.
+    indoor = indoor.filter((item) => item !== entityId);
+    editingOutdoor = false;
     saveError = null;
   }
 
-  // One question is open at a time: the first unanswered one, or the one the
-  // user asked to change.
-  function open(role: Role) {
-    return editing === null
-      ? chosen[role] === null && phase(role) === "current"
-      : editing === role;
-  }
-
-  function choice(role: Role) {
-    return sensors?.find((sensor) => sensor.entity_id === chosen[role]);
+  function toggleIndoor(entityId: string, checked: boolean) {
+    indoor = checked
+      ? [...indoor.filter((item) => item !== entityId), entityId]
+      : indoor.filter((item) => item !== entityId);
+    saveError = null;
   }
 
   function phase(role: Role) {
-    if (chosen[role] !== null) {
+    if (role === "outdoor") {
+      return outdoor === null ? "current" : "done";
+    }
+
+    if (indoor.length > 0) {
       return "done";
     }
 
-    return role === "outdoor" || chosen.outdoor !== null
-      ? "current"
-      : "pending";
+    return outdoor === null ? "pending" : "current";
   }
 
   function value(sensor: TemperatureSensor) {
@@ -95,7 +114,7 @@
   async function save(event: SubmitEvent) {
     event.preventDefault();
 
-    if (!chosen.outdoor || !chosen.indoor) {
+    if (!outdoor || indoor.length === 0) {
       return;
     }
 
@@ -103,7 +122,7 @@
     saveError = null;
 
     try {
-      const result = await session.saveSensors(chosen.outdoor, chosen.indoor);
+      const result = await session.saveSensors(outdoor, indoor);
 
       if (!result.saved) {
         const key = `setup_error_${result.error}`;
@@ -121,6 +140,44 @@
   }
 </script>
 
+{#snippet marker(done: boolean)}
+  <span class="kmp-marker" aria-hidden="true">
+    {#if done}
+      <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
+    {/if}
+  </span>
+{/snippet}
+
+{#snippet searchBox(role: Role)}
+  {#if (sensors?.length ?? 0) >= SEARCH_FROM}
+    <input
+      class="kmp-setup-search"
+      type="search"
+      autocomplete="off"
+      placeholder={t("setup_search")}
+      aria-label={t("setup_search")}
+      bind:value={search[role]}
+    />
+  {/if}
+{/snippet}
+
+{#snippet optionText(
+  sensor: TemperatureSensor,
+  selected: boolean,
+  series: string,
+)}
+  <span class="kmp-option-text">
+    <span>{sensor.name}</span>
+    <small>{place(sensor)}</small>
+  </span>
+  <span
+    class="kmp-value"
+    class:mark={selected && reading(sensor) !== null}
+    class:missing={reading(sensor) === null}
+    data-series={series}>{value(sensor)}</span
+  >
+{/snippet}
+
 <section class="kmp-checklist kmp-setup" aria-labelledby="kmp-setup-title">
   <h2 id="kmp-setup-title">{t("setup_title")}</h2>
   <p class="kmp-checklist-intro">{t("setup_intro")}</p>
@@ -134,91 +191,98 @@
   {:else}
     <form onsubmit={save}>
       <ol>
-        {#each roles as { role, series } (role)}
-          {@const list = candidates(
-            sensors,
-            role,
-            search[role],
-            chosen[other[role]],
-          )}
-          <li data-phase={phase(role)}>
-            <span class="kmp-marker" aria-hidden="true">
-              {#if chosen[role] !== null}
-                <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
-              {/if}
-            </span>
+        <li data-phase={phase("outdoor")}>
+          {@render marker(outdoor !== null)}
 
-            <fieldset class="kmp-step">
-              <legend class="kmp-step-label"
-                >{t(`setup_${role}_question`)}</legend
-              >
-              {#if !open(role)}
-                {@const sensor = choice(role)}
-                {#if sensor}
-                  <div class="kmp-choice">
-                    <span class="kmp-option-text">
-                      <span>{sensor.name}</span>
-                      <small>{place(sensor)}</small>
-                    </span>
-                    <span
-                      class="kmp-value"
-                      class:mark={reading(sensor) !== null}
-                      class:missing={reading(sensor) === null}
-                      data-series={series}>{value(sensor)}</span
-                    >
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onclick={() => (editing = role)}
-                    >
-                      {t("setup_change")}
-                    </Button>
-                  </div>
-                {/if}
-              {:else}
-                <p class="kmp-step-hint">{t(`setup_${role}_help`)}</p>
-
-                {#if sensors.length >= SEARCH_FROM}
-                  <input
-                    class="kmp-setup-search"
-                    type="search"
-                    autocomplete="off"
-                    placeholder={t("setup_search")}
-                    aria-label={t("setup_search")}
-                    bind:value={search[role]}
-                  />
-                {/if}
-
-                <div class="kmp-picker">
-                  {#each list as sensor (sensor.entity_id)}
-                    {@const selected = chosen[role] === sensor.entity_id}
-                    <label class="kmp-option">
-                      <input
-                        type="radio"
-                        name="kmp-{role}"
-                        value={sensor.entity_id}
-                        checked={selected}
-                        onchange={() => choose(role, sensor.entity_id)}
-                      />
-                      <span class="kmp-option-text">
-                        <span>{sensor.name}</span>
-                        <small>{place(sensor)}</small>
-                      </span>
-                      <span
-                        class="kmp-value"
-                        class:mark={selected && reading(sensor) !== null}
-                        class:missing={reading(sensor) === null}
-                        data-series={series}>{value(sensor)}</span
-                      >
-                    </label>
-                  {:else}
-                    <p class="kmp-picker-empty">{t("setup_no_match")}</p>
-                  {/each}
+          <fieldset class="kmp-step">
+            <legend class="kmp-step-label">{t("setup_outdoor_question")}</legend
+            >
+            {#if !outdoorOpen}
+              {@const sensor = find(outdoor)}
+              {#if sensor}
+                <div class="kmp-choice">
+                  {@render optionText(sensor, true, "measured")}
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onclick={() => (editingOutdoor = true)}
+                  >
+                    {t("setup_change")}
+                  </Button>
                 </div>
               {/if}
-            </fieldset>
-          </li>
-        {/each}
+            {:else}
+              <p class="kmp-step-hint">{t("setup_outdoor_help")}</p>
+              {@render searchBox("outdoor")}
+
+              <div class="kmp-picker">
+                {#each candidates(sensors, "outdoor", search.outdoor, null) as sensor (sensor.entity_id)}
+                  {@const selected = outdoor === sensor.entity_id}
+                  <label class="kmp-option">
+                    <input
+                      type="radio"
+                      name="kmp-outdoor"
+                      value={sensor.entity_id}
+                      checked={selected}
+                      onchange={() => chooseOutdoor(sensor.entity_id)}
+                    />
+                    {@render optionText(sensor, selected, "measured")}
+                  </label>
+                {:else}
+                  <p class="kmp-picker-empty">{t("setup_no_match")}</p>
+                {/each}
+              </div>
+            {/if}
+          </fieldset>
+        </li>
+
+        <li data-phase={phase("indoor")}>
+          {@render marker(indoor.length > 0)}
+
+          <fieldset class="kmp-step">
+            <legend class="kmp-step-label">{t("setup_indoor_question")}</legend>
+            {#if indoorOpen}
+              <p class="kmp-step-hint">{t("setup_indoor_help")}</p>
+              {@render searchBox("indoor")}
+
+              <div class="kmp-picker">
+                {#each candidates(sensors, "indoor", search.indoor, outdoor) as sensor (sensor.entity_id)}
+                  {@const selected = indoor.includes(sensor.entity_id)}
+                  <label class="kmp-option">
+                    <input
+                      type="checkbox"
+                      value={sensor.entity_id}
+                      checked={selected}
+                      onchange={(event) =>
+                        toggleIndoor(
+                          sensor.entity_id,
+                          event.currentTarget.checked,
+                        )}
+                    />
+                    {@render optionText(sensor, selected, "indoor")}
+                  </label>
+                {:else}
+                  <p class="kmp-picker-empty">{t("setup_no_match")}</p>
+                {/each}
+              </div>
+
+              {#if indoor.length > 1 && preview.middle !== null}
+                <IndoorVote
+                  readings={preview.readings}
+                  middle={preview.middle}
+                  {t}
+                  {locale}
+                />
+              {/if}
+            {:else if indoor.length > 0}
+              <p class="kmp-step-sensor">
+                {indoor
+                  .map((entityId) => find(entityId)?.name ?? entityId)
+                  .join(", ")}
+              </p>
+            {/if}
+          </fieldset>
+        </li>
       </ol>
 
       <div class="kmp-setup-actions">

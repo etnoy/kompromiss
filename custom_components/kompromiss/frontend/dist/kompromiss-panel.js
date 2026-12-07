@@ -1491,11 +1491,11 @@ var Batch = class _Batch {
         this.#unlink();
         infinite_loop_guard();
       }
-      for (const root14 of this.#resolve()) {
+      for (const root16 of this.#resolve()) {
         try {
-          this.#traverse(root14, effects, render_effects);
+          this.#traverse(root16, effects, render_effects);
         } catch (e) {
-          reset_all(root14);
+          reset_all(root16);
           if (!this.#is_deferred()) this.discard();
           throw e;
         }
@@ -1574,9 +1574,9 @@ var Batch = class _Batch {
    * @param {Effect[]} effects
    * @param {Effect[]} render_effects
    */
-  #traverse(root14, effects, render_effects) {
-    root14.f ^= CLEAN;
-    var effect2 = root14.first;
+  #traverse(root16, effects, render_effects) {
+    root16.f ^= CLEAN;
+    var effect2 = root16.first;
     while (effect2 !== null) {
       var flags2 = effect2.f;
       var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
@@ -1840,8 +1840,8 @@ var Batch = class _Batch {
         }
         if (batch.#scheduled.length > 0 && !batch.#decrement_queued) {
           batch.apply();
-          for (var root14 of batch.#resolve()) {
-            batch.#traverse(root14, [], []);
+          for (var root16 of batch.#resolve()) {
+            batch.#traverse(root16, [], []);
           }
         }
         batch.deactivate();
@@ -3476,7 +3476,7 @@ function is_dirty(reaction) {
 function schedule_possible_effect_self_invalidation(
   signal,
   effect2,
-  root14 = true,
+  root16 = true,
 ) {
   var reactions = signal.reactions;
   if (reactions === null) return;
@@ -3497,7 +3497,7 @@ function schedule_possible_effect_self_invalidation(
         false,
       );
     } else if (effect2 === reaction) {
-      if (root14) {
+      if (root16) {
         set_signal_status(reaction, DIRTY);
       } else if ((reaction.f & CLEAN) !== 0) {
         set_signal_status(reaction, MAYBE_DIRTY);
@@ -4293,19 +4293,19 @@ function from_namespace(content, flags2, ns = "svg") {
       var fragment =
         /** @type {DocumentFragment} */
         create_fragment_from_html(wrapped);
-      var root14 =
+      var root16 =
         /** @type {Element} */
         get_first_child(fragment);
       if (is_fragment) {
         node = document.createDocumentFragment();
-        while (get_first_child(root14)) {
+        while (get_first_child(root16)) {
           node.appendChild(
             /** @type {TemplateNode} */
-            get_first_child(root14),
+            get_first_child(root16),
           );
         }
       } else {
-        node = /** @type {Element} */ get_first_child(root14);
+        node = /** @type {Element} */ get_first_child(root16);
       }
     }
     var clone =
@@ -5241,9 +5241,9 @@ var BranchManager = class {
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
 function if_block(node, fn2, elseif = false) {
-  var marker;
+  var marker2;
   if (hydrating) {
-    marker = hydrate_node;
+    marker2 = hydrate_node;
     hydrate_next();
   }
   var branches = new BranchManager(node);
@@ -5252,7 +5252,7 @@ function if_block(node, fn2, elseif = false) {
     if (hydrating) {
       var data = read_hydration_instruction(
         /** @type {TemplateNode} */
-        marker,
+        marker2,
       );
       if (key2 !== parseInt(data.substring(1))) {
         var anchor = skip_nodes();
@@ -10640,7 +10640,7 @@ function ForecastChart($$anchor, $$props) {
     () => definedValues(get(outdoor)).length > 0,
   );
   const hasSupply = user_derived(() => definedValues(get(supply)).length > 0);
-  function scale(values, minSpan, height) {
+  function scale2(values, minSpan, height) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
   }
@@ -10649,27 +10649,27 @@ function ForecastChart($$anchor, $$props) {
       ...definedValues(get(change)).map((value) => Math.abs(value)),
       1,
     );
-    return scale([-largest, largest], 2, TALL);
+    return scale2([-largest, largest], 2, TALL);
   });
   const indoorScale = user_derived(() =>
-    scale(
+    scale2(
       [...definedValues(get(indoor)), $$props.minimum, $$props.maximum],
       2,
       TALL,
     ),
   );
   const outdoorScale = user_derived(() =>
-    scale(definedValues(get(outdoor)), 4, SHORT),
+    scale2(definedValues(get(outdoor)), 4, SHORT),
   );
   const supplyScale = user_derived(() =>
-    scale(definedValues(get(supply)), 4, SHORT),
+    scale2(definedValues(get(supply)), 4, SHORT),
   );
   const powerScale = user_derived(() => {
     const kilowatts = definedValues(get(power)).map((value) => value / 1e3);
-    return scale([0, ...kilowatts], 1, SHORT);
+    return scale2([0, ...kilowatts], 1, SHORT);
   });
   const priceScale = user_derived(() =>
-    scale(definedValues(get(price)), 0.1, SHORT),
+    scale2(definedValues(get(price)), 0.1, SHORT),
   );
   const zero2 = user_derived(() => get(changeScale).y(0));
   const selected = user_derived(() =>
@@ -11609,6 +11609,223 @@ function ForecastTable($$anchor, $$props) {
   pop();
 }
 
+// custom_components/kompromiss/frontend/src/lib/indoor.ts
+var OUTLIER_DISTANCE = 1.5;
+function median(values) {
+  if (values.length === 0) {
+    return null;
+  }
+  const sorted = values.toSorted((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[half] ?? null)
+    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
+}
+function outlier(value, middle) {
+  if (value === null || middle === null) {
+    return null;
+  }
+  if (value - middle > OUTLIER_DISTANCE) {
+    return "warmer";
+  }
+  return middle - value > OUTLIER_DISTANCE ? "colder" : null;
+}
+function vote(sensors) {
+  const middle = median(sensors.flatMap((sensor) => sensor.value ?? []));
+  return {
+    middle,
+    readings: sensors.map((sensor) => ({
+      ...sensor,
+      outlier: outlier(sensor.value, middle),
+    })),
+  };
+}
+function scale(readings, middle) {
+  const values = readings.flatMap((reading2) => reading2.value ?? []);
+  const low =
+    Math.floor(Math.min(...values, middle - OUTLIER_DISTANCE) * 2 - 1) / 2;
+  const high =
+    Math.ceil(Math.max(...values, middle + OUTLIER_DISTANCE) * 2 + 1) / 2;
+  return {
+    low,
+    high,
+    at: (value) => ((value - low) / (high - low)) * 100,
+  };
+}
+function joinSensors(entityIds) {
+  return [...new Set(entityIds.filter((entityId) => entityId !== ""))].join(
+    ",",
+  );
+}
+function splitSensors(text2) {
+  return [
+    ...new Set(
+      text2
+        .split(",")
+        .map((entityId) => entityId.trim())
+        .filter((entityId) => entityId !== ""),
+    ),
+  ];
+}
+
+// custom_components/kompromiss/frontend/src/lib/components/IndoorVote.svelte
+var root6 = from_html(`<span class="kmp-vote-dot"></span>`);
+var root_16 = from_html(`<small> </small>`);
+var root_25 = from_html(
+  `<li><span class="kmp-vote-name"> </span> <span class="kmp-vote-track" aria-hidden="true"><!></span> <span class="kmp-vote-value"><!> <!></span></li>`,
+);
+var root_35 = from_html(
+  `<section class="kmp-vote" aria-labelledby="kmp-vote-title"><h3 id="kmp-vote-title"> </h3> <p class="kmp-vote-intro"> </p> <div class="kmp-vote-plot"><span class="kmp-vote-guide" aria-hidden="true"></span> <ul></ul> <p class="kmp-vote-axis"><span class="kmp-value mark" data-series="indoor"> </span></p></div></section>`,
+);
+function IndoorVote($$anchor, $$props) {
+  push($$props, true);
+  const rows = user_derived(() =>
+    $$props.readings.toSorted(
+      (a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity),
+    ),
+  );
+  const axis = user_derived(() => scale($$props.readings, $$props.middle));
+  const reporting = user_derived(
+    () => $$props.readings.filter((r2) => r2.value !== null).length,
+  );
+  const bandFrom = user_derived(() =>
+    get(axis).at($$props.middle - OUTLIER_DISTANCE),
+  );
+  const bandTo = user_derived(() =>
+    get(axis).at($$props.middle + OUTLIER_DISTANCE),
+  );
+  function note(reading2) {
+    if (reading2.value === null) {
+      return $$props.t("vote_missing");
+    }
+    return reading2.outlier ? $$props.t(`vote_${reading2.outlier}`) : null;
+  }
+  var section = root_35();
+  var h3 = child(section);
+  var text_1 = only_child(h3, true);
+  var p = sibling(h3, 2);
+  var text_2 = only_child(p);
+  var div = sibling(p, 2);
+  let styles;
+  var span = child(div);
+  let styles_1;
+  var ul = sibling(span, 2);
+  each(
+    ul,
+    21,
+    () => get(rows),
+    (reading2) => reading2.entity_id,
+    ($$anchor2, reading2) => {
+      const text2 = user_derived(() => note(get(reading2)));
+      var li = root_25();
+      var span_1 = child(li);
+      var text_3 = only_child(span_1, true);
+      var span_2 = sibling(span_1, 2);
+      var node = child(span_2);
+      {
+        var consequent = ($$anchor3) => {
+          var span_3 = root6();
+          let styles_2;
+          template_effect(
+            ($0) =>
+              (styles_2 = set_style(span_3, "", styles_2, { "--at": $0 })),
+            [() => `${get(axis).at(get(reading2).value) ?? ""}%`],
+          );
+          append($$anchor3, span_3);
+        };
+        if_block(node, ($$render) => {
+          if (get(reading2).value !== null) $$render(consequent);
+        });
+      }
+      reset(span_2);
+      var span_4 = sibling(span_2, 2);
+      var node_1 = child(span_4);
+      {
+        var consequent_1 = ($$anchor3) => {
+          var text_4 = text();
+          template_effect(
+            ($0) => set_text(text_4, $0),
+            [() => formatTemperature(get(reading2).value, $$props.locale)],
+          );
+          append($$anchor3, text_4);
+        };
+        if_block(node_1, ($$render) => {
+          if (get(reading2).value !== null) $$render(consequent_1);
+        });
+      }
+      var node_2 = sibling(node_1, 2);
+      {
+        var consequent_2 = ($$anchor3) => {
+          var small = root_16();
+          var text_5 = only_child(small, true);
+          template_effect(() => set_text(text_5, get(text2)));
+          append($$anchor3, small);
+        };
+        if_block(node_2, ($$render) => {
+          if (get(text2)) $$render(consequent_2);
+        });
+      }
+      reset(span_4);
+      reset(li);
+      template_effect(() => {
+        set_attribute2(li, "data-outlier", get(reading2).outlier);
+        set_attribute2(
+          li,
+          "data-missing",
+          get(reading2).value === null ? "" : void 0,
+        );
+        set_attribute2(
+          li,
+          "data-middle",
+          get(reading2).value === $$props.middle ? "" : void 0,
+        );
+        set_attribute2(span_1, "title", get(reading2).entity_id);
+        set_text(text_3, get(reading2).name ?? get(reading2).entity_id);
+      });
+      append($$anchor2, li);
+    },
+  );
+  reset(ul);
+  var p_1 = sibling(ul, 2);
+  let styles_3;
+  var span_5 = child(p_1);
+  var text_6 = only_child(span_5, true);
+  reset(p_1);
+  reset(div);
+  reset(section);
+  template_effect(
+    ($0, $1, $2, $3, $4, $5) => {
+      set_text(text_1, $0);
+      set_text(
+        text_2,
+        `${$1 ?? ""}
+    ${$2 ?? ""}`,
+      );
+      styles = set_style(div, "", styles, { "--rows": get(rows).length + 1 });
+      styles_1 = set_style(span, "", styles_1, {
+        "--band-from": `${get(bandFrom) ?? ""}%`,
+        "--band-to": `${get(bandTo) ?? ""}%`,
+        "--middle": $3,
+      });
+      styles_3 = set_style(p_1, "", styles_3, { "--middle": $4 });
+      set_text(text_6, $5);
+    },
+    [
+      () => $$props.t("vote_title"),
+      () =>
+        $$props.t("vote_middle", {
+          value: formatTemperature($$props.middle, $$props.locale),
+        }),
+      () => $$props.t(get(reporting) === 2 ? "vote_two" : "vote_many"),
+      () => `${get(axis).at($$props.middle) ?? ""}%`,
+      () => `${get(axis).at($$props.middle) ?? ""}%`,
+      () => formatTemperature($$props.middle, $$props.locale),
+    ],
+  );
+  append($$anchor, section);
+  pop();
+}
+
 // custom_components/kompromiss/frontend/src/lib/readiness.ts
 function checklist(steps) {
   const current = steps.findIndex((step) => step.status !== "done");
@@ -11679,14 +11896,14 @@ function priceHours(prices) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/StartupChecklist.svelte
-var root6 = from_svg(
+var root7 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_16 = from_svg(
+var root_17 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M8 3.5v5.5M8 12v.5"></path></svg>`,
 );
-var root_25 = from_html(`<span class="kmp-value mark"> </span>`);
-var root_35 = from_html(`<p class="kmp-step-sensor"> </p>`);
+var root_26 = from_html(`<span class="kmp-value mark"> </span>`);
+var root_36 = from_html(`<p class="kmp-step-sensor"> </p>`);
 var root_43 = from_html(`<p> </p>`);
 var root_53 = from_html(
   `<li><span class="kmp-marker" aria-hidden="true"><!></span> <div class="kmp-step"><p class="kmp-step-label"><span> </span> <span class="sr-only"> </span> <!></p> <!> <!></div></li>`,
@@ -11775,11 +11992,11 @@ function StartupChecklist($$anchor, $$props) {
       var node = child(span);
       {
         var consequent = ($$anchor3) => {
-          var svg = root6();
+          var svg = root7();
           append($$anchor3, svg);
         };
         var consequent_1 = ($$anchor3) => {
-          var svg_1 = root_16();
+          var svg_1 = root_17();
           append($$anchor3, svg_1);
         };
         if_block(node, ($$render) => {
@@ -11797,7 +12014,7 @@ function StartupChecklist($$anchor, $$props) {
       var node_1 = sibling(span_2, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var span_3 = root_25();
+          var span_3 = root_26();
           var text_4 = only_child(span_3, true);
           template_effect(() => {
             set_attribute2(span_3, "data-series", get(value).series);
@@ -11813,7 +12030,7 @@ function StartupChecklist($$anchor, $$props) {
       var node_2 = sibling(p_1, 2);
       {
         var consequent_3 = ($$anchor3) => {
-          var p_2 = root_35();
+          var p_2 = root_36();
           var text_5 = only_child(p_2, true);
           template_effect(() => set_text(text_5, get(sensor)));
           append($$anchor3, p_2);
@@ -11875,12 +12092,12 @@ function StartupChecklist($$anchor, $$props) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
-var root7 = from_html(`<span> </span>`);
-var root_17 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
-var root_26 = from_html(`<span class="kmp-next"> </span>`);
-var root_36 = from_html(`<p class="kmp-check" role="status"> </p>`);
+var root8 = from_html(`<span> </span>`);
+var root_18 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
+var root_27 = from_html(`<span class="kmp-next"> </span>`);
+var root_37 = from_html(`<p class="kmp-check" role="status"> </p>`);
 var root_44 = from_html(
-  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!>`,
+  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!>`,
   1,
 );
 var root_54 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
@@ -11894,7 +12111,7 @@ function ForecastView($$anchor, $$props) {
       var node_1 = first_child(fragment_1);
       {
         var consequent = ($$anchor4) => {
-          var span = root7();
+          var span = root8();
           let classes;
           var text2 = only_child(span, true);
           template_effect(() => {
@@ -12055,7 +12272,7 @@ function ForecastView($$anchor, $$props) {
   var fragment_3 = root_54();
   var node_2 = first_child(fragment_3);
   {
-    var consequent_10 = ($$anchor2) => {
+    var consequent_11 = ($$anchor2) => {
       var fragment_4 = root_44();
       var section = first_child(fragment_4);
       var p = child(section);
@@ -12090,7 +12307,7 @@ function ForecastView($$anchor, $$props) {
       var node_5 = sibling(div_2, 2);
       {
         var consequent_1 = ($$anchor3) => {
-          var div_3 = root_17();
+          var div_3 = root_18();
           var dt_3 = child(div_3);
           var text_8 = only_child(dt_3, true);
           var dd_3 = sibling(dt_3, 2);
@@ -12122,7 +12339,7 @@ function ForecastView($$anchor, $$props) {
       var node_6 = sibling(node_5, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var div_4 = root_17();
+          var div_4 = root_18();
           var dt_4 = child(div_4);
           var text_10 = only_child(dt_4, true);
           var dd_4 = sibling(dt_4, 2);
@@ -12147,7 +12364,7 @@ function ForecastView($$anchor, $$props) {
       var node_7 = sibling(node_6, 2);
       {
         var consequent_3 = ($$anchor3) => {
-          var div_5 = root_17();
+          var div_5 = root_18();
           var dt_5 = child(div_5);
           var text_12 = only_child(dt_5, true);
           var dd_5 = sibling(dt_5, 2);
@@ -12213,7 +12430,7 @@ function ForecastView($$anchor, $$props) {
       var node_9 = sibling(node_8, 2);
       {
         var consequent_5 = ($$anchor3) => {
-          var span_1 = root_26();
+          var span_1 = root_27();
           var text_16 = only_child(span_1, true);
           template_effect(
             ($0) => {
@@ -12233,7 +12450,7 @@ function ForecastView($$anchor, $$props) {
       var node_10 = sibling(dl, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var p_3 = root_36();
+          var p_3 = root_37();
           var text_17 = only_child(p_3, true);
           template_effect(() => set_text(text_17, get(outputNote)));
           append($$anchor3, p_3);
@@ -12245,7 +12462,7 @@ function ForecastView($$anchor, $$props) {
       var node_11 = sibling(node_10, 2);
       {
         var consequent_7 = ($$anchor3) => {
-          var p_4 = root_36();
+          var p_4 = root_37();
           var text_18 = only_child(p_4, true);
           template_effect(() => set_text(text_18, get(reportedNote)));
           append($$anchor3, p_4);
@@ -12257,7 +12474,7 @@ function ForecastView($$anchor, $$props) {
       var node_12 = sibling(node_11, 2);
       {
         var consequent_8 = ($$anchor3) => {
-          var p_5 = root_36();
+          var p_5 = root_37();
           var text_19 = only_child(p_5, true);
           template_effect(() => set_text(text_19, get(supplyNote)));
           append($$anchor3, p_5);
@@ -12269,7 +12486,7 @@ function ForecastView($$anchor, $$props) {
       var node_13 = sibling(node_12, 2);
       {
         var consequent_9 = ($$anchor3) => {
-          var p_6 = root_36();
+          var p_6 = root_37();
           var text_20 = only_child(p_6, true);
           template_effect(
             ($0) => set_text(text_20, $0),
@@ -12316,7 +12533,33 @@ function ForecastView($$anchor, $$props) {
         },
       });
       var node_15 = sibling(node_14, 2);
-      ForecastTable(node_15, {
+      {
+        var consequent_10 = ($$anchor3) => {
+          IndoorVote($$anchor3, {
+            get readings() {
+              return $$props.snapshot.indoor_sensors;
+            },
+            get middle() {
+              return get(now).indoor;
+            },
+            get t() {
+              return $$props.t;
+            },
+            get locale() {
+              return $$props.locale;
+            },
+          });
+        };
+        if_block(node_15, ($$render) => {
+          if (
+            $$props.snapshot.indoor_sensors.length > 1 &&
+            get(now).indoor !== null
+          )
+            $$render(consequent_10);
+        });
+      }
+      var node_16 = sibling(node_15, 2);
+      ForecastTable(node_16, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -12372,15 +12615,15 @@ function ForecastView($$anchor, $$props) {
       });
     };
     if_block(node_2, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_10);
+      if (get(hasPlan)) $$render(consequent_11);
       else $$render(alternate_2, -1);
     });
   }
   var div_6 = sibling(node_2, 2);
-  var node_16 = child(div_6);
+  var node_17 = child(div_6);
   {
     let $0 = user_derived(() => $$props.t("simulation_note"));
-    Banner2(node_16, {
+    Banner2(node_17, {
       variant: "secondary",
       size: "sm",
       get text() {
@@ -14041,15 +14284,15 @@ var match = /* @__PURE__ */ dual(2, (self2, { onFailure, onSuccess }) =>
 );
 
 // custom_components/kompromiss/frontend/src/lib/components/HeatCurve.svelte
-var root8 = from_svg(
+var root9 = from_svg(
   `<line stroke="var(--kmp-grid)"></line><text dy="0.32em" text-anchor="end"> </text>`,
   1,
 );
-var root_18 = from_svg(`<text text-anchor="middle"> </text>`);
-var root_27 = from_svg(
+var root_19 = from_svg(`<text text-anchor="middle"> </text>`);
+var root_28 = from_svg(
   `<circle r="4" fill="var(--kmp-sent)"><title> </title></circle>`,
 );
-var root_37 = from_html(
+var root_38 = from_html(
   `<svg width="100%" role="img"><!><!><rect y="6" fill="var(--kmp-sent)" opacity="0.08"></rect><line stroke="var(--kmp-heat)" stroke-width="2" stroke-linecap="round"></line><!></svg> <small class="hint"> <!></small>`,
   1,
 );
@@ -14098,7 +14341,7 @@ function HeatCurve($$anchor, $$props) {
   var node = sibling(h3, 2);
   {
     var consequent_2 = ($$anchor2) => {
-      var fragment = root_37();
+      var fragment = root_38();
       var svg = first_child(fragment);
       set_attribute2(svg, "viewBox", "0 0 440 160");
       var node_1 = child(svg);
@@ -14108,7 +14351,7 @@ function HeatCurve($$anchor, $$props) {
         () => get(water).ticks,
         (tick2) => tick2,
         ($$anchor3, tick2) => {
-          var fragment_1 = root8();
+          var fragment_1 = root9();
           var line = first_child(fragment_1);
           set_attribute2(line, "x1", LEFT);
           set_attribute2(line, "x2", WIDTH - 8);
@@ -14139,7 +14382,7 @@ function HeatCurve($$anchor, $$props) {
         () => get(outdoor).ticks,
         (tick2) => tick2,
         ($$anchor3, tick2) => {
-          var text_3 = root_18();
+          var text_3 = root_19();
           set_attribute2(text_3, "y", HEIGHT - 6);
           var text_4 = only_child(text_3, true);
           template_effect(
@@ -14158,7 +14401,7 @@ function HeatCurve($$anchor, $$props) {
       var node_3 = sibling(line_1);
       {
         var consequent = ($$anchor3) => {
-          var circle = root_27();
+          var circle = root_28();
           var title = child(circle);
           var text_5 = only_child(title, true);
           reset(circle);
@@ -14691,19 +14934,19 @@ var fromNanosNumber = (nanos2) =>
 var nanosToUnit = (nanos2, divisor) => {
   const value = Number(nanos2);
   if (Number.isFinite(value)) return value / divisor;
-  const scale = BigInt(divisor);
-  return Number(nanos2 / scale) + Number(nanos2 % scale) / divisor;
+  const scale2 = BigInt(divisor);
+  return Number(nanos2 / scale2) + Number(nanos2 % scale2) / divisor;
 };
-var parseNanos = (input, scale) => {
+var parseNanos = (input, scale2) => {
   const decimalIndex = input.indexOf(".");
-  if (decimalIndex === -1) return BigInt(input) * scale;
+  if (decimalIndex === -1) return BigInt(input) * scale2;
   const isNegative = input[0] === "-";
   const fractional = input.slice(decimalIndex + 1);
   const fractionalScale = bigint10 ** BigInt(fractional.length);
   const scaled =
     (BigInt(input.slice(isNegative ? 1 : 0, decimalIndex)) * fractionalScale +
       BigInt(fractional)) *
-    scale;
+    scale2;
   return divideTiesAwayFromZero(isNegative ? -scaled : scaled, fractionalScale);
 };
 var divideTiesAwayFromZero = (numerator, denominator) => {
@@ -14713,10 +14956,10 @@ var divideTiesAwayFromZero = (numerator, denominator) => {
     ((absolute % denominator) * bigint2 >= denominator ? bigint1 : bigint0);
   return numerator < bigint0 ? -rounded : rounded;
 };
-var fromMillisString = (input, scale) => {
-  const millis2 = Number(input) * scale;
+var fromMillisString = (input, scale2) => {
+  const millis2 = Number(input) * scale2;
   if (!Number.isFinite(millis2)) return make3(millis2);
-  const nanos2 = parseNanos(input, BigInt(scale) * bigint1e6);
+  const nanos2 = parseNanos(input, BigInt(scale2) * bigint1e6);
   return make3(
     Number.isInteger(millis2) && BigInt(millis2) * bigint1e6 === nanos2
       ? millis2
@@ -15932,8 +16175,8 @@ var FiberImpl = class {
     const previous = this.context;
     this.context = context3;
     if (previous !== void 0 && hasSameCache(previous, context3)) return;
-    const root14 = context3.cacheRoot;
-    const cache2 = (root14._fiberCache ??=
+    const root16 = context3.cacheRoot;
+    const cache2 = (root16._fiberCache ??=
       deriveFiberContextCache(previous, context3) ??
       makeFiberContextCache(context3));
     if (this.cache?.scheduler !== cache2.scheduler) {
@@ -16360,16 +16603,16 @@ var succeedPayload = function (_value, fiber2) {
 var continuationMarksStack = /* @__PURE__ */ (() => {
   const limit = /* @__PURE__ */ getStackTraceLimit();
   if (limit === 0) return false;
-  const marker = "~effect/Effect/stackProbe";
+  const marker2 = "~effect/Effect/stackProbe";
   const probe = {
-    [marker]: function stackProbe() {
+    [marker2]: function stackProbe() {
       return new Error();
     },
   };
   setStackTraceLimit(1);
-  const error = /* @__PURE__ */ probe[marker]();
+  const error = /* @__PURE__ */ probe[marker2]();
   setStackTraceLimit(limit);
-  return error.stack?.includes("[as " + marker + "]") === true;
+  return error.stack?.includes("[as " + marker2 + "]") === true;
 })();
 var mapCont = function (value, fiber2) {
   const f = this.payload;
@@ -20706,8 +20949,8 @@ function extractStructuralChecks(checks) {
   const out = checks.flatMap(extract);
   return isArrayNonEmpty2(out) ? out : void 0;
 }
-function everyNode(root14, predicate, proven) {
-  const nodes = /* @__PURE__ */ new Set([root14]);
+function everyNode(root16, predicate, proven) {
+  const nodes = /* @__PURE__ */ new Set([root16]);
   for (const ast of nodes) {
     if (proven?.has(ast)) continue;
     if (!predicate(ast)) return false;
@@ -20745,7 +20988,7 @@ function hasDirectionalParser(ast) {
     ast.encodingRun !== ast.run
   );
 }
-function canReuse(root14, edge) {
+function canReuse(root16, edge) {
   function same(ast) {
     if (isSuspend(ast)) return ast.thunk === edge;
     return (
@@ -20757,7 +21000,7 @@ function canReuse(root14, edge) {
       )
     );
   }
-  return everyNode(root14, same);
+  return everyNode(root16, same);
 }
 var types = /* @__PURE__ */ new WeakMap();
 var reversed = /* @__PURE__ */ new WeakMap();
@@ -21945,7 +22188,7 @@ function pickedEntity(event2) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/EntityPicker.svelte
-var root9 = from_html(`<ha-entity-picker></ha-entity-picker>`, 2);
+var root10 = from_html(`<ha-entity-picker></ha-entity-picker>`, 2);
 function EntityPicker($$anchor, $$props) {
   push($$props, true);
   let entities = prop($$props, "entities", 3, null);
@@ -21969,7 +22212,7 @@ function EntityPicker($$anchor, $$props) {
     });
     return () => element2.removeEventListener("value-changed", changed);
   }
-  var ha_entity_picker = root9();
+  var ha_entity_picker = root10();
   template_effect(() =>
     set_custom_element_data(ha_entity_picker, "id", $$props.id),
   );
@@ -21977,6 +22220,306 @@ function EntityPicker($$anchor, $$props) {
   append($$anchor, ha_entity_picker);
   pop();
 }
+
+// custom_components/kompromiss/frontend/src/lib/setup.ts
+var OUTDOOR_WORDS = [
+  "outdoor",
+  "outside",
+  "exterior",
+  "external",
+  "ute",
+  "utomhus",
+  "garden",
+  "tr\xE4dg\xE5rd",
+  "balcony",
+  "balkong",
+];
+function words(sensor) {
+  return [sensor.name, sensor.entity_id, sensor.area ?? ""]
+    .join(" ")
+    .toLocaleLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "");
+}
+function soundsOutdoor(sensor) {
+  return words(sensor).some((word) =>
+    OUTDOOR_WORDS.some((outdoor) => word.startsWith(outdoor)),
+  );
+}
+function candidates(sensors, role, search, exclude) {
+  const terms = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const matching = sensors.filter((sensor) => {
+    if (sensor.entity_id === exclude) {
+      return false;
+    }
+    const haystack = [sensor.name, sensor.entity_id, sensor.area ?? ""]
+      .join(" ")
+      .toLocaleLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
+  const likely = (sensor) => soundsOutdoor(sensor) === (role === "outdoor");
+  return [
+    ...matching.filter((sensor) => likely(sensor)),
+    ...matching.filter((sensor) => !likely(sensor)),
+  ];
+}
+function reading(sensor) {
+  const value = Number(sensor.state);
+  return sensor.state.trim() !== "" && Number.isFinite(value) ? value : null;
+}
+
+// custom_components/kompromiss/frontend/src/lib/components/IndoorSensorsField.svelte
+var root11 = from_html(
+  `<li><span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span> <!></li>`,
+);
+var root_110 = from_html(`<ul class="kmp-indoor-list"></ul>`);
+var root_29 = from_html(`<option> </option>`);
+var root_39 = from_html(
+  `<select class="kmp-indoor-add"><option> </option><!></select>`,
+);
+var root_46 = from_html(`<small class="error"> </small>`);
+var root_55 = from_html(
+  `<div role="group"><span class="kmp-indoor-label"> </span> <!> <!> <!> <small class="hint"> </small></div>`,
+);
+function IndoorSensorsField($$anchor, $$props) {
+  push($$props, true);
+  const chosen = user_derived(() => splitSensors($$props.value));
+  const addable = user_derived(() =>
+    ($$props.sensors ?? []).filter(
+      (sensor) => !get(chosen).includes(sensor.entity_id),
+    ),
+  );
+  function find(entityId) {
+    return $$props.sensors?.find((sensor) => sensor.entity_id === entityId);
+  }
+  function shown(entityId) {
+    const sensor = find(entityId);
+    const number3 = sensor ? reading(sensor) : null;
+    return number3 === null
+      ? $$props.t("vote_missing")
+      : `${formatNumber(number3, $$props.locale)}\xA0${sensor?.unit ?? "\xB0C"}`;
+  }
+  function missing2(entityId) {
+    const sensor = find(entityId);
+    return !sensor || reading(sensor) === null;
+  }
+  function add2(entityId) {
+    if (entityId !== "") {
+      $$props.onchange(joinSensors([...get(chosen), entityId]));
+    }
+  }
+  function remove(entityId) {
+    $$props.onchange(
+      joinSensors(get(chosen).filter((item) => item !== entityId)),
+    );
+  }
+  var div = root_55();
+  let classes;
+  var span = child(div);
+  var text2 = only_child(span, true);
+  var node = sibling(span, 2);
+  {
+    var consequent = ($$anchor2) => {
+      var ul = root_110();
+      each(
+        ul,
+        20,
+        () => get(chosen),
+        (entityId) => entityId,
+        ($$anchor3, entityId) => {
+          const name = user_derived(() => find(entityId)?.name ?? entityId);
+          var li = root11();
+          var span_1 = child(li);
+          var span_2 = child(span_1);
+          var text_1 = only_child(span_2, true);
+          var small = sibling(span_2, 2);
+          var text_2 = only_child(small, true);
+          reset(span_1);
+          var span_3 = sibling(span_1, 2);
+          let classes_1;
+          var text_3 = only_child(span_3, true);
+          var node_1 = sibling(span_3, 2);
+          {
+            let $0 = user_derived(() =>
+              $$props.t("indoor_remove", { name: get(name) }),
+            );
+            Button(node_1, {
+              variant: "ghost",
+              type: "button",
+              get "aria-label"() {
+                return get($0);
+              },
+              onclick: () => remove(entityId),
+              children: ($$anchor4, $$slotProps) => {
+                next();
+                var text_4 = text();
+                template_effect(
+                  ($02) => set_text(text_4, $02),
+                  [() => $$props.t("indoor_remove_short")],
+                );
+                append($$anchor4, text_4);
+              },
+              $$slots: { default: true },
+            });
+          }
+          reset(li);
+          template_effect(
+            ($0, $1) => {
+              set_text(text_1, get(name));
+              set_text(text_2, entityId);
+              classes_1 = set_class(span_3, 1, "kmp-value", null, classes_1, {
+                missing: $0,
+              });
+              set_text(text_3, $1);
+            },
+            [() => missing2(entityId), () => shown(entityId)],
+          );
+          append($$anchor3, li);
+        },
+      );
+      reset(ul);
+      append($$anchor2, ul);
+    };
+    if_block(node, ($$render) => {
+      if (get(chosen).length > 0) $$render(consequent);
+    });
+  }
+  var node_2 = sibling(node, 2);
+  key(
+    node_2,
+    () => $$props.value,
+    ($$anchor2) => {
+      var fragment_1 = comment();
+      var node_3 = first_child(fragment_1);
+      {
+        var consequent_1 = ($$anchor3) => {
+          {
+            let $0 = user_derived(() => $$props.t("indoor_add"));
+            let $1 = user_derived(() =>
+              $$props.sensors ? void 0 : ["temperature"],
+            );
+            let $2 = user_derived(() =>
+              $$props.sensors
+                ? get(addable).map((sensor) => sensor.entity_id)
+                : null,
+            );
+            EntityPicker($$anchor3, {
+              get id() {
+                return $$props.id;
+              },
+              get hass() {
+                return $$props.hass;
+              },
+              value: "",
+              get label() {
+                return get($0);
+              },
+              helper: "",
+              domains: ["sensor"],
+              get deviceClasses() {
+                return get($1);
+              },
+              get entities() {
+                return get($2);
+              },
+              onchange: add2,
+            });
+          }
+        };
+        var alternate = ($$anchor3) => {
+          var select = root_39();
+          var option2 = child(select);
+          var text_5 = only_child(option2, true);
+          option2.value = option2.__value = "";
+          var node_4 = sibling(option2);
+          each(
+            node_4,
+            17,
+            () => get(addable),
+            (sensor) => sensor.entity_id,
+            ($$anchor4, sensor) => {
+              var option_1 = root_29();
+              var text_6 = only_child(option_1);
+              var option_1_value = {};
+              template_effect(
+                ($0) => {
+                  set_text(text_6, `${get(sensor).name ?? ""} (${$0 ?? ""})`);
+                  if (
+                    option_1_value !== (option_1_value = get(sensor).entity_id)
+                  ) {
+                    option_1.value = (option_1.__value = option_1_value) ?? "";
+                  }
+                },
+                [() => shown(get(sensor).entity_id)],
+              );
+              append($$anchor4, option_1);
+            },
+          );
+          reset(select);
+          select.value = select.__value = "";
+          template_effect(
+            ($0, $1) => {
+              set_attribute2(select, "id", $$props.id);
+              set_attribute2(select, "aria-label", $0);
+              set_text(text_5, $1);
+            },
+            [() => $$props.t("indoor_add"), () => $$props.t("indoor_add")],
+          );
+          delegated("change", select, (event2) =>
+            add2(event2.currentTarget.value),
+          );
+          append($$anchor3, select);
+        };
+        if_block(node_3, ($$render) => {
+          if ($$props.hass) $$render(consequent_1);
+          else $$render(alternate, -1);
+        });
+      }
+      append($$anchor2, fragment_1);
+    },
+  );
+  var node_5 = sibling(node_2, 2);
+  {
+    var consequent_2 = ($$anchor2) => {
+      var small_1 = root_46();
+      var text_7 = only_child(small_1, true);
+      template_effect(() => {
+        set_attribute2(small_1, "id", `${$$props.id ?? ""}-error`);
+        set_text(text_7, $$props.error);
+      });
+      append($$anchor2, small_1);
+    };
+    if_block(node_5, ($$render) => {
+      if ($$props.error !== null) $$render(consequent_2);
+    });
+  }
+  var small_2 = sibling(node_5, 2);
+  var text_8 = only_child(small_2, true);
+  reset(div);
+  template_effect(() => {
+    classes = set_class(
+      div,
+      1,
+      "kmp-field wide kmp-indoor-field",
+      null,
+      classes,
+      { changed: $$props.changed, invalid: $$props.error !== null },
+    );
+    set_attribute2(div, "aria-labelledby", `${$$props.id ?? ""}-label`);
+    set_attribute2(
+      div,
+      "aria-describedby",
+      `${$$props.id ?? ""}-help${$$props.error === null ? "" : ` ${$$props.id}-error`}`,
+    );
+    set_attribute2(span, "id", `${$$props.id ?? ""}-label`);
+    set_text(text2, $$props.label);
+    set_attribute2(small_2, "id", `${$$props.id ?? ""}-help`);
+    set_text(text_8, $$props.help);
+  });
+  append($$anchor, div);
+  pop();
+}
+delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/lib/i18n/en.json
 var en_default = {
@@ -22002,15 +22545,24 @@ var en_default = {
   hero_same:
     "Passing the real outdoor temperature, {actual}, to the heat pump.",
   hero_indoor: "Indoors it is {indoor}. The target is {target}.",
+  vote_title: "Indoor sensors",
+  vote_middle: "Kompromiss plans from the middle reading, {value}.",
+  vote_many:
+    "A room with a fire going counts no more than one that is a little warm.",
+  vote_two:
+    "With two sensors, the middle reading is their average. Add a third so one warm room cannot pull it up.",
+  vote_warmer: "Warmer than the rest",
+  vote_colder: "Colder than the rest",
+  vote_missing: "No reading",
   setup_title: "Choose your temperature sensors",
   setup_intro:
-    "Kompromiss plans from two readings, one outside and one indoors. Each sensor shows its current value to help you find the right one.",
+    "Kompromiss plans from one sensor outside and one or more indoors. Each sensor shows its current value to help you find the right one.",
   setup_outdoor_question: "Which sensor measures the temperature outside?",
   setup_outdoor_help:
     "Pick one in the shade, away from walls that warm up in the sun. Your heat pump's own outdoor sensor is a good choice if Home Assistant can read it.",
-  setup_indoor_question: "Which sensor measures the temperature indoors?",
+  setup_indoor_question: "Which sensors measure the temperature indoors?",
   setup_indoor_help:
-    "Pick one in a room you spend time in, away from radiators and direct sun. Kompromiss keeps this room close to your target temperature.",
+    "Tick sensors in rooms you use. Kompromiss keeps the middle reading near your target, so with three or more sensors, a room warmed by the sun or a fireplace does not turn down the heat for the whole house.",
   setup_search: "Search by name, room or ID",
   setup_no_match: "No sensor matches the search.",
   setup_no_sensors:
@@ -22018,9 +22570,11 @@ var en_default = {
   setup_load_failed: "Could not load the sensors: {error}",
   setup_start: "Start planning",
   setup_change: "Change",
-  setup_error_same_sensor: "Choose two different sensors.",
+  setup_error_same_sensor:
+    "The outdoor sensor cannot also count as an indoor sensor.",
   setup_error_not_a_sensor:
     "That sensor no longer reports a temperature. Choose another one.",
+  setup_error_sensor_required: "Choose at least one indoor sensor.",
   checklist_title: "Waiting for the first plan",
   checklist_intro:
     "Kompromiss makes a plan as soon as everything below is ready.",
@@ -22139,7 +22693,7 @@ var en_default = {
     "That sensor does not report a temperature. Choose another one.",
   error_no_such_entity: "Home Assistant has no entity with that ID.",
   group_sensors: "Temperature sensors",
-  group_sensors_help: "The two readings Kompromiss plans from.",
+  group_sensors_help: "The readings Kompromiss plans from.",
   group_output: "Heat pump input",
   group_output_help:
     "The device that stands in for the heat pump's outdoor sensor, such as an Ohmigo Ohm on WiFi.",
@@ -22152,11 +22706,16 @@ var en_default = {
   outdoor_temperature_sensor: "Outdoor sensor",
   outdoor_temperature_sensor_help:
     "Pick one in the shade, away from walls that warm up in the sun. The heat pump's own outdoor sensor works well if Home Assistant can read it.",
-  indoor_temperature_sensor: "Indoor sensor",
+  indoor_temperature_sensor: "Indoor sensors",
   indoor_temperature_sensor_help:
-    "Kompromiss keeps this room near the target. Pick one in a room you use, away from radiators and direct sun.",
-  error_sensor_required: "Choose a sensor. Planning needs both.",
-  error_same_sensor: "Choose a different sensor from the outdoor one.",
+    "Kompromiss keeps the middle reading near the target. With three or more sensors, one room warmed by the sun or a fireplace cannot pull it up.",
+  indoor_add: "Add an indoor sensor",
+  indoor_remove: "Remove {name}",
+  indoor_remove_short: "Remove",
+  error_sensor_required:
+    "Choose a sensor. Planning needs one outside and at least one indoors.",
+  error_same_sensor:
+    "The outdoor sensor is in this list. Remove it or choose another outdoor sensor.",
   group_comfort: "Comfort",
   group_comfort_help: "How warm the house should be.",
   group_price: "Electricity price",
@@ -22302,15 +22861,24 @@ var sv_default = {
     "Pausad. V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}, och g\xE5r p\xE5 sin egen v\xE4rmekurva. Sl\xE5 p\xE5 Kompromiss Aktiverad f\xF6r att skicka planen igen.",
   hero_same: "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}.",
   hero_indoor: "Inne \xE4r det {indoor}. M\xE5let \xE4r {target}.",
+  vote_title: "Innegivare",
+  vote_middle: "Kompromiss planerar efter mittv\xE4rdet, {value}.",
+  vote_many:
+    "Ett rum med en brasa r\xE4knas inte mer \xE4n ett som \xE4r lite varmt.",
+  vote_two:
+    "Med tv\xE5 givare blir mittv\xE4rdet deras medelv\xE4rde. L\xE4gg till en tredje s\xE5 kan inte ett varmt rum dra upp det.",
+  vote_warmer: "Varmare \xE4n de andra",
+  vote_colder: "Kallare \xE4n de andra",
+  vote_missing: "Inget v\xE4rde",
   setup_title: "V\xE4lj dina temperaturgivare",
   setup_intro:
-    "Kompromiss planerar utifr\xE5n tv\xE5 v\xE4rden, ett ute och ett inne. Varje givare visar sitt aktuella v\xE4rde s\xE5 att du hittar r\xE4tt.",
+    "Kompromiss planerar utifr\xE5n en givare ute och en eller flera inne. Varje givare visar sitt aktuella v\xE4rde s\xE5 att du hittar r\xE4tt.",
   setup_outdoor_question: "Vilken givare m\xE4ter temperaturen ute?",
   setup_outdoor_help:
     "V\xE4lj en som sitter i skugga, en bit fr\xE5n v\xE4ggar som v\xE4rms av solen. V\xE4rmepumpens egen utegivare \xE4r ett bra val om Home Assistant kan l\xE4sa den.",
-  setup_indoor_question: "Vilken givare m\xE4ter temperaturen inne?",
+  setup_indoor_question: "Vilka givare m\xE4ter temperaturen inne?",
   setup_indoor_help:
-    "V\xE4lj en i ett rum d\xE4r du brukar vara, en bit fr\xE5n element och direkt solljus. Kompromiss h\xE5ller det h\xE4r rummet n\xE4ra din m\xE5ltemperatur.",
+    "Kryssa i givare i rum som ni anv\xE4nder. Kompromiss h\xE5ller mittv\xE4rdet n\xE4ra din m\xE5ltemperatur, s\xE5 med tre eller fler givare s\xE4nker inte ett rum som v\xE4rms av solen eller en brasa v\xE4rmen i hela huset.",
   setup_search: "S\xF6k p\xE5 namn, rum eller ID",
   setup_no_match: "Ingen givare matchar s\xF6kningen.",
   setup_no_sensors:
@@ -22318,9 +22886,11 @@ var sv_default = {
   setup_load_failed: "Kunde inte l\xE4sa in givarna: {error}",
   setup_start: "B\xF6rja planera",
   setup_change: "\xC4ndra",
-  setup_error_same_sensor: "V\xE4lj tv\xE5 olika givare.",
+  setup_error_same_sensor:
+    "Utegivaren kan inte ocks\xE5 r\xE4knas som innegivare.",
   setup_error_not_a_sensor:
     "Den givaren rapporterar inte l\xE4ngre en temperatur. V\xE4lj en annan.",
+  setup_error_sensor_required: "V\xE4lj minst en innegivare.",
   checklist_title: "V\xE4ntar p\xE5 den f\xF6rsta planen",
   checklist_intro:
     "Kompromiss g\xF6r en plan s\xE5 snart allt nedan \xE4r klart.",
@@ -22440,8 +23010,7 @@ var sv_default = {
     "Den givaren rapporterar ingen temperatur. V\xE4lj en annan.",
   error_no_such_entity: "Home Assistant har ingen entitet med det id:t.",
   group_sensors: "Temperaturgivare",
-  group_sensors_help:
-    "De tv\xE5 m\xE4tv\xE4rden Kompromiss planerar utifr\xE5n.",
+  group_sensors_help: "M\xE4tv\xE4rdena Kompromiss planerar utifr\xE5n.",
   group_output: "V\xE4rmepumpens givaring\xE5ng",
   group_output_help:
     "Enheten som ers\xE4tter v\xE4rmepumpens utegivare, till exempel en Ohmigo Ohm on WiFi.",
@@ -22456,9 +23025,14 @@ var sv_default = {
     "V\xE4lj en i skugga, en bit fr\xE5n v\xE4ggar som v\xE4rms av solen. V\xE4rmepumpens egen utegivare fungerar bra om Home Assistant kan l\xE4sa den.",
   indoor_temperature_sensor: "Innegivare",
   indoor_temperature_sensor_help:
-    "Kompromiss h\xE5ller det h\xE4r rummet n\xE4ra m\xE5let. V\xE4lj en i ett rum ni anv\xE4nder, en bit fr\xE5n element och direkt solljus.",
-  error_sensor_required: "V\xE4lj en givare. Planeringen beh\xF6ver b\xE5da.",
-  error_same_sensor: "V\xE4lj en annan givare \xE4n utegivaren.",
+    "Kompromiss h\xE5ller mittv\xE4rdet n\xE4ra m\xE5let. Med tre eller fler givare kan inte ett enda rum som v\xE4rms av solen eller en brasa dra upp det.",
+  indoor_add: "L\xE4gg till en innegivare",
+  indoor_remove: "Ta bort {name}",
+  indoor_remove_short: "Ta bort",
+  error_sensor_required:
+    "V\xE4lj en givare. Planeringen beh\xF6ver en ute och minst en inne.",
+  error_same_sensor:
+    "Utegivaren finns i listan. Ta bort den eller v\xE4lj en annan utegivare.",
   group_comfort: "Komfort",
   group_comfort_help: "Hur varmt huset ska vara.",
   group_price: "Elpris",
@@ -22601,65 +23175,18 @@ function isMessageKey(key2) {
   return key2 in en_default;
 }
 
-// custom_components/kompromiss/frontend/src/lib/setup.ts
-var OUTDOOR_WORDS = [
-  "outdoor",
-  "outside",
-  "exterior",
-  "external",
-  "ute",
-  "utomhus",
-  "garden",
-  "tr\xE4dg\xE5rd",
-  "balcony",
-  "balkong",
-];
-function words(sensor) {
-  return [sensor.name, sensor.entity_id, sensor.area ?? ""]
-    .join(" ")
-    .toLocaleLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word !== "");
-}
-function soundsOutdoor(sensor) {
-  return words(sensor).some((word) =>
-    OUTDOOR_WORDS.some((outdoor) => word.startsWith(outdoor)),
-  );
-}
-function candidates(sensors, role, search, exclude) {
-  const terms = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const matching = sensors.filter((sensor) => {
-    if (sensor.entity_id === exclude) {
-      return false;
-    }
-    const haystack = [sensor.name, sensor.entity_id, sensor.area ?? ""]
-      .join(" ")
-      .toLocaleLowerCase();
-    return terms.every((term) => haystack.includes(term));
-  });
-  const likely = (sensor) => soundsOutdoor(sensor) === (role === "outdoor");
-  return [
-    ...matching.filter((sensor) => likely(sensor)),
-    ...matching.filter((sensor) => !likely(sensor)),
-  ];
-}
-function reading(sensor) {
-  const value = Number(sensor.state);
-  return sensor.state.trim() !== "" && Number.isFinite(value) ? value : null;
-}
-
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
-var root10 = from_html(
+var root12 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <small class="hint"> </small></span></label></div>`,
 );
-var root_19 = from_html(`<small class="error"> </small>`);
-var root_28 = from_html(`<div><!> <!></div>`);
-var root_38 = from_html(`<option> </option>`);
-var root_46 = from_html(
+var root_111 = from_html(`<small class="error"> </small>`);
+var root_210 = from_html(`<div><!> <!></div>`);
+var root_310 = from_html(`<option> </option>`);
+var root_47 = from_html(
   `<label> </label> <select></select> <small class="hint"> </small>`,
   1,
 );
-var root_55 = from_html(`<p class="hint"> </p>`);
+var root_56 = from_html(`<p class="hint"> </p>`);
 var root_64 = from_html(`<div><!></div>`);
 var root_73 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <small class="hint"> </small></div>`,
@@ -22715,7 +23242,7 @@ function SettingField($$anchor, $$props) {
   var node = first_child(fragment);
   {
     var consequent = ($$anchor2) => {
-      var div = root10();
+      var div = root12();
       let classes;
       var label_1 = child(div);
       var input = child(label_1);
@@ -22742,8 +23269,46 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div);
     };
-    var consequent_2 = ($$anchor2) => {
-      var div_1 = root_28();
+    var consequent_1 = ($$anchor2) => {
+      {
+        let $0 = user_derived(() => String($$props.value));
+        IndoorSensorsField($$anchor2, {
+          get id() {
+            return get(id);
+          },
+          get label() {
+            return get(label);
+          },
+          get help() {
+            return get(help);
+          },
+          get value() {
+            return get($0);
+          },
+          get changed() {
+            return $$props.changed;
+          },
+          get error() {
+            return $$props.error;
+          },
+          get t() {
+            return $$props.t;
+          },
+          get locale() {
+            return $$props.locale;
+          },
+          get sensors() {
+            return sensors();
+          },
+          get hass() {
+            return hass();
+          },
+          onchange: (entities) => $$props.onchange(entities),
+        });
+      }
+    };
+    var consequent_3 = ($$anchor2) => {
+      var div_1 = root_210();
       let classes_1;
       var node_1 = child(div_1);
       {
@@ -22780,8 +23345,8 @@ function SettingField($$anchor, $$props) {
       }
       var node_2 = sibling(node_1, 2);
       {
-        var consequent_1 = ($$anchor3) => {
-          var small_1 = root_19();
+        var consequent_2 = ($$anchor3) => {
+          var small_1 = root_111();
           var text_2 = only_child(small_1, true);
           template_effect(() => {
             set_attribute2(small_1, "id", `${get(id) ?? ""}-error`);
@@ -22790,7 +23355,7 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, small_1);
         };
         if_block(node_2, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_1);
+          if ($$props.error !== null) $$render(consequent_2);
         });
       }
       reset(div_1);
@@ -22803,8 +23368,8 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_1);
     };
-    var consequent_4 = ($$anchor2) => {
-      var div_2 = root_28();
+    var consequent_5 = ($$anchor2) => {
+      var div_2 = root_210();
       let classes_2;
       var node_3 = child(div_2);
       {
@@ -22831,8 +23396,8 @@ function SettingField($$anchor, $$props) {
       }
       var node_4 = sibling(node_3, 2);
       {
-        var consequent_3 = ($$anchor3) => {
-          var small_2 = root_19();
+        var consequent_4 = ($$anchor3) => {
+          var small_2 = root_111();
           var text_3 = only_child(small_2, true);
           template_effect(() => {
             set_attribute2(small_2, "id", `${get(id) ?? ""}-error`);
@@ -22841,7 +23406,7 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, small_2);
         };
         if_block(node_4, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_3);
+          if ($$props.error !== null) $$render(consequent_4);
         });
       }
       reset(div_2);
@@ -22854,14 +23419,14 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_2);
     };
-    var consequent_7 = ($$anchor2) => {
+    var consequent_8 = ($$anchor2) => {
       var div_3 = root_64();
       let classes_3;
       var node_5 = child(div_3);
       {
-        var consequent_5 = ($$anchor3) => {
-          var fragment_1 = root_46();
-          var label_2 = first_child(fragment_1);
+        var consequent_6 = ($$anchor3) => {
+          var fragment_2 = root_47();
+          var label_2 = first_child(fragment_2);
           var text_4 = only_child(label_2, true);
           var select = sibling(label_2, 2);
           each(
@@ -22870,7 +23435,7 @@ function SettingField($$anchor, $$props) {
             () => price()?.areas ?? [],
             (area) => area,
             ($$anchor4, area) => {
-              var option2 = root_38();
+              var option2 = root_310();
               var text_5 = only_child(option2, true);
               var option_value = {};
               template_effect(() => {
@@ -22912,10 +23477,10 @@ function SettingField($$anchor, $$props) {
           delegated("change", select, (event2) =>
             $$props.onchange(event2.currentTarget.value),
           );
-          append($$anchor3, fragment_1);
+          append($$anchor3, fragment_2);
         };
-        var consequent_6 = ($$anchor3) => {
-          var p = root_55();
+        var consequent_7 = ($$anchor3) => {
+          var p = root_56();
           var text_7 = only_child(p, true);
           template_effect(
             ($0) => set_text(text_7, $0),
@@ -22930,7 +23495,7 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, p);
         };
         var alternate = ($$anchor3) => {
-          var p_1 = root_55();
+          var p_1 = root_56();
           var text_8 = only_child(p_1, true);
           template_effect(
             ($0) => set_text(text_8, $0),
@@ -22939,8 +23504,8 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, p_1);
         };
         if_block(node_5, ($$render) => {
-          if ((price()?.areas.length ?? 0) > 1) $$render(consequent_5);
-          else if (price()?.area) $$render(consequent_6, 1);
+          if ((price()?.areas.length ?? 0) > 1) $$render(consequent_6);
+          else if (price()?.area) $$render(consequent_7, 1);
           else $$render(alternate, -1);
         });
       }
@@ -22954,7 +23519,7 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_3);
     };
-    var consequent_11 = ($$anchor2) => {
+    var consequent_12 = ($$anchor2) => {
       var div_4 = root_73();
       let classes_4;
       var label_3 = child(div_4);
@@ -22962,8 +23527,8 @@ function SettingField($$anchor, $$props) {
       var select_1 = sibling(label_3, 2);
       var node_6 = child(select_1);
       {
-        var consequent_8 = ($$anchor3) => {
-          var option_1 = root_38();
+        var consequent_9 = ($$anchor3) => {
+          var option_1 = root_310();
           var text_10 = only_child(option_1, true);
           option_1.value = option_1.__value = "";
           template_effect(
@@ -22973,13 +23538,13 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, option_1);
         };
         if_block(node_6, ($$render) => {
-          if (!get(required)) $$render(consequent_8);
+          if (!get(required)) $$render(consequent_9);
         });
       }
       var node_7 = sibling(node_6);
       {
-        var consequent_9 = ($$anchor3) => {
-          var option_2 = root_38();
+        var consequent_10 = ($$anchor3) => {
+          var option_2 = root_310();
           var text_11 = only_child(option_2, true);
           var option_2_value = {};
           template_effect(
@@ -22994,7 +23559,7 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, option_2);
         };
         if_block(node_7, ($$render) => {
-          if (get(missing2)) $$render(consequent_9);
+          if (get(missing2)) $$render(consequent_10);
         });
       }
       var node_8 = sibling(node_7);
@@ -23004,7 +23569,7 @@ function SettingField($$anchor, $$props) {
         () => sensors() ?? [],
         (sensor) => sensor.entity_id,
         ($$anchor3, sensor) => {
-          var option_3 = root_38();
+          var option_3 = root_310();
           var text_12 = only_child(option_3, true);
           var option_3_value = {};
           template_effect(
@@ -23024,8 +23589,8 @@ function SettingField($$anchor, $$props) {
       init_select(select_1);
       var node_9 = sibling(select_1, 2);
       {
-        var consequent_10 = ($$anchor3) => {
-          var small_4 = root_19();
+        var consequent_11 = ($$anchor3) => {
+          var small_4 = root_111();
           var text_13 = only_child(small_4, true);
           template_effect(() => {
             set_attribute2(small_4, "id", `${get(id) ?? ""}-error`);
@@ -23034,7 +23599,7 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, small_4);
         };
         if_block(node_9, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_10);
+          if ($$props.error !== null) $$render(consequent_11);
         });
       }
       var small_5 = sibling(node_9, 2);
@@ -23083,21 +23648,21 @@ function SettingField($$anchor, $$props) {
       remove_input_defaults(input_1);
       var node_10 = sibling(input_1, 2);
       {
-        var consequent_12 = ($$anchor3) => {
+        var consequent_13 = ($$anchor3) => {
           var span_1 = root_83();
           var text_16 = only_child(span_1, true);
           template_effect(() => set_text(text_16, $$props.definition.unit));
           append($$anchor3, span_1);
         };
         if_block(node_10, ($$render) => {
-          if ($$props.definition.unit) $$render(consequent_12);
+          if ($$props.definition.unit) $$render(consequent_13);
         });
       }
       reset(div_6);
       var node_11 = sibling(div_6, 2);
       {
-        var consequent_13 = ($$anchor3) => {
-          var small_6 = root_19();
+        var consequent_14 = ($$anchor3) => {
+          var small_6 = root_111();
           var text_17 = only_child(small_6, true);
           template_effect(() => {
             set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
@@ -23106,20 +23671,20 @@ function SettingField($$anchor, $$props) {
           append($$anchor3, small_6);
         };
         if_block(node_11, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_13);
+          if ($$props.error !== null) $$render(consequent_14);
         });
       }
       var small_7 = sibling(node_11, 2);
       var text_18 = child(small_7);
       var node_12 = sibling(text_18);
       {
-        var consequent_14 = ($$anchor3) => {
+        var consequent_15 = ($$anchor3) => {
           var text_19 = text();
           template_effect(() => set_text(text_19, `${get(fallback2) ?? ""}.`));
           append($$anchor3, text_19);
         };
         if_block(node_12, ($$render) => {
-          if (get(fallback2)) $$render(consequent_14);
+          if (get(fallback2)) $$render(consequent_15);
         });
       }
       reset(small_7);
@@ -23164,13 +23729,14 @@ function SettingField($$anchor, $$props) {
     };
     if_block(node, ($$render) => {
       if ($$props.definition.kind === "boolean") $$render(consequent);
+      else if ($$props.definition.kind === "sensors") $$render(consequent_1, 1);
       else if ($$props.definition.kind === "sensor" && hass())
-        $$render(consequent_2, 1);
+        $$render(consequent_3, 2);
       else if ($$props.definition.kind === "output" && hass())
-        $$render(consequent_4, 2);
+        $$render(consequent_5, 3);
       else if ($$props.definition.kind === "price_area")
-        $$render(consequent_7, 3);
-      else if ($$props.definition.kind === "sensor") $$render(consequent_11, 4);
+        $$render(consequent_8, 4);
+      else if ($$props.definition.kind === "sensor") $$render(consequent_12, 5);
       else $$render(alternate_1, -1);
     });
   }
@@ -23191,10 +23757,13 @@ var GROUPS = [
 ];
 var OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 var INDOOR_SENSOR = "indoor_temperature_sensor";
-var SENSOR_DEFINITIONS = [OUTDOOR_SENSOR, INDOOR_SENSOR].map((key2) => ({
+var SENSOR_DEFINITIONS = [
+  [OUTDOOR_SENSOR, "sensor"],
+  [INDOOR_SENSOR, "sensors"],
+].map(([key2, kind]) => ({
   key: key2,
   group: "sensors",
-  kind: "sensor",
+  kind,
   default: "",
   minimum: null,
   maximum: null,
@@ -23205,7 +23774,7 @@ function withSensors(settings, sensors) {
   return {
     ...settings,
     [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
-    [INDOOR_SENSOR]: sensors.indoor ?? "",
+    [INDOOR_SENSOR]: joinSensors(sensors.indoor),
   };
 }
 function splitChanges(changes, saved) {
@@ -23219,7 +23788,7 @@ function splitChanges(changes, saved) {
       ? null
       : {
           outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
-          indoor: String(indoor ?? saved[INDOOR_SENSOR] ?? ""),
+          indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
         };
   return { sensors, options };
 }
@@ -23239,6 +23808,9 @@ function parseField(definition, raw) {
   const text2 = String(raw).trim();
   if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
     return succeed2(text2);
+  }
+  if (definition.kind === "sensors") {
+    return succeed2(joinSensors(splitSensors(text2)));
   }
   if (text2 === "") {
     return fail2("required");
@@ -23305,10 +23877,11 @@ function crossFieldErrors(values) {
       errors[key2] = "sensor_required";
     }
   }
+  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
   if (
     values[INDOOR_SENSOR] !== void 0 &&
-    values[INDOOR_SENSOR] !== "" &&
-    values[INDOOR_SENSOR] === values[OUTDOOR_SENSOR]
+    outdoor !== "" &&
+    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
   ) {
     errors[INDOOR_SENSOR] ??= "same_sensor";
   }
@@ -23319,14 +23892,14 @@ function inGroup(definitions, group) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
-var root11 = from_html(`<li><button type="button"> </button></li>`);
-var root_110 = from_html(
+var root13 = from_html(`<li><button type="button"> </button></li>`);
+var root_113 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!></div></section>`,
 );
-var root_29 = from_html(`<p> </p> <!> <!>`, 1);
-var root_39 = from_html(`<p> </p>`);
-var root_47 = from_html(`<p class="error"> </p>`);
-var root_56 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
+var root_211 = from_html(`<p> </p> <!> <!>`, 1);
+var root_311 = from_html(`<p> </p>`);
+var root_48 = from_html(`<p class="error"> </p>`);
+var root_57 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
 var root_65 = from_html(
   `<div class="kmp-settings"><ul class="kmp-toc"></ul> <form novalidate=""><!> <!></form></div>`,
 );
@@ -23519,7 +24092,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var li = root11();
+      var li = root13();
       var button = child(li);
       var text_1 = only_child(button, true);
       reset(li);
@@ -23537,7 +24110,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var section_1 = root_110();
+      var section_1 = root_113();
       var header = child(section_1);
       var h2 = child(header);
       var text_2 = only_child(h2, true);
@@ -23656,11 +24229,11 @@ function SettingsView($$anchor, $$props) {
   var node_3 = sibling(node, 2);
   {
     var consequent_4 = ($$anchor2) => {
-      var div_2 = root_56();
+      var div_2 = root_57();
       var node_4 = child(div_2);
       {
         var consequent_1 = ($$anchor3) => {
-          var fragment_2 = root_29();
+          var fragment_2 = root_211();
           var p_1 = first_child(fragment_2);
           var text_4 = only_child(p_1, true);
           var node_5 = sibling(p_1, 2);
@@ -23723,7 +24296,7 @@ function SettingsView($$anchor, $$props) {
           append($$anchor3, fragment_2);
         };
         var consequent_2 = ($$anchor3) => {
-          var p_2 = root_39();
+          var p_2 = root_311();
           var text_7 = only_child(p_2, true);
           template_effect(
             ($0) => set_text(text_7, $0),
@@ -23739,7 +24312,7 @@ function SettingsView($$anchor, $$props) {
       var node_7 = sibling(node_4, 2);
       {
         var consequent_3 = ($$anchor3) => {
-          var p_3 = root_47();
+          var p_3 = root_48();
           var text_8 = only_child(p_3, true);
           template_effect(() => set_text(text_8, get(saveError)));
           append($$anchor3, p_3);
@@ -23773,53 +24346,155 @@ function SettingsView($$anchor, $$props) {
 delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SetupView.svelte
-var root12 = from_html(`<p class="error"> </p>`);
-var root_111 = from_html(`<div class="kmp-setup-loading"><!></div>`);
-var root_210 = from_html(`<p> </p>`);
-var root_310 = from_svg(
+var marker = ($$anchor, done3 = noop) => {
+  var span = root_114();
+  var node = child(span);
+  {
+    var consequent = ($$anchor2) => {
+      var svg = root14();
+      append($$anchor2, svg);
+    };
+    if_block(node, ($$render) => {
+      if (done3()) $$render(consequent);
+    });
+  }
+  reset(span);
+  append($$anchor, span);
+};
+var root14 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_48 = from_html(
-  `<div class="kmp-choice"><span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span> <!></div>`,
+var root_114 = from_html(
+  `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
-var root_57 = from_html(
+var root_212 = from_html(
   `<input class="kmp-setup-search" type="search" autocomplete="off"/>`,
 );
-var root_66 = from_html(
-  `<label class="kmp-option"><input type="radio"/> <span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span></label>`,
+var root_312 = from_html(
+  `<span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span>`,
+  1,
 );
-var root_74 = from_html(`<p class="kmp-picker-empty"> </p>`);
+var root_49 = from_html(`<p class="error"> </p>`);
+var root_58 = from_html(`<div class="kmp-setup-loading"><!></div>`);
+var root_66 = from_html(`<p> </p>`);
+var root_74 = from_html(`<div class="kmp-choice"><!> <!></div>`);
 var root_84 = from_html(
+  `<label class="kmp-option"><input type="radio" name="kmp-outdoor"/> <!></label>`,
+);
+var root_94 = from_html(`<p class="kmp-picker-empty"> </p>`);
+var root_103 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div>`,
   1,
 );
-var root_94 = from_html(
-  `<li><span class="kmp-marker" aria-hidden="true"><!></span> <fieldset class="kmp-step"><legend class="kmp-step-label"> </legend> <!></fieldset></li>`,
-);
-var root_103 = from_html(`<p class="error" role="alert"> </p>`);
-var root_113 = from_html(
-  `<form><ol></ol> <div class="kmp-setup-actions"><!> <!></div></form>`,
+var root_115 = from_html(
+  `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_123 = from_html(
+  `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div> <!>`,
+  1,
+);
+var root_133 = from_html(`<p class="kmp-step-sensor"> </p>`);
+var root_142 = from_html(`<p class="error" role="alert"> </p>`);
+var root_152 = from_html(
+  `<form><ol><li><!> <fieldset class="kmp-step"><legend class="kmp-step-label"> </legend> <!></fieldset></li> <li><!> <fieldset class="kmp-step"><legend class="kmp-step-label"> </legend> <!></fieldset></li></ol> <div class="kmp-setup-actions"><!> <!></div></form>`,
+);
+var root_162 = from_html(
   `<section class="kmp-checklist kmp-setup" aria-labelledby="kmp-setup-title"><h2 id="kmp-setup-title"> </h2> <p class="kmp-checklist-intro"> </p> <!></section>`,
 );
 function SetupView($$anchor, $$props) {
   push($$props, true);
+  const searchBox = ($$anchor2, role = noop) => {
+    var fragment = comment();
+    var node_1 = first_child(fragment);
+    {
+      var consequent_1 = ($$anchor3) => {
+        var input = root_212();
+        remove_input_defaults(input);
+        template_effect(
+          ($0, $1) => {
+            set_attribute2(input, "placeholder", $0);
+            set_attribute2(input, "aria-label", $1);
+          },
+          [() => $$props.t("setup_search"), () => $$props.t("setup_search")],
+        );
+        bind_value(
+          input,
+          () => search[role()],
+          ($$value) => (search[role()] = $$value),
+        );
+        append($$anchor3, input);
+      };
+      if_block(node_1, ($$render) => {
+        if ((get(sensors)?.length ?? 0) >= SEARCH_FROM) $$render(consequent_1);
+      });
+    }
+    append($$anchor2, fragment);
+  };
+  const optionText = (
+    $$anchor2,
+    sensor = noop,
+    selected = noop,
+    series = noop,
+  ) => {
+    var fragment_1 = root_312();
+    var span_1 = first_child(fragment_1);
+    var span_2 = child(span_1);
+    var text2 = only_child(span_2, true);
+    var small = sibling(span_2, 2);
+    var text_1 = only_child(small, true);
+    reset(span_1);
+    var span_3 = sibling(span_1, 2);
+    let classes;
+    var text_2 = only_child(span_3, true);
+    template_effect(
+      ($0, $1, $2, $3) => {
+        set_text(text2, sensor().name);
+        set_text(text_1, $0);
+        classes = set_class(span_3, 1, "kmp-value", null, classes, {
+          mark: $1,
+          missing: $2,
+        });
+        set_attribute2(span_3, "data-series", series());
+        set_text(text_2, $3);
+      },
+      [
+        () => place(sensor()),
+        () => selected() && reading(sensor()) !== null,
+        () => reading(sensor()) === null,
+        () => value(sensor()),
+      ],
+    );
+    append($$anchor2, fragment_1);
+  };
   const SEARCH_FROM = 7;
   let sensors = state(null);
   let loadError = state(null);
-  let chosen = state(proxy({ outdoor: null, indoor: null }));
+  let outdoor = state(null);
+  let indoor = state(proxy([]));
   let search = proxy({ outdoor: "", indoor: "" });
-  let editing = state(null);
+  let editingOutdoor = state(false);
   let saving = state(false);
   let saveError = state(null);
-  const roles = [
-    { role: "outdoor", series: "measured" },
-    { role: "indoor", series: "indoor" },
-  ];
-  const other = { outdoor: "indoor", indoor: "outdoor" };
   const ready = user_derived(
-    () => get(chosen).outdoor !== null && get(chosen).indoor !== null,
+    () => get(outdoor) !== null && get(indoor).length > 0,
+  );
+  const outdoorOpen = user_derived(
+    () => get(outdoor) === null || get(editingOutdoor),
+  );
+  const indoorOpen = user_derived(
+    () => get(outdoor) !== null && !get(editingOutdoor),
+  );
+  const preview = user_derived(() =>
+    vote(
+      get(indoor).map((entityId) => {
+        const sensor = find(entityId);
+        return {
+          entity_id: entityId,
+          name: sensor?.name ?? null,
+          value: sensor ? reading(sensor) : null,
+        };
+      }),
+    ),
   );
   onMount(async () => {
     try {
@@ -23832,28 +24507,37 @@ function SetupView($$anchor, $$props) {
       );
     }
   });
-  function choose(role, entityId) {
-    set(chosen, { ...get(chosen), [role]: entityId }, true);
-    set(editing, null);
+  function find(entityId) {
+    return get(sensors)?.find((sensor) => sensor.entity_id === entityId);
+  }
+  function chooseOutdoor(entityId) {
+    set(outdoor, entityId, true);
+    set(
+      indoor,
+      get(indoor).filter((item) => item !== entityId),
+      true,
+    );
+    set(editingOutdoor, false);
     set(saveError, null);
   }
-  function open(role) {
-    return get(editing) === null
-      ? get(chosen)[role] === null && phase(role) === "current"
-      : get(editing) === role;
-  }
-  function choice(role) {
-    return get(sensors)?.find(
-      (sensor) => sensor.entity_id === get(chosen)[role],
+  function toggleIndoor(entityId, checked) {
+    set(
+      indoor,
+      checked
+        ? [...get(indoor).filter((item) => item !== entityId), entityId]
+        : get(indoor).filter((item) => item !== entityId),
+      true,
     );
+    set(saveError, null);
   }
   function phase(role) {
-    if (get(chosen)[role] !== null) {
+    if (role === "outdoor") {
+      return get(outdoor) === null ? "current" : "done";
+    }
+    if (get(indoor).length > 0) {
       return "done";
     }
-    return role === "outdoor" || get(chosen).outdoor !== null
-      ? "current"
-      : "pending";
+    return get(outdoor) === null ? "pending" : "current";
   }
   function value(sensor) {
     const number3 = reading(sensor);
@@ -23868,15 +24552,15 @@ function SetupView($$anchor, $$props) {
   }
   async function save2(event2) {
     event2.preventDefault();
-    if (!get(chosen).outdoor || !get(chosen).indoor) {
+    if (!get(outdoor) || get(indoor).length === 0) {
       return;
     }
     set(saving, true);
     set(saveError, null);
     try {
       const result2 = await $$props.session.saveSensors(
-        get(chosen).outdoor,
-        get(chosen).indoor,
+        get(outdoor),
+        get(indoor),
       );
       if (!result2.saved) {
         const key2 = `setup_error_${result2.error}`;
@@ -23898,263 +24582,263 @@ function SetupView($$anchor, $$props) {
       set(saving, false);
     }
   }
-  var section = root_123();
+  var section = root_162();
   var h2 = child(section);
-  var text2 = only_child(h2, true);
+  var text_3 = only_child(h2, true);
   var p = sibling(h2, 2);
-  var text_1 = only_child(p, true);
-  var node = sibling(p, 2);
+  var text_4 = only_child(p, true);
+  var node_2 = sibling(p, 2);
   {
-    var consequent = ($$anchor2) => {
-      var p_1 = root12();
-      var text_2 = only_child(p_1, true);
+    var consequent_2 = ($$anchor2) => {
+      var p_1 = root_49();
+      var text_5 = only_child(p_1, true);
       template_effect(
-        ($0) => set_text(text_2, $0),
+        ($0) => set_text(text_5, $0),
         [() => $$props.t("setup_load_failed", { error: get(loadError) })],
       );
       append($$anchor2, p_1);
     };
-    var consequent_1 = ($$anchor2) => {
-      var div = root_111();
-      var node_1 = child(div);
-      Loader(node_1, {});
+    var consequent_3 = ($$anchor2) => {
+      var div = root_58();
+      var node_3 = child(div);
+      Loader(node_3, {});
       reset(div);
       append($$anchor2, div);
     };
-    var consequent_2 = ($$anchor2) => {
-      var p_2 = root_210();
-      var text_3 = only_child(p_2, true);
+    var consequent_4 = ($$anchor2) => {
+      var p_2 = root_66();
+      var text_6 = only_child(p_2, true);
       template_effect(
-        ($0) => set_text(text_3, $0),
+        ($0) => set_text(text_6, $0),
         [() => $$props.t("setup_no_sensors")],
       );
       append($$anchor2, p_2);
     };
     var alternate_1 = ($$anchor2) => {
-      var form = root_113();
+      var form = root_152();
       var ol = child(form);
-      each(
-        ol,
-        21,
-        () => roles,
-        ({ role, series }) => role,
-        ($$anchor3, $$item) => {
-          let role = () => get($$item).role;
-          let series = () => get($$item).series;
-          const list = user_derived(() =>
-            candidates(
-              get(sensors),
-              role(),
-              search[role()],
-              get(chosen)[other[role()]],
-            ),
-          );
-          var li = root_94();
-          var span = child(li);
-          var node_2 = child(span);
-          {
-            var consequent_3 = ($$anchor4) => {
-              var svg = root_310();
-              append($$anchor4, svg);
-            };
-            if_block(node_2, ($$render) => {
-              if (get(chosen)[role()] !== null) $$render(consequent_3);
-            });
-          }
-          reset(span);
-          var fieldset = sibling(span, 2);
-          var legend = child(fieldset);
-          var text_4 = only_child(legend, true);
-          var node_3 = sibling(legend, 2);
+      var li = child(ol);
+      var node_4 = child(li);
+      marker(node_4, () => get(outdoor) !== null);
+      var fieldset = sibling(node_4, 2);
+      var legend = child(fieldset);
+      var text_7 = only_child(legend, true);
+      var node_5 = sibling(legend, 2);
+      {
+        var consequent_6 = ($$anchor3) => {
+          const sensor = user_derived(() => find(get(outdoor)));
+          var fragment_2 = comment();
+          var node_6 = first_child(fragment_2);
           {
             var consequent_5 = ($$anchor4) => {
-              const sensor = user_derived(() => choice(role()));
-              var fragment = comment();
-              var node_4 = first_child(fragment);
-              {
-                var consequent_4 = ($$anchor5) => {
-                  var div_1 = root_48();
-                  var span_1 = child(div_1);
-                  var span_2 = child(span_1);
-                  var text_5 = only_child(span_2, true);
-                  var small = sibling(span_2, 2);
-                  var text_6 = only_child(small, true);
-                  reset(span_1);
-                  var span_3 = sibling(span_1, 2);
-                  let classes;
-                  var text_7 = only_child(span_3, true);
-                  var node_5 = sibling(span_3, 2);
-                  Button(node_5, {
-                    variant: "ghost",
-                    type: "button",
-                    onclick: () => set(editing, role(), true),
-                    children: ($$anchor6, $$slotProps) => {
-                      next();
-                      var text_8 = text();
-                      template_effect(
-                        ($0) => set_text(text_8, $0),
-                        [() => $$props.t("setup_change")],
-                      );
-                      append($$anchor6, text_8);
-                    },
-                    $$slots: { default: true },
-                  });
-                  reset(div_1);
-                  template_effect(
-                    ($0, $1, $2, $3) => {
-                      set_text(text_5, get(sensor).name);
-                      set_text(text_6, $0);
-                      classes = set_class(
-                        span_3,
-                        1,
-                        "kmp-value",
-                        null,
-                        classes,
-                        { mark: $1, missing: $2 },
-                      );
-                      set_attribute2(span_3, "data-series", series());
-                      set_text(text_7, $3);
-                    },
-                    [
-                      () => place(get(sensor)),
-                      () => reading(get(sensor)) !== null,
-                      () => reading(get(sensor)) === null,
-                      () => value(get(sensor)),
-                    ],
-                  );
-                  append($$anchor5, div_1);
-                };
-                if_block(node_4, ($$render) => {
-                  if (get(sensor)) $$render(consequent_4);
-                });
-              }
-              append($$anchor4, fragment);
-            };
-            var d = user_derived(() => !open(role()));
-            var alternate = ($$anchor4) => {
-              var fragment_2 = root_84();
-              var p_3 = first_child(fragment_2);
-              var text_9 = only_child(p_3, true);
-              var node_6 = sibling(p_3, 2);
-              {
-                var consequent_6 = ($$anchor5) => {
-                  var input = root_57();
-                  remove_input_defaults(input);
-                  template_effect(
-                    ($0, $1) => {
-                      set_attribute2(input, "placeholder", $0);
-                      set_attribute2(input, "aria-label", $1);
-                    },
-                    [
-                      () => $$props.t("setup_search"),
-                      () => $$props.t("setup_search"),
-                    ],
-                  );
-                  bind_value(
-                    input,
-                    () => search[role()],
-                    ($$value) => (search[role()] = $$value),
-                  );
-                  append($$anchor5, input);
-                };
-                if_block(node_6, ($$render) => {
-                  if (get(sensors).length >= SEARCH_FROM)
-                    $$render(consequent_6);
-                });
-              }
-              var div_2 = sibling(node_6, 2);
-              each(
-                div_2,
-                21,
-                () => get(list),
-                (sensor) => sensor.entity_id,
-                ($$anchor5, sensor) => {
-                  const selected = user_derived(
-                    () => get(chosen)[role()] === get(sensor).entity_id,
-                  );
-                  var label = root_66();
-                  var input_1 = child(label);
-                  remove_input_defaults(input_1);
-                  var span_4 = sibling(input_1, 2);
-                  var span_5 = child(span_4);
-                  var text_10 = only_child(span_5, true);
-                  var small_1 = sibling(span_5, 2);
-                  var text_11 = only_child(small_1, true);
-                  reset(span_4);
-                  var span_6 = sibling(span_4, 2);
-                  let classes_1;
-                  var text_12 = only_child(span_6, true);
-                  reset(label);
-                  template_effect(
-                    ($0, $1, $2, $3) => {
-                      set_attribute2(input_1, "name", `kmp-${role() ?? ""}`);
-                      set_value(input_1, get(sensor).entity_id);
-                      set_checked(input_1, get(selected));
-                      set_text(text_10, get(sensor).name);
-                      set_text(text_11, $0);
-                      classes_1 = set_class(
-                        span_6,
-                        1,
-                        "kmp-value",
-                        null,
-                        classes_1,
-                        { mark: $1, missing: $2 },
-                      );
-                      set_attribute2(span_6, "data-series", series());
-                      set_text(text_12, $3);
-                    },
-                    [
-                      () => place(get(sensor)),
-                      () => get(selected) && reading(get(sensor)) !== null,
-                      () => reading(get(sensor)) === null,
-                      () => value(get(sensor)),
-                    ],
-                  );
-                  delegated("change", input_1, () =>
-                    choose(role(), get(sensor).entity_id),
-                  );
-                  append($$anchor5, label);
-                },
-                ($$anchor5) => {
-                  var p_4 = root_74();
-                  var text_13 = only_child(p_4, true);
-                  template_effect(
-                    ($0) => set_text(text_13, $0),
-                    [() => $$props.t("setup_no_match")],
-                  );
-                  append($$anchor5, p_4);
-                },
+              var div_1 = root_74();
+              var node_7 = child(div_1);
+              optionText(
+                node_7,
+                () => get(sensor),
+                () => true,
+                () => "measured",
               );
-              reset(div_2);
-              template_effect(
-                ($0) => set_text(text_9, $0),
-                [() => $$props.t(`setup_${role()}_help`)],
-              );
-              append($$anchor4, fragment_2);
+              var node_8 = sibling(node_7, 2);
+              Button(node_8, {
+                variant: "ghost",
+                type: "button",
+                onclick: () => set(editingOutdoor, true),
+                children: ($$anchor5, $$slotProps) => {
+                  next();
+                  var text_8 = text();
+                  template_effect(
+                    ($0) => set_text(text_8, $0),
+                    [() => $$props.t("setup_change")],
+                  );
+                  append($$anchor5, text_8);
+                },
+                $$slots: { default: true },
+              });
+              reset(div_1);
+              append($$anchor4, div_1);
             };
-            if_block(node_3, ($$render) => {
-              if (get(d)) $$render(consequent_5);
-              else $$render(alternate, -1);
+            if_block(node_6, ($$render) => {
+              if (get(sensor)) $$render(consequent_5);
             });
           }
-          reset(fieldset);
-          reset(li);
-          template_effect(
-            ($0, $1) => {
-              set_attribute2(li, "data-phase", $0);
-              set_text(text_4, $1);
+          append($$anchor3, fragment_2);
+        };
+        var alternate = ($$anchor3) => {
+          var fragment_4 = root_103();
+          var p_3 = first_child(fragment_4);
+          var text_9 = only_child(p_3, true);
+          var node_9 = sibling(p_3, 2);
+          searchBox(node_9, () => "outdoor");
+          var div_2 = sibling(node_9, 2);
+          each(
+            div_2,
+            21,
+            () => candidates(get(sensors), "outdoor", search.outdoor, null),
+            (sensor) => sensor.entity_id,
+            ($$anchor4, sensor) => {
+              const selected = user_derived(
+                () => get(outdoor) === get(sensor).entity_id,
+              );
+              var label = root_84();
+              var input_1 = child(label);
+              remove_input_defaults(input_1);
+              var node_10 = sibling(input_1, 2);
+              optionText(
+                node_10,
+                () => get(sensor),
+                () => get(selected),
+                () => "measured",
+              );
+              reset(label);
+              template_effect(() => {
+                set_value(input_1, get(sensor).entity_id);
+                set_checked(input_1, get(selected));
+              });
+              delegated("change", input_1, () =>
+                chooseOutdoor(get(sensor).entity_id),
+              );
+              append($$anchor4, label);
             },
-            [() => phase(role()), () => $$props.t(`setup_${role()}_question`)],
+            ($$anchor4) => {
+              var p_4 = root_94();
+              var text_10 = only_child(p_4, true);
+              template_effect(
+                ($0) => set_text(text_10, $0),
+                [() => $$props.t("setup_no_match")],
+              );
+              append($$anchor4, p_4);
+            },
           );
-          append($$anchor3, li);
-        },
-      );
+          reset(div_2);
+          template_effect(
+            ($0) => set_text(text_9, $0),
+            [() => $$props.t("setup_outdoor_help")],
+          );
+          append($$anchor3, fragment_4);
+        };
+        if_block(node_5, ($$render) => {
+          if (!get(outdoorOpen)) $$render(consequent_6);
+          else $$render(alternate, -1);
+        });
+      }
+      reset(fieldset);
+      reset(li);
+      var li_1 = sibling(li, 2);
+      var node_11 = child(li_1);
+      marker(node_11, () => get(indoor).length > 0);
+      var fieldset_1 = sibling(node_11, 2);
+      var legend_1 = child(fieldset_1);
+      var text_11 = only_child(legend_1, true);
+      var node_12 = sibling(legend_1, 2);
+      {
+        var consequent_8 = ($$anchor3) => {
+          var fragment_5 = root_123();
+          var p_5 = first_child(fragment_5);
+          var text_12 = only_child(p_5, true);
+          var node_13 = sibling(p_5, 2);
+          searchBox(node_13, () => "indoor");
+          var div_3 = sibling(node_13, 2);
+          each(
+            div_3,
+            21,
+            () =>
+              candidates(get(sensors), "indoor", search.indoor, get(outdoor)),
+            (sensor) => sensor.entity_id,
+            ($$anchor4, sensor) => {
+              const selected = user_derived(() =>
+                get(indoor).includes(get(sensor).entity_id),
+              );
+              var label_1 = root_115();
+              var input_2 = child(label_1);
+              remove_input_defaults(input_2);
+              var node_14 = sibling(input_2, 2);
+              optionText(
+                node_14,
+                () => get(sensor),
+                () => get(selected),
+                () => "indoor",
+              );
+              reset(label_1);
+              template_effect(() => {
+                set_value(input_2, get(sensor).entity_id);
+                set_checked(input_2, get(selected));
+              });
+              delegated("change", input_2, (event2) =>
+                toggleIndoor(
+                  get(sensor).entity_id,
+                  event2.currentTarget.checked,
+                ),
+              );
+              append($$anchor4, label_1);
+            },
+            ($$anchor4) => {
+              var p_6 = root_94();
+              var text_13 = only_child(p_6, true);
+              template_effect(
+                ($0) => set_text(text_13, $0),
+                [() => $$props.t("setup_no_match")],
+              );
+              append($$anchor4, p_6);
+            },
+          );
+          reset(div_3);
+          var node_15 = sibling(div_3, 2);
+          {
+            var consequent_7 = ($$anchor4) => {
+              IndoorVote($$anchor4, {
+                get readings() {
+                  return get(preview).readings;
+                },
+                get middle() {
+                  return get(preview).middle;
+                },
+                get t() {
+                  return $$props.t;
+                },
+                get locale() {
+                  return $$props.locale;
+                },
+              });
+            };
+            if_block(node_15, ($$render) => {
+              if (get(indoor).length > 1 && get(preview).middle !== null)
+                $$render(consequent_7);
+            });
+          }
+          template_effect(
+            ($0) => set_text(text_12, $0),
+            [() => $$props.t("setup_indoor_help")],
+          );
+          append($$anchor3, fragment_5);
+        };
+        var consequent_9 = ($$anchor3) => {
+          var p_7 = root_133();
+          var text_14 = only_child(p_7, true);
+          template_effect(
+            ($0) => set_text(text_14, $0),
+            [
+              () =>
+                get(indoor)
+                  .map((entityId) => find(entityId)?.name ?? entityId)
+                  .join(", "),
+            ],
+          );
+          append($$anchor3, p_7);
+        };
+        if_block(node_12, ($$render) => {
+          if (get(indoorOpen)) $$render(consequent_8);
+          else if (get(indoor).length > 0) $$render(consequent_9, 1);
+        });
+      }
+      reset(fieldset_1);
+      reset(li_1);
       reset(ol);
-      var div_3 = sibling(ol, 2);
-      var node_7 = child(div_3);
+      var div_4 = sibling(ol, 2);
+      var node_16 = child(div_4);
       {
         let $0 = user_derived(() => !get(ready) || get(saving));
-        Button(node_7, {
+        Button(node_16, {
           variant: "primary",
           type: "submit",
           get loading() {
@@ -24165,45 +24849,59 @@ function SetupView($$anchor, $$props) {
           },
           children: ($$anchor3, $$slotProps) => {
             next();
-            var text_14 = text();
+            var text_15 = text();
             template_effect(
-              ($02) => set_text(text_14, $02),
+              ($02) => set_text(text_15, $02),
               [() => $$props.t(get(saving) ? "saving" : "setup_start")],
             );
-            append($$anchor3, text_14);
+            append($$anchor3, text_15);
           },
           $$slots: { default: true },
         });
       }
-      var node_8 = sibling(node_7, 2);
+      var node_17 = sibling(node_16, 2);
       {
-        var consequent_7 = ($$anchor3) => {
-          var p_5 = root_103();
-          var text_15 = only_child(p_5, true);
-          template_effect(() => set_text(text_15, get(saveError)));
-          append($$anchor3, p_5);
+        var consequent_10 = ($$anchor3) => {
+          var p_8 = root_142();
+          var text_16 = only_child(p_8, true);
+          template_effect(() => set_text(text_16, get(saveError)));
+          append($$anchor3, p_8);
         };
-        if_block(node_8, ($$render) => {
-          if (get(saveError)) $$render(consequent_7);
+        if_block(node_17, ($$render) => {
+          if (get(saveError)) $$render(consequent_10);
         });
       }
-      reset(div_3);
+      reset(div_4);
       reset(form);
+      template_effect(
+        ($0, $1, $2, $3) => {
+          set_attribute2(li, "data-phase", $0);
+          set_text(text_7, $1);
+          set_attribute2(li_1, "data-phase", $2);
+          set_text(text_11, $3);
+        },
+        [
+          () => phase("outdoor"),
+          () => $$props.t("setup_outdoor_question"),
+          () => phase("indoor"),
+          () => $$props.t("setup_indoor_question"),
+        ],
+      );
       event("submit", form, save2);
       append($$anchor2, form);
     };
-    if_block(node, ($$render) => {
-      if (get(loadError)) $$render(consequent);
-      else if (get(sensors) === null) $$render(consequent_1, 1);
-      else if (get(sensors).length === 0) $$render(consequent_2, 2);
+    if_block(node_2, ($$render) => {
+      if (get(loadError)) $$render(consequent_2);
+      else if (get(sensors) === null) $$render(consequent_3, 1);
+      else if (get(sensors).length === 0) $$render(consequent_4, 2);
       else $$render(alternate_1, -1);
     });
   }
   reset(section);
   template_effect(
     ($0, $1) => {
-      set_text(text2, $0);
-      set_text(text_1, $1);
+      set_text(text_3, $0);
+      set_text(text_4, $1);
     },
     [() => $$props.t("setup_title"), () => $$props.t("setup_intro")],
   );
@@ -24213,12 +24911,12 @@ function SetupView($$anchor, $$props) {
 delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
-var root13 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
-var root_114 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_211 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
-var root_311 = from_html(`<option> </option>`);
-var root_49 = from_html(`<label class="kmp-entry"> <select></select></label>`);
-var root_58 = from_html(
+var root15 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
+var root_116 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_213 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
+var root_313 = from_html(`<option> </option>`);
+var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
+var root_59 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
@@ -24287,7 +24985,7 @@ function App($$anchor, $$props) {
   var node = child(main);
   {
     var consequent = ($$anchor2) => {
-      var div_2 = root13();
+      var div_2 = root15();
       var p = child(div_2);
       var text_1 = only_child(p, true);
       var node_1 = sibling(p, 2);
@@ -24327,7 +25025,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_114();
+      var div_3 = root_116();
       var p_1 = child(div_3);
       var text_3 = only_child(p_1, true);
       reset(div_3);
@@ -24338,7 +25036,7 @@ function App($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var consequent_3 = ($$anchor2) => {
-      var div_4 = root_211();
+      var div_4 = root_213();
       var node_2 = child(div_4);
       Loader(node_2, {});
       var p_2 = sibling(node_2, 2);
@@ -24370,7 +25068,7 @@ function App($$anchor, $$props) {
       append($$anchor2, fragment_2);
     };
     var alternate_1 = ($$anchor2) => {
-      var fragment_4 = root_58();
+      var fragment_4 = root_59();
       var div_5 = first_child(fragment_4);
       var nav = child(div_5);
       var button_1 = child(nav);
@@ -24381,7 +25079,7 @@ function App($$anchor, $$props) {
       var node_4 = sibling(nav, 2);
       {
         var consequent_5 = ($$anchor3) => {
-          var label = root_49();
+          var label = root_410();
           var text_7 = child(label);
           var select = sibling(text_7);
           each(
@@ -24390,7 +25088,7 @@ function App($$anchor, $$props) {
             () => get(sessionState).entries,
             (entry) => entry.entry_id,
             ($$anchor4, entry) => {
-              var option2 = root_311();
+              var option2 = root_313();
               var text_8 = only_child(option2, true);
               var option_value = {};
               template_effect(() => {
@@ -24501,7 +25199,7 @@ function App($$anchor, $$props) {
       else if (!get(snapshot2)) $$render(consequent_3, 3);
       else if (
         !get(snapshot2).sensors.outdoor ||
-        !get(snapshot2).sensors.indoor
+        get(snapshot2).sensors.indoor.length === 0
       )
         $$render(consequent_4, 4);
       else $$render(alternate_1, -1);
@@ -27082,6 +27780,183 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   }
 }
 
+.kmp-vote {
+  max-width: 44rem;
+  margin: 2rem 0;
+}
+
+.kmp-vote h3 {
+  color: var(--text-color-kumo-strong);
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.kmp-vote-intro {
+  max-width: 38rem;
+  color: var(--text-color-kumo-subtle);
+  margin: .25rem 0 1rem;
+  font-size: .875rem;
+}
+
+.kmp-vote-plot {
+  --kmp-vote-name: 10rem;
+  --kmp-vote-value: 9rem;
+  --kmp-vote-gap: 1rem;
+  --kmp-vote-axis: 2rem;
+  position: relative;
+}
+
+.kmp-vote-guide {
+  top: 0;
+  right: calc(var(--kmp-vote-value) + var(--kmp-vote-gap));
+  bottom: var(--kmp-vote-axis);
+  left: calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
+  background: linear-gradient(to right, transparent var(--band-from), var(--kmp-indoor) var(--band-from) var(--band-to), transparent var(--band-to));
+  position: absolute;
+}
+
+@supports (color: color-mix(in lab, red, red)) {
+  .kmp-vote-guide {
+    background: linear-gradient(to right, transparent var(--band-from), color-mix(in srgb, var(--kmp-indoor) 7%, transparent) var(--band-from) var(--band-to), transparent var(--band-to));
+  }
+}
+
+.kmp-vote-guide:after {
+  top: 0;
+  bottom: -.375rem;
+  left: var(--middle);
+  background: var(--kmp-indoor);
+  content: "";
+  border-radius: 1px;
+  width: 2px;
+  margin-left: -1px;
+  position: absolute;
+}
+
+.kmp-vote ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: relative;
+}
+
+.kmp-vote li {
+  grid-template-columns: var(--kmp-vote-name) minmax(0, 1fr) var(--kmp-vote-value);
+  align-items: center;
+  column-gap: var(--kmp-vote-gap);
+  min-height: 2.75rem;
+  display: grid;
+}
+
+.kmp-vote-name {
+  color: var(--text-color-kumo-default);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.kmp-vote-track {
+  align-self: stretch;
+  position: relative;
+}
+
+.kmp-vote-track:before {
+  background: var(--kmp-grid);
+  content: "";
+  height: 1px;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+}
+
+.kmp-vote-dot {
+  top: 50%;
+  left: var(--at);
+  box-sizing: border-box;
+  background: var(--text-color-kumo-strong);
+  border-radius: 50%;
+  width: .875rem;
+  height: .875rem;
+  transition: left .4s cubic-bezier(.2, .7, .2, 1);
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.kmp-vote li[data-middle] .kmp-vote-dot {
+  background: var(--kmp-indoor);
+}
+
+.kmp-vote li[data-outlier] .kmp-vote-dot {
+  border: 2px solid var(--kmp-ink-muted);
+  background: var(--color-kumo-canvas);
+}
+
+.kmp-vote li[data-outlier] .kmp-vote-name, .kmp-vote li[data-missing] .kmp-vote-name {
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-vote-value {
+  color: var(--text-color-kumo-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  flex-direction: column;
+  font-weight: 500;
+  display: flex;
+}
+
+.kmp-vote-value small {
+  color: var(--text-color-kumo-subtle);
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.kmp-vote-axis {
+  height: var(--kmp-vote-axis);
+  margin: 0 calc(var(--kmp-vote-value) + var(--kmp-vote-gap)) 0 calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
+  position: relative;
+}
+
+.kmp-vote-axis .kmp-value {
+  top: .5rem;
+  left: var(--middle);
+  color: var(--text-color-kumo-strong);
+  font-size: .875rem;
+  position: absolute;
+  translate: -50%;
+}
+
+@media (max-width: 32rem) {
+  .kmp-vote-plot {
+    --kmp-vote-name: 6.5rem;
+    --kmp-vote-value: 5.75rem;
+    --kmp-vote-gap: .625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kmp-vote-dot {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kmp-vote-guide {
+    background: none;
+  }
+
+  .kmp-vote-guide:after, .kmp-vote-dot, .kmp-vote li[data-middle] .kmp-vote-dot {
+    background: canvastext;
+  }
+
+  .kmp-vote li[data-outlier] .kmp-vote-dot {
+    background: canvas;
+    border-color: canvastext;
+  }
+}
+
 .kmp-chart {
   background: var(--color-kumo-base);
   box-shadow: 0 0 0 1px var(--color-kumo-hairline);
@@ -27367,6 +28242,42 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-field small {
   font-size: .8125rem;
   line-height: 1.4;
+}
+
+.kmp-indoor-label {
+  color: var(--text-color-kumo-default);
+}
+
+.kmp-indoor-list {
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-base);
+  border-radius: .5rem;
+  max-width: 36rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-indoor-list li {
+  border-bottom: 1px solid var(--color-kumo-hairline);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .375rem .375rem .375rem .875rem;
+  display: grid;
+}
+
+.kmp-indoor-list li:last-child {
+  border-bottom: 0;
+}
+
+.kmp-indoor-list .kmp-value.missing {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+.kmp-indoor-field ha-entity-picker, .kmp-indoor-add {
+  max-width: 36rem;
 }
 
 .kmp-input {
@@ -28577,6 +29488,8 @@ var SettingKind = Literals([
   "text",
   // A sensor entity ID, or an empty string for none.
   "sensor",
+  // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
+  "sensors",
   // One of the areas the Nord Pool integration is set up for, or an empty
   // string for its first.
   "price_area",
@@ -28674,6 +29587,14 @@ var ModelCheck = Struct({
   // False while the heat pump follows neither input, so nothing is learned.
   learning: NullOr(Boolean3),
 });
+var IndoorSensor = Struct({
+  entity_id: String5,
+  // Null when Home Assistant has no such entity.
+  name: NullableString,
+  value: NullableNumber,
+  // Far above or below the median, such as a room with a fire going.
+  outlier: NullOr(Literals(["warmer", "colder"])),
+});
 var Snapshot = Struct({
   // Hash of the panel bundle Home Assistant serves.
   panel_version: optional2(NullableString),
@@ -28685,8 +29606,14 @@ var Snapshot = Struct({
   // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
-  // Null until the sensors are chosen in the panel.
-  sensors: Struct({ outdoor: NullableString, indoor: NullableString }),
+  // Null and empty until the sensors are chosen in the panel. The plan follows
+  // the median of the indoor sensors.
+  sensors: Struct({
+    outdoor: NullableString,
+    indoor: ArraySchema(String5),
+  }),
+  // Each indoor sensor's reading at the last plan.
+  indoor_sensors: ArraySchema(IndoorSensor),
   now: Struct({
     indoor: NullableNumber,
     outdoor: NullableNumber,
