@@ -269,6 +269,16 @@
   text-decoration-skip-ink: none;
 }
 
+/* The real outdoor temperature, dashed as in the panel. */
+.kc-value[data-series="outdoor"] {
+  text-decoration-line: underline;
+  text-decoration-color: var(--kc-muted);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+
 .kc-value[data-series="indoor"] {
   text-decoration-color: var(--kc-indoor);
 }

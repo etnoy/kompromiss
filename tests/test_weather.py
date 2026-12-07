@@ -167,6 +167,14 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
     for row in snapshot["plan"]:
         assert row["offset"] == pytest.approx(row["simulated_outdoor"] - row["outdoor"])
 
+    await client.send_json(
+        {"id": 2, "type": "kompromiss/overview", "entry_id": entry.entry_id}
+    )
+    assert (await client.receive_json())["success"]
+    async with asyncio.timeout(30):
+        overview = (await client.receive_json())["event"]
+    assert [row["outdoor"] for row in overview["plan"]] == outdoor
+
     # The forecast is reused until the weather entity updates.
     hass.states.async_set(OUTDOOR, "-2.5")
     await hass.async_block_till_done(wait_background_tasks=True)

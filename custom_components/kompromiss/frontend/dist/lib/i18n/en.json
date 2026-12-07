@@ -96,7 +96,6 @@
   "panel_projected_indoor": "Projected indoor temperature",
   "panel_projected_supply": "Projected supply water temperature",
   "panel_change": "Heating adjustment",
-  "panel_outdoor": "Outdoor temperature",
   "panel_power": "Heat output",
   "panel_price": "Electricity price",
   "panel_price_unit": "Electricity price, {currency}/kWh",
@@ -243,8 +242,14 @@
   "weather_entity": "Weather",
   "weather_entity_help": "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
   "weather_updated": "The plan follows the forecast fetched at {time}.",
-  "weather_waiting": "Fetching the forecast. It is used from the next plan.",
+  "weather_waiting": "Fetching the forecast. The next plan will use it.",
   "weather_failed": "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
   "error_no_hourly_forecast": "That weather entity has no hourly forecast. Choose another one.",
-  "series_forecast": "Forecast outdoors"
+  "series_forecast": "Forecast outdoors",
+  "panel_outdoor_sent": "Outdoor forecast and sent temperature",
+  "forecast_falling": "The forecast drops to {forecast} around {time}.",
+  "forecast_rising": "The forecast rises to {forecast} around {time}.",
+  "forecast_steady": "The forecast stays near {forecast} for the next {hours} hours.",
+  "card_forecast_falling": "Coldest outside around {time}, at {forecast}.",
+  "card_forecast_rising": "Warmest outside around {time}, at {forecast}."
 }

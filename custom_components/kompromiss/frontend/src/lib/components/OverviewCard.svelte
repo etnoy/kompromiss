@@ -22,6 +22,7 @@
     hour12Preference,
   } from "../format.js";
   import { translator } from "../i18n/translations.js";
+  import { forecastTrend } from "../weather.js";
 
   let {
     hass,
@@ -172,6 +173,17 @@
   });
 
   const cheapest = $derived(peak(prices, true));
+
+  // Where the weather is heading over the hours shown.
+  const trend = $derived(
+    forecastTrend(
+      plan.filter((step) => {
+        const start = Date.parse(step.start);
+
+        return Date.parse(step.end) > now && start < now + hours * 3_600_000;
+      }),
+    ),
+  );
 
   const heatNote = $derived.by(() => {
     if (!strongest || strongest.value <= 0) {
@@ -329,6 +341,20 @@
             {t("card_heat_none")}
           {/if}
         </span>
+        {#if trend && trend.kind !== "steady"}
+          <span class="kc-sentence">
+            {@render sentence(t(`card_forecast_${trend.kind}`), {
+              "{forecast}": {
+                text: formatTemperature(trend.value, locale),
+                series: "outdoor",
+              },
+              "{time}": {
+                text: formatClock(trend.start, locale, hour12),
+                series: "",
+              },
+            })}
+          </span>
+        {/if}
         {#if cheapest}
           <span class="kc-sentence">
             {@render sentence(t("card_price_low"), {

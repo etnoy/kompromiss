@@ -273,6 +273,8 @@ def overview(
                 "indoor": row["indoor"],
                 "power": row["power"],
                 "simulated_outdoor": row["simulated_outdoor"],
+                # Only when the plan followed a weather forecast.
+                "outdoor": row["outdoor"],
             }
             for row in _plan(state, controller.supply.curve)
         ],

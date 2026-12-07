@@ -160,6 +160,8 @@ async def test_overview_is_open_to_users_who_are_not_admins(
         "indoor",
         "power",
         "simulated_outdoor",
+        # The forecast outdoor temperature, null without a weather entity.
+        "outdoor",
     }
     # Swedish, as asked: the summary is a sentence for people.
     assert "värme" in overview["summary"].lower()

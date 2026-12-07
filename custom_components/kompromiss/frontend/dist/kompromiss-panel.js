@@ -10492,32 +10492,37 @@ var root_33 = from_svg(
 var root_42 = from_svg(
   `<g><path opacity="0.2"></path><path fill="none" stroke-width="2" stroke-linejoin="round"></path></g>`,
 );
-var root_52 = from_svg(
+var root_52 = from_svg(`<rect></rect>`);
+var root_62 = from_html(
+  `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key"></span> </li></ul></figcaption> <svg aria-hidden="true"><!><!><path fill="none" stroke="var(--kmp-outdoor)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"></path><path fill="none" stroke="var(--kmp-sent)" stroke-width="2" stroke-linejoin="round"></path><!></svg></figure>`,
+);
+var root_72 = from_svg(
   `<line stroke="var(--kmp-ink-muted)" stroke-dasharray="1.5 3" stroke-width="1.5" stroke-linecap="round"></line>`,
 );
-var root_62 = from_html(
+var root_82 = from_html(
   `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><path fill="none" stroke="var(--kmp-supply)" stroke-width="2" stroke-linejoin="round"></path><!></svg></figure>`,
 );
-var root_72 = from_svg(`<rect fill="var(--kmp-heat)"></rect>`);
-var root_82 = from_html(`<p class="kmp-note"> </p>`);
-var root_92 = from_svg(
+var root_92 = from_svg(`<rect fill="var(--kmp-heat)"></rect>`);
+var root_102 = from_html(`<p class="kmp-note"> </p>`);
+var root_112 = from_svg(
   `<svg aria-hidden="true"><!><path fill="none" stroke="var(--kmp-price)" stroke-width="2" stroke-linejoin="round"></path><!></svg>`,
 );
-var root_102 = from_html(
-  `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><path fill="none" stroke="var(--kmp-outdoor)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><!></svg></figure>`,
-);
-var root_112 = from_svg(
+var root_122 = from_svg(
   `<text y="14" font-size="11" fill="var(--text-color-kumo-subtle)"> </text>`,
 );
-var root_122 = from_html(
+var root_132 = from_html(
+  `<dt> </dt> <dd><span class="kmp-key dashed"></span> </dd>`,
+  1,
+);
+var root_14 = from_html(
   `<dt> </dt> <dd><span class="kmp-key"></span> </dd>`,
   1,
 );
-var root_132 = from_html(
-  `<div class="kmp-tooltip"><strong> </strong> <dl><dt> </dt> <dd><span class="kmp-key area"></span> </dd> <dt> </dt> <dd><span class="kmp-key none"></span> </dd> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key block"></span> </dd> <!> <!></dl></div>`,
+var root_15 = from_html(
+  `<div class="kmp-tooltip"><strong> </strong> <dl><dt> </dt> <dd><span class="kmp-key area"></span> </dd> <dt> </dt> <dd><span></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key block"></span> </dd> <!></dl></div>`,
 );
-var root_14 = from_html(
-  `<div class="kmp-chart" tabindex="0" role="slider"><header class="kmp-chart-head"><h2> </h2> <small> </small></header> <div class="kmp-plot" role="presentation"><figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key area"></span> </li> <li><span class="kmp-key area"></span> </li></ul></figcaption> <svg aria-hidden="true"><defs><clipPath><rect x="0" y="0"></rect></clipPath><clipPath><rect x="0"></rect></clipPath></defs><!><!><line stroke="var(--kmp-axis)"></line><!></svg></figure> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key"></span> </li> <li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key dotted"></span> </li> <li><span class="kmp-key dotted"></span> </li></ul></figcaption> <svg aria-hidden="true"><!><rect fill="var(--kmp-indoor)" opacity="0.08"></rect><line stroke="var(--kmp-ink-muted)" stroke-dasharray="6 4"></line><!><path fill="none" stroke="var(--kmp-indoor)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><!></svg></figure> <!> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><!><line stroke="var(--kmp-axis)"></line></svg></figure> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <!></figure> <!> <svg height="20" aria-hidden="true"></svg> <!></div></div>`,
+var root_16 = from_html(
+  `<div class="kmp-chart" tabindex="0" role="slider"><header class="kmp-chart-head"><h2> </h2> <small> </small></header> <div class="kmp-plot" role="presentation"><figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key area"></span> </li> <li><span class="kmp-key area"></span> </li></ul></figcaption> <svg aria-hidden="true"><defs><clipPath><rect x="0" y="0"></rect></clipPath><clipPath><rect x="0"></rect></clipPath></defs><!><!><line stroke="var(--kmp-axis)"></line><!></svg></figure> <!> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key"></span> </li> <li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key dotted"></span> </li> <li><span class="kmp-key dotted"></span> </li></ul></figcaption> <svg aria-hidden="true"><!><rect fill="var(--kmp-indoor)" opacity="0.08"></rect><line stroke="var(--kmp-ink-muted)" stroke-dasharray="6 4"></line><!><path fill="none" stroke="var(--kmp-indoor)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><!></svg></figure> <!> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><!><line stroke="var(--kmp-axis)"></line></svg></figure> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <!></figure> <svg height="20" aria-hidden="true"></svg> <!></div></div>`,
 );
 function ForecastChart($$anchor, $$props) {
   const uid2 = props_id();
@@ -10627,6 +10632,9 @@ function ForecastChart($$anchor, $$props) {
   const outdoor = user_derived(() =>
     segments($$props.plan, (step) => step.outdoor ?? null),
   );
+  const sent = user_derived(() =>
+    segments($$props.plan, (step) => step.simulated_outdoor),
+  );
   const power = user_derived(() =>
     segments($$props.plan, (step) => step.power),
   );
@@ -10659,8 +10667,41 @@ function ForecastChart($$anchor, $$props) {
     ),
   );
   const outdoorScale = user_derived(() =>
-    scale2(definedValues(get(outdoor)), 4, SHORT),
+    scale2(
+      [...definedValues(get(outdoor)), ...definedValues(get(sent))],
+      4,
+      TALL,
+    ),
   );
+  const gaps = user_derived(() => {
+    const bands = [];
+    for (const [index2, step] of $$props.plan.entries()) {
+      const forecast = step.outdoor;
+      const told = step.simulated_outdoor;
+      if (
+        forecast === void 0 ||
+        forecast === null ||
+        told === null ||
+        Math.abs(told - forecast) < 0.05
+      ) {
+        continue;
+      }
+      const left = get(x)(Date.parse(step.start));
+      const top = get(outdoorScale).y(Math.max(told, forecast));
+      bands.push({
+        index: index2,
+        way: told < forecast ? "more" : "less",
+        x: left,
+        y: top,
+        width: Math.max(get(x)(Date.parse(step.end)) - left, 1),
+        height: Math.max(
+          get(outdoorScale).y(Math.min(told, forecast)) - top,
+          1,
+        ),
+      });
+    }
+    return bands;
+  });
   const supplyScale = user_derived(() =>
     scale2(definedValues(get(supply)), 4, SHORT),
   );
@@ -10791,6 +10832,11 @@ function ForecastChart($$anchor, $$props) {
       clock(Date.parse(get(selected).start)),
       `${get(selectedLabel)} ${formatSigned(get(selectedChange), $$props.locale)} \xB0C`,
       `${$$props.t("series_sent")} ${formatTemperature(get(selected).simulated_outdoor, $$props.locale)}`,
+      ...(get(hasForecast)
+        ? [
+            `${$$props.t("series_forecast")} ${formatTemperature(get(selected).outdoor ?? null, $$props.locale)}`,
+          ]
+        : []),
       `${$$props.t("panel_indoor")} ${formatTemperature(get(selected).indoor, $$props.locale)}`,
       `${$$props.t("series_supply")} ${formatTemperature(get(selected).supply ?? null, $$props.locale)}`,
       `${$$props.t("series_power")} ${formatPower(get(selected).power, $$props.locale)}`,
@@ -10799,7 +10845,7 @@ function ForecastChart($$anchor, $$props) {
   function clock(time) {
     return formatClock(time, $$props.locale, $$props.hour12);
   }
-  var div = root_14();
+  var div = root_16();
   set_attribute2(div, "aria-valuemin", 0);
   set_style(div, "", {}, { "--kmp-gutter": "48px" });
   var header = child(div);
@@ -10878,48 +10924,129 @@ function ForecastChart($$anchor, $$props) {
   cursor(node_5, () => TALL);
   reset(svg);
   reset(figure);
-  var figure_1 = sibling(figure, 2);
-  var figcaption_1 = child(figure_1);
-  var h3_1 = child(figcaption_1);
-  var text_7 = only_child(h3_1);
-  var ul_1 = sibling(h3_1, 2);
-  var li_2 = child(ul_1);
-  var span_2 = child(li_2);
-  set_style(span_2, "", {}, { color: "var(--kmp-indoor)" });
-  var text_8 = sibling(span_2, 1, true);
-  reset(li_2);
-  var li_3 = sibling(li_2, 2);
-  var text_9 = sibling(child(li_3), 1, true);
-  reset(li_3);
-  var li_4 = sibling(li_3, 2);
-  var text_10 = sibling(child(li_4), 1, true);
+  var node_6 = sibling(figure, 2);
+  {
+    var consequent_1 = ($$anchor2) => {
+      var figure_1 = root_62();
+      var figcaption_1 = child(figure_1);
+      var h3_1 = child(figcaption_1);
+      var text_7 = only_child(h3_1);
+      var ul_1 = sibling(h3_1, 2);
+      var li_2 = child(ul_1);
+      var span_2 = child(li_2);
+      set_style(span_2, "", {}, { color: "var(--kmp-outdoor)" });
+      var text_8 = sibling(span_2, 1, true);
+      reset(li_2);
+      var li_3 = sibling(li_2, 2);
+      var span_3 = child(li_3);
+      set_style(span_3, "", {}, { color: "var(--kmp-sent)" });
+      var text_9 = sibling(span_3, 1, true);
+      reset(li_3);
+      reset(ul_1);
+      reset(figcaption_1);
+      var svg_1 = sibling(figcaption_1, 2);
+      set_attribute2(svg_1, "height", TALL);
+      var node_7 = child(svg_1);
+      grid(
+        node_7,
+        () => get(outdoorScale).ticks,
+        () => get(outdoorScale).y,
+        () => TALL,
+      );
+      var node_8 = sibling(node_7);
+      each(
+        node_8,
+        17,
+        () => get(gaps),
+        (gap) => gap.index,
+        ($$anchor3, gap) => {
+          var rect_3 = root_52();
+          template_effect(() => {
+            set_attribute2(rect_3, "x", get(gap).x);
+            set_attribute2(rect_3, "y", get(gap).y);
+            set_attribute2(rect_3, "width", get(gap).width);
+            set_attribute2(rect_3, "height", get(gap).height);
+            set_attribute2(rect_3, "fill", `var(--kmp-${get(gap).way ?? ""})`);
+            set_attribute2(
+              rect_3,
+              "opacity",
+              get(hovered) === get(gap).index ? 0.4 : 0.2,
+            );
+          });
+          append($$anchor3, rect_3);
+        },
+      );
+      var path_2 = sibling(node_8);
+      var path_3 = sibling(path_2);
+      var node_9 = sibling(path_3);
+      cursor(node_9, () => TALL);
+      reset(svg_1);
+      reset(figure_1);
+      template_effect(
+        ($0, $1, $2, $3, $4) => {
+          set_text(text_7, `${$0 ?? ""}, \xB0C`);
+          set_text(text_8, $1);
+          set_text(text_9, $2);
+          set_attribute2(svg_1, "width", get(width));
+          set_attribute2(path_2, "d", $3);
+          set_attribute2(path_3, "d", $4);
+        },
+        [
+          () => $$props.t("panel_outdoor_sent"),
+          () => $$props.t("series_forecast"),
+          () => $$props.t("series_sent"),
+          () => stepPath(get(outdoor), get(x), get(outdoorScale).y),
+          () => stepPath(get(sent), get(x), get(outdoorScale).y),
+        ],
+      );
+      append($$anchor2, figure_1);
+    };
+    if_block(node_6, ($$render) => {
+      if (get(hasForecast)) $$render(consequent_1);
+    });
+  }
+  var figure_2 = sibling(node_6, 2);
+  var figcaption_2 = child(figure_2);
+  var h3_2 = child(figcaption_2);
+  var text_10 = only_child(h3_2);
+  var ul_2 = sibling(h3_2, 2);
+  var li_4 = child(ul_2);
+  var span_4 = child(li_4);
+  set_style(span_4, "", {}, { color: "var(--kmp-indoor)" });
+  var text_11 = sibling(span_4, 1, true);
   reset(li_4);
   var li_5 = sibling(li_4, 2);
-  var text_11 = sibling(child(li_5), 1, true);
+  var text_12 = sibling(child(li_5), 1, true);
   reset(li_5);
-  reset(ul_1);
-  reset(figcaption_1);
-  var svg_1 = sibling(figcaption_1, 2);
-  set_attribute2(svg_1, "height", TALL);
-  var node_6 = child(svg_1);
+  var li_6 = sibling(li_5, 2);
+  var text_13 = sibling(child(li_6), 1, true);
+  reset(li_6);
+  var li_7 = sibling(li_6, 2);
+  var text_14 = sibling(child(li_7), 1, true);
+  reset(li_7);
+  reset(ul_2);
+  reset(figcaption_2);
+  var svg_2 = sibling(figcaption_2, 2);
+  set_attribute2(svg_2, "height", TALL);
+  var node_10 = child(svg_2);
   grid(
-    node_6,
+    node_10,
     () => get(indoorScale).ticks,
     () => get(indoorScale).y,
     () => TALL,
   );
-  var rect_3 = sibling(node_6);
-  set_attribute2(rect_3, "x", GUTTER);
-  var line_4 = sibling(rect_3);
+  var rect_4 = sibling(node_10);
+  set_attribute2(rect_4, "x", GUTTER);
+  var line_4 = sibling(rect_4);
   set_attribute2(line_4, "x1", GUTTER);
-  var node_7 = sibling(line_4);
+  var node_11 = sibling(line_4);
   each(
-    node_7,
+    node_11,
     16,
     () => [$$props.minimum, $$props.maximum],
     (edge) => edge,
     ($$anchor2, edge) => {
-      var line_5 = root_52();
+      var line_5 = root_72();
       set_attribute2(line_5, "x1", GUTTER);
       template_effect(
         ($0, $1) => {
@@ -10932,88 +11059,88 @@ function ForecastChart($$anchor, $$props) {
       append($$anchor2, line_5);
     },
   );
-  var path_2 = sibling(node_7);
-  var node_8 = sibling(path_2);
-  cursor(node_8, () => TALL);
-  reset(svg_1);
-  reset(figure_1);
-  var node_9 = sibling(figure_1, 2);
+  var path_4 = sibling(node_11);
+  var node_12 = sibling(path_4);
+  cursor(node_12, () => TALL);
+  reset(svg_2);
+  reset(figure_2);
+  var node_13 = sibling(figure_2, 2);
   {
-    var consequent_1 = ($$anchor2) => {
-      var figure_2 = root_62();
-      var figcaption_2 = child(figure_2);
-      var h3_2 = child(figcaption_2);
-      var text_12 = only_child(h3_2);
-      reset(figcaption_2);
-      var svg_2 = sibling(figcaption_2, 2);
-      set_attribute2(svg_2, "height", SHORT);
-      var node_10 = child(svg_2);
+    var consequent_2 = ($$anchor2) => {
+      var figure_3 = root_82();
+      var figcaption_3 = child(figure_3);
+      var h3_3 = child(figcaption_3);
+      var text_15 = only_child(h3_3);
+      reset(figcaption_3);
+      var svg_3 = sibling(figcaption_3, 2);
+      set_attribute2(svg_3, "height", SHORT);
+      var node_14 = child(svg_3);
       grid(
-        node_10,
+        node_14,
         () => get(supplyScale).ticks,
         () => get(supplyScale).y,
         () => SHORT,
       );
-      var path_3 = sibling(node_10);
-      var node_11 = sibling(path_3);
-      cursor(node_11, () => SHORT);
-      reset(svg_2);
-      reset(figure_2);
+      var path_5 = sibling(node_14);
+      var node_15 = sibling(path_5);
+      cursor(node_15, () => SHORT);
+      reset(svg_3);
+      reset(figure_3);
       template_effect(
         ($0, $1) => {
-          set_text(text_12, `${$0 ?? ""}, \xB0C`);
-          set_attribute2(svg_2, "width", get(width));
-          set_attribute2(path_3, "d", $1);
+          set_text(text_15, `${$0 ?? ""}, \xB0C`);
+          set_attribute2(svg_3, "width", get(width));
+          set_attribute2(path_5, "d", $1);
         },
         [
           () => $$props.t("panel_projected_supply"),
           () => stepPath(get(supply), get(x), get(supplyScale).y),
         ],
       );
-      append($$anchor2, figure_2);
+      append($$anchor2, figure_3);
     };
-    if_block(node_9, ($$render) => {
-      if (get(hasSupply)) $$render(consequent_1);
+    if_block(node_13, ($$render) => {
+      if (get(hasSupply)) $$render(consequent_2);
     });
   }
-  var figure_3 = sibling(node_9, 2);
-  var figcaption_3 = child(figure_3);
-  var h3_3 = child(figcaption_3);
-  var text_13 = only_child(h3_3);
-  reset(figcaption_3);
-  var svg_3 = sibling(figcaption_3, 2);
-  set_attribute2(svg_3, "height", SHORT);
-  var node_12 = child(svg_3);
+  var figure_4 = sibling(node_13, 2);
+  var figcaption_4 = child(figure_4);
+  var h3_4 = child(figcaption_4);
+  var text_16 = only_child(h3_4);
+  reset(figcaption_4);
+  var svg_4 = sibling(figcaption_4, 2);
+  set_attribute2(svg_4, "height", SHORT);
+  var node_16 = child(svg_4);
   grid(
-    node_12,
+    node_16,
     () => get(powerScale).ticks,
     () => get(powerScale).y,
     () => SHORT,
   );
-  var node_13 = sibling(node_12);
+  var node_17 = sibling(node_16);
   each(
-    node_13,
+    node_17,
     19,
     () => get(power),
     (item) => item.start,
     ($$anchor2, item, index2) => {
       var fragment_3 = comment();
-      var node_14 = first_child(fragment_3);
+      var node_18 = first_child(fragment_3);
       {
-        var consequent_2 = ($$anchor3) => {
+        var consequent_3 = ($$anchor3) => {
           const rect = user_derived(() =>
             bar(get(item), get(powerScale).y, SHORT),
           );
-          var rect_4 = root_72();
+          var rect_5 = root_92();
           template_effect(
             ($0) => {
-              set_attribute2(rect_4, "x", get(rect).x);
-              set_attribute2(rect_4, "y", get(rect).y);
-              set_attribute2(rect_4, "width", get(rect).width);
-              set_attribute2(rect_4, "height", get(rect).height);
-              set_attribute2(rect_4, "rx", $0);
+              set_attribute2(rect_5, "x", get(rect).x);
+              set_attribute2(rect_5, "y", get(rect).y);
+              set_attribute2(rect_5, "width", get(rect).width);
+              set_attribute2(rect_5, "height", get(rect).height);
+              set_attribute2(rect_5, "rx", $0);
               set_attribute2(
-                rect_4,
+                rect_5,
                 "opacity",
                 get(hovered) === null || get(hovered) === get(index2)
                   ? 1
@@ -11022,130 +11149,91 @@ function ForecastChart($$anchor, $$props) {
             },
             [() => Math.min(2, get(rect).width / 2)],
           );
-          append($$anchor3, rect_4);
+          append($$anchor3, rect_5);
         };
-        if_block(node_14, ($$render) => {
+        if_block(node_18, ($$render) => {
           if (get(item).value !== null && get(item).value > 0)
-            $$render(consequent_2);
+            $$render(consequent_3);
         });
       }
       append($$anchor2, fragment_3);
     },
   );
-  var line_6 = sibling(node_13);
+  var line_6 = sibling(node_17);
   set_attribute2(line_6, "x1", GUTTER);
   set_attribute2(line_6, "y1", SHORT - 0.5);
   set_attribute2(line_6, "y2", SHORT - 0.5);
-  reset(svg_3);
-  reset(figure_3);
-  var figure_4 = sibling(figure_3, 2);
-  var figcaption_4 = child(figure_4);
-  var h3_4 = child(figcaption_4);
-  var text_14 = only_child(h3_4, true);
-  reset(figcaption_4);
-  var node_15 = sibling(figcaption_4, 2);
+  reset(svg_4);
+  reset(figure_4);
+  var figure_5 = sibling(figure_4, 2);
+  var figcaption_5 = child(figure_5);
+  var h3_5 = child(figcaption_5);
+  var text_17 = only_child(h3_5, true);
+  reset(figcaption_5);
+  var node_19 = sibling(figcaption_5, 2);
   {
-    var consequent_3 = ($$anchor2) => {
-      var p = root_82();
-      var text_15 = only_child(p, true);
+    var consequent_4 = ($$anchor2) => {
+      var p = root_102();
+      var text_18 = only_child(p, true);
       template_effect(
-        ($0) => set_text(text_15, $0),
+        ($0) => set_text(text_18, $0),
         [() => $$props.t("price_off")],
       );
       append($$anchor2, p);
     };
-    var consequent_4 = ($$anchor2) => {
-      var p_1 = root_82();
-      var text_16 = only_child(p_1, true);
+    var consequent_5 = ($$anchor2) => {
+      var p_1 = root_102();
+      var text_19 = only_child(p_1, true);
       template_effect(
-        ($0) => set_text(text_16, $0),
+        ($0) => set_text(text_19, $0),
         [() => $$props.t("price_missing")],
       );
       append($$anchor2, p_1);
     };
     var alternate = ($$anchor2) => {
-      var svg_4 = root_92();
-      set_attribute2(svg_4, "height", SHORT);
-      var node_16 = child(svg_4);
+      var svg_5 = root_112();
+      set_attribute2(svg_5, "height", SHORT);
+      var node_20 = child(svg_5);
       grid(
-        node_16,
+        node_20,
         () => get(priceScale).ticks,
         () => get(priceScale).y,
         () => SHORT,
       );
-      var path_4 = sibling(node_16);
-      var node_17 = sibling(path_4);
-      cursor(node_17, () => SHORT);
-      reset(svg_4);
+      var path_6 = sibling(node_20);
+      var node_21 = sibling(path_6);
+      cursor(node_21, () => SHORT);
+      reset(svg_5);
       template_effect(
         ($0) => {
-          set_attribute2(svg_4, "width", get(width));
-          set_attribute2(path_4, "d", $0);
+          set_attribute2(svg_5, "width", get(width));
+          set_attribute2(path_6, "d", $0);
         },
         [() => stepPath(get(price), get(x), get(priceScale).y)],
       );
-      append($$anchor2, svg_4);
+      append($$anchor2, svg_5);
     };
-    if_block(node_15, ($$render) => {
-      if (!$$props.priceEnabled) $$render(consequent_3);
-      else if (get(price).length === 0) $$render(consequent_4, 1);
+    if_block(node_19, ($$render) => {
+      if (!$$props.priceEnabled) $$render(consequent_4);
+      else if (get(price).length === 0) $$render(consequent_5, 1);
       else $$render(alternate, -1);
     });
   }
-  reset(figure_4);
-  var node_18 = sibling(figure_4, 2);
-  {
-    var consequent_5 = ($$anchor2) => {
-      var figure_5 = root_102();
-      var figcaption_5 = child(figure_5);
-      var h3_5 = child(figcaption_5);
-      var text_17 = only_child(h3_5);
-      reset(figcaption_5);
-      var svg_5 = sibling(figcaption_5, 2);
-      set_attribute2(svg_5, "height", SHORT);
-      var node_19 = child(svg_5);
-      grid(
-        node_19,
-        () => get(outdoorScale).ticks,
-        () => get(outdoorScale).y,
-        () => SHORT,
-      );
-      var path_5 = sibling(node_19);
-      var node_20 = sibling(path_5);
-      cursor(node_20, () => SHORT);
-      reset(svg_5);
-      reset(figure_5);
-      template_effect(
-        ($0, $1) => {
-          set_text(text_17, `${$0 ?? ""}, \xB0C`);
-          set_attribute2(svg_5, "width", get(width));
-          set_attribute2(path_5, "d", $1);
-        },
-        [
-          () => $$props.t("panel_outdoor"),
-          () => linePath(get(outdoor), get(x), get(outdoorScale).y),
-        ],
-      );
-      append($$anchor2, figure_5);
-    };
-    if_block(node_18, ($$render) => {
-      if (get(hasForecast)) $$render(consequent_5);
-    });
-  }
-  var svg_6 = sibling(node_18, 2);
+  reset(figure_5);
+  var svg_6 = sibling(figure_5, 2);
   each(
     svg_6,
     20,
     () => get(ticks),
     (tick2) => tick2,
     ($$anchor2, tick2) => {
-      var text_18 = root_112();
-      var text_19 = only_child(text_18, true);
+      var text_20 = root_122();
+      var text_21 = only_child(text_20, true);
       template_effect(
         ($0, $1, $2) => {
-          set_attribute2(text_18, "x", $0);
-          set_attribute2(text_18, "text-anchor", $1);
-          set_text(text_19, $2);
+          set_attribute2(text_20, "x", $0);
+          set_attribute2(text_20, "text-anchor", $1);
+          set_text(text_21, $2);
         },
         [
           () => get(x)(tick2),
@@ -11154,91 +11242,126 @@ function ForecastChart($$anchor, $$props) {
           () => clock(tick2),
         ],
       );
-      append($$anchor2, text_18);
+      append($$anchor2, text_20);
     },
   );
   reset(svg_6);
-  var node_21 = sibling(svg_6, 2);
+  var node_22 = sibling(svg_6, 2);
   {
     var consequent_9 = ($$anchor2) => {
-      var div_2 = root_132();
+      var div_2 = root_15();
       let styles;
       var strong = child(div_2);
-      var text_20 = only_child(strong);
+      var text_22 = only_child(strong);
       var dl = sibling(strong, 2);
       var dt = child(dl);
-      var text_21 = only_child(dt);
+      var text_23 = only_child(dt);
       var dd = sibling(dt, 2);
-      var span_3 = child(dd);
+      var span_5 = child(dd);
       let styles_1;
-      var text_22 = sibling(span_3, 1, true);
+      var text_24 = sibling(span_5, 1, true);
       reset(dd);
       var dt_1 = sibling(dd, 2);
-      var text_23 = only_child(dt_1, true);
+      var text_25 = only_child(dt_1, true);
       var dd_1 = sibling(dt_1, 2);
-      var text_24 = sibling(child(dd_1), 1, true);
+      var span_6 = child(dd_1);
+      let classes;
+      set_style(span_6, "", {}, { color: "var(--kmp-sent)" });
+      var text_26 = sibling(span_6, 1, true);
       reset(dd_1);
-      var dt_2 = sibling(dd_1, 2);
-      var text_25 = only_child(dt_2, true);
-      var dd_2 = sibling(dt_2, 2);
-      var span_4 = child(dd_2);
-      set_style(span_4, "", {}, { color: "var(--kmp-indoor)" });
-      var text_26 = sibling(span_4, 1, true);
-      reset(dd_2);
-      var node_22 = sibling(dd_2, 2);
+      var node_23 = sibling(dd_1, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var fragment_4 = root_122();
-          var dt_3 = first_child(fragment_4);
-          var text_27 = only_child(dt_3, true);
-          var dd_3 = sibling(dt_3, 2);
-          var span_5 = child(dd_3);
-          set_style(span_5, "", {}, { color: "var(--kmp-supply)" });
-          var text_28 = sibling(span_5, 1, true);
-          reset(dd_3);
+          var fragment_4 = root_132();
+          var dt_2 = first_child(fragment_4);
+          var text_27 = only_child(dt_2, true);
+          var dd_2 = sibling(dt_2, 2);
+          var span_7 = child(dd_2);
+          set_style(span_7, "", {}, { color: "var(--kmp-outdoor)" });
+          var text_28 = sibling(span_7, 1, true);
+          reset(dd_2);
           template_effect(
             ($0, $1) => {
               set_text(text_27, $0);
               set_text(text_28, $1);
             },
             [
-              () => formatTemperature(get(selected).supply, $$props.locale),
-              () => $$props.t("series_supply"),
+              () => formatTemperature(get(selected).outdoor, $$props.locale),
+              () => $$props.t("series_forecast"),
             ],
           );
           append($$anchor3, fragment_4);
         };
-        if_block(node_22, ($$render) => {
+        if_block(node_23, ($$render) => {
+          if (
+            get(hasForecast) &&
+            get(selected).outdoor !== void 0 &&
+            get(selected).outdoor !== null
+          )
+            $$render(consequent_6);
+        });
+      }
+      var dt_3 = sibling(node_23, 2);
+      var text_29 = only_child(dt_3, true);
+      var dd_3 = sibling(dt_3, 2);
+      var span_8 = child(dd_3);
+      set_style(span_8, "", {}, { color: "var(--kmp-indoor)" });
+      var text_30 = sibling(span_8, 1, true);
+      reset(dd_3);
+      var node_24 = sibling(dd_3, 2);
+      {
+        var consequent_7 = ($$anchor3) => {
+          var fragment_5 = root_14();
+          var dt_4 = first_child(fragment_5);
+          var text_31 = only_child(dt_4, true);
+          var dd_4 = sibling(dt_4, 2);
+          var span_9 = child(dd_4);
+          set_style(span_9, "", {}, { color: "var(--kmp-supply)" });
+          var text_32 = sibling(span_9, 1, true);
+          reset(dd_4);
+          template_effect(
+            ($0, $1) => {
+              set_text(text_31, $0);
+              set_text(text_32, $1);
+            },
+            [
+              () => formatTemperature(get(selected).supply, $$props.locale),
+              () => $$props.t("series_supply"),
+            ],
+          );
+          append($$anchor3, fragment_5);
+        };
+        if_block(node_24, ($$render) => {
           if (
             get(hasSupply) &&
             get(selected).supply !== void 0 &&
             get(selected).supply !== null
           )
-            $$render(consequent_6);
+            $$render(consequent_7);
         });
       }
-      var dt_4 = sibling(node_22, 2);
-      var text_29 = only_child(dt_4, true);
-      var dd_4 = sibling(dt_4, 2);
-      var span_6 = child(dd_4);
-      set_style(span_6, "", {}, { color: "var(--kmp-heat)" });
-      var text_30 = sibling(span_6, 1, true);
-      reset(dd_4);
-      var node_23 = sibling(dd_4, 2);
+      var dt_5 = sibling(node_24, 2);
+      var text_33 = only_child(dt_5, true);
+      var dd_5 = sibling(dt_5, 2);
+      var span_10 = child(dd_5);
+      set_style(span_10, "", {}, { color: "var(--kmp-heat)" });
+      var text_34 = sibling(span_10, 1, true);
+      reset(dd_5);
+      var node_25 = sibling(dd_5, 2);
       {
-        var consequent_7 = ($$anchor3) => {
-          var fragment_5 = root_122();
-          var dt_5 = first_child(fragment_5);
-          var text_31 = only_child(dt_5, true);
-          var dd_5 = sibling(dt_5, 2);
-          var span_7 = child(dd_5);
-          set_style(span_7, "", {}, { color: "var(--kmp-price)" });
-          var text_32 = sibling(span_7, 1, true);
-          reset(dd_5);
+        var consequent_8 = ($$anchor3) => {
+          var fragment_6 = root_14();
+          var dt_6 = first_child(fragment_6);
+          var text_35 = only_child(dt_6, true);
+          var dd_6 = sibling(dt_6, 2);
+          var span_11 = child(dd_6);
+          set_style(span_11, "", {}, { color: "var(--kmp-price)" });
+          var text_36 = sibling(span_11, 1, true);
+          reset(dd_6);
           template_effect(
             ($0, $1) => {
-              set_text(text_31, $0);
-              set_text(text_32, $1);
+              set_text(text_35, $0);
+              set_text(text_36, $1);
             },
             [
               () =>
@@ -11250,42 +11373,10 @@ function ForecastChart($$anchor, $$props) {
               () => $$props.t("series_price"),
             ],
           );
-          append($$anchor3, fragment_5);
-        };
-        if_block(node_23, ($$render) => {
-          if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
-            $$render(consequent_7);
-        });
-      }
-      var node_24 = sibling(node_23, 2);
-      {
-        var consequent_8 = ($$anchor3) => {
-          var fragment_6 = root_122();
-          var dt_6 = first_child(fragment_6);
-          var text_33 = only_child(dt_6, true);
-          var dd_6 = sibling(dt_6, 2);
-          var span_8 = child(dd_6);
-          set_style(span_8, "", {}, { color: "var(--kmp-outdoor)" });
-          var text_34 = sibling(span_8, 1, true);
-          reset(dd_6);
-          template_effect(
-            ($0, $1) => {
-              set_text(text_33, $0);
-              set_text(text_34, $1);
-            },
-            [
-              () => formatTemperature(get(selected).outdoor, $$props.locale),
-              () => $$props.t("panel_outdoor"),
-            ],
-          );
           append($$anchor3, fragment_6);
         };
-        if_block(node_24, ($$render) => {
-          if (
-            get(hasForecast) &&
-            get(selected).outdoor !== void 0 &&
-            get(selected).outdoor !== null
-          )
+        if_block(node_25, ($$render) => {
+          if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
             $$render(consequent_8);
         });
       }
@@ -11296,20 +11387,23 @@ function ForecastChart($$anchor, $$props) {
           styles = set_style(div_2, "", styles, {
             left: `${get(tooltipLeft) ?? ""}px`,
           });
-          set_text(text_20, `${$0 ?? ""}\u2013${$1 ?? ""}`);
-          set_text(text_21, `${$2 ?? ""}\xA0\xB0C`);
-          styles_1 = set_style(span_3, "", styles_1, {
+          set_text(text_22, `${$0 ?? ""}\u2013${$1 ?? ""}`);
+          set_text(text_23, `${$2 ?? ""}\xA0\xB0C`);
+          styles_1 = set_style(span_5, "", styles_1, {
             color: get(selectedWay)
               ? `var(--kmp-${get(selectedWay)})`
               : "var(--kmp-axis)",
           });
-          set_text(text_22, get(selectedLabel));
-          set_text(text_23, $3);
-          set_text(text_24, $4);
-          set_text(text_25, $5);
-          set_text(text_26, $6);
-          set_text(text_29, $7);
-          set_text(text_30, $8);
+          set_text(text_24, get(selectedLabel));
+          set_text(text_25, $3);
+          classes = set_class(span_6, 1, "kmp-key", null, classes, {
+            none: !get(hasForecast),
+          });
+          set_text(text_26, $4);
+          set_text(text_29, $5);
+          set_text(text_30, $6);
+          set_text(text_33, $7);
+          set_text(text_34, $8);
         },
         [
           () => clock(Date.parse(get(selected).start)),
@@ -11326,7 +11420,7 @@ function ForecastChart($$anchor, $$props) {
       );
       append($$anchor2, div_2);
     };
-    if_block(node_21, ($$render) => {
+    if_block(node_22, ($$render) => {
       if (get(selected)) $$render(consequent_9);
     });
   }
@@ -11375,23 +11469,23 @@ function ForecastChart($$anchor, $$props) {
       set_attribute2(line_3, "x2", GUTTER + get(plotWidth));
       set_attribute2(line_3, "y1", get(zero2));
       set_attribute2(line_3, "y2", get(zero2));
-      set_text(text_7, `${$8 ?? ""}, \xB0C`);
-      set_text(text_8, $9);
-      set_text(text_9, $10);
-      set_text(text_10, $11);
-      set_text(text_11, $12);
-      set_attribute2(svg_1, "width", get(width));
-      set_attribute2(rect_3, "width", get(plotWidth));
-      set_attribute2(rect_3, "y", $13);
-      set_attribute2(rect_3, "height", $14);
+      set_text(text_10, `${$8 ?? ""}, \xB0C`);
+      set_text(text_11, $9);
+      set_text(text_12, $10);
+      set_text(text_13, $11);
+      set_text(text_14, $12);
+      set_attribute2(svg_2, "width", get(width));
+      set_attribute2(rect_4, "width", get(plotWidth));
+      set_attribute2(rect_4, "y", $13);
+      set_attribute2(rect_4, "height", $14);
       set_attribute2(line_4, "x2", GUTTER + get(plotWidth));
       set_attribute2(line_4, "y1", $15);
       set_attribute2(line_4, "y2", $16);
-      set_attribute2(path_2, "d", $17);
-      set_text(text_13, `${$18 ?? ""}, kW`);
-      set_attribute2(svg_3, "width", get(width));
+      set_attribute2(path_4, "d", $17);
+      set_text(text_16, `${$18 ?? ""}, kW`);
+      set_attribute2(svg_4, "width", get(width));
       set_attribute2(line_6, "x2", GUTTER + get(plotWidth));
-      set_text(text_14, $19);
+      set_text(text_17, $19);
       set_attribute2(svg_6, "width", get(width));
     },
     [
@@ -11437,7 +11531,7 @@ delegate(["keydown", "pointermove"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/ForecastTable.svelte
 var root5 = from_html(`<th scope="col"> </th>`);
-var root_15 = from_html(`<td> </td>`);
+var root_17 = from_html(`<td> </td>`);
 var root_24 = from_html(
   `<tr><th scope="row"> </th><td> </td><!><td> </td><td> </td><td> </td><!><!></tr>`,
 );
@@ -11543,7 +11637,7 @@ function ForecastTable($$anchor, $$props) {
       var node_3 = sibling(td);
       {
         var consequent_3 = ($$anchor3) => {
-          var td_1 = root_15();
+          var td_1 = root_17();
           var text_11 = only_child(td_1, true);
           template_effect(
             ($0) => set_text(text_11, $0),
@@ -11564,7 +11658,7 @@ function ForecastTable($$anchor, $$props) {
       var node_4 = sibling(td_4);
       {
         var consequent_4 = ($$anchor3) => {
-          var td_5 = root_15();
+          var td_5 = root_17();
           var text_15 = only_child(td_5, true);
           template_effect(
             ($0) => set_text(text_15, $0),
@@ -11579,7 +11673,7 @@ function ForecastTable($$anchor, $$props) {
       var node_5 = sibling(node_4);
       {
         var consequent_5 = ($$anchor3) => {
-          var td_6 = root_15();
+          var td_6 = root_17();
           var text_16 = only_child(td_6, true);
           template_effect(
             ($0) => set_text(text_16, $0),
@@ -11705,7 +11799,7 @@ function splitSensors(text2) {
 
 // custom_components/kompromiss/frontend/src/lib/components/IndoorVote.svelte
 var root6 = from_html(`<span class="kmp-vote-dot"></span>`);
-var root_16 = from_html(`<small> </small>`);
+var root_18 = from_html(`<small> </small>`);
 var root_25 = from_html(
   `<li><span class="kmp-vote-name"> </span> <span class="kmp-vote-track" aria-hidden="true"><!></span> <span class="kmp-vote-value"><!> <!></span></li>`,
 );
@@ -11791,7 +11885,7 @@ function IndoorVote($$anchor, $$props) {
       var node_2 = sibling(node_1, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var small = root_16();
+          var small = root_18();
           var text_5 = only_child(small, true);
           template_effect(() => set_text(text_5, get(text2)));
           append($$anchor3, small);
@@ -11934,7 +12028,7 @@ function priceHours(prices) {
 var root7 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_17 = from_svg(
+var root_19 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M8 3.5v5.5M8 12v.5"></path></svg>`,
 );
 var root_26 = from_html(`<span class="kmp-value mark"> </span>`);
@@ -12031,7 +12125,7 @@ function StartupChecklist($$anchor, $$props) {
           append($$anchor3, svg);
         };
         var consequent_1 = ($$anchor3) => {
-          var svg_1 = root_17();
+          var svg_1 = root_19();
           append($$anchor3, svg_1);
         };
         if_block(node, ($$render) => {
@@ -12126,16 +12220,55 @@ function StartupChecklist($$anchor, $$props) {
   pop();
 }
 
+// custom_components/kompromiss/frontend/src/lib/weather.ts
+var FORECAST_HOURLY = 2;
+function hasHourlyForecast(state2) {
+  const features = state2.attributes.supported_features ?? 0;
+  return Number.isSafeInteger(features) && (features & FORECAST_HOURLY) !== 0;
+}
+var FORECAST_SWING = 2;
+function forecastTrend(plan, swing = FORECAST_SWING) {
+  const steps = [];
+  for (const step of plan) {
+    if (step.outdoor !== void 0 && step.outdoor !== null) {
+      steps.push({ start: step.start, value: step.outdoor });
+    }
+  }
+  const [first] = steps;
+  if (!first) {
+    return null;
+  }
+  let low = first;
+  let high = first;
+  for (const step of steps) {
+    if (step.value < low.value) {
+      low = step;
+    }
+    if (step.value > high.value) {
+      high = step;
+    }
+  }
+  const fall = first.value - low.value;
+  const rise = high.value - first.value;
+  if (Math.max(fall, rise) < swing) {
+    return { kind: "steady", ...first };
+  }
+  return fall >= rise
+    ? { kind: "falling", ...low }
+    : { kind: "rising", ...high };
+}
+
 // custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
 var root8 = from_html(`<span> </span>`);
-var root_18 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
-var root_27 = from_html(`<span class="kmp-next"> </span>`);
-var root_37 = from_html(`<p class="kmp-check" role="status"> </p>`);
-var root_44 = from_html(
-  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!>`,
+var root_110 = from_html(`<p><!></p>`);
+var root_27 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
+var root_37 = from_html(`<span class="kmp-next"> </span>`);
+var root_44 = from_html(`<p class="kmp-check" role="status"> </p>`);
+var root_54 = from_html(
+  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p> <!></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!>`,
   1,
 );
-var root_54 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
+var root_64 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
 function ForecastView($$anchor, $$props) {
   push($$props, true);
   const sentence = ($$anchor2, items = noop) => {
@@ -12284,6 +12417,17 @@ function ForecastView($$anchor, $$props) {
         })
       : null,
   );
+  const trend = user_derived(() => forecastTrend($$props.snapshot.plan));
+  const trendParts = user_derived(() =>
+    get(trend) ? parts($$props.t(`forecast_${get(trend).kind}`)) : [],
+  );
+  const planHours = user_derived(() =>
+    Math.round(
+      (Date.parse($$props.snapshot.plan.at(-1)?.end ?? "") -
+        Date.parse($$props.snapshot.plan[0]?.start ?? "")) /
+        36e5,
+    ),
+  );
   const heroParts = user_derived(() => parts($$props.t(get(heroKey))));
   const indoorParts = user_derived(() => parts($$props.t("hero_indoor")));
   const values = user_derived(() => ({
@@ -12303,12 +12447,23 @@ function ForecastView($$anchor, $$props) {
       text: formatTemperature(get(target), $$props.locale),
       mark: "",
     },
+    "{forecast}": {
+      text: formatTemperature(get(trend)?.value ?? null, $$props.locale),
+      mark: "outdoor",
+    },
+    "{time}": {
+      text: get(trend)
+        ? formatClock(get(trend).start, $$props.locale, $$props.hour12)
+        : "",
+      mark: "",
+    },
+    "{hours}": { text: String(get(planHours)), mark: "" },
   }));
-  var fragment_3 = root_54();
+  var fragment_3 = root_64();
   var node_2 = first_child(fragment_3);
   {
-    var consequent_11 = ($$anchor2) => {
-      var fragment_4 = root_44();
+    var consequent_12 = ($$anchor2) => {
+      var fragment_4 = root_54();
       var section = first_child(fragment_4);
       var p = child(section);
       var node_3 = child(p);
@@ -12318,6 +12473,19 @@ function ForecastView($$anchor, $$props) {
       var node_4 = child(p_1);
       sentence(node_4, () => get(indoorParts));
       reset(p_1);
+      var node_5 = sibling(p_1, 2);
+      {
+        var consequent_1 = ($$anchor3) => {
+          var p_2 = root_110();
+          var node_6 = child(p_2);
+          sentence(node_6, () => get(trendParts));
+          reset(p_2);
+          append($$anchor3, p_2);
+        };
+        if_block(node_5, ($$render) => {
+          if (get(trend) && !get(paused)) $$render(consequent_1);
+        });
+      }
       reset(section);
       var dl = sibling(section, 2);
       var div = child(dl);
@@ -12339,10 +12507,10 @@ function ForecastView($$anchor, $$props) {
       let classes_1;
       var text_7 = only_child(dd_2, true);
       reset(div_2);
-      var node_5 = sibling(div_2, 2);
+      var node_7 = sibling(div_2, 2);
       {
-        var consequent_1 = ($$anchor3) => {
-          var div_3 = root_18();
+        var consequent_2 = ($$anchor3) => {
+          var div_3 = root_27();
           var dt_3 = child(div_3);
           var text_8 = only_child(dt_3, true);
           var dd_3 = sibling(dt_3, 2);
@@ -12367,14 +12535,14 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, div_3);
         };
-        if_block(node_5, ($$render) => {
-          if (get(reported).status !== "no_sensor") $$render(consequent_1);
+        if_block(node_7, ($$render) => {
+          if (get(reported).status !== "no_sensor") $$render(consequent_2);
         });
       }
-      var node_6 = sibling(node_5, 2);
+      var node_8 = sibling(node_7, 2);
       {
-        var consequent_2 = ($$anchor3) => {
-          var div_4 = root_18();
+        var consequent_3 = ($$anchor3) => {
+          var div_4 = root_27();
           var dt_4 = child(div_4);
           var text_10 = only_child(dt_4, true);
           var dd_4 = sibling(dt_4, 2);
@@ -12392,14 +12560,14 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, div_4);
         };
-        if_block(node_6, ($$render) => {
-          if (get(supply).status !== "no_sensor") $$render(consequent_2);
+        if_block(node_8, ($$render) => {
+          if (get(supply).status !== "no_sensor") $$render(consequent_3);
         });
       }
-      var node_7 = sibling(node_6, 2);
+      var node_9 = sibling(node_8, 2);
       {
-        var consequent_3 = ($$anchor3) => {
-          var div_5 = root_18();
+        var consequent_4 = ($$anchor3) => {
+          var div_5 = root_27();
           var dt_5 = child(div_5);
           var text_12 = only_child(dt_5, true);
           var dd_5 = sibling(dt_5, 2);
@@ -12419,14 +12587,14 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, div_5);
         };
-        if_block(node_7, ($$render) => {
-          if (get(unexplained) !== null) $$render(consequent_3);
+        if_block(node_9, ($$render) => {
+          if (get(unexplained) !== null) $$render(consequent_4);
         });
       }
-      var p_2 = sibling(node_7, 2);
-      var node_8 = child(p_2);
+      var p_3 = sibling(node_9, 2);
+      var node_10 = child(p_3);
       {
-        var consequent_4 = ($$anchor3) => {
+        var consequent_5 = ($$anchor3) => {
           var text_14 = text();
           template_effect(
             ($0) => set_text(text_14, $0),
@@ -12457,15 +12625,15 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, text_15);
         };
-        if_block(node_8, ($$render) => {
-          if ($$props.snapshot.solved_at) $$render(consequent_4);
+        if_block(node_10, ($$render) => {
+          if ($$props.snapshot.solved_at) $$render(consequent_5);
           else $$render(alternate_1, -1);
         });
       }
-      var node_9 = sibling(node_8, 2);
+      var node_11 = sibling(node_10, 2);
       {
-        var consequent_5 = ($$anchor3) => {
-          var span_1 = root_27();
+        var consequent_6 = ($$anchor3) => {
+          var span_1 = root_37();
           var text_16 = only_child(span_1, true);
           template_effect(
             ($0) => {
@@ -12476,66 +12644,66 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, span_1);
         };
-        if_block(node_9, ($$render) => {
-          if (get(nextPlan)) $$render(consequent_5);
+        if_block(node_11, ($$render) => {
+          if (get(nextPlan)) $$render(consequent_6);
         });
       }
-      reset(p_2);
+      reset(p_3);
       reset(dl);
-      var node_10 = sibling(dl, 2);
-      {
-        var consequent_6 = ($$anchor3) => {
-          var p_3 = root_37();
-          var text_17 = only_child(p_3, true);
-          template_effect(() => set_text(text_17, get(outputNote)));
-          append($$anchor3, p_3);
-        };
-        if_block(node_10, ($$render) => {
-          if (get(outputNote)) $$render(consequent_6);
-        });
-      }
-      var node_11 = sibling(node_10, 2);
+      var node_12 = sibling(dl, 2);
       {
         var consequent_7 = ($$anchor3) => {
-          var p_4 = root_37();
-          var text_18 = only_child(p_4, true);
-          template_effect(() => set_text(text_18, get(reportedNote)));
+          var p_4 = root_44();
+          var text_17 = only_child(p_4, true);
+          template_effect(() => set_text(text_17, get(outputNote)));
           append($$anchor3, p_4);
         };
-        if_block(node_11, ($$render) => {
-          if (get(reportedNote)) $$render(consequent_7);
-        });
-      }
-      var node_12 = sibling(node_11, 2);
-      {
-        var consequent_8 = ($$anchor3) => {
-          var p_5 = root_37();
-          var text_19 = only_child(p_5, true);
-          template_effect(() => set_text(text_19, get(supplyNote)));
-          append($$anchor3, p_5);
-        };
         if_block(node_12, ($$render) => {
-          if (get(supplyNote)) $$render(consequent_8);
+          if (get(outputNote)) $$render(consequent_7);
         });
       }
       var node_13 = sibling(node_12, 2);
       {
+        var consequent_8 = ($$anchor3) => {
+          var p_5 = root_44();
+          var text_18 = only_child(p_5, true);
+          template_effect(() => set_text(text_18, get(reportedNote)));
+          append($$anchor3, p_5);
+        };
+        if_block(node_13, ($$render) => {
+          if (get(reportedNote)) $$render(consequent_8);
+        });
+      }
+      var node_14 = sibling(node_13, 2);
+      {
         var consequent_9 = ($$anchor3) => {
-          var p_6 = root_37();
-          var text_20 = only_child(p_6, true);
+          var p_6 = root_44();
+          var text_19 = only_child(p_6, true);
+          template_effect(() => set_text(text_19, get(supplyNote)));
+          append($$anchor3, p_6);
+        };
+        if_block(node_14, ($$render) => {
+          if (get(supplyNote)) $$render(consequent_9);
+        });
+      }
+      var node_15 = sibling(node_14, 2);
+      {
+        var consequent_10 = ($$anchor3) => {
+          var p_7 = root_44();
+          var text_20 = only_child(p_7, true);
           template_effect(
             ($0) => set_text(text_20, $0),
             [() => $$props.t("model_paused")],
           );
-          append($$anchor3, p_6);
+          append($$anchor3, p_7);
         };
-        if_block(node_13, ($$render) => {
+        if_block(node_15, ($$render) => {
           if ($$props.snapshot.model.learning === false && !get(supplyNote))
-            $$render(consequent_9);
+            $$render(consequent_10);
         });
       }
-      var node_14 = sibling(node_13, 2);
-      ForecastChart(node_14, {
+      var node_16 = sibling(node_15, 2);
+      ForecastChart(node_16, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -12567,9 +12735,9 @@ function ForecastView($$anchor, $$props) {
           return $$props.hour12;
         },
       });
-      var node_15 = sibling(node_14, 2);
+      var node_17 = sibling(node_16, 2);
       {
-        var consequent_10 = ($$anchor3) => {
+        var consequent_11 = ($$anchor3) => {
           IndoorVote($$anchor3, {
             get readings() {
               return $$props.snapshot.indoor_sensors;
@@ -12585,16 +12753,16 @@ function ForecastView($$anchor, $$props) {
             },
           });
         };
-        if_block(node_15, ($$render) => {
+        if_block(node_17, ($$render) => {
           if (
             $$props.snapshot.indoor_sensors.length > 1 &&
             get(now).indoor !== null
           )
-            $$render(consequent_10);
+            $$render(consequent_11);
         });
       }
-      var node_16 = sibling(node_15, 2);
-      ForecastTable(node_16, {
+      var node_18 = sibling(node_17, 2);
+      ForecastTable(node_18, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -12650,15 +12818,15 @@ function ForecastView($$anchor, $$props) {
       });
     };
     if_block(node_2, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_11);
+      if (get(hasPlan)) $$render(consequent_12);
       else $$render(alternate_2, -1);
     });
   }
   var div_6 = sibling(node_2, 2);
-  var node_17 = child(div_6);
+  var node_19 = child(div_6);
   {
     let $0 = user_derived(() => $$props.t("simulation_note"));
-    Banner2(node_17, {
+    Banner2(node_19, {
       variant: "secondary",
       size: "sm",
       get text() {
@@ -14323,7 +14491,7 @@ var root9 = from_svg(
   `<line stroke="var(--kmp-grid)"></line><text dy="0.32em" text-anchor="end"> </text>`,
   1,
 );
-var root_19 = from_svg(`<text text-anchor="middle"> </text>`);
+var root_111 = from_svg(`<text text-anchor="middle"> </text>`);
 var root_28 = from_svg(
   `<circle r="4" fill="var(--kmp-sent)"><title> </title></circle>`,
 );
@@ -14417,7 +14585,7 @@ function HeatCurve($$anchor, $$props) {
         () => get(outdoor).ticks,
         (tick2) => tick2,
         ($$anchor3, tick2) => {
-          var text_3 = root_19();
+          var text_3 = root_111();
           set_attribute2(text_3, "y", HEIGHT - 6);
           var text_4 = only_child(text_3, true);
           template_effect(
@@ -22308,7 +22476,7 @@ function reading(sensor) {
 var root11 = from_html(
   `<li><span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span> <!></li>`,
 );
-var root_110 = from_html(`<ul class="kmp-indoor-list"></ul>`);
+var root_113 = from_html(`<ul class="kmp-indoor-list"></ul>`);
 var root_29 = from_html(`<option> </option>`);
 var root_39 = from_html(
   `<select class="kmp-indoor-add"><option> </option><!></select>`,
@@ -22356,7 +22524,7 @@ function IndoorSensorsField($$anchor, $$props) {
   var node = sibling(span, 2);
   {
     var consequent = ($$anchor2) => {
-      var ul = root_110();
+      var ul = root_113();
       each(
         ul,
         20,
@@ -22683,7 +22851,6 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_outdoor: "Outdoor temperature",
   panel_power: "Heat output",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
@@ -22879,12 +23046,19 @@ var en_default = {
   weather_entity_help:
     "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
   weather_updated: "The plan follows the forecast fetched at {time}.",
-  weather_waiting: "Fetching the forecast. It is used from the next plan.",
+  weather_waiting: "Fetching the forecast. The next plan will use it.",
   weather_failed:
     "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
   error_no_hourly_forecast:
     "That weather entity has no hourly forecast. Choose another one.",
   series_forecast: "Forecast outdoors",
+  panel_outdoor_sent: "Outdoor forecast and sent temperature",
+  forecast_falling: "The forecast drops to {forecast} around {time}.",
+  forecast_rising: "The forecast rises to {forecast} around {time}.",
+  forecast_steady:
+    "The forecast stays near {forecast} for the next {hours} hours.",
+  card_forecast_falling: "Coldest outside around {time}, at {forecast}.",
+  card_forecast_rising: "Warmest outside around {time}, at {forecast}.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -23013,7 +23187,6 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_outdoor: "Utetemperatur",
   panel_power: "V\xE4rmeeffekt",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
@@ -23212,12 +23385,19 @@ var sv_default = {
   weather_entity_help:
     "En v\xE4derentitet med timprognos, till exempel Met.no eller SMHI. Planen utg\xE5r fr\xE5n din utegivare och g\xE5r \xF6ver till prognosen under de n\xE4rmaste timmarna. L\xE4mna tomt f\xF6r att planera utan prognos.",
   weather_updated: "Planen f\xF6ljer prognosen som h\xE4mtades {time}.",
-  weather_waiting: "H\xE4mtar prognosen. Den anv\xE4nds fr\xE5n n\xE4sta plan.",
+  weather_waiting: "H\xE4mtar prognosen. N\xE4sta plan anv\xE4nder den.",
   weather_failed:
     "Kunde inte h\xE4mta n\xE5gon prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
   error_no_hourly_forecast:
     "Den v\xE4derentiteten har ingen timprognos. V\xE4lj en annan.",
   series_forecast: "Prognos ute",
+  panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
+  forecast_falling: "Prognosen sjunker till {forecast} kring {time}.",
+  forecast_rising: "Prognosen stiger till {forecast} kring {time}.",
+  forecast_steady:
+    "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
+  card_forecast_falling: "Kallast ute kring {time}, med {forecast}.",
+  card_forecast_rising: "Varmast ute kring {time}, med {forecast}.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -23237,18 +23417,11 @@ function isMessageKey(key2) {
   return key2 in en_default;
 }
 
-// custom_components/kompromiss/frontend/src/lib/weather.ts
-var FORECAST_HOURLY = 2;
-function hasHourlyForecast(state2) {
-  const features = state2.attributes.supported_features ?? 0;
-  return Number.isSafeInteger(features) && (features & FORECAST_HOURLY) !== 0;
-}
-
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
 var root12 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <small class="hint"> </small></span></label></div>`,
 );
-var root_111 = from_html(`<small class="error"> </small>`);
+var root_114 = from_html(`<small class="error"> </small>`);
 var root_210 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
 var root_47 = from_html(
@@ -23256,7 +23429,7 @@ var root_47 = from_html(
   1,
 );
 var root_56 = from_html(`<p class="hint"> </p>`);
-var root_64 = from_html(`<div><!></div>`);
+var root_65 = from_html(`<div><!></div>`);
 var root_73 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <small class="hint"> </small></div>`,
 );
@@ -23415,7 +23588,7 @@ function SettingField($$anchor, $$props) {
       var node_2 = sibling(node_1, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var small_1 = root_111();
+          var small_1 = root_114();
           var text_2 = only_child(small_1, true);
           template_effect(() => {
             set_attribute2(small_1, "id", `${get(id) ?? ""}-error`);
@@ -23466,7 +23639,7 @@ function SettingField($$anchor, $$props) {
       var node_4 = sibling(node_3, 2);
       {
         var consequent_4 = ($$anchor3) => {
-          var small_2 = root_111();
+          var small_2 = root_114();
           var text_3 = only_child(small_2, true);
           template_effect(() => {
             set_attribute2(small_2, "id", `${get(id) ?? ""}-error`);
@@ -23520,7 +23693,7 @@ function SettingField($$anchor, $$props) {
       var node_6 = sibling(node_5, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var small_3 = root_111();
+          var small_3 = root_114();
           var text_4 = only_child(small_3, true);
           template_effect(() => {
             set_attribute2(small_3, "id", `${get(id) ?? ""}-error`);
@@ -23543,7 +23716,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var consequent_10 = ($$anchor2) => {
-      var div_4 = root_64();
+      var div_4 = root_65();
       let classes_4;
       var node_7 = child(div_4);
       {
@@ -23713,7 +23886,7 @@ function SettingField($$anchor, $$props) {
       var node_11 = sibling(select_1, 2);
       {
         var consequent_13 = ($$anchor3) => {
-          var small_5 = root_111();
+          var small_5 = root_114();
           var text_14 = only_child(small_5, true);
           template_effect(() => {
             set_attribute2(small_5, "id", `${get(id) ?? ""}-error`);
@@ -23785,7 +23958,7 @@ function SettingField($$anchor, $$props) {
       var node_13 = sibling(div_7, 2);
       {
         var consequent_16 = ($$anchor3) => {
-          var small_7 = root_111();
+          var small_7 = root_114();
           var text_18 = only_child(small_7, true);
           template_effect(() => {
             set_attribute2(small_7, "id", `${get(id) ?? ""}-error`);
@@ -24022,14 +24195,14 @@ function inGroup(definitions, group) {
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root13 = from_html(`<li><button type="button"> </button></li>`);
-var root_113 = from_html(`<p> </p>`);
+var root_115 = from_html(`<p> </p>`);
 var root_211 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!> <!></div></section>`,
 );
 var root_311 = from_html(`<p> </p> <!> <!>`, 1);
 var root_48 = from_html(`<p class="error"> </p>`);
 var root_57 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
-var root_65 = from_html(
+var root_66 = from_html(
   `<div class="kmp-settings"><ul class="kmp-toc"></ul> <form novalidate=""><!> <!></form></div>`,
 );
 function SettingsView($$anchor, $$props) {
@@ -24230,7 +24403,7 @@ function SettingsView($$anchor, $$props) {
     const key2 = `group_${group}_help`;
     return isMessageKey(key2) ? $$props.t(key2) : "";
   }
-  var div = root_65();
+  var div = root_66();
   var ul = child(div);
   each(
     ul,
@@ -24319,7 +24492,7 @@ function SettingsView($$anchor, $$props) {
           var node_3 = first_child(fragment_1);
           {
             var consequent = ($$anchor4) => {
-              var p_1 = root_113();
+              var p_1 = root_115();
               let classes;
               var text_4 = only_child(p_1, true);
               template_effect(() => {
@@ -24473,7 +24646,7 @@ function SettingsView($$anchor, $$props) {
           append($$anchor3, fragment_3);
         };
         var consequent_4 = ($$anchor3) => {
-          var p_3 = root_113();
+          var p_3 = root_115();
           var text_8 = only_child(p_3, true);
           template_effect(
             ($0) => set_text(text_8, $0),
@@ -24524,7 +24697,7 @@ delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SetupView.svelte
 var marker = ($$anchor, done3 = noop) => {
-  var span = root_114();
+  var span = root_116();
   var node = child(span);
   {
     var consequent = ($$anchor2) => {
@@ -24541,7 +24714,7 @@ var marker = ($$anchor, done3 = noop) => {
 var root14 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_114 = from_html(
+var root_116 = from_html(
   `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
 var root_212 = from_html(
@@ -24553,7 +24726,7 @@ var root_312 = from_html(
 );
 var root_49 = from_html(`<p class="error"> </p>`);
 var root_58 = from_html(`<div class="kmp-setup-loading"><!></div>`);
-var root_66 = from_html(`<p> </p>`);
+var root_67 = from_html(`<p> </p>`);
 var root_74 = from_html(`<div class="kmp-choice"><!> <!></div>`);
 var root_84 = from_html(
   `<label class="kmp-option"><input type="radio" name="kmp-outdoor"/> <!></label>`,
@@ -24563,7 +24736,7 @@ var root_103 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div>`,
   1,
 );
-var root_115 = from_html(
+var root_117 = from_html(
   `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_123 = from_html(
@@ -24783,7 +24956,7 @@ function SetupView($$anchor, $$props) {
       append($$anchor2, div);
     };
     var consequent_4 = ($$anchor2) => {
-      var p_2 = root_66();
+      var p_2 = root_67();
       var text_6 = only_child(p_2, true);
       template_effect(
         ($0) => set_text(text_6, $0),
@@ -24926,7 +25099,7 @@ function SetupView($$anchor, $$props) {
               const selected = user_derived(() =>
                 get(indoor).includes(get(sensor).entity_id),
               );
-              var label_1 = root_115();
+              var label_1 = root_117();
               var input_2 = child(label_1);
               remove_input_defaults(input_2);
               var node_14 = sibling(input_2, 2);
@@ -25089,7 +25262,7 @@ delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
 var root15 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
-var root_116 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_118 = from_html(`<div class="kmp-state"><p> </p></div>`);
 var root_213 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_313 = from_html(`<option> </option>`);
 var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
@@ -25097,7 +25270,7 @@ var root_59 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
-var root_67 = from_html(
+var root_68 = from_html(
   `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><button type="button" class="kmp-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"></path></svg></button> <h1> </h1></header> <main><!></main></div></div>`,
 );
 function App($$anchor, $$props) {
@@ -25151,7 +25324,7 @@ function App($$anchor, $$props) {
   function selectEntry(event2) {
     void $$props.session.select(event2.currentTarget.value);
   }
-  var div = root_67();
+  var div = root_68();
   var div_1 = child(div);
   var header = child(div_1);
   var button = child(header);
@@ -25202,7 +25375,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_116();
+      var div_3 = root_118();
       var p_1 = child(div_3);
       var text_3 = only_child(p_1, true);
       reset(div_3);
@@ -27274,6 +27447,7 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
   --kmp-outdoor: var(--kmp-ink-muted);
+  --kmp-sent: var(--primary-text-color, #212121);
   --kmp-grid: var(--primary-text-color, #212121);
 }
 
@@ -27454,6 +27628,8 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
     --kmp-supply: CanvasText;
+    --kmp-sent: CanvasText;
+    --kmp-outdoor: GrayText;
   }
 }
 
@@ -27635,6 +27811,18 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   -webkit-text-decoration-color: var(--kmp-ink-muted);
   -webkit-text-decoration-color: var(--kmp-ink-muted);
   text-decoration-color: var(--kmp-ink-muted);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+}
+
+.kmp-value[data-series="outdoor"] {
+  text-decoration-line: underline;
+  -webkit-text-decoration-color: var(--kmp-outdoor);
+  -webkit-text-decoration-color: var(--kmp-outdoor);
+  text-decoration-color: var(--kmp-outdoor);
+  text-underline-offset: .22em;
+  -webkit-text-decoration-skip-ink: none;
+  text-decoration-skip-ink: none;
   text-decoration-style: dashed;
   text-decoration-thickness: 2px;
 }
