@@ -39,9 +39,11 @@ def test_floor_model_is_stable_for_any_time_step(dt):
     eigenvalues = np.linalg.eigvals(ad)
 
     assert spectral_radius(ad) < 1
-    # Real and positive, so the model never rings from step to step.
+    # Real and not negative, so the model never rings from step to step. Over a
+    # very long step the fast mode rounds to zero, or to noise either side of it
+    # depending on the CPU.
     assert np.all(np.abs(eigenvalues.imag) < 1e-12)
-    assert np.all(eigenvalues.real > 0)
+    assert np.all(eigenvalues.real > -1e-12)
 
 
 @pytest.mark.parametrize(
