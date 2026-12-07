@@ -1,7 +1,4 @@
-from homeassistant.const import Platform
-
 DOMAIN = "kompromiss"
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH]
 
 ACTUAL_OUTDOOR_TEMPERATURE_SENSOR = "actual_outdoor_temperature_sensor"
 SIMULATED_OUTDOOR_TEMPERATURE_SENSOR = "simulated_outdoor_temperature_sensor"
@@ -79,6 +76,14 @@ HEAT_CURVE_SLOPE = "heat_curve_slope"
 DEFAULT_HEAT_CURVE_SLOPE = -0.7
 HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
 DEFAULT_HEAT_CURVE_INTERCEPT = 35.0
+
+# Optional weather entity whose hourly forecast tells the plan how the outdoor
+# temperature will change. Empty plans as if it stays at today's reading.
+WEATHER_ENTITY = "weather_entity"
+DEFAULT_WEATHER_ENTITY = ""
+# Ask the weather entity for a new forecast this often, in seconds. A forecast
+# is also refetched when the weather entity updates.
+WEATHER_UPDATE_INTERVAL = 30 * 60
 
 # Plan again this often even when no sensor changes, in seconds
 REPLAN_INTERVAL = 15 * 60

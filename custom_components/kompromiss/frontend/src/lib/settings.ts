@@ -10,6 +10,7 @@ export const GROUPS: readonly SettingGroup[] = [
   "output",
   "comfort",
   "price",
+  "weather",
   "heat_pump",
   "building",
   "optimizer",
@@ -120,7 +121,11 @@ export function parseField(
 
   const text = String(raw).trim();
 
-  if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
+  if (
+    ["text", "sensor", "price_area", "output", "weather"].includes(
+      definition.kind,
+    )
+  ) {
     return Result.succeed(text);
   }
 

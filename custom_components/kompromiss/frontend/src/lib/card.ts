@@ -87,6 +87,8 @@ export const Overview = Schema.Struct({
       indoor: NullableNumber,
       power: NullableNumber,
       simulated_outdoor: NullableNumber,
+      // Forecast outdoor temperature; absent without a weather forecast.
+      outdoor: Schema.optional(NullableNumber),
     }),
   ),
   // Empty unless prices steer the plan.

@@ -16,6 +16,7 @@
   import type { MessageKey, Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import type { History, Snapshot, SupplyStatus } from "../types.js";
+  import { forecastTrend } from "../weather.js";
 
   let {
     snapshot,
@@ -309,6 +310,19 @@
       : null,
   );
 
+  // Where the weather is heading, when the plan follows a forecast.
+  const trend = $derived(forecastTrend(snapshot.plan));
+
+  const trendParts = $derived(trend ? parts(t(`forecast_${trend.kind}`)) : []);
+
+  const planHours = $derived(
+    Math.round(
+      (Date.parse(snapshot.plan.at(-1)?.end ?? "") -
+        Date.parse(snapshot.plan[0]?.start ?? "")) /
+        3_600_000,
+    ),
+  );
+
   const heroParts = $derived(parts(t(heroKey)));
   const indoorParts = $derived(parts(t("hero_indoor")));
 
@@ -323,6 +337,15 @@
     },
     "{indoor}": { text: formatTemperature(now.indoor, locale), mark: "indoor" },
     "{target}": { text: formatTemperature(target, locale), mark: "" },
+    "{forecast}": {
+      text: formatTemperature(trend?.value ?? null, locale),
+      mark: "outdoor",
+    },
+    "{time}": {
+      text: trend ? formatClock(trend.start, locale, hour12) : "",
+      mark: "",
+    },
+    "{hours}": { text: String(planHours), mark: "" },
   });
 </script>
 
@@ -344,6 +367,9 @@
   <section class="kmp-hero" aria-live="polite">
     <p>{@render sentence(heroParts)}</p>
     <p>{@render sentence(indoorParts)}</p>
+    {#if trend && !paused}
+      <p>{@render sentence(trendParts)}</p>
+    {/if}
   </section>
 
   <dl class="kmp-facts">

@@ -42,6 +42,9 @@
     var(--primary-text-color, #212121) 4%,
     transparent
   );
+  /* What the heat pump is told: plain ink, so the shaded gap to the dashed
+     outdoor line carries the colour. */
+  --kmp-sent: var(--primary-text-color, #212121);
   --kmp-grid: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 9%,
@@ -368,6 +371,8 @@
     --kmp-supply: CanvasText;
     --kmp-measured: CanvasText;
     --kmp-past: transparent;
+    --kmp-sent: CanvasText;
+    --kmp-outdoor: GrayText;
   }
 }
 
@@ -558,6 +563,16 @@ nav button[aria-current="page"]:not(:disabled):hover,
   text-decoration-color: var(--kmp-ink-muted);
   text-decoration-style: dashed;
   text-decoration-thickness: 2px;
+}
+
+/* The real outdoor temperature, measured or forecast. */
+.kmp-value[data-series="outdoor"] {
+  text-decoration-line: underline;
+  text-decoration-color: var(--kmp-outdoor);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
 }
 
 .kmp-value[data-series="indoor"] {

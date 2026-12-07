@@ -1,4 +1,5 @@
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .const import (
@@ -6,7 +7,6 @@ from .const import (
     DOMAIN,
     ENERGY_COST_PENALTY,
     INDOOR_TEMPERATURE_SENSOR,
-    PLATFORMS,
     PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
     PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
     PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
@@ -17,7 +17,10 @@ from .controller import TemperatureController
 from .history import PlanHistory, history_store
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
+from .repositories import Repositories
 from .websocket_api import async_register_websocket_commands
+
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH]
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -77,6 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     controller = TemperatureController(
         hass,
+        Repositories.create(hass),
         actual_temp_entity_id,
         entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
         history,

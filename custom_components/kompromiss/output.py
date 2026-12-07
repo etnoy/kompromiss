@@ -1,8 +1,8 @@
 """Send the planned temperature to the device that feeds the heat pump.
 
 The device is a number entity, such as an Ohmigo Ohm on WiFi, that stands in
-for the heat pump's outdoor sensor. Kompromiss sets it with number.set_value,
-so the device's own integration (MQTT for Ohmigo) does the talking.
+for the heat pump's outdoor sensor. HeatPumpRepository reads and sets it; this
+module decides what to send and when.
 
 When there is no plan, the device gets the real outdoor temperature, so the
 heat pump falls back on its own heat curve. The same happens when Home
@@ -21,76 +21,43 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
-from enum import StrEnum
-from math import isfinite
 from typing import Final
 
-import voluptuous as vol
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
 
-_LOGGER: Final = logging.getLogger(__name__)
+from .error import OutputError
+from .models import NumberState, OutputSource
+from .repositories import HeatPumpRepository
 
-# Domains with a set_value action that takes a number.
-OUTPUT_DOMAINS: Final = ("number", "input_number")
+_LOGGER: Final = logging.getLogger(__name__)
 
 # Well inside the device's safety timer, so a few lost commands do not trip it.
 REPEAT_INTERVAL: Final = timedelta(seconds=60)
 
 
-class OutputSource(StrEnum):
-    """Where the value sent to the device came from."""
-
-    PLAN = "plan"
-    # No plan, so the real outdoor temperature.
-    FALLBACK = "fallback"
-
-
-def reading(state: State | None) -> float | None:
-    """Return a state as a finite number, or None."""
-    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-        return None
-    try:
-        value = float(state.state)
-    except ValueError:
-        return None
-    return value if isfinite(value) else None
-
-
-def _attribute(state: State, name: str) -> float | None:
-    try:
-        value = float(state.attributes[name])
-    except (KeyError, TypeError, ValueError):
-        return None
-    return value if isfinite(value) else None
-
-
-def fit(state: State, value: float) -> float:
+def fit(number: NumberState, value: float) -> float:
     """Clamp to the entity's range and round to its step."""
-    low = _attribute(state, "min")
-    high = _attribute(state, "max")
-    step = _attribute(state, "step")
-    if step and step > 0:
-        value = round(value / step) * step
+    if number.step and number.step > 0:
+        value = round(value / number.step) * number.step
         # Keep 0.1 steps from turning into 21.400000000000002.
         value = round(value, 6)
-    if low is not None:
-        value = max(value, low)
-    if high is not None:
-        value = min(value, high)
+    if number.minimum is not None:
+        value = max(value, number.minimum)
+    if number.maximum is not None:
+        value = min(value, number.maximum)
     return value
 
 
 class HeatPumpOutput:
     """Keeps one number entity at the temperature Kompromiss wants."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, device: HeatPumpRepository) -> None:
         self._hass = hass
+        self._device = device
         self._entity_id: str | None = None
         self._unsub = None
         self._unsub_repeat = None
@@ -165,32 +132,27 @@ class HeatPumpOutput:
         entity_id = self._entity_id
         if not entity_id or self._wanted is None:
             return
-        state = self._hass.states.get(entity_id)
-        if state is None or state.state == STATE_UNAVAILABLE:
+        number = self._device.read(entity_id)
+        if number is None:
             # Sent again by _handle_change once the device is back.
             self.error = "unavailable"
             return
 
-        value = fit(state, self._wanted)
-        current = reading(state)
-        step = _attribute(state, "step") or 0.0
-        unchanged = current is not None and abs(current - value) <= max(step / 2, 1e-6)
+        value = fit(number, self._wanted)
+        step = number.step or 0.0
+        unchanged = number.value is not None and abs(number.value - value) <= max(
+            step / 2, 1e-6
+        )
         if unchanged and not repeat:
             self.sent = value
             self.error = None
             return
 
-        domain = entity_id.split(".", 1)[0]
         try:
-            await self._hass.services.async_call(
-                domain,
-                "set_value",
-                {"entity_id": entity_id, "value": value},
-                blocking=True,
-            )
-        except (HomeAssistantError, vol.Invalid, ValueError) as err:
+            await self._device.async_set(entity_id, value)
+        except OutputError as err:
             _LOGGER.warning("Could not set %s to %s: %s", entity_id, value, err)
-            self.error = str(err) or type(err).__name__
+            self.error = str(err)
             return
         self.sent = value
         self.error = None

@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.models import NumberState
 from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
 from custom_components.kompromiss.reported import PERSIST, ReportedCheck, ReportedStatus
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
@@ -57,18 +58,17 @@ async def setup(hass, indoor="20.5", **options):
 
 
 def test_values_fit_the_entity():
-    class State:
-        attributes = ATTRIBUTES
+    number = NumberState(value=None, minimum=-40.0, maximum=40.0, step=0.1)
 
-    assert fit(State(), 3.14159) == 3.1
-    assert fit(State(), -55.0) == -40.0
-    assert fit(State(), 41.0) == 40.0
+    assert fit(number, 3.14159) == 3.1
+    assert fit(number, -55.0) == -40.0
+    assert fit(number, 41.0) == 40.0
 
 
 async def test_the_plan_is_sent_to_the_device(hass, device):
     _, controller = await setup(hass)
 
-    planned = controller.state.simulated_outdoor_temperatures[0]["temperature"]
+    planned = controller.planning.state.simulated_outdoor_temperatures[0]["temperature"]
     assert device
     assert device[-1] == pytest.approx(round(planned, 1))
     assert controller.output.source is OutputSource.PLAN
@@ -177,14 +177,16 @@ async def test_the_heat_pump_reading_is_compared_with_what_was_sent(hass, device
     hass.states.async_set(REPORTED, "30.0")
     _, controller = await setup(hass, **{const.REPORTED_TEMPERATURE_SENSOR: REPORTED})
 
-    assert controller.reported.value == 30.0
-    assert controller.reported.expected == controller.output.sent
-    assert controller.reported.status(time.time()) is ReportedStatus.WAITING
+    assert controller.planning.reported.value == 30.0
+    assert controller.planning.reported.expected == controller.output.sent
+    assert controller.planning.reported.status(time.time()) is ReportedStatus.WAITING
 
     hass.states.async_set(REPORTED, str(controller.output.sent))
     await hass.async_block_till_done()
-    assert controller.reported.status(time.time()) is ReportedStatus.MATCHING
+    assert controller.planning.reported.status(time.time()) is ReportedStatus.MATCHING
 
     hass.states.async_set(REPORTED, STATE_UNAVAILABLE)
     await hass.async_block_till_done()
-    assert controller.reported.status(time.time()) is ReportedStatus.UNAVAILABLE
+    assert (
+        controller.planning.reported.status(time.time()) is ReportedStatus.UNAVAILABLE
+    )

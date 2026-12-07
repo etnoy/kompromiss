@@ -6350,7 +6350,7 @@ function fromStore(store) {
 
 // custom_components/kompromiss/frontend/src/card.css
 var card_default =
-  '/*\n * Dashboard card. Colours follow the panel: each one always means the same\n * quantity, so the card reads like a small piece of the panel. Everything\n * else comes from the Home Assistant theme.\n */\n\n:host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-indoor: #8a56e8;\n  --kc-heat: #f47230;\n  --kc-price: #00b894;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-indoor: #a586ec;\n  --kc-heat: #e76624;\n  --kc-price: #00a888;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-indoor: CanvasText;\n    --kc-heat: CanvasText;\n    --kc-price: CanvasText;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n/* Name and pause switch */\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-switch {\n  position: relative;\n  flex: none;\n  width: 2.25rem;\n  height: 1.25rem;\n  padding: 0;\n  border: 0;\n  border-radius: 0.625rem;\n  background: var(--switch-unchecked-track-color, var(--kc-rule));\n  cursor: pointer;\n}\n\n.kc-switch span {\n  position: absolute;\n  top: 0.125rem;\n  left: 0.125rem;\n  width: 1rem;\n  height: 1rem;\n  border-radius: 50%;\n  background: var(--switch-unchecked-button-color, #fafafa);\n  box-shadow: 0 1px 2px color-mix(in srgb, #000 30%, transparent);\n  transition: transform 150ms ease;\n}\n\n.kc-switch[aria-checked="true"] {\n  background: var(--switch-checked-track-color, var(--primary-color, #03a9f4));\n}\n\n.kc-switch[aria-checked="true"] span {\n  background: var(--switch-checked-button-color, #fff);\n  transform: translateX(1rem);\n}\n\n.kc-switch:disabled {\n  cursor: progress;\n  opacity: 0.6;\n}\n\n.kc-switch:focus-visible,\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n/* What Kompromiss does right now */\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/*\n * The real and the sent outdoor temperature on one scale. The band between\n * them is the adjustment, in the colour the panel gives it.\n */\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n/* Indoors and the plan */\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/* Sentences that share a line, separated the way text would be. */\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="indoor"],\n.kc-value[data-series="heat"],\n.kc-value[data-series="price"],\n.kc-value[data-series="miss"] {\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-value[data-series="indoor"] {\n  text-decoration-color: var(--kc-indoor);\n}\n\n.kc-value[data-series="heat"] {\n  text-decoration-color: var(--kc-heat);\n}\n\n.kc-value[data-series="price"] {\n  text-decoration-color: var(--kc-price);\n}\n\n/* The same tint as the gap between measured and forecast in the strip. */\n.kc-value[data-series="miss"] {\n  text-decoration-color: color-mix(in srgb, var(--kc-indoor) 40%, transparent);\n  text-decoration-thickness: 0.5em;\n  text-underline-offset: -0.3em;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 4.5rem;\n  overflow: visible;\n}\n\n.kc-plan-band {\n  fill: color-mix(in srgb, var(--kc-indoor) 10%, transparent);\n}\n\n.kc-plan-target {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-floor {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-heat {\n  fill: var(--kc-heat);\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.5rem;\n}\n\n.kc-plan-price {\n  fill: none;\n  stroke: var(--kc-price);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-indoor {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n/* The hours before now: what was measured, over what was forecast. */\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-measured {\n  fill: none;\n  stroke: var(--kc-ink);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-miss {\n  fill: color-mix(in srgb, var(--kc-indoor) 22%, transparent);\n}\n\n.kc-plan-forecast {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-dasharray: 4 3;\n  stroke-linejoin: round;\n  stroke-width: 1.5px;\n  vector-effect: non-scaling-stroke;\n}\n\n/* Way into the panel, for admins */\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .kc-switch span {\n    transition: none;\n  }\n}\n';
+  '/*\n * Dashboard card. Colours follow the panel: each one always means the same\n * quantity, so the card reads like a small piece of the panel. Everything\n * else comes from the Home Assistant theme.\n */\n\n:host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-indoor: #8a56e8;\n  --kc-heat: #f47230;\n  --kc-price: #00b894;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-indoor: #a586ec;\n  --kc-heat: #e76624;\n  --kc-price: #00a888;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-indoor: CanvasText;\n    --kc-heat: CanvasText;\n    --kc-price: CanvasText;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n/* Name and pause switch */\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-switch {\n  position: relative;\n  flex: none;\n  width: 2.25rem;\n  height: 1.25rem;\n  padding: 0;\n  border: 0;\n  border-radius: 0.625rem;\n  background: var(--switch-unchecked-track-color, var(--kc-rule));\n  cursor: pointer;\n}\n\n.kc-switch span {\n  position: absolute;\n  top: 0.125rem;\n  left: 0.125rem;\n  width: 1rem;\n  height: 1rem;\n  border-radius: 50%;\n  background: var(--switch-unchecked-button-color, #fafafa);\n  box-shadow: 0 1px 2px color-mix(in srgb, #000 30%, transparent);\n  transition: transform 150ms ease;\n}\n\n.kc-switch[aria-checked="true"] {\n  background: var(--switch-checked-track-color, var(--primary-color, #03a9f4));\n}\n\n.kc-switch[aria-checked="true"] span {\n  background: var(--switch-checked-button-color, #fff);\n  transform: translateX(1rem);\n}\n\n.kc-switch:disabled {\n  cursor: progress;\n  opacity: 0.6;\n}\n\n.kc-switch:focus-visible,\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n/* What Kompromiss does right now */\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/*\n * The real and the sent outdoor temperature on one scale. The band between\n * them is the adjustment, in the colour the panel gives it.\n */\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n/* Indoors and the plan */\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/* Sentences that share a line, separated the way text would be. */\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="indoor"],\n.kc-value[data-series="heat"],\n.kc-value[data-series="price"],\n.kc-value[data-series="miss"] {\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n/* The real outdoor temperature, dashed as in the panel. */\n.kc-value[data-series="outdoor"] {\n  text-decoration-line: underline;\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-value[data-series="indoor"] {\n  text-decoration-color: var(--kc-indoor);\n}\n\n.kc-value[data-series="heat"] {\n  text-decoration-color: var(--kc-heat);\n}\n\n.kc-value[data-series="price"] {\n  text-decoration-color: var(--kc-price);\n}\n\n/* The same tint as the gap between measured and forecast in the strip. */\n.kc-value[data-series="miss"] {\n  text-decoration-color: color-mix(in srgb, var(--kc-indoor) 40%, transparent);\n  text-decoration-thickness: 0.5em;\n  text-underline-offset: -0.3em;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 4.5rem;\n  overflow: visible;\n}\n\n.kc-plan-band {\n  fill: color-mix(in srgb, var(--kc-indoor) 10%, transparent);\n}\n\n.kc-plan-target {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-floor {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-heat {\n  fill: var(--kc-heat);\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.5rem;\n}\n\n.kc-plan-price {\n  fill: none;\n  stroke: var(--kc-price);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-indoor {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n/* The hours before now: what was measured, over what was forecast. */\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-measured {\n  fill: none;\n  stroke: var(--kc-ink);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-miss {\n  fill: color-mix(in srgb, var(--kc-indoor) 22%, transparent);\n}\n\n.kc-plan-forecast {\n  fill: none;\n  stroke: var(--kc-indoor);\n  stroke-dasharray: 4 3;\n  stroke-linejoin: round;\n  stroke-width: 1.5px;\n  vector-effect: non-scaling-stroke;\n}\n\n/* Way into the panel, for admins */\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .kc-switch span {\n    transition: none;\n  }\n}\n';
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
@@ -13291,6 +13291,8 @@ var SettingKind = Literals([
   // A number or input_number entity ID for the device that feeds the heat
   // pump, or an empty string for none.
   "output",
+  // A weather entity with an hourly forecast, or an empty string for none.
+  "weather",
 ]);
 var SettingGroup = Literals([
   // The outdoor and indoor sensors; the panel adds these fields itself.
@@ -13298,6 +13300,7 @@ var SettingGroup = Literals([
   "output",
   "comfort",
   "price",
+  "weather",
   "heat_pump",
   "building",
   "optimizer",
@@ -13429,6 +13432,14 @@ var Snapshot = Struct({
     currency: NullableString,
     areas: ArraySchema(String5),
   }),
+  // The weather entity whose hourly forecast the plan follows.
+  weather: Struct({
+    entity_id: NullableString,
+    // When the forecast the plan uses was fetched; null without one.
+    updated_at: NullableNumber,
+    // Why the last fetch failed; the plan then holds the outdoor reading.
+    error: NullableString,
+  }),
   // What was last set on the device that feeds the heat pump.
   output: Struct({
     entity_id: NullableString,
@@ -13544,6 +13555,8 @@ var Overview = Struct({
       indoor: NullableNumber2,
       power: NullableNumber2,
       simulated_outdoor: NullableNumber2,
+      // Forecast outdoor temperature; absent without a weather forecast.
+      outdoor: optional2(NullableNumber2),
     }),
   ),
   // Empty unless prices steer the plan.
@@ -14306,7 +14319,6 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_outdoor: "Outdoor temperature",
   panel_power: "Heat output",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
@@ -14332,11 +14344,10 @@ var en_default = {
   history_lead_label: "When the forecast was made",
   history_failed: "Kompromiss could not load its history: {error}",
   series_measured: "Measured",
-  series_forecast: "Forecast from {lead} h earlier",
+  series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss: "Measured minus forecast",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  series_outdoor_forecast: "Forecast",
   series_told: "Told the heat pump",
   series_told_paused: "Told the heat pump while paused",
   series_power_estimated: "Estimated heat output",
@@ -14347,7 +14358,7 @@ var en_default = {
   accuracy_collecting:
     "There is not enough history yet. A forecast made {lead} h earlier can only be checked once those {lead} hours have passed.",
   accuracy_help:
-    "Each forecast assumes the outdoor temperature stays where it was and the plan is carried out. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
+    "Each forecast assumes the plan is carried out and the weather does what the plan expected. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
@@ -14525,6 +14536,27 @@ var en_default = {
     "Before now: the measured indoor temperature for the last {past} hours, and the forecast made three hours earlier.",
   card_history_close:
     "Over the last {hours} hours, indoors stayed within {error} of the forecast made three hours earlier.",
+  group_weather: "Weather forecast",
+  group_weather_help:
+    "Optional. With a forecast the plan heats ahead of a cold night and holds back before a mild day. Without one it assumes the outdoor temperature stays where it is.",
+  weather_entity: "Weather",
+  weather_entity_help:
+    "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
+  weather_updated: "The plan follows the forecast fetched at {time}.",
+  weather_waiting: "Fetching the forecast. The next plan will use it.",
+  weather_failed:
+    "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
+  error_no_hourly_forecast:
+    "That weather entity has no hourly forecast. Choose another one.",
+  series_forecast: "Forecast outdoors",
+  panel_outdoor_sent: "Outdoor forecast and sent temperature",
+  forecast_falling: "The forecast drops to {forecast} around {time}.",
+  forecast_rising: "The forecast rises to {forecast} around {time}.",
+  forecast_steady:
+    "The forecast stays near {forecast} for the next {hours} hours.",
+  card_forecast_falling: "Coldest outside around {time}, at {forecast}.",
+  card_forecast_rising: "Warmest outside around {time}, at {forecast}.",
+  panel_outdoor_and_sent: "Outdoor and sent temperature",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -14653,7 +14685,6 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_outdoor: "Utetemperatur",
   panel_power: "V\xE4rmeeffekt",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
@@ -14679,11 +14710,10 @@ var sv_default = {
   history_lead_label: "N\xE4r prognosen gjordes",
   history_failed: "Kompromiss kunde inte l\xE4sa in sin historik: {error}",
   series_measured: "Uppm\xE4tt",
-  series_forecast: "Prognos fr\xE5n {lead} h tidigare",
+  series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss: "Uppm\xE4tt minus prognos",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  series_outdoor_forecast: "Prognos",
   series_told: "Skickat till v\xE4rmepumpen",
   series_told_paused: "Skickat till v\xE4rmepumpen under paus",
   series_power_estimated: "Uppskattad v\xE4rmeeffekt",
@@ -14694,7 +14724,7 @@ var sv_default = {
   accuracy_collecting:
     "Det finns inte tillr\xE4ckligt med historik \xE4n. En prognos som gjordes {lead} h tidigare g\xE5r att pr\xF6va f\xF6rst n\xE4r de {lead} timmarna har g\xE5tt.",
   accuracy_help:
-    "Varje prognos r\xE4knar med att utetemperaturen ligger kvar och att planen f\xF6ljs. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
+    "Varje prognos r\xE4knar med att planen f\xF6ljs och att v\xE4dret blir som planen r\xE4knade med. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
   now: "Nu",
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
@@ -14875,6 +14905,27 @@ var sv_default = {
     "F\xF6re nu: den uppm\xE4tta innetemperaturen de senaste {past} timmarna och prognosen som gjordes tre timmar tidigare.",
   card_history_close:
     "De senaste {hours} timmarna l\xE5g innetemperaturen inom {error} fr\xE5n prognosen som gjordes tre timmar tidigare.",
+  group_weather: "V\xE4derprognos",
+  group_weather_help:
+    "Valfritt. Med en prognos v\xE4rmer planen i f\xF6rv\xE4g inf\xF6r en kall natt och h\xE5ller igen inf\xF6r en mild dag. Utan prognos antar den att utetemperaturen ligger kvar d\xE4r den \xE4r.",
+  weather_entity: "V\xE4der",
+  weather_entity_help:
+    "En v\xE4derentitet med timprognos, till exempel Met.no eller SMHI. Planen utg\xE5r fr\xE5n din utegivare och g\xE5r \xF6ver till prognosen under de n\xE4rmaste timmarna. L\xE4mna tomt f\xF6r att planera utan prognos.",
+  weather_updated: "Planen f\xF6ljer prognosen som h\xE4mtades {time}.",
+  weather_waiting: "H\xE4mtar prognosen. N\xE4sta plan anv\xE4nder den.",
+  weather_failed:
+    "Kunde inte h\xE4mta n\xE5gon prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
+  error_no_hourly_forecast:
+    "Den v\xE4derentiteten har ingen timprognos. V\xE4lj en annan.",
+  series_forecast: "Prognos ute",
+  panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
+  forecast_falling: "Prognosen sjunker till {forecast} kring {time}.",
+  forecast_rising: "Prognosen stiger till {forecast} kring {time}.",
+  forecast_steady:
+    "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
+  card_forecast_falling: "Kallast ute kring {time}, med {forecast}.",
+  card_forecast_rising: "Varmast ute kring {time}, med {forecast}.",
+  panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -14891,6 +14942,39 @@ function translator(language) {
     );
 }
 
+// custom_components/kompromiss/frontend/src/lib/weather.ts
+var FORECAST_SWING = 2;
+function forecastTrend(plan, swing = FORECAST_SWING) {
+  const steps = [];
+  for (const step of plan) {
+    if (step.outdoor !== void 0 && step.outdoor !== null) {
+      steps.push({ start: step.start, value: step.outdoor });
+    }
+  }
+  const [first] = steps;
+  if (!first) {
+    return null;
+  }
+  let low = first;
+  let high = first;
+  for (const step of steps) {
+    if (step.value < low.value) {
+      low = step;
+    }
+    if (step.value > high.value) {
+      high = step;
+    }
+  }
+  const fall = first.value - low.value;
+  const rise = high.value - first.value;
+  if (Math.max(fall, rise) < swing) {
+    return { kind: "steady", ...first };
+  }
+  return fall >= rise
+    ? { kind: "falling", ...low }
+    : { kind: "rising", ...high };
+}
+
 // custom_components/kompromiss/frontend/src/lib/components/OverviewCard.svelte
 var root3 = from_html(`<span class="kc-value"> </span>`);
 var root_13 = from_html(
@@ -14900,7 +14984,7 @@ var root_23 = from_html(`<p class="kc-detail"> </p>`);
 var root_32 = from_html(`<p class="kc-line"><!></p>`);
 var root_42 = from_html(`<span class="kc-sentence"><!></span>`);
 var root_52 = from_html(
-  `<!> <p class="kc-line"><!> <span class="kc-sentence"><!></span> <!></p>`,
+  `<!> <p class="kc-line"><!> <span class="kc-sentence"><!></span> <!> <!></p>`,
   1,
 );
 var root_62 = from_html(
@@ -15104,6 +15188,17 @@ function OverviewCard($$anchor, $$props) {
     }
     return misses.length >= 2 ? Math.max(...misses) : null;
   });
+  const trend = user_derived(() =>
+    forecastTrend(
+      get(plan).filter((step) => {
+        const start = Date.parse(step.start);
+        return (
+          Date.parse(step.end) > get(now) &&
+          start < get(now) + $$props.hours * 36e5
+        );
+      }),
+    ),
+  );
   const heatNote = user_derived(() => {
     if (!get(strongest) || get(strongest).value <= 0) {
       return null;
@@ -15273,7 +15368,7 @@ function OverviewCard($$anchor, $$props) {
   }
   var node_8 = sibling(node_6, 2);
   {
-    var consequent_9 = ($$anchor2) => {
+    var consequent_10 = ($$anchor2) => {
       var fragment_4 = root_52();
       var node_9 = first_child(fragment_4);
       PlanStrip(node_9, {
@@ -15385,15 +15480,17 @@ function OverviewCard($$anchor, $$props) {
           var span_3 = root_42();
           var node_14 = child(span_3);
           {
-            let $0 = user_derived(() => get(t)("card_price_low"));
+            let $0 = user_derived(() =>
+              get(t)(`card_forecast_${get(trend).kind}`),
+            );
             let $1 = user_derived(() => ({
+              "{forecast}": {
+                text: formatTemperature(get(trend).value, get(locale)),
+                series: "outdoor",
+              },
               "{time}": {
-                text: formatClock(
-                  get(cheapest).start,
-                  get(locale),
-                  get(hour12),
-                ),
-                series: "price",
+                text: formatClock(get(trend).start, get(locale), get(hour12)),
+                series: "",
               },
             }));
             sentence(
@@ -15406,19 +15503,50 @@ function OverviewCard($$anchor, $$props) {
           append($$anchor3, span_3);
         };
         if_block(node_13, ($$render) => {
-          if (get(cheapest)) $$render(consequent_8);
+          if (get(trend) && get(trend).kind !== "steady")
+            $$render(consequent_8);
+        });
+      }
+      var node_15 = sibling(node_13, 2);
+      {
+        var consequent_9 = ($$anchor3) => {
+          var span_4 = root_42();
+          var node_16 = child(span_4);
+          {
+            let $0 = user_derived(() => get(t)("card_price_low"));
+            let $1 = user_derived(() => ({
+              "{time}": {
+                text: formatClock(
+                  get(cheapest).start,
+                  get(locale),
+                  get(hour12),
+                ),
+                series: "price",
+              },
+            }));
+            sentence(
+              node_16,
+              () => get($0),
+              () => get($1),
+            );
+          }
+          reset(span_4);
+          append($$anchor3, span_4);
+        };
+        if_block(node_15, ($$render) => {
+          if (get(cheapest)) $$render(consequent_9);
         });
       }
       reset(p_4);
       append($$anchor2, fragment_4);
     };
     if_block(node_8, ($$render) => {
-      if (get(overview) && get(indoorPlan).length > 1) $$render(consequent_9);
+      if (get(overview) && get(indoorPlan).length > 1) $$render(consequent_10);
     });
   }
-  var node_15 = sibling(node_8, 2);
+  var node_17 = sibling(node_8, 2);
   {
-    var consequent_10 = ($$anchor2) => {
+    var consequent_11 = ($$anchor2) => {
       var footer = root_62();
       var a = child(footer);
       var text_7 = only_child(a, true);
@@ -15430,8 +15558,8 @@ function OverviewCard($$anchor, $$props) {
       delegated("click", a, openPanel);
       append($$anchor2, footer);
     };
-    if_block(node_15, ($$render) => {
-      if (get(current)?.user?.is_admin) $$render(consequent_10);
+    if_block(node_17, ($$render) => {
+      if (get(current)?.user?.is_admin) $$render(consequent_11);
     });
   }
   reset(div);

@@ -1,6 +1,6 @@
 from typing import Any
 
-from .electricity import ElectricityPriceData
+from .models import ElectricityPriceData, ForecastPoint
 
 
 class ControllerState:
@@ -33,6 +33,11 @@ class ControllerState:
         # last plan because Kompromiss was paused. Lags `paused` by one plan,
         # so the estimator judges each interval by what was really sent.
         self.handed_back: bool = False
+        # Hourly outdoor forecast from the weather entity; empty without one.
+        self.outdoor_forecast: list[ForecastPoint] = []
+        # Outdoor temperature the plan expected for each step. None when the
+        # plan had no forecast and held today's reading.
+        self.projected_outdoor_temperature: list[dict[str, Any]] | None = None
 
     def is_valid(self) -> bool:
         """Check if the state has valid temperature readings."""

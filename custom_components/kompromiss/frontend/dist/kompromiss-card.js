@@ -125,7 +125,6 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_outdoor: "Outdoor temperature",
   panel_power: "Heat output",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
@@ -151,11 +150,10 @@ var en_default = {
   history_lead_label: "When the forecast was made",
   history_failed: "Kompromiss could not load its history: {error}",
   series_measured: "Measured",
-  series_forecast: "Forecast from {lead} h earlier",
+  series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss: "Measured minus forecast",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  series_outdoor_forecast: "Forecast",
   series_told: "Told the heat pump",
   series_told_paused: "Told the heat pump while paused",
   series_power_estimated: "Estimated heat output",
@@ -166,7 +164,7 @@ var en_default = {
   accuracy_collecting:
     "There is not enough history yet. A forecast made {lead} h earlier can only be checked once those {lead} hours have passed.",
   accuracy_help:
-    "Each forecast assumes the outdoor temperature stays where it was and the plan is carried out. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
+    "Each forecast assumes the plan is carried out and the weather does what the plan expected. The longer ago it was made, the more a change in the weather or in the plan adds to its error.",
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
@@ -344,6 +342,27 @@ var en_default = {
     "Before now: the measured indoor temperature for the last {past} hours, and the forecast made three hours earlier.",
   card_history_close:
     "Over the last {hours} hours, indoors stayed within {error} of the forecast made three hours earlier.",
+  group_weather: "Weather forecast",
+  group_weather_help:
+    "Optional. With a forecast the plan heats ahead of a cold night and holds back before a mild day. Without one it assumes the outdoor temperature stays where it is.",
+  weather_entity: "Weather",
+  weather_entity_help:
+    "A weather entity with an hourly forecast, such as Met.no or SMHI. The plan starts from your outdoor sensor and moves to the forecast over the next few hours. Leave empty to plan without a forecast.",
+  weather_updated: "The plan follows the forecast fetched at {time}.",
+  weather_waiting: "Fetching the forecast. The next plan will use it.",
+  weather_failed:
+    "Could not get a forecast, so the plan assumes the outdoor temperature stays as it is: {error}",
+  error_no_hourly_forecast:
+    "That weather entity has no hourly forecast. Choose another one.",
+  series_forecast: "Forecast outdoors",
+  panel_outdoor_sent: "Outdoor forecast and sent temperature",
+  forecast_falling: "The forecast drops to {forecast} around {time}.",
+  forecast_rising: "The forecast rises to {forecast} around {time}.",
+  forecast_steady:
+    "The forecast stays near {forecast} for the next {hours} hours.",
+  card_forecast_falling: "Coldest outside around {time}, at {forecast}.",
+  card_forecast_rising: "Warmest outside around {time}, at {forecast}.",
+  panel_outdoor_and_sent: "Outdoor and sent temperature",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -472,7 +491,6 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_outdoor: "Utetemperatur",
   panel_power: "V\xE4rmeeffekt",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
@@ -498,11 +516,10 @@ var sv_default = {
   history_lead_label: "N\xE4r prognosen gjordes",
   history_failed: "Kompromiss kunde inte l\xE4sa in sin historik: {error}",
   series_measured: "Uppm\xE4tt",
-  series_forecast: "Prognos fr\xE5n {lead} h tidigare",
+  series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss: "Uppm\xE4tt minus prognos",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  series_outdoor_forecast: "Prognos",
   series_told: "Skickat till v\xE4rmepumpen",
   series_told_paused: "Skickat till v\xE4rmepumpen under paus",
   series_power_estimated: "Uppskattad v\xE4rmeeffekt",
@@ -513,7 +530,7 @@ var sv_default = {
   accuracy_collecting:
     "Det finns inte tillr\xE4ckligt med historik \xE4n. En prognos som gjordes {lead} h tidigare g\xE5r att pr\xF6va f\xF6rst n\xE4r de {lead} timmarna har g\xE5tt.",
   accuracy_help:
-    "Varje prognos r\xE4knar med att utetemperaturen ligger kvar och att planen f\xF6ljs. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
+    "Varje prognos r\xE4knar med att planen f\xF6ljs och att v\xE4dret blir som planen r\xE4knade med. Ju l\xE4ngre sedan den gjordes, desto mer bidrar \xE4ndrat v\xE4der eller en \xE4ndrad plan till felet.",
   now: "Nu",
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
@@ -694,6 +711,27 @@ var sv_default = {
     "F\xF6re nu: den uppm\xE4tta innetemperaturen de senaste {past} timmarna och prognosen som gjordes tre timmar tidigare.",
   card_history_close:
     "De senaste {hours} timmarna l\xE5g innetemperaturen inom {error} fr\xE5n prognosen som gjordes tre timmar tidigare.",
+  group_weather: "V\xE4derprognos",
+  group_weather_help:
+    "Valfritt. Med en prognos v\xE4rmer planen i f\xF6rv\xE4g inf\xF6r en kall natt och h\xE5ller igen inf\xF6r en mild dag. Utan prognos antar den att utetemperaturen ligger kvar d\xE4r den \xE4r.",
+  weather_entity: "V\xE4der",
+  weather_entity_help:
+    "En v\xE4derentitet med timprognos, till exempel Met.no eller SMHI. Planen utg\xE5r fr\xE5n din utegivare och g\xE5r \xF6ver till prognosen under de n\xE4rmaste timmarna. L\xE4mna tomt f\xF6r att planera utan prognos.",
+  weather_updated: "Planen f\xF6ljer prognosen som h\xE4mtades {time}.",
+  weather_waiting: "H\xE4mtar prognosen. N\xE4sta plan anv\xE4nder den.",
+  weather_failed:
+    "Kunde inte h\xE4mta n\xE5gon prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
+  error_no_hourly_forecast:
+    "Den v\xE4derentiteten har ingen timprognos. V\xE4lj en annan.",
+  series_forecast: "Prognos ute",
+  panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
+  forecast_falling: "Prognosen sjunker till {forecast} kring {time}.",
+  forecast_rising: "Prognosen stiger till {forecast} kring {time}.",
+  forecast_steady:
+    "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
+  card_forecast_falling: "Kallast ute kring {time}, med {forecast}.",
+  card_forecast_rising: "Varmast ute kring {time}, med {forecast}.",
+  panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
