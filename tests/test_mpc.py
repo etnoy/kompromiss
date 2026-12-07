@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from custom_components.kompromiss.electricity import ElectricityPriceData
+from custom_components.kompromiss.models import ElectricityPriceData
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 
 TARGET = 21.0

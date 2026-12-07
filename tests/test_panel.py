@@ -10,7 +10,9 @@ from homeassistant.core import CoreState
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.electricity import ElectricityPriceData
+from custom_components.kompromiss.error import PriceError
+from custom_components.kompromiss.models import ElectricityPriceData
+from custom_components.kompromiss.repositories import PriceRepository
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
@@ -227,10 +229,7 @@ async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):
 
 async def test_startup_plan_uses_shorter_available_price_horizon(hass):
     prices = [ElectricityPriceData("", "", 1.0)] * 32
-    with patch(
-        "custom_components.kompromiss.controller.fetch_next_24h_prices_15m",
-        return_value=prices,
-    ):
+    with patch.object(PriceRepository, "async_next_24h", return_value=prices):
         entry = await setup(
             hass,
             prediction_horizon=64,
@@ -248,19 +247,18 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
     # trigger another attempt.
     hass.set_state(CoreState.starting)
     prices = [ElectricityPriceData("", "", 1.0)] * 32
-    fetch = "custom_components.kompromiss.controller.fetch_next_24h_prices_15m"
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
     }
 
-    with patch(fetch, return_value=[]):
+    with patch.object(PriceRepository, "async_next_24h", return_value=[]):
         entry = await setup(hass, **price_options)
 
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.solved_at is None
 
-    with patch(fetch, return_value=prices):
+    with patch.object(PriceRepository, "async_next_24h", return_value=prices):
         hass.set_state(CoreState.running)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
@@ -270,13 +268,16 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
 
 
 async def test_readiness_reports_missing_prices_and_planner_errors(hass):
-    fetch = "custom_components.kompromiss.controller.fetch_next_24h_prices_15m"
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
     }
 
-    with patch(fetch, side_effect=RuntimeError("No Nordpool config entry found")):
+    with patch.object(
+        PriceRepository,
+        "async_next_24h",
+        side_effect=PriceError("No Nordpool config entry found"),
+    ):
         entry = await setup(hass, **price_options)
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -287,7 +288,7 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
 
     prices = [ElectricityPriceData("", "", 1.0)] * 32
     with (
-        patch(fetch, return_value=prices),
+        patch.object(PriceRepository, "async_next_24h", return_value=prices),
         patch.object(
             controller._regulator,  # pylint: disable=protected-access
             "async_regulate",
