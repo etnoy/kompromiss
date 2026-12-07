@@ -21845,23 +21845,55 @@ var arbitraryMaximumZonedDateTimeTimestamp =
 var arbitraryMinimumTimeZoneOffset = -12 * 60 * 60 * 1e3;
 var arbitraryMaximumTimeZoneOffset = 14 * 60 * 60 * 1e3;
 
+// custom_components/kompromiss/frontend/src/lib/ha-components.ts
+var PICKER = "ha-entity-picker";
+var loading;
+function definedWithin(milliseconds) {
+  return Promise.race([
+    customElements.whenDefined(PICKER).then(() => true),
+    new Promise((resolve3) => {
+      setTimeout(() => resolve3(false), milliseconds);
+    }),
+  ]);
+}
+async function load() {
+  if (customElements.get(PICKER)) {
+    return true;
+  }
+  try {
+    const helpers = await globalThis.loadCardHelpers?.();
+    if (!helpers) {
+      return false;
+    }
+    const card = helpers.createCardElement({ type: "entities", entities: [] });
+    await card.constructor.getConfigElement?.();
+  } catch {
+    return false;
+  }
+  return definedWithin(1e4);
+}
+function loadEntityPicker() {
+  loading ??= load();
+  return loading;
+}
+var ValueChanged = Struct({
+  value: optional2(String5),
+});
+var decodeValueChanged = decodeUnknownOption2(ValueChanged);
+function pickedEntity(event2) {
+  return match2(decodeValueChanged("detail" in event2 ? event2.detail : null), {
+    onNone: () => "",
+    onSome: ({ value = "" }) => value,
+  });
+}
+
 // custom_components/kompromiss/frontend/src/lib/components/EntityPicker.svelte
 var root9 = from_html(`<ha-entity-picker></ha-entity-picker>`, 2);
 function EntityPicker($$anchor, $$props) {
   push($$props, true);
   let entities = prop($$props, "entities", 3, null);
-  const ValueChanged = Struct({ value: optional2(String5) });
-  const decode2 = decodeUnknownOption2(ValueChanged);
   function changed(event2) {
-    const detail = decode2(
-      event2 instanceof CustomEvent ? event2.detail : null,
-    );
-    $$props.onchange(
-      match2(detail, {
-        onNone: () => "",
-        onSome: ({ value: entity = "" }) => entity,
-      }),
-    );
+    $$props.onchange(pickedEntity(event2));
   }
   function picker(element2) {
     element2.addEventListener("value-changed", changed);
@@ -23013,38 +23045,6 @@ function SettingField($$anchor, $$props) {
   pop();
 }
 delegate(["change", "input"]);
-
-// custom_components/kompromiss/frontend/src/lib/ha-components.ts
-var PICKER = "ha-entity-picker";
-var loading;
-function definedWithin(milliseconds) {
-  return Promise.race([
-    customElements.whenDefined(PICKER).then(() => true),
-    new Promise((resolve3) => {
-      setTimeout(() => resolve3(false), milliseconds);
-    }),
-  ]);
-}
-async function load() {
-  if (customElements.get(PICKER)) {
-    return true;
-  }
-  try {
-    const helpers = await globalThis.loadCardHelpers?.();
-    if (!helpers) {
-      return false;
-    }
-    const card = helpers.createCardElement({ type: "entities", entities: [] });
-    await card.constructor.getConfigElement?.();
-  } catch {
-    return false;
-  }
-  return definedWithin(1e4);
-}
-function loadEntityPicker() {
-  loading ??= load();
-  return loading;
-}
 
 // custom_components/kompromiss/frontend/src/lib/settings.ts
 var GROUPS = [

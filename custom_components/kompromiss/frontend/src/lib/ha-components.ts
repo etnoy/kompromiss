@@ -1,3 +1,6 @@
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+
 // Home Assistant defines its form elements, such as the entity picker, only
 // when one of its own pages needs them. A custom panel cannot import them, so
 // ask Home Assistant for the entities card editor, which uses the picker, and
@@ -60,4 +63,24 @@ export function loadEntityPicker(): Promise<boolean> {
   loading ??= load();
 
   return loading;
+}
+
+// Home Assistant fires its events as plain Events with detail set
+// afterwards, not as CustomEvents, so read detail from any event. The entity
+// picker reports a choice as value-changed with the entity ID in
+// detail.value; clearing it gives an empty or missing value.
+const ValueChanged = Schema.Struct({
+  value: Schema.optional(Schema.String),
+});
+
+const decodeValueChanged = Schema.decodeUnknownOption(ValueChanged);
+
+export function pickedEntity(event: Event): string {
+  return Option.match(
+    decodeValueChanged("detail" in event ? event.detail : null),
+    {
+      onNone: () => "",
+      onSome: ({ value = "" }) => value,
+    },
+  );
 }

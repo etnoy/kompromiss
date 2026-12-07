@@ -1,8 +1,6 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/ha-components.ts by pnpm run build. Do not edit.
-// Home Assistant defines its form elements, such as the entity picker, only
-// when one of its own pages needs them. A custom panel cannot import them, so
-// ask Home Assistant for the entities card editor, which uses the picker, and
-// wait for the element to be defined.
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 const PICKER = "ha-entity-picker";
 let loading;
 function definedWithin(milliseconds) {
@@ -35,4 +33,21 @@ async function load() {
 export function loadEntityPicker() {
   loading ??= load();
   return loading;
+}
+// Home Assistant fires its events as plain Events with detail set
+// afterwards, not as CustomEvents, so read detail from any event. The entity
+// picker reports a choice as value-changed with the entity ID in
+// detail.value; clearing it gives an empty or missing value.
+const ValueChanged = Schema.Struct({
+  value: Schema.optional(Schema.String),
+});
+const decodeValueChanged = Schema.decodeUnknownOption(ValueChanged);
+export function pickedEntity(event) {
+  return Option.match(
+    decodeValueChanged("detail" in event ? event.detail : null),
+    {
+      onNone: () => "",
+      onSome: ({ value = "" }) => value,
+    },
+  );
 }
