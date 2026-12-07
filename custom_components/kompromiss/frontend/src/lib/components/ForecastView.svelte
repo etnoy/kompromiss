@@ -156,6 +156,17 @@
       : null;
   });
 
+  const reported = $derived(snapshot.reported);
+
+  const reportedNote = $derived(
+    reported.status === "differs"
+      ? t("reported_note_differs", {
+          value: formatTemperature(reported.value, locale),
+          expected: formatTemperature(reported.expected, locale),
+        })
+      : null,
+  );
+
   const heroParts = $derived(parts(t(heroKey)));
   const indoorParts = $derived(parts(t("hero_indoor")));
 
@@ -208,6 +219,16 @@
         {outputFact}
       </dd>
     </div>
+    {#if reported.status !== "no_sensor"}
+      <div>
+        <dt>{t("fact_reported")}</dt>
+        <dd class:muted={reported.status === "unavailable"}>
+          {reported.status === "unavailable"
+            ? t("output_unavailable")
+            : formatTemperature(reported.value, locale)}
+        </dd>
+      </div>
+    {/if}
     {#if supply.status !== "no_sensor"}
       <div>
         <dt>{t("fact_heat_pump")}</dt>
@@ -237,6 +258,9 @@
 
   {#if outputNote}
     <p class="kmp-check" role="status">{outputNote}</p>
+  {/if}
+  {#if reportedNote}
+    <p class="kmp-check" role="status">{reportedNote}</p>
   {/if}
   {#if supplyNote}
     <p class="kmp-check" role="status">{supplyNote}</p>

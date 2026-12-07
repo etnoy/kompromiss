@@ -67,6 +67,11 @@ DEFAULT_SUPPLY_TEMPERATURE_SENSOR = ""
 # Ohmigo Ohm on WiFi. Empty leaves sending the temperature to the user.
 OUTPUT_ENTITY = "output_entity"
 DEFAULT_OUTPUT_ENTITY = ""
+
+# A sensor with the outdoor temperature the heat pump says it reads, to check
+# that what was sent arrived. Optional.
+REPORTED_TEMPERATURE_SENSOR = "reported_temperature_sensor"
+DEFAULT_REPORTED_TEMPERATURE_SENSOR = ""
 # The heat pump's heat curve: supply water temperature = intercept + slope *
 # outdoor temperature. Only the supply check uses it; the plan assumes the
 # curve is tuned to hold the target temperature.

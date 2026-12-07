@@ -106,6 +106,12 @@ SETTINGS: tuple[Setting, ...] = (
         "output",
         const.DEFAULT_OUTPUT_ENTITY,
     ),
+    Setting(
+        const.REPORTED_TEMPERATURE_SENSOR,
+        "output",
+        "sensor",
+        const.DEFAULT_REPORTED_TEMPERATURE_SENSOR,
+    ),
     # Heat pump
     Setting(
         const.SUPPLY_TEMPERATURE_SENSOR,

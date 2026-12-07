@@ -11880,7 +11880,7 @@ var root_17 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
 var root_26 = from_html(`<span class="kmp-next"> </span>`);
 var root_36 = from_html(`<p class="kmp-check" role="status"> </p>`);
 var root_44 = from_html(
-  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!>`,
+  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!>`,
   1,
 );
 var root_54 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
@@ -12019,6 +12019,15 @@ function ForecastView($$anchor, $$props) {
         })
       : null;
   });
+  const reported = user_derived(() => $$props.snapshot.reported);
+  const reportedNote = user_derived(() =>
+    get(reported).status === "differs"
+      ? $$props.t("reported_note_differs", {
+          value: formatTemperature(get(reported).value, $$props.locale),
+          expected: formatTemperature(get(reported).expected, $$props.locale),
+        })
+      : null,
+  );
   const heroParts = user_derived(() => parts($$props.t(get(heroKey))));
   const indoorParts = user_derived(() => parts($$props.t("hero_indoor")));
   const values = user_derived(() => ({
@@ -12042,7 +12051,7 @@ function ForecastView($$anchor, $$props) {
   var fragment_3 = root_54();
   var node_2 = first_child(fragment_3);
   {
-    var consequent_8 = ($$anchor2) => {
+    var consequent_10 = ($$anchor2) => {
       var fragment_4 = root_44();
       var section = first_child(fragment_4);
       var p = child(section);
@@ -12081,22 +12090,29 @@ function ForecastView($$anchor, $$props) {
           var dt_3 = child(div_3);
           var text_8 = only_child(dt_3, true);
           var dd_3 = sibling(dt_3, 2);
+          let classes_2;
           var text_9 = only_child(dd_3, true);
           reset(div_3);
           template_effect(
             ($0, $1) => {
               set_text(text_8, $0);
+              classes_2 = set_class(dd_3, 1, "", null, classes_2, {
+                muted: get(reported).status === "unavailable",
+              });
               set_text(text_9, $1);
             },
             [
-              () => $$props.t("fact_heat_pump"),
-              () => $$props.t(`supply_${get(supply).status}`),
+              () => $$props.t("fact_reported"),
+              () =>
+                get(reported).status === "unavailable"
+                  ? $$props.t("output_unavailable")
+                  : formatTemperature(get(reported).value, $$props.locale),
             ],
           );
           append($$anchor3, div_3);
         };
         if_block(node_5, ($$render) => {
-          if (get(supply).status !== "no_sensor") $$render(consequent_1);
+          if (get(reported).status !== "no_sensor") $$render(consequent_1);
         });
       }
       var node_6 = sibling(node_5, 2);
@@ -12106,13 +12122,38 @@ function ForecastView($$anchor, $$props) {
           var dt_4 = child(div_4);
           var text_10 = only_child(dt_4, true);
           var dd_4 = sibling(dt_4, 2);
-          var text_11 = only_child(dd_4);
+          var text_11 = only_child(dd_4, true);
           reset(div_4);
           template_effect(
+            ($0, $1) => {
+              set_text(text_10, $0);
+              set_text(text_11, $1);
+            },
+            [
+              () => $$props.t("fact_heat_pump"),
+              () => $$props.t(`supply_${get(supply).status}`),
+            ],
+          );
+          append($$anchor3, div_4);
+        };
+        if_block(node_6, ($$render) => {
+          if (get(supply).status !== "no_sensor") $$render(consequent_2);
+        });
+      }
+      var node_7 = sibling(node_6, 2);
+      {
+        var consequent_3 = ($$anchor3) => {
+          var div_5 = root_17();
+          var dt_5 = child(div_5);
+          var text_12 = only_child(dt_5, true);
+          var dd_5 = sibling(dt_5, 2);
+          var text_13 = only_child(dd_5);
+          reset(div_5);
+          template_effect(
             ($0, $1, $2) => {
-              set_attribute2(dt_4, "title", $0);
-              set_text(text_10, $1);
-              set_text(text_11, `${$2 ?? ""}\xA0kW`);
+              set_attribute2(dt_5, "title", $0);
+              set_text(text_12, $1);
+              set_text(text_13, `${$2 ?? ""}\xA0kW`);
             },
             [
               () => $$props.t("fact_unexplained_help"),
@@ -12120,19 +12161,19 @@ function ForecastView($$anchor, $$props) {
               () => formatSigned(get(unexplained) / 1e3, $$props.locale),
             ],
           );
-          append($$anchor3, div_4);
+          append($$anchor3, div_5);
         };
-        if_block(node_6, ($$render) => {
-          if (get(unexplained) !== null) $$render(consequent_2);
+        if_block(node_7, ($$render) => {
+          if (get(unexplained) !== null) $$render(consequent_3);
         });
       }
-      var p_2 = sibling(node_6, 2);
-      var node_7 = child(p_2);
+      var p_2 = sibling(node_7, 2);
+      var node_8 = child(p_2);
       {
-        var consequent_3 = ($$anchor3) => {
-          var text_12 = text();
+        var consequent_4 = ($$anchor3) => {
+          var text_14 = text();
           template_effect(
-            ($0) => set_text(text_12, $0),
+            ($0) => set_text(text_14, $0),
             [
               () =>
                 $$props.t("fact_solved", {
@@ -12150,83 +12191,95 @@ function ForecastView($$anchor, $$props) {
                 }),
             ],
           );
-          append($$anchor3, text_12);
+          append($$anchor3, text_14);
         };
         var alternate_1 = ($$anchor3) => {
-          var text_13 = text();
+          var text_15 = text();
           template_effect(
-            ($0) => set_text(text_13, $0),
+            ($0) => set_text(text_15, $0),
             [() => $$props.t("fact_not_solved")],
           );
-          append($$anchor3, text_13);
+          append($$anchor3, text_15);
         };
-        if_block(node_7, ($$render) => {
-          if ($$props.snapshot.solved_at) $$render(consequent_3);
+        if_block(node_8, ($$render) => {
+          if ($$props.snapshot.solved_at) $$render(consequent_4);
           else $$render(alternate_1, -1);
         });
       }
-      var node_8 = sibling(node_7, 2);
+      var node_9 = sibling(node_8, 2);
       {
-        var consequent_4 = ($$anchor3) => {
+        var consequent_5 = ($$anchor3) => {
           var span_1 = root_26();
-          var text_14 = only_child(span_1, true);
+          var text_16 = only_child(span_1, true);
           template_effect(
             ($0) => {
               set_attribute2(span_1, "title", $0);
-              set_text(text_14, get(nextPlan));
+              set_text(text_16, get(nextPlan));
             },
             [() => $$props.t("fact_next_help")],
           );
           append($$anchor3, span_1);
         };
-        if_block(node_8, ($$render) => {
-          if (get(nextPlan)) $$render(consequent_4);
+        if_block(node_9, ($$render) => {
+          if (get(nextPlan)) $$render(consequent_5);
         });
       }
       reset(p_2);
       reset(dl);
-      var node_9 = sibling(dl, 2);
-      {
-        var consequent_5 = ($$anchor3) => {
-          var p_3 = root_36();
-          var text_15 = only_child(p_3, true);
-          template_effect(() => set_text(text_15, get(outputNote)));
-          append($$anchor3, p_3);
-        };
-        if_block(node_9, ($$render) => {
-          if (get(outputNote)) $$render(consequent_5);
-        });
-      }
-      var node_10 = sibling(node_9, 2);
+      var node_10 = sibling(dl, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var p_4 = root_36();
-          var text_16 = only_child(p_4, true);
-          template_effect(() => set_text(text_16, get(supplyNote)));
-          append($$anchor3, p_4);
+          var p_3 = root_36();
+          var text_17 = only_child(p_3, true);
+          template_effect(() => set_text(text_17, get(outputNote)));
+          append($$anchor3, p_3);
         };
         if_block(node_10, ($$render) => {
-          if (get(supplyNote)) $$render(consequent_6);
+          if (get(outputNote)) $$render(consequent_6);
         });
       }
       var node_11 = sibling(node_10, 2);
       {
         var consequent_7 = ($$anchor3) => {
-          var p_5 = root_36();
-          var text_17 = only_child(p_5, true);
-          template_effect(
-            ($0) => set_text(text_17, $0),
-            [() => $$props.t("model_paused")],
-          );
-          append($$anchor3, p_5);
+          var p_4 = root_36();
+          var text_18 = only_child(p_4, true);
+          template_effect(() => set_text(text_18, get(reportedNote)));
+          append($$anchor3, p_4);
         };
         if_block(node_11, ($$render) => {
-          if ($$props.snapshot.model.learning === false && !get(supplyNote))
-            $$render(consequent_7);
+          if (get(reportedNote)) $$render(consequent_7);
         });
       }
       var node_12 = sibling(node_11, 2);
-      ForecastChart(node_12, {
+      {
+        var consequent_8 = ($$anchor3) => {
+          var p_5 = root_36();
+          var text_19 = only_child(p_5, true);
+          template_effect(() => set_text(text_19, get(supplyNote)));
+          append($$anchor3, p_5);
+        };
+        if_block(node_12, ($$render) => {
+          if (get(supplyNote)) $$render(consequent_8);
+        });
+      }
+      var node_13 = sibling(node_12, 2);
+      {
+        var consequent_9 = ($$anchor3) => {
+          var p_6 = root_36();
+          var text_20 = only_child(p_6, true);
+          template_effect(
+            ($0) => set_text(text_20, $0),
+            [() => $$props.t("model_paused")],
+          );
+          append($$anchor3, p_6);
+        };
+        if_block(node_13, ($$render) => {
+          if ($$props.snapshot.model.learning === false && !get(supplyNote))
+            $$render(consequent_9);
+        });
+      }
+      var node_14 = sibling(node_13, 2);
+      ForecastChart(node_14, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -12258,8 +12311,8 @@ function ForecastView($$anchor, $$props) {
           return $$props.hour12;
         },
       });
-      var node_13 = sibling(node_12, 2);
-      ForecastTable(node_13, {
+      var node_15 = sibling(node_14, 2);
+      ForecastTable(node_15, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -12315,15 +12368,15 @@ function ForecastView($$anchor, $$props) {
       });
     };
     if_block(node_2, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_8);
+      if (get(hasPlan)) $$render(consequent_10);
       else $$render(alternate_2, -1);
     });
   }
-  var div_5 = sibling(node_2, 2);
-  var node_14 = child(div_5);
+  var div_6 = sibling(node_2, 2);
+  var node_16 = child(div_6);
   {
     let $0 = user_derived(() => $$props.t("simulation_note"));
-    Banner2(node_14, {
+    Banner2(node_16, {
       variant: "secondary",
       size: "sm",
       get text() {
@@ -12331,7 +12384,7 @@ function ForecastView($$anchor, $$props) {
       },
     });
   }
-  reset(div_5);
+  reset(div_6);
   append($$anchor, fragment_3);
   pop();
 }
@@ -22008,6 +22061,9 @@ var en_default = {
   output_note_unavailable:
     "{entity} is unavailable. Kompromiss sets it again when it comes back.",
   output_note_failed: "Kompromiss could not set {entity}: {error}",
+  fact_reported: "Heat pump reads",
+  reported_note_differs:
+    "The heat pump reads {value}, but it should read {expected}. They have been apart for over 10 minutes. Check the wiring between the device and the heat pump.",
   fact_unexplained: "Unexplained heat",
   fact_unexplained_help:
     "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours and included in the plan.",
@@ -22084,6 +22140,9 @@ var en_default = {
   output_entity: "Device",
   output_entity_help:
     "The device's temperature entity. Kompromiss sets it after every plan. When there is no plan, or Home Assistant shuts down, it sets the real outdoor temperature so the heat pump runs on its own heat curve. Leave empty to send nothing.",
+  reported_temperature_sensor: "Heat pump's outdoor reading",
+  reported_temperature_sensor_help:
+    "Optional. The outdoor temperature as the heat pump reports it. Kompromiss warns you if it stays more than 1 \xB0C from the temperature sent for 10 minutes.",
   outdoor_temperature_sensor: "Outdoor sensor",
   outdoor_temperature_sensor_help:
     "Pick one in the shade, away from walls that warm up in the sun. The heat pump's own outdoor sensor works well if Home Assistant can read it.",
@@ -22270,6 +22329,9 @@ var sv_default = {
   output_note_unavailable:
     "{entity} \xE4r inte tillg\xE4nglig. Kompromiss st\xE4ller in den igen n\xE4r den \xE4r tillbaka.",
   output_note_failed: "Kompromiss kunde inte st\xE4lla in {entity}: {error}",
+  fact_reported: "V\xE4rmepumpen l\xE4ser",
+  reported_note_differs:
+    "V\xE4rmepumpen l\xE4ser {value}, men borde l\xE4sa {expected}. De har skilt sig i mer \xE4n 10 minuter. Kontrollera kablarna mellan enheten och v\xE4rmepumpen.",
   fact_unexplained: "Of\xF6rklarad v\xE4rme",
   fact_unexplained_help:
     "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna och ing\xE5r i planen.",
@@ -22348,6 +22410,9 @@ var sv_default = {
   output_entity: "Enhet",
   output_entity_help:
     "Enhetens temperaturentitet. Kompromiss st\xE4ller in den efter varje plan. N\xE4r det inte finns n\xE5gon plan, eller n\xE4r Home Assistant st\xE4ngs av, st\xE4ller den in den verkliga utetemperaturen s\xE5 att v\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva. L\xE4mna tomt f\xF6r att inte skicka n\xE5got.",
+  reported_temperature_sensor: "V\xE4rmepumpens utetemperatur",
+  reported_temperature_sensor_help:
+    "Valfri. Utetemperaturen s\xE5 som v\xE4rmepumpen sj\xE4lv rapporterar den. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den skickade temperaturen i 10 minuter.",
   outdoor_temperature_sensor: "Utegivare",
   outdoor_temperature_sensor_help:
     "V\xE4lj en i skugga, en bit fr\xE5n v\xE4ggar som v\xE4rms av solen. V\xE4rmepumpens egen utegivare fungerar bra om Home Assistant kan l\xE4sa den.",
@@ -28516,6 +28581,19 @@ var Supply = Struct({
   expected: NullableNumber,
   expected_real: NullableNumber,
 });
+var Reported = Struct({
+  entity_id: NullableString,
+  status: Literals([
+    "no_sensor",
+    "unavailable",
+    "waiting",
+    "matching",
+    "differs",
+  ]),
+  // The heat pump's reading, and what it should be.
+  value: NullableNumber,
+  expected: NullableNumber,
+});
 var ModelCheck = Struct({
   // Heat the model does not explain, in W: sun, people, model error.
   unexplained_heat: NullableNumber,
@@ -28544,6 +28622,7 @@ var Snapshot = Struct({
   }),
   plan: ArraySchema(PlanStep),
   supply: Supply,
+  reported: Reported,
   model: ModelCheck,
   readiness: ArraySchema(ReadinessStep),
   prices: ArraySchema(PricePoint),

@@ -19,7 +19,8 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone. With floor heating, a second state models the concrete slab
 * Learns heat the model does not explain (sun, people, model error) from the indoor sensor, so a model that is a little off does not leave the house off target
 * Optional supply water sensor: checks against the heat curve that the heat pump really follows what Kompromiss sends
-* Sets a number entity, such as an Ohmigo Ohm on WiFi in place of the heat pump's outdoor sensor, after every plan. Without a plan, and when Home Assistant shuts down, it sets the real outdoor temperature instead
+* Sets a number entity, such as an Ohmigo Ohm on WiFi in place of the heat pump's outdoor sensor, after every plan. Without a plan, and when Home Assistant shuts down, it sets the real outdoor temperature instead. It repeats the value every 60 seconds, so the Ohmigo's safety timer (900 seconds by default) runs out only if the commands stop
+* Optionally reads the outdoor temperature the heat pump reports and warns when it stays more than 1 °C from what was sent for 10 minutes
 
 # Roadmap ideas
 * Easy for developers to add their own control algorithms

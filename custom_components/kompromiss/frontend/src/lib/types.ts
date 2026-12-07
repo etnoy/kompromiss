@@ -129,6 +129,23 @@ export const Supply = Schema.Struct({
 
 export type Supply = typeof Supply.Type;
 
+// Whether the heat pump reads the outdoor temperature it was sent.
+export const Reported = Schema.Struct({
+  entity_id: NullableString,
+  status: Schema.Literals([
+    "no_sensor",
+    "unavailable",
+    "waiting",
+    "matching",
+    "differs",
+  ]),
+  // The heat pump's reading, and what it should be.
+  value: NullableNumber,
+  expected: NullableNumber,
+});
+
+export type Reported = typeof Reported.Type;
+
 // What the estimator has learned about the house.
 export const ModelCheck = Schema.Struct({
   // Heat the model does not explain, in W: sun, people, model error.
@@ -161,6 +178,7 @@ export const Snapshot = Schema.Struct({
   }),
   plan: Schema.Array(PlanStep),
   supply: Supply,
+  reported: Reported,
   model: ModelCheck,
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),

@@ -30,6 +30,7 @@ from .const import (
     HEAT_CURVE_SLOPE,
     OUTPUT_ENTITY,
     REPLAN_INTERVAL,
+    REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
 )
 from .electricity import (
@@ -41,6 +42,7 @@ from .electricity import (
 from .output import HeatPumpOutput, OutputSource
 from .output import reading as _temperature
 from .regulator.mpc import MPCRegulator
+from .reported import ReportedCheck
 from .state import ControllerState
 from .supply import SupplyMonitor, SupplyStatus
 
@@ -94,6 +96,11 @@ class TemperatureController:
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
         self._output = HeatPumpOutput(hass)
         self._unsub_shutdown = None
+        # The temperature of the current plan, or None without one.
+        self._planned: float | None = None
+        # The heat pump's outdoor reading and what it should be.
+        self.reported = ReportedCheck()
+        self._unsub_reported = None
 
     @property
     def state(self) -> ControllerState:
@@ -237,6 +244,32 @@ class TemperatureController:
                 self._hass, [self._supply_entity_id], self._handle_supply_change
             )
 
+        # Only checks that the sent temperature arrived, so no plan either.
+        if self._unsub_reported:
+            self._unsub_reported()
+            self._unsub_reported = None
+        if self.reported.entity_id:
+            self._unsub_reported = async_track_state_change_event(
+                self._hass, [self.reported.entity_id], self._handle_reported_change
+            )
+
+    def _update_reported(self) -> None:
+        # Without a device, whoever sends the temperature uses the plan.
+        expected = self._output.sent if self._output.entity_id else self._planned
+        self.reported.update(
+            time.time(),
+            _temperature(self._sensor_state(self.reported.entity_id)),
+            expected,
+        )
+
+    async def _handle_reported_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        before = (self.reported.status(time.time()), self.reported.value)
+        self._update_reported()
+        if (self.reported.status(time.time()), self.reported.value) != before:
+            await self._notify_subscribers()
+
     def _update_supply(self, now: float) -> SupplyStatus:
         sent = self._state.simulated_outdoor_temperatures
         self._supply.update(
@@ -332,8 +365,11 @@ class TemperatureController:
         actual = _temperature(
             self._sensor_state(self._actual_outdoor_temperature_entity_id)
         )
-        if actual is not None:
-            await self._output.async_send(actual, OutputSource.FALLBACK)
+        if actual is None:
+            # Repeating an old value would hold off the device's safety timer.
+            self._output.forget()
+            return
+        await self._output.async_send(actual, OutputSource.FALLBACK)
 
     def async_unsubscribe(self) -> None:
         self._started = False
@@ -347,6 +383,9 @@ class TemperatureController:
         if self._unsub_supply:
             self._unsub_supply()
             self._unsub_supply = None
+        if self._unsub_reported:
+            self._unsub_reported()
+            self._unsub_reported = None
         if self._unsub_timer:
             self._unsub_timer()
             self._unsub_timer = None
@@ -368,12 +407,13 @@ class TemperatureController:
         """Plan if possible, send the result, then tell subscribers."""
         if await self._try_regulate():
             sent = self._state.simulated_outdoor_temperatures
-            await self._output.async_send(
-                float(sent[0]["temperature"]), OutputSource.PLAN
-            )
+            self._planned = float(sent[0]["temperature"])
+            await self._output.async_send(self._planned, OutputSource.PLAN)
         else:
             # Without a fresh plan the heat pump runs on its own heat curve.
+            self._planned = None
             await self._send_fallback()
+        self._update_reported()
         self._schedule_next_plan()
         await self._notify_subscribers()
 
@@ -478,6 +518,14 @@ class TemperatureController:
             self._supply_notified = None
         if supply != self._supply_entity_id:
             self._supply_entity_id = supply
+            if self._started:
+                self._track_sensors()
+        reported = (
+            options.get(REPORTED_TEMPERATURE_SENSOR, self.reported.entity_id) or None
+        )
+        if reported != self.reported.entity_id:
+            self.reported.entity_id = reported
+            self.reported.reset()
             if self._started:
                 self._track_sensors()
         self._supply.curve = heat_curve

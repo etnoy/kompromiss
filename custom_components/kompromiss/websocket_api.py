@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -17,6 +18,7 @@ from .const import (
     DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
     OUTPUT_ENTITY,
+    REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
 )
 from .controller import TemperatureController
@@ -125,6 +127,12 @@ def snapshot(
             for point in (state.electricity_price or [])
         ],
         "price": _price(controller),
+        "reported": {
+            "entity_id": controller.reported.entity_id,
+            "status": str(controller.reported.status(time.time())),
+            "value": controller.reported.value,
+            "expected": controller.reported.expected,
+        },
         "output": {
             "entity_id": controller.output.entity_id,
             "value": controller.output.sent,
@@ -220,11 +228,11 @@ async def _ws_save_settings(
 
     try:
         options = validate_settings(msg["settings"], dict(entry.options))
-        supply = msg["settings"].get(SUPPLY_TEMPERATURE_SENSOR)
-        if supply and supply not in {
-            sensor["entity_id"] for sensor in temperature_sensors(hass)
-        }:
-            raise vol.Invalid("not_a_sensor", path=[SUPPLY_TEMPERATURE_SENSOR])
+        temperatures = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+        for key in (SUPPLY_TEMPERATURE_SENSOR, REPORTED_TEMPERATURE_SENSOR):
+            chosen = msg["settings"].get(key)
+            if chosen and chosen not in temperatures:
+                raise vol.Invalid("not_a_sensor", path=[key])
         output = msg["settings"].get(OUTPUT_ENTITY)
         if output and hass.states.get(output) is None:
             raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])

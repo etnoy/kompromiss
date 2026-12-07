@@ -1,18 +1,29 @@
 """Kompromiss sets a number entity, such as an Ohmigo, to the planned temperature."""
 
 import asyncio
+import time
+from datetime import timedelta
+from importlib.util import find_spec
 
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import ServiceCall
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.output import OutputSource, fit
+from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
+from custom_components.kompromiss.reported import PERSIST, ReportedCheck, ReportedStatus
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
+if find_spec("pytest_homeassistant"):
+    from pytest_homeassistant.common import async_fire_time_changed
+else:
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
 DEVICE = "number.ohmigo_temperature_set"
+REPORTED = "sensor.heat_pump_outdoor"
 ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 OPTIONS = {const.PREDICTION_HORIZON: 8, const.OUTPUT_ENTITY: DEVICE}
 
@@ -81,6 +92,35 @@ async def test_an_unchanged_value_is_not_sent_again(hass, device):
     assert len(device) == sent
 
 
+async def repeat_due(hass):
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + REPEAT_INTERVAL + timedelta(seconds=1)
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_an_unchanged_value_is_repeated_for_the_safety_timer(hass, device):
+    await setup(hass)
+    sent = list(device)
+
+    await repeat_due(hass)
+
+    assert device == [*sent, sent[-1]]
+
+
+async def test_nothing_is_repeated_without_a_current_temperature(hass, device):
+    _, controller = await setup(hass)
+
+    hass.states.async_set(OUTDOOR, STATE_UNAVAILABLE)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    sent = len(device)
+    await repeat_due(hass)
+
+    assert len(device) == sent
+    assert controller.output.source is None
+    assert controller.output.sent is None
+
+
 async def test_unloading_hands_the_heat_pump_back(hass, device):
     entry, _ = await setup(hass)
 
@@ -117,3 +157,34 @@ async def test_without_a_device_nothing_is_sent(hass, device):
 
     assert device == []
     assert controller.output.entity_id is None
+
+
+def test_a_difference_is_reported_only_when_it_lasts():
+    check = ReportedCheck()
+    check.entity_id = REPORTED
+    check.update(0, 5.0, 5.4)
+    assert check.status(0) is ReportedStatus.MATCHING
+
+    check.update(10, 12.0, 5.4)
+    assert check.status(10 + PERSIST - 1) is ReportedStatus.MATCHING
+    assert check.status(10 + PERSIST) is ReportedStatus.DIFFERS
+
+    check.update(20 + PERSIST, 5.0, 5.4)
+    assert check.status(20 + PERSIST) is ReportedStatus.MATCHING
+
+
+async def test_the_heat_pump_reading_is_compared_with_what_was_sent(hass, device):
+    hass.states.async_set(REPORTED, "30.0")
+    _, controller = await setup(hass, **{const.REPORTED_TEMPERATURE_SENSOR: REPORTED})
+
+    assert controller.reported.value == 30.0
+    assert controller.reported.expected == controller.output.sent
+    assert controller.reported.status(time.time()) is ReportedStatus.WAITING
+
+    hass.states.async_set(REPORTED, str(controller.output.sent))
+    await hass.async_block_till_done()
+    assert controller.reported.status(time.time()) is ReportedStatus.MATCHING
+
+    hass.states.async_set(REPORTED, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert controller.reported.status(time.time()) is ReportedStatus.UNAVAILABLE

@@ -25,6 +25,12 @@ function snapshot(entryId: string) {
       power: null,
     },
     plan: [],
+    reported: {
+      entity_id: null,
+      status: "no_sensor",
+      value: null,
+      expected: null,
+    },
     supply: {
       entity_id: null,
       status: "no_sensor",
