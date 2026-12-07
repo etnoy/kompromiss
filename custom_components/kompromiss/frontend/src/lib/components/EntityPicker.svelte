@@ -6,20 +6,22 @@
   // Lit element, so its inputs are properties set on the element.
 
   let {
+    id,
     hass,
     value,
     label,
     helper,
-    includeDomains,
-    includeDeviceClasses,
+    entities,
     onchange,
   }: {
+    id: string;
     hass: unknown;
     value: string;
     label: string;
     helper: string;
-    includeDomains: string[];
-    includeDeviceClasses: string[];
+    // The sensors Kompromiss accepts; null while they load, which offers
+    // every temperature sensor instead.
+    entities: readonly string[] | null;
     onchange: (value: string) => void;
   } = $props();
 
@@ -51,8 +53,9 @@
         value,
         label,
         helper,
-        includeDomains,
-        includeDeviceClasses,
+        includeDomains: ["sensor"],
+        includeDeviceClasses: entities ? undefined : ["temperature"],
+        includeEntities: entities ? [...entities] : undefined,
       });
     });
 
@@ -60,4 +63,4 @@
   }
 </script>
 
-<ha-entity-picker {@attach picker}></ha-entity-picker>
+<ha-entity-picker {id} {@attach picker}></ha-entity-picker>

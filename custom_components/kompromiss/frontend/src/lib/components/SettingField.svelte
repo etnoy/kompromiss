@@ -40,6 +40,9 @@
 
   const id = $derived(`kmp-${definition.key}`);
 
+  // The outdoor and indoor sensors cannot be left empty; planning needs both.
+  const required = $derived(definition.group === "sensors");
+
   const label = $derived(
     isMessageKey(definition.key) ? t(definition.key) : definition.key,
   );
@@ -99,12 +102,12 @@
 {:else if definition.kind === "sensor" && hass}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <EntityPicker
+      {id}
       {hass}
       value={String(value)}
       {label}
       helper={help}
-      includeDomains={["sensor"]}
-      includeDeviceClasses={["temperature"]}
+      entities={sensors?.map((sensor) => sensor.entity_id) ?? null}
       onchange={(entity) => onchange(entity)}
     />
     {#if error !== null}
@@ -147,7 +150,9 @@
       aria-describedby="{id}-help{error === null ? '' : ` ${id}-error`}"
       onchange={(event) => onchange(event.currentTarget.value)}
     >
-      <option value="">{t("sensor_none")}</option>
+      {#if !required}
+        <option value="">{t("sensor_none")}</option>
+      {/if}
       {#if missing}
         <option value={String(value)}>{String(value)}</option>
       {/if}

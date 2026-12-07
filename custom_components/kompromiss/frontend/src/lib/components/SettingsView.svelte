@@ -10,10 +10,15 @@
   import type { PanelSession } from "../session.js";
   import {
     GROUPS,
+    INDOOR_SENSOR,
+    OUTDOOR_SENSOR,
+    SENSOR_DEFINITIONS,
     inGroup,
     parseField,
     reviewDraft,
+    splitChanges,
     toDraft,
+    withSensors,
     type Draft,
     type DraftValue,
     type FieldError,
@@ -81,8 +86,14 @@
     return Result.isSuccess(parsed) ? Number(parsed.success) : NaN;
   }
 
-  const definitions = $derived(snapshot.definitions);
-  const review = $derived(reviewDraft(draft, snapshot.settings, definitions));
+  const definitions = $derived([
+    ...SENSOR_DEFINITIONS,
+    ...snapshot.definitions,
+  ]);
+
+  // What is saved, with the outdoor and indoor sensors as two more fields.
+  const saved = $derived(withSensors(snapshot.settings, snapshot.sensors));
+  const review = $derived(reviewDraft(draft, saved, definitions));
   const changeCount = $derived(Object.keys(review.changes).length);
 
   const dirty = $derived(
@@ -91,7 +102,7 @@
 
   // Take new values from Home Assistant into fields the user has not touched.
   $effect.pre(() => {
-    const incoming = snapshot.settings;
+    const incoming = saved;
     const fresh = toDraft(incoming, definitions);
 
     untrack(() => {
@@ -156,7 +167,7 @@
   }
 
   function discard() {
-    draft = toDraft(snapshot.settings, definitions);
+    draft = toDraft(saved, definitions);
     serverErrors = {};
     saveError = null;
   }
@@ -170,25 +181,37 @@
     saveError = null;
 
     try {
-      const result = await session.save(review.changes);
+      const { sensors: chosen, options } = splitChanges(review.changes, saved);
+      let settings = snapshot.settings;
 
-      if (result.saved) {
-        draft = toDraft(result.settings, definitions);
-        baseline = result.settings;
-        savedNotice = true;
+      if (chosen) {
+        const result = await session.saveSensors(chosen.outdoor, chosen.indoor);
 
-        return;
+        if (!result.saved) {
+          rejected(
+            result.field === "outdoor" ? OUTDOOR_SENSOR : INDOOR_SENSOR,
+            result.error,
+          );
+
+          return;
+        }
       }
 
-      const key = `error_${result.error}`;
-      const text = isMessageKey(key) ? t(key) : result.error;
+      if (Object.keys(options).length > 0) {
+        const result = await session.save(options);
 
-      if (result.field) {
-        serverErrors = { ...serverErrors, [result.field]: text };
-        form?.querySelector<HTMLElement>(`#kmp-${result.field}`)?.focus();
-      } else {
-        saveError = t("save_failed", { error: text });
+        if (!result.saved) {
+          rejected(result.field, result.error);
+
+          return;
+        }
+
+        settings = result.settings;
       }
+
+      baseline = withSensors(settings, chosen ?? snapshot.sensors);
+      draft = toDraft(baseline, definitions);
+      savedNotice = true;
     } catch (cause) {
       saveError = t("save_failed", {
         error: cause instanceof Error ? cause.message : String(cause),
@@ -196,6 +219,21 @@
     } finally {
       saving = false;
     }
+  }
+
+  // Show why Home Assistant refused a save next to the field it names.
+  function rejected(field: string | null | undefined, error: string) {
+    const key = `error_${error}`;
+    const text = isMessageKey(key) ? t(key) : error;
+
+    if (!field) {
+      saveError = t("save_failed", { error: text });
+
+      return;
+    }
+
+    serverErrors = { ...serverErrors, [field]: text };
+    form?.querySelector<HTMLElement>(`#kmp-${field}`)?.focus();
   }
 
   // Anchor links would change Home Assistant's URL, so scroll instead.

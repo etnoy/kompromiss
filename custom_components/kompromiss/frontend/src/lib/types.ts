@@ -19,6 +19,8 @@ export const SettingKind = Schema.Literals([
 export type SettingKind = typeof SettingKind.Type;
 
 export const SettingGroup = Schema.Literals([
+  // The outdoor and indoor sensors; the panel adds these fields itself.
+  "sensors",
   "comfort",
   "price",
   "heat_pump",
