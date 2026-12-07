@@ -60,8 +60,12 @@ def _step(step: str, status: str, **details: str | None) -> dict[str, Any]:
     } | details
 
 
-class TemperatureController:
-    """Coordinates data flow between sensors and regulator."""
+class TemperatureController:  # pylint: disable=too-many-public-methods
+    """Coordinates data flow between sensors and regulator.
+
+    The entities, the panel and the card all read from here, which is why it
+    has many small read-only properties.
+    """
 
     def __init__(
         self,
