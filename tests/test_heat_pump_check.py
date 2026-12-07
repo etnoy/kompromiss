@@ -42,6 +42,10 @@ async def snapshot(hass, hass_ws_client, entry):
     return (await receive(client))["event"]
 
 
+def _unexplained_heat(hass, entry):
+    return hass.data[const.DOMAIN][entry.entry_id].planning.state.unexplained_heat
+
+
 async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_client):
     entry = await setup(hass)
 
@@ -98,7 +102,7 @@ async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
     controller = hass.data[const.DOMAIN][entry.entry_id]
     hass.states.async_set(SUPPLY, "75.0", {"device_class": "temperature"})
     await hass.async_block_till_done()
-    assert controller.supply_status() == "waiting"
+    assert controller.planning.supply_status() == "waiting"
 
     # Moving the clock this far would expire a websocket login, so read the
     # controller the snapshot is built from.
@@ -107,22 +111,22 @@ async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
         async_fire_time_changed(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert controller.supply_status() == "warmer"
-    assert controller.supply.expected < 75.0
+    assert controller.planning.supply_status() == "warmer"
+    assert controller.planning.supply.expected < 75.0
     # Nothing is learned while the heat pump follows neither input.
-    assert controller.state.unexplained_heat == 0.0
+    assert controller.planning.state.unexplained_heat == 0.0
 
 
 async def test_plan_is_refreshed_on_a_schedule(hass, freezer):
     entry = await setup(hass)
     controller = hass.data[const.DOMAIN][entry.entry_id]
-    first = controller.solved_at
+    first = controller.planning.solved_at
 
     freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL + 1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert controller.solved_at > first
+    assert controller.planning.solved_at > first
 
 
 async def test_learned_heat_survives_a_restart(hass, hass_storage):
@@ -135,7 +139,7 @@ async def test_learned_heat_survives_a_restart(hass, hass_storage):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert hass.data[const.DOMAIN][entry.entry_id].state.unexplained_heat == 450.0
+    assert _unexplained_heat(hass, entry) == 450.0
 
     assert await hass.config_entries.async_remove(entry.entry_id)
     assert key not in hass_storage
@@ -155,7 +159,7 @@ async def test_learned_heat_can_be_cleared(hass, hass_ws_client, hass_storage):
     )
     assert (await receive(client))["success"]
 
-    assert hass.data[const.DOMAIN][entry.entry_id].state.unexplained_heat == 0.0
+    assert _unexplained_heat(hass, entry) == 0.0
     assert hass_storage[key]["data"]["disturbance"] == 0.0
 
 

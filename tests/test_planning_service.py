@@ -1,0 +1,316 @@
+"""PlanningService, tested with fake repositories instead of Home Assistant."""
+
+from custom_components.kompromiss import const
+from custom_components.kompromiss.error import PriceError, WeatherError
+from custom_components.kompromiss.models import (
+    ElectricityPriceData,
+    EntityReading,
+    ForecastPoint,
+    OutputCommand,
+    OutputSource,
+    PriceSource,
+    TrackedEntities,
+)
+from custom_components.kompromiss.reported import PERSIST, ReportedStatus
+from custom_components.kompromiss.services.planning import PlanningService
+
+OUTDOOR = "sensor.outdoor"
+INDOOR = "sensor.indoor"
+OPTIONS = {const.PREDICTION_HORIZON: 8}
+PRICES = [ElectricityPriceData("", "", 1.0)] * 32
+
+
+class FakeEntities:
+    """Entity states as a dict; a missing key is an entity that does not exist."""
+
+    def __init__(self, **values: float | None) -> None:
+        self.values = {f"sensor.{name}": value for name, value in values.items()}
+
+    def value(self, entity_id: str | None) -> float | None:
+        return self.values.get(entity_id) if entity_id else None
+
+    def reading(self, entity_id: str | None) -> EntityReading | None:
+        if entity_id not in self.values:
+            return None
+        value = self.values[entity_id]
+        state = "unknown" if value is None else str(value)
+        return EntityReading(entity_id, entity_id.title(), state, value)
+
+
+class FakePrices:
+    def __init__(
+        self, prices: list[ElectricityPriceData], error: str | None = None
+    ) -> None:
+        self.prices = prices
+        self.error = error
+        self.calls = 0
+
+    def sources(self) -> list[PriceSource]:
+        return [PriceSource("nordpool", "SE3", "SEK")]
+
+    def source(self, area: str | None) -> PriceSource | None:
+        return self.sources()[0]
+
+    async def async_next_24h(
+        self, area: str | None = None
+    ) -> list[ElectricityPriceData]:
+        self.calls += 1
+        if self.error:
+            raise PriceError(self.error)
+        return self.prices
+
+
+class FakeWeather:
+    def __init__(self, points: list[ForecastPoint] | None = None) -> None:
+        self.points = points or []
+        self.calls = 0
+
+    async def async_hourly(self, entity_id: str) -> list[ForecastPoint]:
+        self.calls += 1
+        if not self.points:
+            raise WeatherError(f"{entity_id} has no hourly forecast")
+        return self.points
+
+
+class FakeLearnedHeat:
+    def __init__(self, saved: dict | None = None) -> None:
+        self.saved = saved
+        self.writes = 0
+
+    async def async_load(self) -> dict | None:
+        return self.saved
+
+    async def async_save(self, learned: dict) -> None:
+        self.saved = learned
+        self.writes += 1
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _service(
+    entities: FakeEntities,
+    prices: FakePrices | None = None,
+    indoor: list[str] | None = None,
+    clock: Clock | None = None,
+    weather: FakeWeather | None = None,
+    learned_heat: FakeLearnedHeat | None = None,
+    **options,
+) -> PlanningService:
+    service = PlanningService(
+        entities,
+        prices or FakePrices(PRICES),
+        weather or FakeWeather(),
+        OUTDOOR,
+        [INDOOR] if indoor is None else indoor,
+        learned_heat=learned_heat or FakeLearnedHeat(),
+        clock=clock or Clock(),
+    )
+    service.apply_options(OPTIONS | options)
+    return service
+
+
+def _steps(service: PlanningService, loaded: bool = True) -> dict[str, dict]:
+    return {step["step"]: step for step in service.readiness(loaded)}
+
+
+async def test_a_plan_is_sent_to_the_heat_pump():
+    clock = Clock()
+    service = _service(FakeEntities(outdoor=-2.0, indoor=20.5), clock=clock)
+
+    command = await service.async_plan()
+
+    first = service.state.simulated_outdoor_temperatures[0]["temperature"]
+    assert command == OutputCommand(float(first), OutputSource.PLAN)
+    assert service.planned == command.value
+    assert service.solved_at == clock.now
+    assert len(service.state.projected_indoor_temperature) == 8
+    assert all(step["status"] == "done" for step in _steps(service).values())
+
+
+async def test_without_an_indoor_reading_the_heat_pump_gets_the_real_outdoor():
+    service = _service(FakeEntities(outdoor=-2.0, indoor=None))
+
+    command = await service.async_plan()
+
+    assert command == OutputCommand(-2.0, OutputSource.FALLBACK)
+    assert service.planned is None
+    assert service.solved_at is None
+    assert _steps(service)["indoor_sensor"]["status"] == "waiting"
+
+
+async def test_a_sensor_that_never_appears_fails_once_everything_has_loaded():
+    service = _service(FakeEntities(outdoor=-2.0))
+    await service.async_plan()
+
+    assert _steps(service, loaded=False)["indoor_sensor"]["status"] == "waiting"
+    assert _steps(service, loaded=True)["indoor_sensor"]["status"] == "failed"
+
+
+async def test_without_an_outdoor_reading_nothing_is_sent():
+    service = _service(FakeEntities(indoor=20.5))
+
+    assert await service.async_plan() == OutputCommand(None, OutputSource.FALLBACK)
+
+
+async def test_paused_it_still_plans_but_hands_the_heat_pump_back():
+    service = _service(FakeEntities(outdoor=-2.0, indoor=20.5))
+    service.set_enabled(False)
+
+    command = await service.async_plan()
+
+    assert command == OutputCommand(-2.0, OutputSource.FALLBACK)
+    assert service.solved_at is not None
+    assert service.state.paused
+    assert service.state.handed_back
+
+
+async def test_the_plan_follows_the_median_indoor_reading():
+    entities = FakeEntities(outdoor=-2.0, hall=20.0, kitchen=21.0, sauna=25.0)
+    service = _service(
+        entities, indoor=["sensor.hall", "sensor.kitchen", "sensor.sauna"]
+    )
+
+    await service.async_plan()
+
+    assert service.state.indoor_temperature == 21.0
+    assert {
+        sensor["entity_id"]: sensor["outlier"] for sensor in service.indoor_sensors()
+    } == {
+        "sensor.hall": None,
+        "sensor.kitchen": None,
+        "sensor.sauna": "warmer",
+    }
+
+
+async def test_without_prices_there_is_no_plan_until_they_come():
+    prices = FakePrices(PRICES, error="Nord Pool is down")
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        prices,
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+
+    assert (await service.async_plan()).source is OutputSource.FALLBACK
+    assert _steps(service)["prices"]["status"] == "failed"
+    assert _steps(service)["prices"]["error"] == "Nord Pool is down"
+
+    prices.error = None
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert _steps(service)["prices"]["status"] == "done"
+
+
+async def test_prices_are_fetched_again_only_when_they_are_old():
+    clock = Clock()
+    prices = FakePrices(PRICES)
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        prices,
+        clock=clock,
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+
+    await service.async_plan()
+    await service.async_plan()
+    assert prices.calls == 1
+
+    clock.now += const.ELECTRICITY_PRICE_UPDATE_INTERVAL
+    await service.async_plan()
+    assert prices.calls == 2
+
+
+def test_options_choose_which_entities_are_watched():
+    service = _service(FakeEntities())
+
+    service.apply_options(
+        {
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported",
+        }
+    )
+
+    assert service.tracked_entities() == TrackedEntities(
+        planning=(OUTDOOR, INDOOR), supply="sensor.supply", reported="sensor.reported"
+    )
+
+
+def test_a_heat_pump_that_reports_another_temperature_is_noticed():
+    clock = Clock()
+    entities = FakeEntities(reported=5.0)
+    service = _service(
+        entities, clock=clock, **{const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported"}
+    )
+
+    # The first reading is news for the panel; the same one again is not.
+    assert service.update_reported(expected=-3.0)
+    assert not service.update_reported(expected=-3.0)
+    assert service.reported.status(clock.now) is ReportedStatus.WAITING
+
+    # A difference that lasts is reported.
+    clock.now += PERSIST
+    assert service.reported.status(clock.now) is ReportedStatus.DIFFERS
+
+
+async def test_the_plan_follows_the_weather_forecast_when_there_is_one():
+    clock = Clock()
+    # Getting much colder over the next hours.
+    points = [
+        ForecastPoint(clock.now + hour * 3600, -2.0 - 4 * hour) for hour in range(6)
+    ]
+    weather = FakeWeather(points)
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        clock=clock,
+        weather=weather,
+        **{const.WEATHER_ENTITY: "weather.home"},
+    )
+
+    await service.async_plan()
+    await service.async_plan()
+
+    assert weather.calls == 1
+    assert service.state.outdoor_forecast == points
+    outdoor = service.state.projected_outdoor_temperature
+    assert outdoor[-1]["temperature"] < outdoor[0]["temperature"]
+    assert service.tracked_entities().weather == "weather.home"
+
+    # A new state on the weather entity means a new forecast may be out.
+    service.weather.invalidate()
+    await service.async_plan()
+    assert weather.calls == 2
+
+
+async def test_a_missing_forecast_does_not_stop_the_plan():
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        **{const.WEATHER_ENTITY: "weather.home"},
+    )
+
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert service.state.outdoor_forecast == []
+    assert service.weather.status()["error"] == "weather.home has no hourly forecast"
+
+
+async def test_learned_heat_is_restored_saved_on_change_and_cleared():
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    first = FakeLearnedHeat()
+    service = _service(entities, learned_heat=first)
+    await service.async_plan()
+    await service.async_plan()
+    # Nothing new was learned between the two plans.
+    assert first.writes == 1
+
+    store = FakeLearnedHeat(first.saved | {"disturbance": 450.0})
+    service = _service(entities, learned_heat=store)
+    await service.async_restore()
+    await service.async_plan()
+    assert service.state.unexplained_heat == 450.0
+
+    await service.async_clear_learned_heat()
+    assert service.state.unexplained_heat == 0.0
+    assert store.saved["disturbance"] == 0.0

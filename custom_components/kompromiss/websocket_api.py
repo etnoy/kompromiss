@@ -102,23 +102,23 @@ def snapshot(
     panel_version: str | None = None,
 ) -> dict[str, Any]:
     """Return everything the panel shows for one config entry."""
-    state = controller.state
+    state = controller.planning.state
     return {
         # Hash of the panel bundle Home Assistant serves now.
         "panel_version": panel_version,
         "entry_id": entry.entry_id,
         "title": entry.title,
         # Off while paused with the Enabled switch.
-        "enabled": controller.enabled,
-        "solved_at": controller.solved_at,
+        "enabled": controller.planning.enabled,
+        "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,
         "sensors": {
-            "outdoor": controller.outdoor_temperature_entity_id,
+            "outdoor": controller.planning.outdoor_temperature_entity_id,
             # The plan follows the median of these.
-            "indoor": controller.indoor_temperature_entity_ids,
+            "indoor": controller.planning.indoor_temperature_entity_ids,
         },
-        "indoor_sensors": controller.indoor_sensors(),
+        "indoor_sensors": controller.planning.indoor_sensors(),
         "now": {
             "indoor": state.indoor_temperature,
             "outdoor": state.actual_outdoor_temperature,
@@ -126,13 +126,13 @@ def snapshot(
             "offset": _first(state.outdoor_temperature_offsets),
             "power": _first(state.projected_thermal_power),
         },
-        "plan": _plan(state, controller.supply.curve),
+        "plan": _plan(state, controller.planning.supply.curve),
         "supply": {
-            "entity_id": controller.supply_temperature_entity_id,
-            "status": str(controller.supply_status()),
-            "measured": controller.supply.measured,
-            "expected": controller.supply.expected,
-            "expected_real": controller.supply.expected_real,
+            "entity_id": controller.planning.supply_temperature_entity_id,
+            "status": str(controller.planning.supply_status()),
+            "measured": controller.planning.supply.measured,
+            "expected": controller.planning.supply.expected,
+            "expected_real": controller.planning.supply.expected_real,
         },
         "model": {
             "unexplained_heat": state.unexplained_heat,
@@ -145,12 +145,12 @@ def snapshot(
             for point in (state.electricity_price or [])
         ],
         "price": _price(controller),
-        "weather": controller.weather.status(),
+        "weather": controller.planning.weather.status(),
         "reported": {
-            "entity_id": controller.reported.entity_id,
-            "status": str(controller.reported.status(time.time())),
-            "value": controller.reported.value,
-            "expected": controller.reported.expected,
+            "entity_id": controller.planning.reported.entity_id,
+            "status": str(controller.planning.reported.status(time.time())),
+            "value": controller.planning.reported.value,
+            "expected": controller.planning.reported.expected,
         },
         "output": {
             "entity_id": controller.output.entity_id,
@@ -165,12 +165,12 @@ def snapshot(
 
 def _price(controller: TemperatureController) -> dict[str, Any]:
     """Where prices come from: Nord Pool's own area and currency."""
-    source = controller.price_source()
+    source = controller.planning.price_source()
     return {
-        "enabled": controller.price_control_enabled,
+        "enabled": controller.planning.price_control_enabled,
         "area": source.area if source else None,
         "currency": source.currency if source else None,
-        "areas": controller.price_areas(),
+        "areas": controller.planning.price_areas(),
     }
 
 
@@ -243,17 +243,17 @@ def overview(
 ) -> dict[str, Any]:
     """What the dashboard card shows. Every user may read this, so it leaves
     out the settings, entity IDs and error details the panel gets."""
-    state = controller.state
+    state = controller.planning.state
     status = report(controller)
     settings = current_settings(dict(entry.options))
-    source = controller.price_source()
+    source = controller.planning.price_source()
     return {
         "title": entry.title,
         "status": str(status.status),
         "reason": status.reason,
         "summary": summary(status, language),
-        "enabled": controller.enabled,
-        "solved_at": controller.solved_at,
+        "enabled": controller.planning.enabled,
+        "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
         "now": {
             "indoor": state.indoor_temperature,
@@ -276,13 +276,13 @@ def overview(
                 # Only when the plan followed a weather forecast.
                 "outdoor": row["outdoor"],
             }
-            for row in _plan(state, controller.supply.curve)
+            for row in _plan(state, controller.planning.supply.curve)
         ],
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
             for point in (state.electricity_price or [])
         ]
-        if controller.price_control_enabled
+        if controller.planning.price_control_enabled
         else [],
         "currency": source.currency if source else None,
     }

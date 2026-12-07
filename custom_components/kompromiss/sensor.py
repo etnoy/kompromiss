@@ -200,7 +200,7 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
     @property
     def extra_state_attributes(self) -> dict[str, object]:
         """Each sensor's reading, and the ones far from the others."""
-        sensors = self._controller.indoor_sensors()
+        sensors = self._controller.planning.indoor_sensors()
         return {
             "sensors": {sensor["entity_id"]: sensor["value"] for sensor in sensors},
             "outliers": [

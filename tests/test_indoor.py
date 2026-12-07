@@ -66,9 +66,9 @@ async def test_a_fireplace_does_not_pull_the_house_temperature(hass):
         hass, {LIVING_ROOM: "21.0", BEDROOM: "20.4", FIREPLACE: "25.5"}
     )
 
-    assert controller.state.indoor_temperature == 21.0
-    assert controller.solved_at is not None
-    assert [sensor["outlier"] for sensor in controller.indoor_sensors()] == [
+    assert controller.planning.state.indoor_temperature == 21.0
+    assert controller.planning.solved_at is not None
+    assert [sensor["outlier"] for sensor in controller.planning.indoor_sensors()] == [
         None,
         None,
         "warmer",
@@ -88,11 +88,11 @@ async def test_every_indoor_sensor_is_followed(hass):
     _, controller = await setup(
         hass, {LIVING_ROOM: "21.0", BEDROOM: "20.4", FIREPLACE: "20.8"}
     )
-    assert controller.state.indoor_temperature == 20.8
+    assert controller.planning.state.indoor_temperature == 20.8
 
     hass.states.async_set(BEDROOM, "21.4", TEMPERATURE)
     await hass.async_block_till_done()
-    assert controller.state.indoor_temperature == 21.0
+    assert controller.planning.state.indoor_temperature == 21.0
 
 
 async def test_the_plan_goes_on_while_some_sensors_report(hass):
@@ -100,10 +100,10 @@ async def test_the_plan_goes_on_while_some_sensors_report(hass):
         hass, {LIVING_ROOM: "21.0", BEDROOM: "unavailable", FIREPLACE: "20.0"}
     )
 
-    assert controller.state.indoor_temperature == 20.5
-    assert controller.solved_at is not None
+    assert controller.planning.state.indoor_temperature == 20.5
+    assert controller.planning.solved_at is not None
     assert controller.readiness()[1]["status"] == "done"
-    assert controller.indoor_sensors()[1]["value"] is None
+    assert controller.planning.indoor_sensors()[1]["value"] is None
 
 
 async def test_the_status_says_when_no_indoor_sensor_reports(hass):
@@ -146,7 +146,7 @@ async def test_an_entry_with_one_indoor_sensor_is_upgraded(hass):
     assert entry.minor_version == 4
     assert entry.data[const.INDOOR_TEMPERATURE_SENSOR] == [LIVING_ROOM]
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.state.indoor_temperature == 21.0
+    assert controller.planning.state.indoor_temperature == 21.0
 
 
 async def receive(client, message_id):
@@ -210,5 +210,9 @@ async def test_save_sensors_takes_several_indoor_sensors(hass, hass_ws_client):
         FIREPLACE,
         LIVING_ROOM,
     ]
-    assert controller.indoor_temperature_entity_ids == [BEDROOM, FIREPLACE, LIVING_ROOM]
-    assert controller.state.indoor_temperature == 21.0
+    assert controller.planning.indoor_temperature_entity_ids == [
+        BEDROOM,
+        FIREPLACE,
+        LIVING_ROOM,
+    ]
+    assert controller.planning.state.indoor_temperature == 21.0

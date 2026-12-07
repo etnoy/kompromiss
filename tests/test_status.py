@@ -98,14 +98,14 @@ async def test_pausing_hands_the_heat_pump_back(hass, device):
     assert device[-1] == -2.0
     assert float(hass.states.get(SENT).state) == -2.0
     # Kompromiss keeps planning while paused.
-    assert controller.state.simulated_outdoor_temperatures
+    assert controller.planning.state.simulated_outdoor_temperatures
 
     await hass.services.async_call(
         "switch", "turn_on", {"entity_id": SWITCH}, blocking=True
     )
     await hass.async_block_till_done()
     assert hass.states.get(STATUS).state == Status.ACTIVE
-    planned = controller.state.simulated_outdoor_temperatures[0]["temperature"]
+    planned = controller.planning.state.simulated_outdoor_temperatures[0]["temperature"]
     assert device[-1] == pytest.approx(planned, abs=0.05)
 
 

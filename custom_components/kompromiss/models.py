@@ -1,4 +1,4 @@
-"""Plain data the repositories return.
+"""Plain data passed between repositories, services and Home Assistant.
 
 None of these know about Home Assistant, so the code that uses them can be
 tested with hand-built values.
@@ -7,6 +7,7 @@ tested with hand-built values.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 
 @dataclass(frozen=True)
@@ -68,3 +69,36 @@ class NumberState:
     minimum: float | None
     maximum: float | None
     step: float | None
+
+
+class OutputSource(StrEnum):
+    """Where the value sent to the device came from."""
+
+    PLAN = "plan"
+    # No plan, so the real outdoor temperature.
+    FALLBACK = "fallback"
+
+
+@dataclass(frozen=True)
+class OutputCommand:
+    """What the device that feeds the heat pump should show.
+
+    A value of None means there is nothing current to send, so the device is
+    left to its own safety timer.
+    """
+
+    value: float | None
+    source: OutputSource
+
+
+@dataclass(frozen=True)
+class TrackedEntities:
+    """The entities whose changes Kompromiss acts on."""
+
+    # A change here makes a new plan.
+    planning: tuple[str, ...]
+    # These only update checks on the heat pump.
+    supply: str | None
+    reported: str | None
+    # A new state may mean a new forecast, fetched on the next plan.
+    weather: str | None = None
