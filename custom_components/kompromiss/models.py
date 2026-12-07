@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -102,3 +103,35 @@ class TrackedEntities:
     reported: str | None
     # A new state may mean a new forecast, fetched on the next plan.
     weather: str | None = None
+
+
+@dataclass(frozen=True)
+class EntryConfig:
+    """A Kompromiss config entry: the sensors in data, the settings in options."""
+
+    entry_id: str
+    title: str
+    data: dict[str, Any]
+    options: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class SaveResult:
+    """The answer to a save from the panel.
+
+    A rejected value is an expected answer, not an error: the panel shows it
+    next to the field it names.
+    """
+
+    saved: bool
+    field: str | None = None
+    error: str | None = None
+    # The settings as saved, with defaults filled in.
+    settings: dict[str, Any] | None = None
+
+    def as_message(self) -> dict[str, Any]:
+        if not self.saved:
+            return {"saved": False, "field": self.field, "error": self.error}
+        if self.settings is None:
+            return {"saved": True}
+        return {"saved": True, "settings": self.settings}

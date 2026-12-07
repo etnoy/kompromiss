@@ -10,7 +10,14 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .models import ElectricityPriceData, EntityReading, ForecastPoint, PriceSource
+from .models import (
+    ElectricityPriceData,
+    EntityReading,
+    EntryConfig,
+    ForecastPoint,
+    PriceSource,
+    TemperatureSensor,
+)
 
 
 class EntityReader(Protocol):
@@ -42,4 +49,30 @@ class PriceReader(Protocol):
 class WeatherReader(Protocol):
     async def async_hourly(self, entity_id: str) -> list[ForecastPoint]:
         """The entity's hourly forecast, raising WeatherError on failure."""
+        ...
+
+
+class EntityCatalog(Protocol):
+    def temperature_sensors(self) -> list[TemperatureSensor]:
+        """Sensors that report a temperature, sorted by name."""
+        ...
+
+    def exists(self, entity_id: str) -> bool: ...
+
+
+class WeatherCatalog(Protocol):
+    def has_hourly_forecast(self, entity_id: str) -> bool:
+        """Whether the entity exists and offers an hourly forecast."""
+        ...
+
+
+class EntryStore(Protocol):
+    def get(self, entry_id: str) -> EntryConfig | None:
+        """The Kompromiss config entry, or None."""
+        ...
+
+    def save_options(self, entry_id: str, options: dict) -> None: ...
+
+    def save_data(self, entry_id: str, changes: dict) -> None:
+        """Merge these keys into the entry's data."""
         ...
