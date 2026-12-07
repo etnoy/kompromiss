@@ -101,6 +101,15 @@ const sveltePlugin: Plugin = {
   },
 };
 
+// Entry points Home Assistant loads, and the modules each one leaves to load
+// at runtime. The card loader is fetched on every page, so it imports the
+// card's contents, with Svelte and Effect, only when a dashboard shows it.
+const bundles = new Map<string, string[]>([
+  ["kompromiss-panel.ts", []],
+  ["kompromiss-card.ts", ["./card-view.js"]],
+  ["card-view.ts", []],
+]);
+
 const check = process.argv.includes("--check");
 const testsOnly = process.argv.includes("--tests-only");
 
@@ -201,7 +210,7 @@ for (const directory of [
       "utf8",
     );
 
-    if (!tests && name === "kompromiss-panel.ts") {
+    if (!tests && bundles.has(name)) {
       const bundle = await build({
         entryPoints: [resolve(root, directory, name)],
         bundle: true,
@@ -210,7 +219,8 @@ for (const directory of [
         write: false,
         legalComments: "inline",
         conditions: ["svelte", "browser"],
-        // The shared stylesheet is injected into the panel's shadow root.
+        external: bundles.get(name),
+        // Stylesheets are injected into the element's shadow root as text.
         loader: { ".css": "text" },
         plugins: [sveltePlugin],
       });

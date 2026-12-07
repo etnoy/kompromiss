@@ -46,6 +46,12 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         # HA's static-route API has no unregister operation. Keep each
         # configuration-free, content-versioned asset route for panel reloads.
         registered_paths.add(asset_url)
+    # Load the dashboard card on every page, so it is in the card picker
+    # without adding a resource by hand. The loader is small and imports the
+    # rest only when a dashboard shows the card.
+    card_url = f"{asset_url}/kompromiss-card.js"
+    frontend.add_extra_js_url(hass, card_url)
+    data["card_url"] = card_url
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=DOMAIN,
@@ -77,3 +83,5 @@ def async_remove_panel(hass: HomeAssistant, entry_id: str, *, removing=False) ->
         and DOMAIN in hass.data.get(frontend.DATA_PANELS, {})
     ):
         frontend.async_remove_panel(hass, DOMAIN)
+        if card_url := hass.data.get(DOMAIN, {}).pop("card_url", None):
+            frontend.remove_extra_js_url(hass, card_url)

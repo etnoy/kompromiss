@@ -19,6 +19,7 @@ that the same timer takes over.
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from enum import StrEnum
 from math import isfinite
@@ -99,6 +100,9 @@ class HeatPumpOutput:
         # The value last set on the device, after fitting.
         self.sent: float | None = None
         self.error: str | None = None
+        # Called when the device stops or starts taking values outside a plan,
+        # so the status can follow it.
+        self.on_error_change: Callable[[], Awaitable[None]] | None = None
 
     @property
     def entity_id(self) -> str | None:
@@ -146,10 +150,16 @@ class HeatPumpOutput:
 
     async def _handle_change(self, _event: Event[EventStateChangedData]) -> None:
         if self._wanted is not None:
-            await self._apply()
+            await self._apply_and_report()
 
     async def _handle_repeat(self, _now: datetime) -> None:
-        await self._apply(repeat=True)
+        await self._apply_and_report(repeat=True)
+
+    async def _apply_and_report(self, *, repeat: bool = False) -> None:
+        before = self.error
+        await self._apply(repeat=repeat)
+        if self.error != before and self.on_error_change:
+            await self.on_error_change()
 
     async def _apply(self, *, repeat: bool = False) -> None:
         entity_id = self._entity_id

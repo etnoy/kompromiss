@@ -1,0 +1,219 @@
+"""What Kompromiss is doing, for Home Assistant dashboards.
+
+The status is one word an automation or a badge can use: setup, waiting,
+active, planning_only, paused or error. The summary is a sentence a person can
+read, such as "Holding back heating by 13.3 degrees", in English or Swedish to
+match Home Assistant's language.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from .reported import ReportedStatus
+from .supply import SupplyStatus
+
+if TYPE_CHECKING:
+    from .controller import TemperatureController
+
+# Offsets this small do not change what the heat pump does. Matches the panel.
+THRESHOLD: Final = 0.2
+
+# Home Assistant caps a state at 255 characters.
+MAX_STATE_LENGTH: Final = 255
+
+
+class Status(StrEnum):
+    # No temperature sensors chosen yet.
+    SETUP = "setup"
+    # Something the plan needs is not ready; the heat pump runs on its own.
+    WAITING = "waiting"
+    # The plan reaches the heat pump.
+    ACTIVE = "active"
+    # Kompromiss plans, but no device is chosen to send the plan to.
+    PLANNING_ONLY = "planning_only"
+    # Turned off with the Enabled switch.
+    PAUSED = "paused"
+    # Something needs fixing.
+    ERROR = "error"
+
+
+@dataclass(frozen=True)
+class Report:
+    status: Status
+    # Which message describes it, also exposed for automations.
+    reason: str
+    values: dict[str, float | str | None] = field(default_factory=dict)
+    # The error text behind an error status, when there is one.
+    detail: str | None = None
+
+
+# One sentence per line reads better than wrapped strings when comparing the
+# languages.
+# pylint: disable=line-too-long
+MESSAGES: Final[dict[str, dict[str, str]]] = {
+    "en": {
+        "setup": "Choose an outdoor and an indoor sensor in the Kompromiss panel to start.",
+        "paused": "Paused. The heat pump runs on its own heat curve.",
+        "waiting_outdoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
+        "waiting_indoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
+        "waiting_prices": "Fetching electricity prices from Nord Pool. Until then the heat pump runs on its own heat curve.",
+        "waiting_plan": "Making the first plan.",
+        "error_outdoor_sensor": "{entity} does not exist. Choose another outdoor sensor in the Kompromiss panel.",
+        "error_indoor_sensor": "{entity} does not exist. Choose another indoor sensor in the Kompromiss panel.",
+        "error_prices": "Could not fetch electricity prices from Nord Pool, so the heat pump runs on its own heat curve.",
+        "error_plan": "Could not make a plan, so the heat pump runs on its own heat curve. The Home Assistant log has the details.",
+        "error_output_unavailable": "{entity} is unavailable, so the heat pump does not get the plan.",
+        "error_output_failed": "Could not set {entity}, so the heat pump does not get the plan.",
+        "error_reported_differs": "The heat pump reads {value} outside but should read {expected}. Check the wiring between the device and the heat pump.",
+        "error_not_following": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. Check the device and its wiring.",
+        "active_less": "Holding back heating by {offset}. The heat pump is told it is {sent} outside. It is really {actual}.",
+        "active_more": "Boosting heating by {offset}. The heat pump is told it is {sent} outside. It is really {actual}.",
+        "active_same": "Heating as usual. The heat pump gets the real outdoor temperature, {actual}.",
+        "planning_only_less": "The plan holds back heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
+        "planning_only_more": "The plan boosts heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
+        "planning_only_same": "The plan uses the real outdoor temperature, {actual}. No device is chosen to send it to.",
+        "degrees": "{value} degrees",
+    },
+    "sv": {
+        "setup": "Välj en utegivare och en innegivare i Kompromiss-panelen för att börja.",
+        "paused": "Pausad. Värmepumpen går på sin egen värmekurva.",
+        "waiting_outdoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
+        "waiting_indoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
+        "waiting_prices": "Hämtar elpriser från Nord Pool. Tills dess går värmepumpen på sin egen värmekurva.",
+        "waiting_plan": "Gör den första planen.",
+        "error_outdoor_sensor": "{entity} finns inte. Välj en annan utegivare i Kompromiss-panelen.",
+        "error_indoor_sensor": "{entity} finns inte. Välj en annan innegivare i Kompromiss-panelen.",
+        "error_prices": "Kunde inte hämta elpriser från Nord Pool, så värmepumpen går på sin egen värmekurva.",
+        "error_plan": "Kunde inte göra en plan, så värmepumpen går på sin egen värmekurva. Home Assistants logg har detaljerna.",
+        "error_output_unavailable": "{entity} är inte tillgänglig, så värmepumpen får inte planen.",
+        "error_output_failed": "Kunde inte ställa in {entity}, så värmepumpen får inte planen.",
+        "error_reported_differs": "Värmepumpen läser {value} ute men borde läsa {expected}. Kontrollera kopplingen mellan enheten och värmepumpen.",
+        "error_not_following": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Kontrollera enheten och kopplingen.",
+        "active_less": "Håller igen värmen med {offset}. Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}.",
+        "active_more": "Ökar värmen med {offset}. Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}.",
+        "active_same": "Värmer som vanligt. Värmepumpen får den verkliga utetemperaturen, {actual}.",
+        "planning_only_less": "Planen håller igen värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
+        "planning_only_more": "Planen ökar värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
+        "planning_only_same": "Planen använder den verkliga utetemperaturen, {actual}. Ingen enhet är vald att skicka den till.",
+        "degrees": "{value} grader",
+    },
+}
+# pylint: enable=line-too-long
+
+# Placeholders that hold a temperature, and the one that holds a difference.
+_TEMPERATURES: Final = ("sent", "actual", "value", "expected")
+_DIFFERENCES: Final = ("offset",)
+
+
+def report(controller: TemperatureController) -> Report:
+    """Work out the status, most pressing first."""
+    if not (
+        controller.outdoor_temperature_entity_id
+        and controller.indoor_temperature_entity_id
+    ):
+        return Report(Status.SETUP, "setup")
+    if not controller.enabled:
+        return Report(Status.PAUSED, "paused")
+    if unready := _unready(controller):
+        return unready
+
+    state = controller.state
+    plan = state.simulated_outdoor_temperatures
+    offsets = state.outdoor_temperature_offsets
+    if not plan or not offsets:
+        return Report(Status.WAITING, "waiting_plan")
+
+    offset = float(offsets[0]["temperature"])
+    if offset > THRESHOLD:
+        direction = "less"
+    elif offset < -THRESHOLD:
+        direction = "more"
+    else:
+        direction = "same"
+    values: dict[str, float | str | None] = {
+        "sent": float(plan[0]["temperature"]),
+        "actual": state.actual_outdoor_temperature,
+        "offset": abs(offset),
+    }
+
+    if not controller.output.entity_id:
+        return Report(Status.PLANNING_ONLY, f"planning_only_{direction}", values)
+    return _delivery_problem(controller) or Report(
+        Status.ACTIVE, f"active_{direction}", values
+    )
+
+
+def _unready(controller: TemperatureController) -> Report | None:
+    """The first thing the plan is still waiting for."""
+    for step in controller.readiness():
+        if step["status"] == "done":
+            continue
+        status = Status.ERROR if step["status"] == "failed" else Status.WAITING
+        return Report(
+            status,
+            f"{status}_{step['step']}",
+            {"entity": step["name"] or step["entity_id"]},
+            step["error"],
+        )
+    return None
+
+
+def _delivery_problem(controller: TemperatureController) -> Report | None:
+    """Why the plan does not reach the heat pump, if it does not."""
+    output = controller.output
+    if output.error == "unavailable":
+        return Report(
+            Status.ERROR, "error_output_unavailable", {"entity": output.entity_id}
+        )
+    if output.error:
+        return Report(
+            Status.ERROR,
+            "error_output_failed",
+            {"entity": output.entity_id},
+            output.error,
+        )
+
+    reported = controller.reported
+    if reported.status(time.time()) is ReportedStatus.DIFFERS:
+        return Report(
+            Status.ERROR,
+            "error_reported_differs",
+            {"value": reported.value, "expected": reported.expected},
+        )
+    if controller.supply_status() is SupplyStatus.REAL_OUTDOOR:
+        return Report(Status.ERROR, "error_not_following")
+    return None
+
+
+def summary(described: Report, language: str | None) -> str:
+    """One or two sentences describing the report."""
+    code = (language or "en").split("-")[0].lower()
+    messages = MESSAGES.get(code, MESSAGES["en"])
+    placeholders = {
+        name: _format(name, value, code, messages)
+        for name, value in described.values.items()
+    }
+    text = messages[described.reason].format(**placeholders)
+    return text[:MAX_STATE_LENGTH]
+
+
+def _format(
+    name: str, value: float | str | None, language: str, messages: dict[str, str]
+) -> str:
+    if value is None:
+        return "?"
+    if isinstance(value, str):
+        return value
+    number = f"{value:.1f}"
+    if language == "sv":
+        # Swedish writes a decimal comma and a real minus sign.
+        number = number.replace(".", ",").replace("-", "−")
+    if name in _DIFFERENCES:
+        return messages["degrees"].format(value=number)
+    if name in _TEMPERATURES:
+        return f"{number} °C"
+    return number

@@ -41,11 +41,17 @@
     Number(snapshot.settings.maximum_indoor_temperature),
   );
 
+  const paused = $derived(snapshot.enabled === false);
+
   const hasPlan = $derived(
     snapshot.plan.length > 0 && now.simulated_outdoor !== null,
   );
 
   const heroKey = $derived.by(() => {
+    if (paused) {
+      return "hero_paused";
+    }
+
     const offset = now.offset ?? 0;
 
     if (offset < -THRESHOLD) {
@@ -134,7 +140,8 @@
 
   // Anything about the device that needs explaining.
   const outputNote = $derived.by(() => {
-    if (!output.entity_id) {
+    // While paused the hero already says the heat pump runs on its own.
+    if (!output.entity_id || paused) {
       return null;
     }
 

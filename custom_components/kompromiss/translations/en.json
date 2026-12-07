@@ -117,6 +117,20 @@
       },
       "mpc_computation_time": {
         "name": "MPC Computation Time"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "setup": "Not set up",
+          "waiting": "Waiting",
+          "active": "Active",
+          "planning_only": "Planning only",
+          "paused": "Paused",
+          "error": "Error"
+        }
+      },
+      "summary": {
+        "name": "Summary"
       }
     },
     "number": {
@@ -128,6 +142,11 @@
       },
       "maximum_indoor_temperature": {
         "name": "Maximum Indoor Temperature"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Enabled"
       }
     }
   }

@@ -1,0 +1,383 @@
+/*
+ * Dashboard card. Colours follow the panel: each one always means the same
+ * quantity, so the card reads like a small piece of the panel. Everything
+ * else comes from the Home Assistant theme.
+ */
+
+:host {
+  display: block;
+}
+
+.kc-root {
+  --kc-less: #0e93c9;
+  --kc-more: #d6393f;
+  --kc-indoor: #8a56e8;
+  --kc-heat: #f47230;
+  --kc-price: #00b894;
+  --kc-ink: var(--primary-text-color, #212121);
+  --kc-muted: var(--secondary-text-color, #666);
+  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));
+  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);
+
+  padding: 16px;
+  color: var(--kc-ink);
+  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-root[data-mode="dark"] {
+  --kc-less: #147cbb;
+  --kc-more: #ec4f52;
+  --kc-indoor: #a586ec;
+  --kc-heat: #e76624;
+  --kc-price: #00a888;
+}
+
+@media (forced-colors: active) {
+  .kc-root {
+    --kc-less: Highlight;
+    --kc-more: CanvasText;
+    --kc-indoor: CanvasText;
+    --kc-heat: CanvasText;
+    --kc-price: CanvasText;
+  }
+}
+
+:where(.kc-root) p {
+  margin: 0;
+}
+
+/* Name and pause switch */
+
+.kc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.625rem;
+}
+
+.kc-header h2 {
+  margin: 0;
+  color: var(--kc-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.kc-switch {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.625rem;
+  background: var(--switch-unchecked-track-color, var(--kc-rule));
+  cursor: pointer;
+}
+
+.kc-switch span {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--switch-unchecked-button-color, #fafafa);
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 30%, transparent);
+  transition: transform 150ms ease;
+}
+
+.kc-switch[aria-checked="true"] {
+  background: var(--switch-checked-track-color, var(--primary-color, #03a9f4));
+}
+
+.kc-switch[aria-checked="true"] span {
+  background: var(--switch-checked-button-color, #fff);
+  transform: translateX(1rem);
+}
+
+.kc-switch:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.kc-switch:focus-visible,
+.kc-footer a:focus-visible {
+  outline: 2px solid var(--primary-color, #03a9f4);
+  outline-offset: 2px;
+}
+
+/* What Kompromiss does right now */
+
+.kc-heading {
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.kc-detail {
+  margin-top: 0.375rem;
+  color: var(--kc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/*
+ * The real and the sent outdoor temperature on one scale. The band between
+ * them is the adjustment, in the colour the panel gives it.
+ */
+
+.kc-gap {
+  --kc-direction: var(--kc-less);
+
+  margin: 1.25rem 0 0.25rem;
+}
+
+.kc-gap[data-mode="more"] {
+  --kc-direction: var(--kc-more);
+}
+
+.kc-gap-track {
+  position: relative;
+  height: 1rem;
+}
+
+.kc-gap-track::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--kc-rule);
+  content: "";
+}
+
+.kc-gap-band {
+  position: absolute;
+  top: calc(50% - 3px);
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);
+}
+
+.kc-gap-mark {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.kc-gap-mark[data-kind="outdoor"] {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--kc-muted);
+  background: var(--kc-surface);
+}
+
+.kc-gap-mark[data-kind="sent"] {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--kc-surface);
+  background: var(--kc-direction);
+}
+
+.kc-gap-labels {
+  display: grid;
+  margin-top: 0.25rem;
+}
+
+.kc-gap-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.kc-gap-label[data-side="left"] {
+  grid-column: 1;
+  align-items: flex-end;
+  padding-right: 0.25rem;
+  text-align: right;
+}
+
+.kc-gap-label[data-side="right"] {
+  grid-column: 3;
+  align-items: flex-start;
+  padding-left: 0.25rem;
+}
+
+.kc-gap-value {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+
+.kc-gap-label[data-kind="sent"] .kc-gap-value {
+  text-decoration-color: var(--kc-direction);
+}
+
+.kc-gap-label[data-kind="outdoor"] .kc-gap-value {
+  text-decoration-color: var(--kc-muted);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+}
+
+.kc-gap-caption {
+  color: var(--kc-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+/* Indoors and the plan */
+
+.kc-line {
+  margin-top: 1rem;
+  color: var(--kc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Sentences that share a line, separated the way text would be. */
+.kc-sentence + .kc-sentence::before {
+  content: " ";
+}
+
+.kc-plan + .kc-line {
+  margin-top: 0.5rem;
+}
+
+.kc-value {
+  color: var(--kc-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kc-value[data-series="indoor"],
+.kc-value[data-series="heat"],
+.kc-value[data-series="price"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}
+
+.kc-value[data-series="indoor"] {
+  text-decoration-color: var(--kc-indoor);
+}
+
+.kc-value[data-series="heat"] {
+  text-decoration-color: var(--kc-heat);
+}
+
+.kc-value[data-series="price"] {
+  text-decoration-color: var(--kc-price);
+}
+
+.kc-plan {
+  margin: 0.75rem 0 0;
+}
+
+.kc-plan svg {
+  display: block;
+  width: 100%;
+  height: 4.5rem;
+  overflow: visible;
+}
+
+.kc-plan-band {
+  fill: color-mix(in srgb, var(--kc-indoor) 10%, transparent);
+}
+
+.kc-plan-target {
+  stroke: var(--kc-muted);
+  stroke-dasharray: 2 3;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-floor {
+  stroke: var(--kc-rule);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-heat {
+  fill: var(--kc-heat);
+}
+
+.kc-plan svg[data-prices="true"] {
+  height: 5.5rem;
+}
+
+.kc-plan-price {
+  fill: none;
+  stroke: var(--kc-price);
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-indoor {
+  fill: none;
+  stroke: var(--kc-indoor);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.kc-plan-ticks {
+  position: relative;
+  height: 1rem;
+  margin-top: 0.25rem;
+  color: var(--kc-muted);
+  font-size: 0.75rem;
+}
+
+.kc-plan-ticks span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.kc-plan-ticks span[data-at="50"] {
+  transform: translateX(-50%);
+}
+
+.kc-plan-ticks span[data-at="100"] {
+  transform: translateX(-100%);
+}
+
+/* Way into the panel, for admins */
+
+.kc-footer {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--kc-rule);
+  font-size: 0.875rem;
+}
+
+.kc-footer a {
+  border-radius: 2px;
+  color: var(--primary-color, #03a9f4);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.kc-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-switch span {
+    transition: none;
+  }
+}

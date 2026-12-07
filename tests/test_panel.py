@@ -75,6 +75,17 @@ async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
     assert DOMAIN not in hass.data[frontend.DATA_PANELS]
 
 
+async def test_dashboard_card_loads_on_every_page_until_the_entry_is_removed(hass):
+    entry = await setup(hass)
+    version = hass.data[DOMAIN]["panel_version"]
+    card_url = f"/kompromiss_static/{version}/kompromiss-card.js"
+    assert card_url in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert card_url not in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+
+
 async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     entry = await setup(hass)
     client = await hass_ws_client(hass)
@@ -116,6 +127,68 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     snapshot = (await receive(client))["event"]
     assert snapshot["now"]["outdoor"] == -4.0
     assert len(snapshot["plan"]) == 8
+
+
+async def test_overview_is_open_to_users_who_are_not_admins(
+    hass, hass_ws_client, hass_read_only_access_token
+):
+    await setup(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    await client.send_json({"id": 1, "type": "kompromiss/subscribe", "entry_id": "x"})
+    response = await receive(client)
+    assert not response["success"]
+    assert response["error"]["code"] == "unauthorized"
+
+    await client.send_json({"id": 2, "type": "kompromiss/overview", "language": "sv"})
+    assert (await receive(client))["success"]
+    overview = (await receive(client))["event"]
+    assert overview["status"] in {"active", "planning_only"}
+    assert overview["enabled"] is True
+    assert overview["now"]["indoor"] == 20.5
+    assert overview["now"]["outdoor"] == -2.0
+    assert overview["comfort"]["target"] == const.DEFAULT_TARGET_TEMPERATURE
+    assert len(overview["plan"]) == 8
+    assert set(overview["plan"][0]) == {
+        "start",
+        "end",
+        "indoor",
+        "power",
+        "simulated_outdoor",
+    }
+    # Swedish, as asked: the summary is a sentence for people.
+    assert "värme" in overview["summary"].lower()
+    # Nothing an admin chose: no settings, entity IDs or sensors.
+    assert not {"settings", "definitions", "sensors", "output", "readiness"} & set(
+        overview
+    )
+    assert OUTDOOR not in str(overview) and INDOOR not in str(overview)
+
+
+async def test_overview_follows_the_pause_switch(hass, hass_ws_client):
+    await setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "kompromiss/overview"})
+    assert (await receive(client))["success"]
+    assert (await receive(client))["event"]["enabled"] is True
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.kompromiss_enabled"}, blocking=True
+    )
+    overview = (await receive(client))["event"]
+    while overview["enabled"]:
+        overview = (await receive(client))["event"]
+    assert overview["status"] == "paused"
+
+
+async def test_overview_without_a_loaded_entry_is_not_found(hass, hass_ws_client):
+    await setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/overview", "entry_id": "missing"}
+    )
+    response = await receive(client)
+    assert response["error"]["code"] == "not_found"
 
 
 async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):

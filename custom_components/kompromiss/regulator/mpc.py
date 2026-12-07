@@ -494,7 +494,10 @@ class MPCRegulator(Regulator):
             model,
             self._state.indoor_temperature,
             outdoor_temperature,
-            _HEAT_SOURCE.get(self._state.supply_status, HeatSource.SENT),
+            # While paused the heat pump gets the real outdoor temperature.
+            HeatSource.REAL
+            if self._state.handed_back
+            else _HEAT_SOURCE.get(self._state.supply_status, HeatSource.SENT),
         )
         disturbance = self._estimator.disturbance
 

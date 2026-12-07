@@ -60,8 +60,12 @@ def _step(step: str, status: str, **details: str | None) -> dict[str, Any]:
     } | details
 
 
-class TemperatureController:
-    """Coordinates data flow between sensors and regulator."""
+class TemperatureController:  # pylint: disable=too-many-public-methods
+    """Coordinates data flow between sensors and regulator.
+
+    The entities, the panel and the card all read from here, which is why it
+    has many small read-only properties.
+    """
 
     def __init__(
         self,
@@ -95,6 +99,10 @@ class TemperatureController:
         # Status and reading the panel last heard about.
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
         self._output = HeatPumpOutput(hass)
+        self._output.on_error_change = self._notify_subscribers
+        # Off pauses Kompromiss: it keeps planning, but the heat pump gets the
+        # real outdoor temperature.
+        self._enabled = True
         self._unsub_shutdown = None
         # The temperature of the current plan, or None without one.
         self._planned: float | None = None
@@ -111,6 +119,11 @@ class TemperatureController:
     def solved_at(self) -> float | None:
         """Return the Unix time of the last completed regulation."""
         return self._solved_at
+
+    @property
+    def enabled(self) -> bool:
+        """Whether the plan is sent to the heat pump."""
+        return self._enabled
 
     @property
     def price_control_enabled(self) -> bool:
@@ -271,11 +284,15 @@ class TemperatureController:
             await self._notify_subscribers()
 
     def _update_supply(self, now: float) -> SupplyStatus:
-        sent = self._state.simulated_outdoor_temperatures
+        plan = self._state.simulated_outdoor_temperatures
+        if self._state.handed_back:
+            sent = self._state.actual_outdoor_temperature
+        else:
+            sent = plan[0]["temperature"] if plan else None
         self._supply.update(
             now,
             _temperature(self._sensor_state(self._supply_entity_id)),
-            sent[0]["temperature"] if sent else None,
+            sent,
             self._state.actual_outdoor_temperature,
         )
         status = self._supply.status(now, self._supply_entity_id is not None)
@@ -352,6 +369,16 @@ class TemperatureController:
                 self._track_sensors()
             await self._regulate()
 
+    async def async_set_enabled(self, enabled: bool) -> None:
+        """Send the plan to the heat pump, or pause and hand it back."""
+        async with self._regulation_lock:
+            self._enabled = enabled
+            self._state.paused = not enabled
+            if self._started:
+                await self._regulate()
+            else:
+                await self._notify_subscribers()
+
     async def async_release(self) -> None:
         """Send the real outdoor temperature before Kompromiss stops.
 
@@ -405,12 +432,13 @@ class TemperatureController:
 
     async def _regulate(self) -> None:
         """Plan if possible, send the result, then tell subscribers."""
-        if await self._try_regulate():
+        if await self._try_regulate() and self._enabled:
             sent = self._state.simulated_outdoor_temperatures
             self._planned = float(sent[0]["temperature"])
             await self._output.async_send(self._planned, OutputSource.PLAN)
         else:
-            # Without a fresh plan the heat pump runs on its own heat curve.
+            # Without a fresh plan, or while paused, the heat pump runs on its
+            # own heat curve.
             self._planned = None
             await self._send_fallback()
         self._update_reported()
@@ -426,6 +454,7 @@ class TemperatureController:
         self._state.indoor_temperature = _temperature(
             self._sensor_state(self._indoor_temperature_entity_id)
         )
+        self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Controller state is not valid, skipping regulation")
             return False
@@ -456,6 +485,7 @@ class TemperatureController:
         self._state = self._regulator.get_state()
         self._solved_at = time.time()
         self._plan_error = None
+        self._state.handed_back = not self._enabled
         # From now on the heat pump is expected to follow the new plan.
         self._update_supply(self._solved_at)
         return bool(self._state.simulated_outdoor_temperatures)
