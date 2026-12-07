@@ -14,6 +14,7 @@ from .const import (
     TEMPERATURE_DEVIATION_PENALTY,
 )
 from .controller import TemperatureController
+from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
 from .websocket_api import async_register_websocket_commands
 
@@ -54,6 +55,15 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             config_entry, options=options, minor_version=minor_version
         )
 
+    # The indoor sensor became a list of sensors.
+    if config_entry.minor_version < 4:
+        data = dict(config_entry.data)
+        if INDOOR_TEMPERATURE_SENSOR in data:
+            data[INDOOR_TEMPERATURE_SENSOR] = entity_ids(
+                data[INDOOR_TEMPERATURE_SENSOR]
+            )
+        hass.config_entries.async_update_entry(config_entry, data=data, minor_version=4)
+
     return True
 
 
@@ -61,12 +71,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     hass.data.setdefault(DOMAIN, {})
 
     actual_temp_entity_id = config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
-    indoor_temperature_entity_id = config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)
-
     controller = TemperatureController(
         hass,
         actual_temp_entity_id,
-        indoor_temperature_entity_id,
+        entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
     )
 
     # Apply initial parameters from options if they exist

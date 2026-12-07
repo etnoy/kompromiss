@@ -53,7 +53,7 @@ async def test_old_default_weights_are_replaced_on_upgrade(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert old_default.minor_version == chosen.minor_version == 3
+    assert old_default.minor_version == chosen.minor_version == 4
     assert const.TEMPERATURE_DEVIATION_PENALTY not in old_default.options
     assert const.ENERGY_COST_PENALTY not in old_default.options
     assert const.SIMULATED_OUTDOOR_MOVE_PENALTY not in old_default.options
@@ -101,7 +101,10 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     snapshot = (await receive(client))["event"]
     assert snapshot["panel_version"] == hass.data[DOMAIN]["panel_version"]
     assert len(snapshot["panel_version"]) == 16
-    assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": INDOOR}
+    assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": [INDOOR]}
+    assert snapshot["indoor_sensors"] == [
+        {"entity_id": INDOOR, "name": "indoor", "value": 20.5, "outlier": None}
+    ]
     assert snapshot["settings"][const.PREDICTION_HORIZON] == 8
     assert {definition["key"] for definition in snapshot["definitions"]} == set(
         snapshot["settings"]
@@ -356,7 +359,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     )
     assert (await receive(client))["success"]
     snapshot = (await receive(client))["event"]
-    assert snapshot["sensors"] == {"outdoor": None, "indoor": None}
+    assert snapshot["sensors"] == {"outdoor": None, "indoor": []}
 
     save = {"type": "kompromiss/save_sensors", "entry_id": entry.entry_id}
     await client.send_json({"id": 3, **save, "outdoor": OUTDOOR, "indoor": OUTDOOR})
@@ -378,7 +381,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     assert response["result"] == {"saved": True}
     assert entry.data == {
         const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
-        const.INDOOR_TEMPERATURE_SENSOR: INDOOR,
+        const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
     }
 
     controller = hass.data[DOMAIN][entry.entry_id]

@@ -23,7 +23,7 @@ def mock_entry(**options) -> MockConfigEntry:
         title="Kompromiss",
         data={
             ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
-            INDOOR_TEMPERATURE_SENSOR: INDOOR,
+            INDOOR_TEMPERATURE_SENSOR: [INDOOR],
         },
         options=options,
     )

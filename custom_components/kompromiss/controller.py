@@ -39,6 +39,7 @@ from .electricity import (
     nord_pool_sources,
     price_source,
 )
+from .indoor import combine, outlier
 from .output import HeatPumpOutput, OutputSource
 from .output import reading as _temperature
 from .regulator.mpc import MPCRegulator
@@ -71,11 +72,14 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         self,
         hass: HomeAssistant,
         actual_temperature_entity_id: str | None,
-        indoor_temperature_entity_id: str | None,
+        indoor_temperature_entity_ids: list[str],
     ):
         self._hass = hass
         self._actual_outdoor_temperature_entity_id = actual_temperature_entity_id
-        self._indoor_temperature_entity_id = indoor_temperature_entity_id
+        # The plan follows the median of these.
+        self._indoor_temperature_entity_ids = list(indoor_temperature_entity_ids)
+        # Each indoor sensor's reading at the last plan.
+        self._indoor_readings: dict[str, float | None] = {}
         self._regulator: MPCRegulator = MPCRegulator()
         self._regulation_lock = asyncio.Lock()
         self._unsub = None
@@ -142,8 +146,26 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         return self._actual_outdoor_temperature_entity_id
 
     @property
-    def indoor_temperature_entity_id(self) -> str | None:
-        return self._indoor_temperature_entity_id
+    def indoor_temperature_entity_ids(self) -> list[str]:
+        return list(self._indoor_temperature_entity_ids)
+
+    def indoor_sensors(self) -> list[dict[str, Any]]:
+        """Each indoor sensor's reading at the last plan, and whether it is far
+        from the others."""
+        middle = self._state.indoor_temperature
+        sensors = []
+        for entity_id in self._indoor_temperature_entity_ids:
+            state = self._sensor_state(entity_id)
+            value = self._indoor_readings.get(entity_id)
+            sensors.append(
+                {
+                    "entity_id": entity_id,
+                    "name": state.name if state else None,
+                    "value": value,
+                    "outlier": outlier(value, middle),
+                }
+            )
+        return sensors
 
     @property
     def supply_temperature_entity_id(self) -> str | None:
@@ -188,7 +210,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             self._sensor_step(
                 "outdoor_sensor", self._actual_outdoor_temperature_entity_id
             ),
-            self._sensor_step("indoor_sensor", self._indoor_temperature_entity_id),
+            self._indoor_step(),
         ]
         if self._price_control_enabled:
             if self._state.electricity_price:
@@ -222,6 +244,24 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             state=state.state if state else None,
         )
 
+    def _indoor_step(self) -> dict[str, Any]:
+        """Done once any indoor sensor reports; failed when none of them exist.
+
+        Describes the first sensor that is not done, so the panel can say what
+        it waits for.
+        """
+        steps = [
+            self._sensor_step("indoor_sensor", entity_id)
+            for entity_id in self._indoor_temperature_entity_ids
+        ]
+        if not steps:
+            return self._sensor_step("indoor_sensor", None)
+        if any(step["status"] == "done" for step in steps):
+            return _step("indoor_sensor", "done")
+        if all(step["status"] == "failed" for step in steps):
+            return steps[0]
+        return next(step for step in steps if step["status"] == "waiting")
+
     async def _notify_subscribers(self) -> None:
         """Notify all subscribers of state changes."""
         for callback in self._subscribers:
@@ -238,7 +278,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             entity_id
             for entity_id in (
                 self._actual_outdoor_temperature_entity_id,
-                self._indoor_temperature_entity_id,
+                *self._indoor_temperature_entity_ids,
             )
             if entity_id
         ]
@@ -360,11 +400,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
     async def _async_started(self, _hass: HomeAssistant) -> None:
         await self._handle_state_change()
 
-    async def async_set_sensors(self, outdoor: str, indoor: str) -> None:
+    async def async_set_sensors(self, outdoor: str, indoor: list[str]) -> None:
         """Switch to other temperature sensors and plan from their readings."""
         async with self._regulation_lock:
             self._actual_outdoor_temperature_entity_id = outdoor
-            self._indoor_temperature_entity_id = indoor
+            self._indoor_temperature_entity_ids = list(indoor)
             if self._started:
                 self._track_sensors()
             await self._regulate()
@@ -451,9 +491,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         self._state.actual_outdoor_temperature = _temperature(
             self._sensor_state(self._actual_outdoor_temperature_entity_id)
         )
-        self._state.indoor_temperature = _temperature(
-            self._sensor_state(self._indoor_temperature_entity_id)
-        )
+        self._indoor_readings = {
+            entity_id: _temperature(self._sensor_state(entity_id))
+            for entity_id in self._indoor_temperature_entity_ids
+        }
+        self._state.indoor_temperature = combine(self._indoor_readings)
         self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Controller state is not valid, skipping regulation")

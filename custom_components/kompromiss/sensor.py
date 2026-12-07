@@ -19,7 +19,6 @@ from homeassistant.helpers import entity_registry as er
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
-    INDOOR_TEMPERATURE_SENSOR,
 )
 from .controller import ControllerState, TemperatureController
 from .device import ensure_device
@@ -45,7 +44,7 @@ async def async_setup_entry(
     sensors = [
         SimulatedOutdoorTemperatureSensor(config_entry, device.id, controller),
         ActualOutdoorTemperatureSensor(config_entry, device.id),
-        IndoorTemperatureSensor(config_entry, device.id),
+        IndoorTemperatureSensor(config_entry, device.id, controller),
         ProjectedIndoorTemperatureSensor(config_entry, device.id, controller),
         ProjectedThermalPowerSensor(config_entry, device.id, controller),
         TemperatureOffsetSensor(config_entry, device.id, controller),
@@ -183,19 +182,37 @@ class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
         return "actual_outdoor_temperature"
 
 
-class IndoorTemperatureSensor(_PassthroughEntitySensor):
-    """Diagnostic sensor entity for the measured indoor temperature."""
+class IndoorTemperatureSensor(_ControllerBoundSensor):
+    """Diagnostic sensor for the indoor temperature the plan uses: the median
+    of the indoor sensors."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Indoor Temperature"
+    _attr_unique_id = "kompromiss_indoor_temperature"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, config_entry: ConfigEntry, device_id: str):
-        super().__init__(config_entry, device_id)
-        self._attr_unique_id = "kompromiss_indoor_temperature"
-        self._config_key = INDOOR_TEMPERATURE_SENSOR
+    def __init__(
+        self,
+        config_entry: ConfigEntry,
+        device_id: str,
+        controller: TemperatureController,
+    ):
+        super().__init__(config_entry, device_id, controller)
+        self._extract_value = lambda state: state.indoor_temperature
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Each sensor's reading, and the ones far from the others."""
+        sensors = self._controller.indoor_sensors()
+        return {
+            "sensors": {sensor["entity_id"]: sensor["value"] for sensor in sensors},
+            "outliers": [
+                sensor["entity_id"] for sensor in sensors if sensor["outlier"]
+            ],
+        }
 
     @property
     def translation_key(self):
