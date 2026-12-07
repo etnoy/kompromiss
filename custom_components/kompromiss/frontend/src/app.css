@@ -26,11 +26,13 @@
 .kmp-root {
   /* Chart series, validated as a set for colour vision deficiency on both
      surfaces. Each colour always means the same quantity. */
-  --kmp-indoor: #257de0;
-  --kmp-sent: #6a4ce2;
+  --kmp-more: #d6393f;
+  --kmp-less: #0e93c9;
+  --kmp-indoor: #8a56e8;
   --kmp-heat: #f47230;
   --kmp-price: #00b894;
   --kmp-ink-muted: var(--secondary-text-color, #666);
+  --kmp-outdoor: var(--kmp-ink-muted);
   --kmp-grid: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 9%,
@@ -339,16 +341,18 @@
 }
 
 .kmp-root[data-mode="dark"] {
-  --kmp-indoor: #338ced;
-  --kmp-sent: #9887ef;
+  --kmp-more: #ec4f52;
+  --kmp-less: #147cbb;
+  --kmp-indoor: #a586ec;
   --kmp-heat: #e76624;
   --kmp-price: #00a888;
 }
 
 @media (forced-colors: active) {
   .kmp-root {
+    --kmp-more: CanvasText;
+    --kmp-less: Highlight;
     --kmp-indoor: CanvasText;
-    --kmp-sent: Highlight;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
   }
@@ -452,7 +456,8 @@ nav button[aria-current="page"]:not(:disabled):hover {
 }
 
 /* ---------------------------------------------------------------------------
-   Forecast: the sentence doubles as the legend for the two outdoor series.
+   Forecast: the sentence underlines its values in the colours of their chart
+   series, so it also works as a legend.
    ------------------------------------------------------------------------ */
 
 .kmp-hero {
@@ -488,8 +493,12 @@ nav button[aria-current="page"]:not(:disabled):hover {
   text-decoration-skip-ink: none;
 }
 
-.kmp-value[data-series="sent"] {
-  text-decoration-color: var(--kmp-sent);
+.kmp-value[data-series="more"] {
+  text-decoration-color: var(--kmp-more);
+}
+
+.kmp-value[data-series="less"] {
+  text-decoration-color: var(--kmp-less);
 }
 
 .kmp-value[data-series="measured"] {
@@ -895,6 +904,16 @@ nav button[aria-current="page"]:not(:disabled):hover {
 
 .kmp-key.dotted {
   border-top-style: dotted;
+}
+
+/* A line over its tinted area, as in the adjustment panel. */
+.kmp-key.area {
+  height: 0.5rem;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.kmp-key.none {
+  border-top-color: transparent;
 }
 
 .kmp-key.block {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { priceSegments, segmentAt } from "../chart.js";
+  import { adjustment, priceSegments, segmentAt } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -44,9 +44,9 @@
       <thead>
         <tr>
           <th scope="col">{t("table_time")}</th>
-          <th scope="col">{t("panel_indoor")}</th>
+          <th scope="col">{t("panel_change")}</th>
           <th scope="col">{t("series_sent")}</th>
-          <th scope="col">{t("series_offset")}</th>
+          <th scope="col">{t("panel_indoor")}</th>
           <th scope="col">{t("series_power")}</th>
           {#if showPrice}
             <th scope="col">{t("series_price")}</th>
@@ -57,9 +57,9 @@
         {#each plan as step (step.start)}
           <tr>
             <th scope="row">{formatClock(step.start, locale, hour12)}</th>
-            <td>{formatTemperature(step.indoor, locale)}</td>
+            <td>{formatSigned(adjustment(step.offset), locale)}&nbsp;°C</td>
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
-            <td>{formatSigned(step.offset, locale)}&nbsp;°C</td>
+            <td>{formatTemperature(step.indoor, locale)}</td>
             <td>{formatPower(step.power, locale)}</td>
             {#if showPrice}
               <td

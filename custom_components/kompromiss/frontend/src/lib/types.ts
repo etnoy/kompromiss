@@ -59,6 +59,8 @@ export const PlanStep = Schema.Struct({
   power: NullableNumber,
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
+  // Forecast outdoor temperature. Absent unless a weather forecast is set up.
+  outdoor: Schema.optional(NullableNumber),
 });
 
 export type PlanStep = typeof PlanStep.Type;

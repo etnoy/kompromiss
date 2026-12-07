@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    adjustment,
     definedValues,
     hourTicks,
     linear,
@@ -8,6 +9,7 @@
     priceSegments,
     segmentAt,
     segments,
+    stepArea,
     stepPath,
     tickDigits,
     type Segment,
@@ -27,7 +29,6 @@
     prices,
     priceEnabled,
     currency,
-    outdoorNow,
     target,
     minimum,
     t,
@@ -38,7 +39,6 @@
     prices: readonly PricePoint[];
     priceEnabled: boolean;
     currency: string | null;
-    outdoorNow: number | null;
     target: number;
     minimum: number;
     t: Translate;
@@ -52,6 +52,9 @@
   const TALL = 128;
   const SHORT = 80;
 
+  // Clip paths need ids that are unique on the page.
+  const uid = $props.id();
+
   let width = $state(720);
   let hovered = $state<number | null>(null);
   let pointerX = $state(0);
@@ -63,10 +66,14 @@
   const x = $derived(linear([start, end], [GUTTER, GUTTER + plotWidth]));
   const ticks = $derived(hourTicks(start, end, plotWidth < 420 ? 4 : 2));
 
+  // Up means the heat pump is told it is colder outside, so it heats more.
+  const change = $derived(segments(plan, (step) => adjustment(step.offset)));
   const indoor = $derived(segments(plan, (step) => step.indoor));
-  const sent = $derived(segments(plan, (step) => step.simulated_outdoor));
+  const outdoor = $derived(segments(plan, (step) => step.outdoor ?? null));
   const power = $derived(segments(plan, (step) => step.power));
   const price = $derived(priceSegments(prices, start, end));
+
+  const hasForecast = $derived(definedValues(outdoor).length > 0);
 
   function scale(values: number[], minSpan: number, height: number) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
@@ -74,17 +81,21 @@
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
   }
 
+  // Symmetric around zero, so heating more and holding back get equal room.
+  const changeScale = $derived.by(() => {
+    const largest = Math.max(
+      ...definedValues(change).map((value) => Math.abs(value)),
+      1,
+    );
+
+    return scale([-largest, largest], 2, TALL);
+  });
+
   const indoorScale = $derived(
     scale([...definedValues(indoor), target, minimum], 2, TALL),
   );
 
-  const outdoorScale = $derived(
-    scale(
-      [...definedValues(sent), ...(outdoorNow === null ? [] : [outdoorNow])],
-      4,
-      TALL,
-    ),
-  );
+  const outdoorScale = $derived(scale(definedValues(outdoor), 4, SHORT));
 
   const powerScale = $derived.by(() => {
     const kilowatts = definedValues(power).map((value) => value / 1000);
@@ -94,7 +105,11 @@
 
   const priceScale = $derived(scale(definedValues(price), 0.1, SHORT));
 
+  const zero = $derived(changeScale.y(0));
+
   const selected = $derived(hovered === null ? undefined : plan[hovered]);
+
+  const selectedChange = $derived(adjustment(selected?.offset ?? null));
 
   const selectedPrice = $derived.by(() => {
     if (!selected) {
@@ -109,6 +124,14 @@
       ? 1
       : 2,
   );
+
+  function direction(value: number | null) {
+    if (value === null || Math.abs(value) < 0.05) {
+      return;
+    }
+
+    return value > 0 ? "more" : "less";
+  }
 
   function bar(item: Segment, y: (value: number) => number, height: number) {
     const left = x(item.start);
@@ -201,6 +224,16 @@
       : pointerX + 16,
   );
 
+  const selectedWay = $derived(direction(selectedChange));
+
+  const changeKey = {
+    more: "series_more",
+    less: "series_less",
+    none: "series_none",
+  } as const;
+
+  const selectedLabel = $derived(t(changeKey[selectedWay ?? "none"]));
+
   // What a screen reader announces as the arrow keys move between steps.
   const readout = $derived.by(() => {
     if (!selected) {
@@ -209,8 +242,9 @@
 
     return [
       clock(Date.parse(selected.start)),
-      `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
+      `${selectedLabel} ${formatSigned(selectedChange, locale)} °C`,
       `${t("series_sent")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
+      `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
       `${t("series_power")} ${formatPower(selected.power, locale)}`,
     ].join(", ");
   });
@@ -220,7 +254,12 @@
   }
 </script>
 
-{#snippet grid(yTicks: number[], y: (value: number) => number, height: number)}
+{#snippet grid(
+  yTicks: number[],
+  y: (value: number) => number,
+  height: number,
+  signed = false,
+)}
   {#each ticks as tick (tick)}
     <line
       x1={x(tick)}
@@ -239,7 +278,9 @@
       stroke="var(--kmp-grid)"
     />
     <text x={GUTTER - 8} y={y(tick)} dy="0.32em" text-anchor="end"
-      >{formatNumber(tick, locale, tickDigits(yTicks))}</text
+      >{signed
+        ? formatSigned(tick, locale, tickDigits(yTicks))
+        : formatNumber(tick, locale, tickDigits(yTicks))}</text
     >
   {/each}
 {/snippet}
@@ -285,7 +326,60 @@
   >
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
-        <h3>{t("panel_indoor")}</h3>
+        <h3>{t("panel_change")}, °C</h3>
+        <ul class="kmp-legend">
+          <li>
+            <span class="kmp-key area" style:color="var(--kmp-more)"></span>{t(
+              "series_more",
+            )}
+          </li>
+          <li>
+            <span class="kmp-key area" style:color="var(--kmp-less)"></span>{t(
+              "series_less",
+            )}
+          </li>
+        </ul>
+      </figcaption>
+      <svg {width} height={TALL} aria-hidden="true">
+        <defs>
+          <clipPath id="{uid}-above">
+            <rect x="0" y="0" {width} height={zero} />
+          </clipPath>
+          <clipPath id="{uid}-below">
+            <rect x="0" y={zero} {width} height={Math.max(TALL - zero, 0)} />
+          </clipPath>
+        </defs>
+        {@render grid(changeScale.ticks, changeScale.y, TALL, true)}
+        {#each [{ side: "above", color: "var(--kmp-more)" }, { side: "below", color: "var(--kmp-less)" }] as half (half.side)}
+          <g clip-path="url(#{uid}-{half.side})">
+            <path
+              d={stepArea(change, x, changeScale.y, 0)}
+              fill={half.color}
+              opacity="0.2"
+            />
+            <path
+              d={stepPath(change, x, changeScale.y)}
+              fill="none"
+              stroke={half.color}
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          </g>
+        {/each}
+        <line
+          x1={GUTTER}
+          x2={GUTTER + plotWidth}
+          y1={zero}
+          y2={zero}
+          stroke="var(--kmp-axis)"
+        />
+        {@render cursor(TALL)}
+      </svg>
+    </figure>
+
+    <figure class="kmp-panel">
+      <figcaption class="kmp-panel-head">
+        <h3>{t("panel_indoor")}, °C</h3>
         <ul class="kmp-legend">
           <li>
             <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
@@ -331,58 +425,6 @@
           stroke-width="2"
           stroke-linejoin="round"
           stroke-linecap="round"
-        />
-        {@render cursor(TALL)}
-      </svg>
-    </figure>
-
-    <figure class="kmp-panel">
-      <figcaption class="kmp-panel-head">
-        <h3>{t("panel_outdoor")}</h3>
-        <ul class="kmp-legend">
-          <li>
-            <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-              "series_sent",
-            )}
-          </li>
-          <li><span class="kmp-key dashed"></span>{t("series_measured")}</li>
-        </ul>
-      </figcaption>
-      <svg {width} height={TALL} aria-hidden="true">
-        {@render grid(outdoorScale.ticks, outdoorScale.y, TALL)}
-        {#if outdoorNow !== null}
-          {#each sent as item (item.start)}
-            {#if item.value !== null}
-              <rect
-                x={x(item.start)}
-                width={Math.max(x(item.end) - x(item.start), 0)}
-                y={Math.min(
-                  outdoorScale.y(item.value),
-                  outdoorScale.y(outdoorNow),
-                )}
-                height={Math.abs(
-                  outdoorScale.y(item.value) - outdoorScale.y(outdoorNow),
-                )}
-                fill="var(--kmp-sent)"
-                opacity="0.12"
-              />
-            {/if}
-          {/each}
-          <line
-            x1={GUTTER}
-            x2={GUTTER + plotWidth}
-            y1={outdoorScale.y(outdoorNow)}
-            y2={outdoorScale.y(outdoorNow)}
-            stroke="var(--kmp-ink-muted)"
-            stroke-dasharray="6 4"
-          />
-        {/if}
-        <path
-          d={stepPath(sent, x, outdoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-sent)"
-          stroke-width="2"
-          stroke-linejoin="round"
         />
         {@render cursor(TALL)}
       </svg>
@@ -443,6 +485,26 @@
       {/if}
     </figure>
 
+    {#if hasForecast}
+      <figure class="kmp-panel">
+        <figcaption class="kmp-panel-head">
+          <h3>{t("panel_outdoor")}, °C</h3>
+        </figcaption>
+        <svg {width} height={SHORT} aria-hidden="true">
+          {@render grid(outdoorScale.ticks, outdoorScale.y, SHORT)}
+          <path
+            d={linePath(outdoor, x, outdoorScale.y)}
+            fill="none"
+            stroke="var(--kmp-outdoor)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          {@render cursor(SHORT)}
+        </svg>
+      </figure>
+    {/if}
+
     <svg {width} height="20" aria-hidden="true">
       {#each ticks as tick (tick)}
         <text
@@ -463,20 +525,23 @@
           )}</strong
         >
         <dl>
+          <dt>{formatSigned(selectedChange, locale)}&nbsp;°C</dt>
+          <dd>
+            <span
+              class="kmp-key area"
+              style:color={selectedWay
+                ? `var(--kmp-${selectedWay})`
+                : "var(--kmp-axis)"}
+            ></span>{selectedLabel}
+          </dd>
+          <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
+          <dd><span class="kmp-key none"></span>{t("series_sent")}</dd>
           <dt>{formatTemperature(selected.indoor, locale)}</dt>
           <dd>
             <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
               "panel_indoor",
             )}
           </dd>
-          <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
-          <dd>
-            <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-              "series_sent",
-            )}
-          </dd>
-          <dt>{formatSigned(selected.offset, locale)}&nbsp;°C</dt>
-          <dd><span class="kmp-key"></span>{t("series_offset")}</dd>
           <dt>{formatPower(selected.power, locale)}</dt>
           <dd>
             <span class="kmp-key block" style:color="var(--kmp-heat)"></span>{t(
@@ -488,6 +553,14 @@
             <dd>
               <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
                 "series_price",
+              )}
+            </dd>
+          {/if}
+          {#if hasForecast && selected.outdoor !== undefined && selected.outdoor !== null}
+            <dt>{formatTemperature(selected.outdoor, locale)}</dt>
+            <dd>
+              <span class="kmp-key" style:color="var(--kmp-outdoor)"></span>{t(
+                "panel_outdoor",
               )}
             </dd>
           {/if}

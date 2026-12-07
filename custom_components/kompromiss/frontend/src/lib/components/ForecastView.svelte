@@ -3,6 +3,7 @@
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
+  import { adjustment } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -55,13 +56,22 @@
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
   }
 
+  // The value sent to the heat pump wears the colour of the adjustment panel.
+  const sentMark = $derived.by(() => {
+    if (heroKey === "hero_colder") {
+      return "more";
+    }
+
+    return heroKey === "hero_warmer" ? "less" : "";
+  });
+
   const heroParts = $derived(parts(t(heroKey)));
   const indoorParts = $derived(parts(t("hero_indoor")));
 
   const values = $derived<Record<string, { text: string; mark: string }>>({
     "{sent}": {
       text: formatTemperature(now.simulated_outdoor, locale),
-      mark: "sent",
+      mark: sentMark,
     },
     "{actual}": {
       text: formatTemperature(now.outdoor, locale),
@@ -94,8 +104,8 @@
 
   <dl class="kmp-facts">
     <div>
-      <dt>{t("fact_offset")}</dt>
-      <dd>{formatSigned(now.offset, locale)}&nbsp;°C</dd>
+      <dt>{t("fact_change")}</dt>
+      <dd>{formatSigned(adjustment(now.offset), locale)}&nbsp;°C</dd>
     </div>
     <div>
       <dt>{t("fact_power")}</dt>
@@ -118,7 +128,6 @@
     prices={snapshot.prices}
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.currency}
-    outdoorNow={now.outdoor}
     {target}
     {minimum}
     {t}
