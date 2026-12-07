@@ -79,7 +79,7 @@
   "fact_reported": "Värmepumpen läser",
   "reported_note_differs": "Värmepumpen läser {value}, men borde läsa {expected}. De har skilt sig i mer än 10 minuter. Kontrollera kablarna mellan enheten och värmepumpen.",
   "fact_unexplained": "Oförklarad värme",
-  "fact_unexplained_help": "Värme som husmodellen inte räknar med, till exempel sol, människor eller en modell som inte stämmer helt. Lärs in från innetemperaturen de senaste timmarna och ingår i planen.",
+  "fact_unexplained_help": "Värme som husmodellen inte räknar med, till exempel sol, människor eller en modell som inte stämmer helt. Lärs in från innetemperaturen de senaste timmarna. Visas bara som information: planen använder den inte.",
   "supply_no_sensor": "Ingen framledningsgivare",
   "supply_waiting": "Kontrollerar…",
   "supply_following": "Följer Kompromiss",

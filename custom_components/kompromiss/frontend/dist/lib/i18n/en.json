@@ -79,7 +79,7 @@
   "fact_reported": "Heat pump reads",
   "reported_note_differs": "The heat pump reads {value}, but it should read {expected}. They have been apart for over 10 minutes. Check the wiring between the device and the heat pump.",
   "fact_unexplained": "Unexplained heat",
-  "fact_unexplained_help": "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours and included in the plan.",
+  "fact_unexplained_help": "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours. For information only: the plan does not use it.",
   "supply_no_sensor": "No supply water sensor",
   "supply_waiting": "Checking…",
   "supply_following": "Follows Kompromiss",

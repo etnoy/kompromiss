@@ -1,5 +1,8 @@
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -17,6 +20,12 @@ from .controller import TemperatureController
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
 from .websocket_api import async_register_websocket_commands
+
+
+def _learned_heat_store(
+    hass: HomeAssistant, config_entry: ConfigEntry
+) -> Store[dict[str, Any]]:
+    return Store(hass, 1, f"{DOMAIN}.{config_entry.entry_id}.learned_heat")
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -80,6 +89,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     # Apply initial parameters from options if they exist
     if config_entry.options:
         await controller.update_parameters_from_options(config_entry.options)
+    await controller.async_restore(_learned_heat_store(hass, config_entry))
 
     hass.data[DOMAIN][config_entry.entry_id] = controller
 
@@ -130,3 +140,4 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
     async_remove_panel(hass, config_entry.entry_id, removing=True)
+    await _learned_heat_store(hass, config_entry).async_remove()

@@ -21,6 +21,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
 )
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 
 from .const import (
     ELECTRICITY_PRICE_AREA,
@@ -81,6 +82,9 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         # Each indoor sensor's reading at the last plan.
         self._indoor_readings: dict[str, float | None] = {}
         self._regulator: MPCRegulator = MPCRegulator()
+        # Where the learned heat is kept over restarts, and what is in it.
+        self._store: Store[dict[str, Any]] | None = None
+        self._stored: dict[str, Any] | None = None
         self._regulation_lock = asyncio.Lock()
         self._unsub = None
         self._started = False
@@ -378,6 +382,21 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             self._hass, REPLAN_INTERVAL, self._handle_timer
         )
 
+    async def async_restore(self, store: Store[dict[str, Any]]) -> None:
+        """Continue from the learned heat in `store` and keep it up to date."""
+        self._store = store
+        self._stored = await store.async_load()
+        if self._stored is not None:
+            self._regulator.restore_learned_heat(self._stored)
+
+    async def _async_store_learned_heat(self) -> None:
+        # It changes at most once per learning window, so write it right away.
+        learned = self._regulator.learned_heat()
+        if self._store is None or learned == self._stored:
+            return
+        self._stored = learned
+        await self._store.async_save(learned)
+
     async def async_subscribe(self) -> None:
         """Track sensor changes and plan from readings already available in HA."""
         self._started = True
@@ -527,6 +546,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         self._state = self._regulator.get_state()
         self._solved_at = time.time()
         self._plan_error = None
+        await self._async_store_learned_heat()
         self._state.handed_back = not self._enabled
         # From now on the heat pump is expected to follow the new plan.
         self._update_supply(self._solved_at)

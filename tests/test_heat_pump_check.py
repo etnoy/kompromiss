@@ -53,7 +53,7 @@ async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_c
     assert result["model"] == {
         "unexplained_heat": 0.0,
         "residual": None,
-        "learning": False,
+        "learning": None,
     }
 
 
@@ -123,6 +123,22 @@ async def test_plan_is_refreshed_on_a_schedule(hass, freezer):
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert controller.solved_at > first
+
+
+async def test_learned_heat_survives_a_restart(hass, hass_storage):
+    entry = await setup(hass)
+    key = f"{const.DOMAIN}.{entry.entry_id}.learned_heat"
+    assert hass_storage[key]["data"]["disturbance"] == 0.0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+    hass_storage[key]["data"]["disturbance"] = 450.0
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert hass.data[const.DOMAIN][entry.entry_id].state.unexplained_heat == 450.0
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert key not in hass_storage
 
 
 async def test_floor_heating_plans_the_slab_temperature(hass, hass_ws_client):

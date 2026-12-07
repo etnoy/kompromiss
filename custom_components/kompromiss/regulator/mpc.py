@@ -30,10 +30,10 @@ room over hours, so the model gains a second state for the slab (see
 model.py). Either way the model is discretized exactly and is stable for any
 time step.
 
-No model is exact, so the plan also includes unexplained heat (sun, people,
-model error) that the estimator learns by comparing predictions with the
-indoor sensor (see estimator.py). This removes the steady offset a wrong model
-would otherwise leave.
+No model is exact. The estimator learns the heat the model does not explain
+(sun, people, model error) by comparing predictions with the indoor sensor (see
+estimator.py). It is reported but not planned with, so a model that is off
+leaves the house a steady bit off target.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Final
+from typing import Any, Final
 
 import casadi as ca
 import numpy as np
@@ -76,7 +76,6 @@ from ..supply import SupplyStatus
 from . import Regulator
 from .estimator import DisturbanceEstimator, HeatSource
 from .model import (
-    DISTURBANCE,
     HEAT,
     OUTDOOR,
     ROOM,
@@ -182,6 +181,13 @@ class MPCRegulator(Regulator):
         """Return the current controller state."""
         return self._state
 
+    def learned_heat(self) -> dict[str, Any] | None:
+        """The unexplained heat to keep over a restart."""
+        return self._estimator.saved()
+
+    def restore_learned_heat(self, saved: dict[str, Any]) -> None:
+        self._estimator.restore(saved)
+
     def update_parameters_from_options(self, options: dict) -> None:
         """Update MPC parameters from config entry options.
 
@@ -200,15 +206,6 @@ class MPCRegulator(Regulator):
         """Heat the heat pump delivers when told it is this cold outside, in W."""
         p = self._parameters
         return (p.target_temperature - simulated_outdoor) / p.thermal_resistance
-
-    def _steady_input(self, outdoor: float, disturbance: float) -> float:
-        """Simulated outdoor temperature that holds the target indefinitely.
-
-        The room settles at the outdoor temperature plus R times all heat, so
-        holding the target needs the heat pump to make up whatever the
-        unexplained heat does not: u = T_out + R * d.
-        """
-        return outdoor + self._parameters.thermal_resistance * disturbance
 
     def _clamped_heat(self, outdoor: float) -> float:
         """Heat for an outdoor temperature, within what the heat pump can give."""
@@ -269,33 +266,26 @@ class MPCRegulator(Regulator):
     ) -> tuple[np.ndarray, np.ndarray]:
         """Plan the simulated outdoor temperature for each step.
 
-        The plan includes the unexplained heat the estimator has learned.
         Returns the simulated outdoor temperatures (horizon values) and the
         model states they lead to (states x horizon + 1, starting now; row 0
         is the indoor temperature).
         """
         lowest, highest = self._simulated_outdoor_bounds()
         prices = self._prices(horizon)
-        disturbance = self._estimator.disturbance
 
-        # Where the plan hands back after the horizon: the steady input that
-        # holds the target, given the unexplained heat. Without unexplained
-        # heat this is the real outdoor temperature, the heat pump's own
-        # curve. When it is outside the range the plan may send, the house
-        # settles where the nearest allowed input takes it.
-        hand_back = min(
-            highest, max(lowest, self._steady_input(outdoor_temperature, disturbance))
-        )
+        # Where the plan hands back after the horizon: the real outdoor
+        # temperature, the heat pump's own curve, which holds the target. When
+        # it is outside the range the plan may send, the house settles where
+        # the nearest allowed input takes it.
+        hand_back = min(highest, max(lowest, outdoor_temperature))
         settle_inputs = np.zeros(3)
         settle_inputs[HEAT] = float(self._heat(hand_back))
         settle_inputs[OUTDOOR] = outdoor_temperature
-        settle_inputs[DISTURBANCE] = disturbance
 
         planner = self._build_planner(model, horizon, prices is not None)
         arguments = [
             initial_state,
             outdoor_temperature,
-            disturbance,
             previous_simulated_outdoor,
             hand_back,
             model.steady_state(settle_inputs),
@@ -325,8 +315,7 @@ class MPCRegulator(Regulator):
         """The optimization problem as a function of today's readings.
 
         Everything that comes from the settings is built in. The readings,
-        the unexplained heat, prices and where the plan hands back are
-        parameters, so one build serves every plan until the settings change.
+        prices and where the plan hands back are parameters, so one build serves every plan until the settings change.
         """
         p = self._parameters
         key = (
@@ -350,7 +339,6 @@ class MPCRegulator(Regulator):
         opti = ca.Opti()
         initial_state = opti.parameter(model.states)
         outdoor_temperature = opti.parameter()
-        disturbance = opti.parameter()
         previous_simulated_outdoor = opti.parameter()
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
@@ -372,7 +360,8 @@ class MPCRegulator(Regulator):
         previous = previous_simulated_outdoor
         for step in range(horizon):
             heat = self._heat(simulated[step])
-            inputs = ca.vertcat(heat, outdoor_temperature, disturbance)
+            # No unexplained heat: what the estimator learns is not planned with.
+            inputs = ca.vertcat(heat, outdoor_temperature, 0)
             opti.subject_to(
                 states[:, step + 1] == ad_dm @ states[:, step] + bd_dm @ inputs
             )
@@ -425,7 +414,6 @@ class MPCRegulator(Regulator):
         parameters = [
             initial_state,
             outdoor_temperature,
-            disturbance,
             previous_simulated_outdoor,
             hand_back,
             hand_back_settles_at,
@@ -487,7 +475,7 @@ class MPCRegulator(Regulator):
         model = self.model()
 
         # Learn from how the house moved since the last run, then plan from
-        # the measured indoor temperature and the estimated slab temperature.
+        # the measured indoor temperature and the modelled slab temperature.
         self._estimator.limit = self._parameters.heater_thermal_power
         initial_state = self._estimator.update(
             self._clock(),
@@ -499,7 +487,6 @@ class MPCRegulator(Regulator):
             if self._state.handed_back
             else _HEAT_SOURCE.get(self._state.supply_status, HeatSource.SENT),
         )
-        disturbance = self._estimator.disturbance
 
         # Continue from what the heat pump was last told so the plan does not
         # jump between runs. Without an earlier plan, start from the real
@@ -526,7 +513,7 @@ class MPCRegulator(Regulator):
         # it really delivers is only known from the supply water afterwards.
         self._estimator.hold(float(heat[0]), self._clamped_heat(outdoor_temperature))
 
-        self._state.unexplained_heat = disturbance
+        self._state.unexplained_heat = self._estimator.disturbance
         self._state.prediction_residual = self._estimator.residual
         self._state.model_learning = self._estimator.learned
         floor_temperatures = planned_states[1] if model.states > 1 else None

@@ -20,10 +20,11 @@ class ControllerState:
         # Whether the heat pump follows its input, from the supply water.
         self.supply_status: str | None = None
         # Heat the model does not explain (W), learned from the indoor sensor.
+        # Information only: the plan does not use it.
         self.unexplained_heat: float | None = None
         # Measured minus predicted indoor temperature over the last window.
         self.prediction_residual: float | None = None
-        # Whether the last window was learned from.
+        # Whether the last window was learned from; None before the first.
         self.model_learning: bool | None = None
         self.electricity_price: list[ElectricityPriceData] = []
         # Paused with the Enabled switch: Kompromiss still plans, but the heat
