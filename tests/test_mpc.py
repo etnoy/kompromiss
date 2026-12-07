@@ -148,7 +148,6 @@ async def test_cheap_hours_get_more_heat():
     def regulator(cheap_first: bool) -> MPCRegulator:
         regulator = _regulator(
             electricity_price_enabled=True,
-            electricity_price_area="SE3",
         )
         regulator.get_state().electricity_price = prices(cheap_first)
         return regulator
@@ -163,7 +162,6 @@ async def test_cheap_hours_get_more_heat():
 def _priced(prices: list[float], **options) -> MPCRegulator:
     regulator = _regulator(
         electricity_price_enabled=True,
-        electricity_price_area="SE3",
         **options,
     )
     regulator.get_state().electricity_price = [

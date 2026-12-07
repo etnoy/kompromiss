@@ -5,6 +5,9 @@ from homeassistant.core import HomeAssistant
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
+    ELECTRICITY_PRICE_AREA,
+    ELECTRICITY_PRICE_ENABLED,
+    ELECTRICITY_PRICE_SOURCE,
     ENERGY_COST_PENALTY,
     INDOOR_TEMPERATURE_SENSOR,
     PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
@@ -18,6 +21,7 @@ from .history import PlanHistory, history_store
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
 from .repositories import LearnedHeatRepository, Repositories
+from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
 from .websocket_api import async_register_websocket_commands
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH]
@@ -68,7 +72,37 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             )
         hass.config_entries.async_update_entry(config_entry, data=data, minor_version=4)
 
+    # Prices can come from other providers than Nord Pool, and the user
+    # chooses the source instead of Kompromiss taking the first Nord Pool area.
+    if config_entry.minor_version < 5:
+        hass.config_entries.async_update_entry(
+            config_entry,
+            options=_price_source_options(hass, dict(config_entry.options)),
+            minor_version=5,
+        )
+
     return True
+
+
+def _price_source_options(hass: HomeAssistant, options: dict) -> dict:
+    """Turn the Nord Pool area into a price source.
+
+    An empty area meant Nord Pool's first. Where price planning was on, that
+    area is written out, so the plan keeps the prices it had.
+    """
+    area = str(options.pop(ELECTRICITY_PRICE_AREA, "") or "").strip()
+    if not area and options.get(ELECTRICITY_PRICE_ENABLED):
+        area = next(
+            (
+                found
+                for entry in hass.config_entries.async_entries(NORD_POOL)
+                for found in entry.data.get(NORD_POOL_AREAS, [])
+            ),
+            "",
+        )
+    if area:
+        options[ELECTRICITY_PRICE_SOURCE] = nord_pool_id(area)
+    return options
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:

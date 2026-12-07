@@ -18,7 +18,6 @@ from homeassistant.helpers import selector
 from .const import (
     COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
-    DEFAULT_ELECTRICITY_PRICE_AREA,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
     DEFAULT_ENERGY_COST_PENALTY,
     DEFAULT_HEATER_THERMAL_POWER,
@@ -31,8 +30,8 @@ from .const import (
     DEFAULT_THERMAL_RESISTANCE,
     DEFAULT_TIME_STEP,
     DOMAIN,
-    ELECTRICITY_PRICE_AREA,
     ELECTRICITY_PRICE_ENABLED,
+    ELECTRICITY_PRICE_SOURCE,
     ENERGY_COST_PENALTY,
     HEATER_THERMAL_POWER,
     HIGHEST_SIMULATED_TEMPERATURE,
@@ -44,6 +43,7 @@ from .const import (
     THERMAL_RESISTANCE,
     TIME_STEP,
 )
+from .repositories import PriceRepository
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Kompromiss."""
 
     VERSION = 1
-    MINOR_VERSION = 4
+    MINOR_VERSION = 5
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         # Sensors are chosen in the Kompromiss panel, where the readings are
@@ -302,13 +302,18 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                         DEFAULT_ELECTRICITY_PRICE_ENABLED,
                     ),
                 ): selector.BooleanSelector(),
-                vol.Optional(
-                    ELECTRICITY_PRICE_AREA,
-                    default=self.config_entry.options.get(
-                        ELECTRICITY_PRICE_AREA,
-                        DEFAULT_ELECTRICITY_PRICE_AREA,
-                    ),
-                ): selector.TextSelector(),
+                # No default: the user chooses the source.
+                vol.Optional(ELECTRICITY_PRICE_SOURCE): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(
+                                value=source.id, label=source.name
+                            )
+                            for source in PriceRepository(self.hass).sources()
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
 

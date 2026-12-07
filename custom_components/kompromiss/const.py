@@ -44,8 +44,13 @@ DEFAULT_FLOOR_THERMAL_CAPACITANCE = 1.5e7
 
 ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
+# Where prices come from: "nordpool:<area>", "tibber" or a price sensor's
+# entity ID. Empty until the user chooses; Kompromiss never picks one itself.
+ELECTRICITY_PRICE_SOURCE = "electricity_price_source"
+DEFAULT_ELECTRICITY_PRICE_SOURCE = ""
+# Before options version 5 only Nord Pool was supported, and this held its
+# area, with empty meaning the first. The migration turns it into a source.
 ELECTRICITY_PRICE_AREA = "electricity_price_area"
-DEFAULT_ELECTRICITY_PRICE_AREA = ""
 
 # How many hours of future electricity price data we require to enable price control
 ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE = 8

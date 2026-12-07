@@ -59,7 +59,7 @@ function sensorMessage(step: ReadinessStep): Message {
 }
 
 // What the current or failed step is waiting for, and what happens next.
-export function explain(step: ReadinessStep, area: string): Message[] {
+export function explain(step: ReadinessStep, source: string): Message[] {
   switch (step.step) {
     case "outdoor_sensor":
     case "indoor_sensor": {
@@ -74,7 +74,7 @@ export function explain(step: ReadinessStep, area: string): Message[] {
       return [
         step.error
           ? { key: "prices_failed", values: { error: step.error } }
-          : { key: "prices_empty", values: { area } },
+          : { key: "prices_empty", values: { source } },
         { key: "retry_on_change" },
       ];
     }

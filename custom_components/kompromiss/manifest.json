@@ -1,6 +1,10 @@
 {
   "domain": "kompromiss",
   "name": "Kompromiss",
+  "after_dependencies": [
+    "nordpool",
+    "tibber"
+  ],
   "codeowners": [
     "@etnoy"
   ],

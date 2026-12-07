@@ -54,7 +54,6 @@ import numpy as np
 
 from ..const import (
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
-    DEFAULT_ELECTRICITY_PRICE_AREA,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
     DEFAULT_ENERGY_COST_PENALTY,
     DEFAULT_FLOOR_HEATING,
@@ -131,7 +130,6 @@ class MPCParameters:
 
     # Electricity price settings
     electricity_price_enabled: bool = DEFAULT_ELECTRICITY_PRICE_ENABLED
-    electricity_price_area: str = DEFAULT_ELECTRICITY_PRICE_AREA
 
     def __repr__(self) -> str:
         """Return string representation of MPCParameters."""

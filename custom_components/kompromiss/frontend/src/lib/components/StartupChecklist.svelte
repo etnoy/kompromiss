@@ -20,7 +20,7 @@
   } = $props();
 
   const items = $derived(checklist(snapshot.readiness));
-  const area = $derived(snapshot.price.area ?? "");
+  const source = $derived(snapshot.price.source?.name ?? "");
 
   function label({ step }: ChecklistItem) {
     switch (step.step) {
@@ -33,7 +33,7 @@
       }
 
       case "prices": {
-        return t("step_prices", { area });
+        return t("step_prices", { source });
       }
 
       case "plan": {
@@ -70,7 +70,7 @@
 
     return item.phase === "pending"
       ? []
-      : explain(item.step, area).map(({ key, values }) => t(key, values));
+      : explain(item.step, source).map(({ key, values }) => t(key, values));
   }
 
   function sensorName({ step }: ChecklistItem) {

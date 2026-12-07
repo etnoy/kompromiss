@@ -10,13 +10,29 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
+class PriceProvider(StrEnum):
+    """Where electricity prices come from."""
+
+    # The official Nord Pool integration, one source per price area.
+    NORD_POOL = "nordpool"
+    # The official Tibber integration: the price the home pays, with taxes.
+    TIBBER = "tibber"
+    # Any sensor that keeps a list of timed prices in its attributes.
+    SENSOR = "sensor"
+
+
 @dataclass(frozen=True)
 class PriceSource:
-    """One price area of the official Nord Pool integration."""
+    """One place prices can come from."""
 
-    entry_id: str
-    area: str
-    currency: str
+    # What the price source setting stores: "nordpool:SE3", "tibber" or a
+    # sensor's entity ID.
+    id: str
+    provider: PriceProvider
+    # What the panel shows: the area, the Tibber home or the sensor's name.
+    name: str
+    # None when the provider does not say.
+    currency: str | None
 
 
 @dataclass

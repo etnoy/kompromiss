@@ -13,9 +13,9 @@ export const SettingKind = Schema.Literals([
   "sensor",
   // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
   "sensors",
-  // One of the areas the Nord Pool integration is set up for, or an empty
-  // string for its first.
-  "price_area",
+  // Where prices come from: "nordpool:<area>", "tibber" or a price sensor's
+  // entity ID, or an empty string until the user chooses.
+  "price_source",
   // A number or input_number entity ID for the device that feeds the heat
   // pump, or an empty string for none.
   "output",
@@ -54,6 +54,17 @@ export type Settings = typeof Settings.Type;
 const NullableNumber = Schema.NullOr(Schema.Number);
 
 const NullableString = Schema.NullOr(Schema.String);
+
+// Somewhere prices can come from: a Nord Pool area, Tibber or a price sensor.
+export const PriceSource = Schema.Struct({
+  id: Schema.String,
+  provider: Schema.Literals(["nordpool", "tibber", "sensor"]),
+  name: Schema.String,
+  // null when the provider does not say.
+  currency: NullableString,
+});
+
+export type PriceSource = typeof PriceSource.Type;
 
 export const SettingDefinition = Schema.Struct({
   key: Schema.String,
@@ -206,12 +217,12 @@ export const Snapshot = Schema.Struct({
   model: ModelCheck,
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
-  // Area and currency come from the Nord Pool integration; null without it.
   price: Schema.Struct({
     enabled: Schema.Boolean,
-    area: NullableString,
-    currency: NullableString,
-    areas: Schema.Array(Schema.String),
+    // The chosen source; null until the user chooses one, or when it is gone.
+    source: Schema.NullOr(PriceSource),
+    // Every source there is to choose from.
+    sources: Schema.Array(PriceSource),
   }),
   // The weather entity whose hourly forecast the plan follows.
   weather: Schema.Struct({

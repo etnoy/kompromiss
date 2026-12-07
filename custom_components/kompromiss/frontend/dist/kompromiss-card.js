@@ -58,7 +58,7 @@ var en_default = {
     "Kompromiss makes a plan as soon as everything below is ready.",
   step_outdoor_sensor: "Outdoor temperature",
   step_indoor_sensor: "Indoor temperature",
-  step_prices: "Electricity prices for {area}",
+  step_prices: "Electricity prices from {source}",
   step_plan: "First plan",
   phase_done: "Done",
   phase_current: "In progress",
@@ -70,9 +70,9 @@ var en_default = {
   sensor_not_numeric:
     'The sensor reports "{state}", which is not a temperature.',
   sensor_missing: "Home Assistant has no entity with this ID.",
-  prices_waiting: "Fetching prices from Nord Pool.",
+  prices_waiting: "Fetching prices.",
   prices_failed: "Could not fetch prices: {error}",
-  prices_empty: "Nord Pool sent no prices for {area}.",
+  prices_empty: "{source} has no price for now.",
   prices_done: "{hours} hours ahead",
   retry_on_change:
     "Kompromiss tries again the next time a temperature changes.",
@@ -168,8 +168,7 @@ var en_default = {
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
-  price_missing:
-    "No prices yet. Kompromiss fetches Nord Pool prices once an hour.",
+  price_missing: "No prices yet. Kompromiss fetches prices once an hour.",
   table_show: "Show as table",
   table_time: "Time",
   save: "Save changes",
@@ -228,7 +227,7 @@ var en_default = {
   group_comfort_help: "How warm the house should be.",
   group_price: "Electricity price",
   group_price_help:
-    "Uses Nord Pool prices from the official Nord Pool integration.",
+    "Uses prices from the official Nord Pool or Tibber integration, or from a price sensor.",
   group_heat_pump: "Heat pump",
   group_heat_pump_help: "Copy these from your heat pump's own settings.",
   group_building: "House model",
@@ -249,13 +248,14 @@ var en_default = {
   electricity_price_enabled: "Plan around electricity prices",
   electricity_price_enabled_help:
     "Heat more when electricity is cheap and less when it is expensive.",
-  electricity_price_area: "Price area",
-  price_source:
-    "Prices for {area} in {currency}, from the Nord Pool integration.",
-  price_source_choose:
-    "The Nord Pool integration has several areas. Prices are in its currency.",
+  electricity_price_source: "Price source",
+  price_provider_nordpool: "Nord Pool",
+  price_provider_tibber: "Tibber",
+  price_provider_sensor: "Price sensors",
+  price_source: "Prices in {currency} per kWh.",
+  price_source_choose: "Choose a price source",
   price_source_missing:
-    "Set up the official Nord Pool integration with your price area to plan around prices.",
+    "Set up the official Nord Pool or Tibber integration, or a price sensor such as Nordpool from HACS or Energi Data Service, to plan around prices.",
   heater_thermal_power: "Maximum heat output",
   heater_thermal_power_help: "The most heat the heat pump can deliver.",
   sensor_none: "None",
@@ -429,7 +429,7 @@ var sv_default = {
     "Kompromiss g\xF6r en plan s\xE5 snart allt nedan \xE4r klart.",
   step_outdoor_sensor: "Utetemperatur",
   step_indoor_sensor: "Innetemperatur",
-  step_prices: "Elpriser f\xF6r {area}",
+  step_prices: "Elpriser fr\xE5n {source}",
   step_plan: "F\xF6rsta planen",
   phase_done: "Klart",
   phase_current: "P\xE5g\xE5r",
@@ -441,9 +441,9 @@ var sv_default = {
   sensor_not_numeric:
     'Givaren rapporterar "{state}", vilket inte \xE4r en temperatur.',
   sensor_missing: "Home Assistant har ingen entitet med detta ID.",
-  prices_waiting: "H\xE4mtar priser fr\xE5n Nord Pool.",
+  prices_waiting: "H\xE4mtar priser.",
   prices_failed: "Kunde inte h\xE4mta priser: {error}",
-  prices_empty: "Nord Pool skickade inga priser f\xF6r {area}.",
+  prices_empty: "{source} har inget pris f\xF6r nu.",
   prices_done: "{hours} timmar fram\xE5t",
   retry_on_change:
     "Kompromiss f\xF6rs\xF6ker igen n\xE4sta g\xE5ng en temperatur \xE4ndras.",
@@ -541,7 +541,7 @@ var sv_default = {
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
   price_missing:
-    "Inga priser \xE4n. Kompromiss h\xE4mtar priser fr\xE5n Nord Pool en g\xE5ng i timmen.",
+    "Inga priser \xE4n. Kompromiss h\xE4mtar priser en g\xE5ng i timmen.",
   table_show: "Visa som tabell",
   table_time: "Tid",
   save: "Spara \xE4ndringar",
@@ -600,7 +600,7 @@ var sv_default = {
   group_comfort_help: "Hur varmt huset ska vara.",
   group_price: "Elpris",
   group_price_help:
-    "Anv\xE4nder priser fr\xE5n den officiella Nord Pool-integrationen.",
+    "Anv\xE4nder priser fr\xE5n den officiella Nord Pool- eller Tibber-integrationen, eller fr\xE5n en prissensor.",
   group_heat_pump: "V\xE4rmepump",
   group_heat_pump_help:
     "H\xE4mta v\xE4rdena fr\xE5n v\xE4rmepumpens egna inst\xE4llningar.",
@@ -622,13 +622,14 @@ var sv_default = {
   electricity_price_enabled: "Planera efter elpris",
   electricity_price_enabled_help:
     "V\xE4rm mer n\xE4r elen \xE4r billig och mindre n\xE4r den \xE4r dyr.",
-  electricity_price_area: "Elomr\xE5de",
-  price_source:
-    "Priser f\xF6r {area} i {currency}, fr\xE5n Nord Pool-integrationen.",
-  price_source_choose:
-    "Nord Pool-integrationen har flera omr\xE5den. Priserna \xE4r i dess valuta.",
+  electricity_price_source: "Prisk\xE4lla",
+  price_provider_nordpool: "Nord Pool",
+  price_provider_tibber: "Tibber",
+  price_provider_sensor: "Prissensorer",
+  price_source: "Priser i {currency} per kWh.",
+  price_source_choose: "V\xE4lj en prisk\xE4lla",
   price_source_missing:
-    "L\xE4gg till den officiella Nord Pool-integrationen med ditt elomr\xE5de f\xF6r att planera efter elpris.",
+    "L\xE4gg till den officiella Nord Pool- eller Tibber-integrationen, eller en prissensor som Nordpool fr\xE5n HACS eller Energi Data Service, f\xF6r att planera efter elpris.",
   heater_thermal_power: "St\xF6rsta v\xE4rmeeffekt",
   heater_thermal_power_help:
     "Den st\xF6rsta v\xE4rmeeffekt v\xE4rmepumpen kan leverera.",

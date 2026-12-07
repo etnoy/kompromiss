@@ -12472,7 +12472,7 @@ function sensorMessage(step) {
     }
   }
 }
-function explain(step, area) {
+function explain(step, source2) {
   switch (step.step) {
     case "outdoor_sensor":
     case "indoor_sensor": {
@@ -12485,7 +12485,7 @@ function explain(step, area) {
       return [
         step.error
           ? { key: "prices_failed", values: { error: step.error } }
-          : { key: "prices_empty", values: { area } },
+          : { key: "prices_empty", values: { source: source2 } },
         { key: "retry_on_change" },
       ];
     }
@@ -12528,7 +12528,7 @@ var root_63 = from_html(
 function StartupChecklist($$anchor, $$props) {
   push($$props, true);
   const items = user_derived(() => checklist($$props.snapshot.readiness));
-  const area = user_derived(() => $$props.snapshot.price.area ?? "");
+  const source2 = user_derived(() => $$props.snapshot.price.source?.name ?? "");
   function label({ step }) {
     switch (step.step) {
       case "outdoor_sensor": {
@@ -12538,7 +12538,7 @@ function StartupChecklist($$anchor, $$props) {
         return $$props.t("step_indoor_sensor");
       }
       case "prices": {
-        return $$props.t("step_prices", { area: get(area) });
+        return $$props.t("step_prices", { source: get(source2) });
       }
       case "plan": {
         return $$props.t("step_plan");
@@ -12572,7 +12572,7 @@ function StartupChecklist($$anchor, $$props) {
     }
     return item.phase === "pending"
       ? []
-      : explain(item.step, get(area)).map(({ key: key2, values }) =>
+      : explain(item.step, get(source2)).map(({ key: key2, values }) =>
           $$props.t(key2, values),
         );
   }
@@ -13358,9 +13358,9 @@ function ForecastView($$anchor, $$props) {
           reset(div_9);
           reset(div_6);
           template_effect(
-            ($02, $1, $2, $3) => {
+            ($02, $12, $2, $3) => {
               set_text(text_21, $02);
-              set_text(text_23, $1);
+              set_text(text_23, $12);
               set_attribute2(div_10, "aria-label", $2);
               set_text(text_25, $3);
             },
@@ -13412,6 +13412,9 @@ function ForecastView($$anchor, $$props) {
           append($$anchor3, fragment_7);
         };
         let $0 = user_derived(() => get(history)?.rows ?? []);
+        let $1 = user_derived(
+          () => $$props.snapshot.price.source?.currency ?? null,
+        );
         ForecastChart(node_16, {
           get plan() {
             return $$props.snapshot.plan;
@@ -13432,7 +13435,7 @@ function ForecastView($$anchor, $$props) {
             return $$props.snapshot.price.enabled;
           },
           get currency() {
-            return $$props.snapshot.price.currency;
+            return get($1);
           },
           get target() {
             return get(target);
@@ -23605,7 +23608,7 @@ var en_default = {
     "Kompromiss makes a plan as soon as everything below is ready.",
   step_outdoor_sensor: "Outdoor temperature",
   step_indoor_sensor: "Indoor temperature",
-  step_prices: "Electricity prices for {area}",
+  step_prices: "Electricity prices from {source}",
   step_plan: "First plan",
   phase_done: "Done",
   phase_current: "In progress",
@@ -23617,9 +23620,9 @@ var en_default = {
   sensor_not_numeric:
     'The sensor reports "{state}", which is not a temperature.',
   sensor_missing: "Home Assistant has no entity with this ID.",
-  prices_waiting: "Fetching prices from Nord Pool.",
+  prices_waiting: "Fetching prices.",
   prices_failed: "Could not fetch prices: {error}",
-  prices_empty: "Nord Pool sent no prices for {area}.",
+  prices_empty: "{source} has no price for now.",
   prices_done: "{hours} hours ahead",
   retry_on_change:
     "Kompromiss tries again the next time a temperature changes.",
@@ -23715,8 +23718,7 @@ var en_default = {
   now: "Now",
   price_off:
     "Price planning is off. Turn it on in Settings to heat when electricity is cheap.",
-  price_missing:
-    "No prices yet. Kompromiss fetches Nord Pool prices once an hour.",
+  price_missing: "No prices yet. Kompromiss fetches prices once an hour.",
   table_show: "Show as table",
   table_time: "Time",
   save: "Save changes",
@@ -23775,7 +23777,7 @@ var en_default = {
   group_comfort_help: "How warm the house should be.",
   group_price: "Electricity price",
   group_price_help:
-    "Uses Nord Pool prices from the official Nord Pool integration.",
+    "Uses prices from the official Nord Pool or Tibber integration, or from a price sensor.",
   group_heat_pump: "Heat pump",
   group_heat_pump_help: "Copy these from your heat pump's own settings.",
   group_building: "House model",
@@ -23796,13 +23798,14 @@ var en_default = {
   electricity_price_enabled: "Plan around electricity prices",
   electricity_price_enabled_help:
     "Heat more when electricity is cheap and less when it is expensive.",
-  electricity_price_area: "Price area",
-  price_source:
-    "Prices for {area} in {currency}, from the Nord Pool integration.",
-  price_source_choose:
-    "The Nord Pool integration has several areas. Prices are in its currency.",
+  electricity_price_source: "Price source",
+  price_provider_nordpool: "Nord Pool",
+  price_provider_tibber: "Tibber",
+  price_provider_sensor: "Price sensors",
+  price_source: "Prices in {currency} per kWh.",
+  price_source_choose: "Choose a price source",
   price_source_missing:
-    "Set up the official Nord Pool integration with your price area to plan around prices.",
+    "Set up the official Nord Pool or Tibber integration, or a price sensor such as Nordpool from HACS or Energi Data Service, to plan around prices.",
   heater_thermal_power: "Maximum heat output",
   heater_thermal_power_help: "The most heat the heat pump can deliver.",
   sensor_none: "None",
@@ -23976,7 +23979,7 @@ var sv_default = {
     "Kompromiss g\xF6r en plan s\xE5 snart allt nedan \xE4r klart.",
   step_outdoor_sensor: "Utetemperatur",
   step_indoor_sensor: "Innetemperatur",
-  step_prices: "Elpriser f\xF6r {area}",
+  step_prices: "Elpriser fr\xE5n {source}",
   step_plan: "F\xF6rsta planen",
   phase_done: "Klart",
   phase_current: "P\xE5g\xE5r",
@@ -23988,9 +23991,9 @@ var sv_default = {
   sensor_not_numeric:
     'Givaren rapporterar "{state}", vilket inte \xE4r en temperatur.',
   sensor_missing: "Home Assistant har ingen entitet med detta ID.",
-  prices_waiting: "H\xE4mtar priser fr\xE5n Nord Pool.",
+  prices_waiting: "H\xE4mtar priser.",
   prices_failed: "Kunde inte h\xE4mta priser: {error}",
-  prices_empty: "Nord Pool skickade inga priser f\xF6r {area}.",
+  prices_empty: "{source} har inget pris f\xF6r nu.",
   prices_done: "{hours} timmar fram\xE5t",
   retry_on_change:
     "Kompromiss f\xF6rs\xF6ker igen n\xE4sta g\xE5ng en temperatur \xE4ndras.",
@@ -24088,7 +24091,7 @@ var sv_default = {
   price_off:
     "Planering efter elpris \xE4r avst\xE4ngd. Sl\xE5 p\xE5 den under Inst\xE4llningar f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
   price_missing:
-    "Inga priser \xE4n. Kompromiss h\xE4mtar priser fr\xE5n Nord Pool en g\xE5ng i timmen.",
+    "Inga priser \xE4n. Kompromiss h\xE4mtar priser en g\xE5ng i timmen.",
   table_show: "Visa som tabell",
   table_time: "Tid",
   save: "Spara \xE4ndringar",
@@ -24147,7 +24150,7 @@ var sv_default = {
   group_comfort_help: "Hur varmt huset ska vara.",
   group_price: "Elpris",
   group_price_help:
-    "Anv\xE4nder priser fr\xE5n den officiella Nord Pool-integrationen.",
+    "Anv\xE4nder priser fr\xE5n den officiella Nord Pool- eller Tibber-integrationen, eller fr\xE5n en prissensor.",
   group_heat_pump: "V\xE4rmepump",
   group_heat_pump_help:
     "H\xE4mta v\xE4rdena fr\xE5n v\xE4rmepumpens egna inst\xE4llningar.",
@@ -24169,13 +24172,14 @@ var sv_default = {
   electricity_price_enabled: "Planera efter elpris",
   electricity_price_enabled_help:
     "V\xE4rm mer n\xE4r elen \xE4r billig och mindre n\xE4r den \xE4r dyr.",
-  electricity_price_area: "Elomr\xE5de",
-  price_source:
-    "Priser f\xF6r {area} i {currency}, fr\xE5n Nord Pool-integrationen.",
-  price_source_choose:
-    "Nord Pool-integrationen har flera omr\xE5den. Priserna \xE4r i dess valuta.",
+  electricity_price_source: "Prisk\xE4lla",
+  price_provider_nordpool: "Nord Pool",
+  price_provider_tibber: "Tibber",
+  price_provider_sensor: "Prissensorer",
+  price_source: "Priser i {currency} per kWh.",
+  price_source_choose: "V\xE4lj en prisk\xE4lla",
   price_source_missing:
-    "L\xE4gg till den officiella Nord Pool-integrationen med ditt elomr\xE5de f\xF6r att planera efter elpris.",
+    "L\xE4gg till den officiella Nord Pool- eller Tibber-integrationen, eller en prissensor som Nordpool fr\xE5n HACS eller Energi Data Service, f\xF6r att planera efter elpris.",
   heater_thermal_power: "St\xF6rsta v\xE4rmeeffekt",
   heater_thermal_power_help:
     "Den st\xF6rsta v\xE4rmeeffekt v\xE4rmepumpen kan leverera.",
@@ -24317,17 +24321,18 @@ var root13 = from_html(
 var root_118 = from_html(`<small class="error"> </small>`);
 var root_211 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
-var root_47 = from_html(
-  `<label> </label> <select></select> <small class="hint"> </small>`,
+var root_47 = from_html(`<optgroup></optgroup>`);
+var root_56 = from_html(
+  `<label> </label> <select><option> </option><!><!></select> <!> <small class="hint"> </small>`,
   1,
 );
-var root_56 = from_html(`<p class="hint"> </p>`);
-var root_65 = from_html(`<div><!></div>`);
-var root_74 = from_html(
+var root_65 = from_html(`<p class="hint"> </p>`);
+var root_74 = from_html(`<div><!></div>`);
+var root_84 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <small class="hint"> </small></div>`,
 );
-var root_84 = from_html(`<span> </span>`);
-var root_94 = from_html(
+var root_94 = from_html(`<span> </span>`);
+var root_103 = from_html(
   `<div><label> </label> <div class="kmp-input"><input type="text" autocomplete="off" spellcheck="false"/> <!></div> <!> <small class="hint"> <!></small></div>`,
 );
 function SettingField($$anchor, $$props) {
@@ -24336,6 +24341,16 @@ function SettingField($$anchor, $$props) {
     hass = prop($$props, "hass", 3, null),
     price = prop($$props, "price", 3, null);
   const id = user_derived(() => `kmp-${$$props.definition.key}`);
+  const providers = ["nordpool", "tibber", "sensor"];
+  const chosenSource = user_derived(
+    () =>
+      price()?.sources.find(
+        (source2) => source2.id === String($$props.value),
+      ) ?? null,
+  );
+  const missingSource = user_derived(
+    () => String($$props.value) !== "" && get(chosenSource) === null,
+  );
   const required = user_derived(() => $$props.definition.group === "sensors");
   const label = user_derived(() =>
     isMessageKey($$props.definition.key)
@@ -24608,59 +24623,146 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_3);
     };
-    var consequent_10 = ($$anchor2) => {
-      var div_4 = root_65();
+    var consequent_12 = ($$anchor2) => {
+      var div_4 = root_74();
       let classes_4;
       var node_7 = child(div_4);
       {
-        var consequent_8 = ($$anchor3) => {
-          var fragment_2 = root_47();
+        var consequent_11 = ($$anchor3) => {
+          var fragment_2 = root_56();
           var label_2 = first_child(fragment_2);
           var text_5 = only_child(label_2, true);
           var select = sibling(label_2, 2);
+          var option2 = child(select);
+          var text_6 = only_child(option2, true);
+          option2.value = option2.__value = "";
+          var node_8 = sibling(option2);
+          {
+            var consequent_8 = ($$anchor4) => {
+              var option_1 = root_310();
+              var text_7 = only_child(option_1, true);
+              var option_1_value = {};
+              template_effect(
+                ($0, $1) => {
+                  set_text(text_7, $0);
+                  if (option_1_value !== (option_1_value = $1)) {
+                    option_1.value = (option_1.__value = option_1_value) ?? "";
+                  }
+                },
+                [() => String($$props.value), () => String($$props.value)],
+              );
+              append($$anchor4, option_1);
+            };
+            if_block(node_8, ($$render) => {
+              if (get(missingSource)) $$render(consequent_8);
+            });
+          }
+          var node_9 = sibling(node_8);
           each(
-            select,
-            20,
-            () => price()?.areas ?? [],
-            (area) => area,
-            ($$anchor4, area) => {
-              var option2 = root_310();
-              var text_6 = only_child(option2, true);
-              var option_value = {};
-              template_effect(() => {
-                set_text(text_6, area);
-                if (option_value !== (option_value = area)) {
-                  option2.value = (option2.__value = option_value) ?? "";
-                }
-              });
-              append($$anchor4, option2);
+            node_9,
+            16,
+            () => providers,
+            (provider) => provider,
+            ($$anchor4, provider) => {
+              const choices = user_derived(() =>
+                (price()?.sources ?? []).filter(
+                  (source2) => source2.provider === provider,
+                ),
+              );
+              var fragment_3 = comment();
+              var node_10 = first_child(fragment_3);
+              {
+                var consequent_9 = ($$anchor5) => {
+                  var optgroup = root_47();
+                  each(
+                    optgroup,
+                    21,
+                    () => get(choices),
+                    (source2) => source2.id,
+                    ($$anchor6, source2) => {
+                      var option_2 = root_310();
+                      var text_8 = only_child(option_2, true);
+                      var option_2_value = {};
+                      template_effect(() => {
+                        set_text(text_8, get(source2).name);
+                        if (
+                          option_2_value !== (option_2_value = get(source2).id)
+                        ) {
+                          option_2.value =
+                            (option_2.__value = option_2_value) ?? "";
+                        }
+                      });
+                      append($$anchor6, option_2);
+                    },
+                  );
+                  reset(optgroup);
+                  template_effect(
+                    ($0) => set_attribute2(optgroup, "label", $0),
+                    [() => $$props.t(`price_provider_${provider}`)],
+                  );
+                  append($$anchor5, optgroup);
+                };
+                if_block(node_10, ($$render) => {
+                  if (get(choices).length > 0) $$render(consequent_9);
+                });
+              }
+              append($$anchor4, fragment_3);
             },
           );
           reset(select);
           var select_value;
           init_select(select);
-          var small_4 = sibling(select, 2);
-          var text_7 = only_child(small_4, true);
+          var node_11 = sibling(select, 2);
+          {
+            var consequent_10 = ($$anchor4) => {
+              var small_4 = root_118();
+              var text_9 = only_child(small_4, true);
+              template_effect(() => {
+                set_attribute2(small_4, "id", `${get(id) ?? ""}-error`);
+                set_text(text_9, $$props.error);
+              });
+              append($$anchor4, small_4);
+            };
+            if_block(node_11, ($$render) => {
+              if ($$props.error !== null) $$render(consequent_10);
+            });
+          }
+          var small_5 = sibling(node_11, 2);
+          var text_10 = only_child(small_5, true);
           template_effect(
-            ($0, $1) => {
+            ($0, $1, $2, $3) => {
               set_attribute2(label_2, "for", get(id));
               set_text(text_5, get(label));
               set_attribute2(select, "id", get(id));
               set_attribute2(
                 select,
-                "aria-describedby",
-                `${get(id) ?? ""}-help`,
+                "aria-invalid",
+                $$props.error === null ? void 0 : "true",
               );
-              if (select_value !== (select_value = $0)) {
+              set_attribute2(
+                select,
+                "aria-describedby",
+                `${get(id) ?? ""}-help${$$props.error === null ? "" : ` ${get(id)}-error`}`,
+              );
+              option2.disabled = $0;
+              set_text(text_6, $1);
+              if (select_value !== (select_value = $2)) {
                 ((select.value = (select.__value = select_value) ?? ""),
                   select_option(select, select_value));
               }
-              set_attribute2(small_4, "id", `${get(id) ?? ""}-help`);
-              set_text(text_7, $1);
+              set_attribute2(small_5, "id", `${get(id) ?? ""}-help`);
+              set_text(text_10, $3);
             },
             [
-              () => String($$props.value) || (price()?.area ?? ""),
+              () => String($$props.value) !== "",
               () => $$props.t("price_source_choose"),
+              () => String($$props.value),
+              () =>
+                get(chosenSource)?.currency
+                  ? $$props.t("price_source", {
+                      currency: get(chosenSource).currency,
+                    })
+                  : "",
             ],
           );
           delegated("change", select, (event2) =>
@@ -24668,33 +24770,20 @@ function SettingField($$anchor, $$props) {
           );
           append($$anchor3, fragment_2);
         };
-        var consequent_9 = ($$anchor3) => {
-          var p = root_56();
-          var text_8 = only_child(p, true);
+        var d = user_derived(
+          () => (price()?.sources.length ?? 0) > 0 || String($$props.value),
+        );
+        var alternate = ($$anchor3) => {
+          var p = root_65();
+          var text_11 = only_child(p, true);
           template_effect(
-            ($0) => set_text(text_8, $0),
-            [
-              () =>
-                $$props.t("price_source", {
-                  area: price().area,
-                  currency: price().currency ?? "",
-                }),
-            ],
+            ($0) => set_text(text_11, $0),
+            [() => $$props.t("price_source_missing")],
           );
           append($$anchor3, p);
         };
-        var alternate = ($$anchor3) => {
-          var p_1 = root_56();
-          var text_9 = only_child(p_1, true);
-          template_effect(
-            ($0) => set_text(text_9, $0),
-            [() => $$props.t("price_source_missing")],
-          );
-          append($$anchor3, p_1);
-        };
         if_block(node_7, ($$render) => {
-          if ((price()?.areas.length ?? 0) > 1) $$render(consequent_8);
-          else if (price()?.area) $$render(consequent_9, 1);
+          if (get(d)) $$render(consequent_11);
           else $$render(alternate, -1);
         });
       }
@@ -24708,91 +24797,91 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_4);
     };
-    var consequent_14 = ($$anchor2) => {
-      var div_5 = root_74();
+    var consequent_16 = ($$anchor2) => {
+      var div_5 = root_84();
       let classes_5;
       var label_3 = child(div_5);
-      var text_10 = only_child(label_3, true);
+      var text_12 = only_child(label_3, true);
       var select_1 = sibling(label_3, 2);
-      var node_8 = child(select_1);
+      var node_12 = child(select_1);
       {
-        var consequent_11 = ($$anchor3) => {
-          var option_1 = root_310();
-          var text_11 = only_child(option_1, true);
-          option_1.value = option_1.__value = "";
+        var consequent_13 = ($$anchor3) => {
+          var option_3 = root_310();
+          var text_13 = only_child(option_3, true);
+          option_3.value = option_3.__value = "";
           template_effect(
-            ($0) => set_text(text_11, $0),
+            ($0) => set_text(text_13, $0),
             [() => $$props.t("sensor_none")],
           );
-          append($$anchor3, option_1);
+          append($$anchor3, option_3);
         };
-        if_block(node_8, ($$render) => {
-          if (!get(required)) $$render(consequent_11);
+        if_block(node_12, ($$render) => {
+          if (!get(required)) $$render(consequent_13);
         });
       }
-      var node_9 = sibling(node_8);
+      var node_13 = sibling(node_12);
       {
-        var consequent_12 = ($$anchor3) => {
-          var option_2 = root_310();
-          var text_12 = only_child(option_2, true);
-          var option_2_value = {};
+        var consequent_14 = ($$anchor3) => {
+          var option_4 = root_310();
+          var text_14 = only_child(option_4, true);
+          var option_4_value = {};
           template_effect(
             ($0, $1) => {
-              set_text(text_12, $0);
-              if (option_2_value !== (option_2_value = $1)) {
-                option_2.value = (option_2.__value = option_2_value) ?? "";
+              set_text(text_14, $0);
+              if (option_4_value !== (option_4_value = $1)) {
+                option_4.value = (option_4.__value = option_4_value) ?? "";
               }
             },
             [() => String($$props.value), () => String($$props.value)],
           );
-          append($$anchor3, option_2);
+          append($$anchor3, option_4);
         };
-        if_block(node_9, ($$render) => {
-          if (get(missing2)) $$render(consequent_12);
+        if_block(node_13, ($$render) => {
+          if (get(missing2)) $$render(consequent_14);
         });
       }
-      var node_10 = sibling(node_9);
+      var node_14 = sibling(node_13);
       each(
-        node_10,
+        node_14,
         17,
         () => sensors() ?? [],
         (sensor) => sensor.entity_id,
         ($$anchor3, sensor) => {
-          var option_3 = root_310();
-          var text_13 = only_child(option_3, true);
-          var option_3_value = {};
+          var option_5 = root_310();
+          var text_15 = only_child(option_5, true);
+          var option_5_value = {};
           template_effect(
             ($0) => {
-              set_text(text_13, $0);
-              if (option_3_value !== (option_3_value = get(sensor).entity_id)) {
-                option_3.value = (option_3.__value = option_3_value) ?? "";
+              set_text(text_15, $0);
+              if (option_5_value !== (option_5_value = get(sensor).entity_id)) {
+                option_5.value = (option_5.__value = option_5_value) ?? "";
               }
             },
             [() => sensorLabel(get(sensor))],
           );
-          append($$anchor3, option_3);
+          append($$anchor3, option_5);
         },
       );
       reset(select_1);
       var select_1_value;
       init_select(select_1);
-      var node_11 = sibling(select_1, 2);
+      var node_15 = sibling(select_1, 2);
       {
-        var consequent_13 = ($$anchor3) => {
-          var small_5 = root_118();
-          var text_14 = only_child(small_5, true);
+        var consequent_15 = ($$anchor3) => {
+          var small_6 = root_118();
+          var text_16 = only_child(small_6, true);
           template_effect(() => {
-            set_attribute2(small_5, "id", `${get(id) ?? ""}-error`);
-            set_text(text_14, $$props.error);
+            set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
+            set_text(text_16, $$props.error);
           });
-          append($$anchor3, small_5);
+          append($$anchor3, small_6);
         };
-        if_block(node_11, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_13);
+        if_block(node_15, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_15);
         });
       }
-      var small_6 = sibling(node_11, 2);
-      var text_15 = only_child(small_6, true);
+      var small_7 = sibling(node_15, 2);
+      var text_17 = only_child(small_7, true);
       reset(div_5);
       template_effect(
         ($0) => {
@@ -24801,7 +24890,7 @@ function SettingField($$anchor, $$props) {
             invalid: $$props.error !== null,
           });
           set_attribute2(label_3, "for", get(id));
-          set_text(text_10, get(label));
+          set_text(text_12, get(label));
           set_attribute2(select_1, "id", get(id));
           set_attribute2(
             select_1,
@@ -24817,8 +24906,8 @@ function SettingField($$anchor, $$props) {
             ((select_1.value = (select_1.__value = select_1_value) ?? ""),
               select_option(select_1, select_1_value));
           }
-          set_attribute2(small_6, "id", `${get(id) ?? ""}-help`);
-          set_text(text_15, get(help));
+          set_attribute2(small_7, "id", `${get(id) ?? ""}-help`);
+          set_text(text_17, get(help));
         },
         [() => String($$props.value)],
       );
@@ -24828,55 +24917,55 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_5);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_6 = root_94();
+      var div_6 = root_103();
       let classes_6;
       var label_4 = child(div_6);
-      var text_16 = only_child(label_4, true);
+      var text_18 = only_child(label_4, true);
       var div_7 = sibling(label_4, 2);
       var input_1 = child(div_7);
       remove_input_defaults(input_1);
-      var node_12 = sibling(input_1, 2);
+      var node_16 = sibling(input_1, 2);
       {
-        var consequent_15 = ($$anchor3) => {
-          var span_1 = root_84();
-          var text_17 = only_child(span_1, true);
-          template_effect(() => set_text(text_17, $$props.definition.unit));
+        var consequent_17 = ($$anchor3) => {
+          var span_1 = root_94();
+          var text_19 = only_child(span_1, true);
+          template_effect(() => set_text(text_19, $$props.definition.unit));
           append($$anchor3, span_1);
         };
-        if_block(node_12, ($$render) => {
-          if ($$props.definition.unit) $$render(consequent_15);
+        if_block(node_16, ($$render) => {
+          if ($$props.definition.unit) $$render(consequent_17);
         });
       }
       reset(div_7);
-      var node_13 = sibling(div_7, 2);
+      var node_17 = sibling(div_7, 2);
       {
-        var consequent_16 = ($$anchor3) => {
-          var small_7 = root_118();
-          var text_18 = only_child(small_7, true);
+        var consequent_18 = ($$anchor3) => {
+          var small_8 = root_118();
+          var text_20 = only_child(small_8, true);
           template_effect(() => {
-            set_attribute2(small_7, "id", `${get(id) ?? ""}-error`);
-            set_text(text_18, $$props.error);
+            set_attribute2(small_8, "id", `${get(id) ?? ""}-error`);
+            set_text(text_20, $$props.error);
           });
-          append($$anchor3, small_7);
+          append($$anchor3, small_8);
         };
-        if_block(node_13, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_16);
+        if_block(node_17, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_18);
         });
       }
-      var small_8 = sibling(node_13, 2);
-      var text_19 = child(small_8);
-      var node_14 = sibling(text_19);
+      var small_9 = sibling(node_17, 2);
+      var text_21 = child(small_9);
+      var node_18 = sibling(text_21);
       {
-        var consequent_17 = ($$anchor3) => {
-          var text_20 = text();
-          template_effect(() => set_text(text_20, `${get(fallback2) ?? ""}.`));
-          append($$anchor3, text_20);
+        var consequent_19 = ($$anchor3) => {
+          var text_22 = text();
+          template_effect(() => set_text(text_22, `${get(fallback2) ?? ""}.`));
+          append($$anchor3, text_22);
         };
-        if_block(node_14, ($$render) => {
-          if (get(fallback2)) $$render(consequent_17);
+        if_block(node_18, ($$render) => {
+          if (get(fallback2)) $$render(consequent_19);
         });
       }
-      reset(small_8);
+      reset(small_9);
       reset(div_6);
       template_effect(
         ($0, $1) => {
@@ -24885,7 +24974,7 @@ function SettingField($$anchor, $$props) {
             invalid: $$props.error !== null,
           });
           set_attribute2(label_4, "for", get(id));
-          set_text(text_16, get(label));
+          set_text(text_18, get(label));
           set_attribute2(input_1, "id", get(id));
           set_attribute2(input_1, "inputmode", $0);
           set_value(input_1, $1);
@@ -24899,8 +24988,8 @@ function SettingField($$anchor, $$props) {
             "aria-describedby",
             `${get(id) ?? ""}-help${$$props.error === null ? "" : ` ${get(id)}-error`}`,
           );
-          set_attribute2(small_8, "id", `${get(id) ?? ""}-help`);
-          set_text(text_19, `${get(help) ?? ""} `);
+          set_attribute2(small_9, "id", `${get(id) ?? ""}-help`);
+          set_text(text_21, `${get(help) ?? ""} `);
         },
         [
           () =>
@@ -24924,9 +25013,9 @@ function SettingField($$anchor, $$props) {
         $$render(consequent_5, 3);
       else if ($$props.definition.kind === "weather" && hass())
         $$render(consequent_7, 4);
-      else if ($$props.definition.kind === "price_area")
-        $$render(consequent_10, 5);
-      else if ($$props.definition.kind === "sensor") $$render(consequent_14, 6);
+      else if ($$props.definition.kind === "price_source")
+        $$render(consequent_12, 5);
+      else if ($$props.definition.kind === "sensor") $$render(consequent_16, 6);
       else $$render(alternate_1, -1);
     });
   }
@@ -24998,7 +25087,7 @@ function parseField(definition, raw) {
   }
   const text2 = String(raw).trim();
   if (
-    ["text", "sensor", "price_area", "output", "weather"].includes(
+    ["text", "sensor", "price_source", "output", "weather"].includes(
       definition.kind,
     )
   ) {
@@ -25647,7 +25736,7 @@ var root_85 = from_html(
   `<label class="kmp-option"><input type="radio" name="kmp-outdoor"/> <!></label>`,
 );
 var root_95 = from_html(`<p class="kmp-picker-empty"> </p>`);
-var root_103 = from_html(
+var root_104 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div>`,
   1,
 );
@@ -25930,7 +26019,7 @@ function SetupView($$anchor, $$props) {
           append($$anchor3, fragment_2);
         };
         var alternate = ($$anchor3) => {
-          var fragment_4 = root_103();
+          var fragment_4 = root_104();
           var p_3 = first_child(fragment_4);
           var text_9 = only_child(p_3, true);
           var node_9 = sibling(p_3, 2);
@@ -27250,6 +27339,10 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 }
 
 @layer utilities {
+  .visible {
+    visibility: visible;
+  }
+
   .sr-only {
     clip-path: inset(50%);
     white-space: nowrap;
@@ -30943,9 +31036,9 @@ var SettingKind = Literals([
   "sensor",
   // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
   "sensors",
-  // One of the areas the Nord Pool integration is set up for, or an empty
-  // string for its first.
-  "price_area",
+  // Where prices come from: "nordpool:<area>", "tibber" or a price sensor's
+  // entity ID, or an empty string until the user chooses.
+  "price_source",
   // A number or input_number entity ID for the device that feeds the heat
   // pump, or an empty string for none.
   "output",
@@ -30967,6 +31060,13 @@ var SettingValue = Union2([Number5, Boolean3, String5]);
 var Settings = Record(String5, SettingValue);
 var NullableNumber = NullOr(Number5);
 var NullableString = NullOr(String5);
+var PriceSource = Struct({
+  id: String5,
+  provider: Literals(["nordpool", "tibber", "sensor"]),
+  name: String5,
+  // null when the provider does not say.
+  currency: NullableString,
+});
 var SettingDefinition = Struct({
   key: String5,
   group: SettingGroup,
@@ -31083,12 +31183,12 @@ var Snapshot = Struct({
   model: ModelCheck,
   readiness: ArraySchema(ReadinessStep),
   prices: ArraySchema(PricePoint),
-  // Area and currency come from the Nord Pool integration; null without it.
   price: Struct({
     enabled: Boolean3,
-    area: NullableString,
-    currency: NullableString,
-    areas: ArraySchema(String5),
+    // The chosen source; null until the user chooses one, or when it is gone.
+    source: NullOr(PriceSource),
+    // Every source there is to choose from.
+    sources: ArraySchema(PriceSource),
   }),
   // The weather entity whose hourly forecast the plan follows.
   weather: Struct({

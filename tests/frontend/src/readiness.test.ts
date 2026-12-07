@@ -68,14 +68,14 @@ void test("a waiting sensor explains what it reports", () => {
   );
 });
 
-void test("missing prices say whether Nord Pool failed or sent nothing", () => {
+void test("missing prices say whether the source failed or sent nothing", () => {
   assert.deepEqual(
     explain(step("prices", "failed", { error: "Timeout" }), "SE3")[0],
     { key: "prices_failed", values: { error: "Timeout" } },
   );
 
-  assert.deepEqual(explain(step("prices", "failed"), "SE3"), [
-    { key: "prices_empty", values: { area: "SE3" } },
+  assert.deepEqual(explain(step("prices", "failed"), "Tibber"), [
+    { key: "prices_empty", values: { source: "Tibber" } },
     { key: "retry_on_change" },
   ]);
 });

@@ -35,7 +35,7 @@ function sensorMessage(step) {
   }
 }
 // What the current or failed step is waiting for, and what happens next.
-export function explain(step, area) {
+export function explain(step, source) {
   switch (step.step) {
     case "outdoor_sensor":
     case "indoor_sensor": {
@@ -48,7 +48,7 @@ export function explain(step, area) {
       return [
         step.error
           ? { key: "prices_failed", values: { error: step.error } }
-          : { key: "prices_empty", values: { area } },
+          : { key: "prices_empty", values: { source } },
         { key: "retry_on_change" },
       ];
     }

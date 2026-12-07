@@ -122,7 +122,7 @@ export function parseField(
   const text = String(raw).trim();
 
   if (
-    ["text", "sensor", "price_area", "output", "weather"].includes(
+    ["text", "sensor", "price_source", "output", "weather"].includes(
       definition.kind,
     )
   ) {
