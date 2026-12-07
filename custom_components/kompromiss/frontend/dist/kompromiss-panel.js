@@ -11931,11 +11931,15 @@ function ForecastView($$anchor, $$props) {
   const maximum = user_derived(() =>
     Number($$props.snapshot.settings.maximum_indoor_temperature),
   );
+  const paused = user_derived(() => $$props.snapshot.enabled === false);
   const hasPlan = user_derived(
     () =>
       $$props.snapshot.plan.length > 0 && get(now).simulated_outdoor !== null,
   );
   const heroKey = user_derived(() => {
+    if (get(paused)) {
+      return "hero_paused";
+    }
     const offset = get(now).offset ?? 0;
     if (offset < -THRESHOLD) {
       return "hero_colder";
@@ -11999,7 +12003,7 @@ function ForecastView($$anchor, $$props) {
       : formatTemperature(get(output).value, $$props.locale);
   });
   const outputNote = user_derived(() => {
-    if (!get(output).entity_id) {
+    if (!get(output).entity_id || get(paused)) {
       return null;
     }
     if (get(output).error === "unavailable") {
@@ -21993,6 +21997,8 @@ var en_default = {
     "Telling the heat pump it is {sent} outside. It is really {actual}, so it heats more.",
   hero_warmer:
     "Telling the heat pump it is {sent} outside. It is really {actual}, so it holds back.",
+  hero_paused:
+    "Paused. The heat pump gets the real outdoor temperature, {actual}, and runs on its own heat curve. Turn on Kompromiss Enabled to send the plan again.",
   hero_same:
     "Passing the real outdoor temperature, {actual}, to the heat pump.",
   hero_indoor: "Indoors it is {indoor}. The target is {target}.",
@@ -22262,6 +22268,8 @@ var sv_default = {
     "V\xE4rmepumpen f\xE5r h\xF6ra att det \xE4r {sent} ute. Egentligen \xE4r det {actual}, s\xE5 den v\xE4rmer mer.",
   hero_warmer:
     "V\xE4rmepumpen f\xE5r h\xF6ra att det \xE4r {sent} ute. Egentligen \xE4r det {actual}, s\xE5 den h\xE5ller igen.",
+  hero_paused:
+    "Pausad. V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}, och g\xE5r p\xE5 sin egen v\xE4rmekurva. Sl\xE5 p\xE5 Kompromiss Aktiverad f\xF6r att skicka planen igen.",
   hero_same: "V\xE4rmepumpen f\xE5r den verkliga utetemperaturen, {actual}.",
   hero_indoor: "Inne \xE4r det {indoor}. M\xE5let \xE4r {target}.",
   setup_title: "V\xE4lj dina temperaturgivare",
@@ -28607,6 +28615,8 @@ var Snapshot = Struct({
   panel_version: optional2(NullableString),
   entry_id: String5,
   title: String5,
+  // False while paused with the Enabled switch. Older backends leave it out.
+  enabled: optional2(Boolean3),
   solved_at: NullableNumber,
   // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,

@@ -12,6 +12,7 @@
   "no_entries": "Kompromiss is not set up yet. Add it under Settings, Devices & services.",
   "hero_colder": "Telling the heat pump it is {sent} outside. It is really {actual}, so it heats more.",
   "hero_warmer": "Telling the heat pump it is {sent} outside. It is really {actual}, so it holds back.",
+  "hero_paused": "Paused. The heat pump gets the real outdoor temperature, {actual}, and runs on its own heat curve. Turn on Kompromiss Enabled to send the plan again.",
   "hero_same": "Passing the real outdoor temperature, {actual}, to the heat pump.",
   "hero_indoor": "Indoors it is {indoor}. The target is {target}.",
   "setup_title": "Choose your temperature sensors",

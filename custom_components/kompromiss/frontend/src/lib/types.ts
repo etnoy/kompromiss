@@ -163,6 +163,8 @@ export const Snapshot = Schema.Struct({
   panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
   title: Schema.String,
+  // False while paused with the Enabled switch. Older backends leave it out.
+  enabled: Schema.optional(Schema.Boolean),
   solved_at: NullableNumber,
   // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,

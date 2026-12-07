@@ -1,0 +1,28 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:heat-pump",
+        "state": {
+          "setup": "mdi:cog-outline",
+          "waiting": "mdi:timer-sand",
+          "active": "mdi:heat-pump",
+          "planning_only": "mdi:chart-timeline-variant",
+          "paused": "mdi:pause-circle-outline",
+          "error": "mdi:alert-circle-outline"
+        }
+      },
+      "summary": {
+        "default": "mdi:text-box-outline"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "default": "mdi:heat-pump",
+        "state": {
+          "off": "mdi:heat-pump-outline"
+        }
+      }
+    }
+  }
+}

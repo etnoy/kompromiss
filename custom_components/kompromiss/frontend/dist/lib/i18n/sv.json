@@ -12,6 +12,7 @@
   "no_entries": "Kompromiss är inte konfigurerat än. Lägg till det under Inställningar, Enheter och tjänster.",
   "hero_colder": "Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}, så den värmer mer.",
   "hero_warmer": "Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}, så den håller igen.",
+  "hero_paused": "Pausad. Värmepumpen får den verkliga utetemperaturen, {actual}, och går på sin egen värmekurva. Slå på Kompromiss Aktiverad för att skicka planen igen.",
   "hero_same": "Värmepumpen får den verkliga utetemperaturen, {actual}.",
   "hero_indoor": "Inne är det {indoor}. Målet är {target}.",
   "setup_title": "Välj dina temperaturgivare",

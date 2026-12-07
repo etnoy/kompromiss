@@ -94,6 +94,8 @@ def snapshot(
         "panel_version": panel_version,
         "entry_id": entry.entry_id,
         "title": entry.title,
+        # Off while paused with the Enabled switch.
+        "enabled": controller.enabled,
         "solved_at": controller.solved_at,
         "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,

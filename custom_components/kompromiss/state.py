@@ -26,6 +26,13 @@ class ControllerState:
         # Whether the last window was learned from.
         self.model_learning: bool | None = None
         self.electricity_price: list[ElectricityPriceData] = []
+        # Paused with the Enabled switch: Kompromiss still plans, but the heat
+        # pump gets the real outdoor temperature.
+        self.paused: bool = False
+        # Whether the heat pump has had the real outdoor temperature since the
+        # last plan because Kompromiss was paused. Lags `paused` by one plan,
+        # so the estimator judges each interval by what was really sent.
+        self.handed_back: bool = False
 
     def is_valid(self) -> bool:
         """Check if the state has valid temperature readings."""
