@@ -17,6 +17,7 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * If enabled, import nordpool electricity prices and optimize when heat is produced
 * Fully configurable: control parameters, thermal model, weights, prediction horizon etc.
 * Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone. With floor heating, a second state models the concrete slab
+* Plans from one or more indoor sensors. With several, it follows their median, so a room warmed by the sun or a fireplace does not turn down the heat for the whole house. With three or more, one odd room cannot move the reading at all. `sensor.kompromiss_indoor_temperature` shows the median, with each sensor's reading in its `sensors` attribute and any more than 1.5 °C from the median in `outliers`
 * Learns heat the model does not explain (sun, people, model error) from the indoor sensor, so a model that is a little off does not leave the house off target
 * Optional supply water sensor: checks against the heat curve that the heat pump really follows what Kompromiss sends
 * Sets a number entity, such as an Ohmigo Ohm on WiFi in place of the heat pump's outdoor sensor, after every plan. Without a plan, and when Home Assistant shuts down, it sets the real outdoor temperature instead. It repeats the value every 60 seconds, so the Ohmigo's safety timer (900 seconds by default) runs out only if the commands stop
@@ -24,8 +25,6 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 
 # Roadmap ideas
 * Easy for developers to add their own control algorithms
-* Support for multiple indoor sensors with better weighting than just their average
-* If multiple indoor sensors are used, the controller should (up to a point) ignore sensors affected by strong sunlight or a fireplace. In other words, allow specific sensors to be ignored automatically
 
 # Requirements
 * Home Assistant 2026.1 or newer
@@ -33,17 +32,17 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * HACS
 * Nordpool integration (Official, not from HACS)
 * Outdoor temperature sensor available in HA
-* Indoor temperature sensor available in HA
+* One or more indoor temperature sensors available in HA
 
 # Installation
 * Add the repository to HACS
 * Download the integration from HACS
 * Add the integration to Home Assistant
-* Open Kompromiss from the integration's page under Settings, Devices & services, and choose your outdoor and indoor temperature sensors
+* Open Kompromiss from the integration's page under Settings, Devices & services, and choose your outdoor sensor and one or more indoor sensors
 * Watch the plan for a while. When you trust it, choose your device under Settings, Heat pump input
 
 # Admin panel
-Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor and indoor temperature sensors, listing each sensor with its current reading. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor sensor and one or more indoor sensors, listing each sensor with its current reading. With several indoor sensors, the forecast view shows them on one scale with a line at the median the plan follows. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
 
 # Dashboard
 Three entities tell you what Kompromiss is doing without opening the panel:

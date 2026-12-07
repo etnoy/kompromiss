@@ -31,6 +31,7 @@ from .const import (
     TARGET_TEMPERATURE,
 )
 from .controller import TemperatureController
+from .indoor import entity_ids
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
 from .status import report, summary
@@ -112,8 +113,10 @@ def snapshot(
         "computation_ms": state.computation_time,
         "sensors": {
             "outdoor": controller.outdoor_temperature_entity_id,
-            "indoor": controller.indoor_temperature_entity_id,
+            # The plan follows the median of these.
+            "indoor": controller.indoor_temperature_entity_ids,
         },
+        "indoor_sensors": controller.indoor_sensors(),
         "now": {
             "indoor": state.indoor_temperature,
             "outdoor": state.actual_outdoor_temperature,
@@ -411,7 +414,8 @@ def _ws_temperature_sensors(
         vol.Required("type"): "kompromiss/save_sensors",
         vol.Required("entry_id"): str,
         vol.Required("outdoor"): str,
-        vol.Required("indoor"): str,
+        # One or more sensors; the plan follows their median.
+        vol.Required("indoor"): vol.Any([str], str),
     }
 )
 @websocket_api.require_admin
@@ -425,16 +429,12 @@ async def _ws_save_sensors(
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
 
-    available = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
-    for field in ("outdoor", "indoor"):
-        if msg[field] not in available:
-            connection.send_result(
-                msg["id"], {"saved": False, "field": field, "error": "not_a_sensor"}
-            )
-            return
-    if msg["outdoor"] == msg["indoor"]:
+    outdoor = msg["outdoor"]
+    indoor = entity_ids(msg["indoor"])
+    if error := _sensors_error(hass, outdoor, indoor):
+        field, message = error
         connection.send_result(
-            msg["id"], {"saved": False, "field": "indoor", "error": "same_sensor"}
+            msg["id"], {"saved": False, "field": field, "error": message}
         )
         return
 
@@ -442,9 +442,25 @@ async def _ws_save_sensors(
         entry,
         data={
             **entry.data,
-            ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: msg["outdoor"],
-            INDOOR_TEMPERATURE_SENSOR: msg["indoor"],
+            ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: outdoor,
+            INDOOR_TEMPERATURE_SENSOR: indoor,
         },
     )
-    await controller.async_set_sensors(msg["outdoor"], msg["indoor"])
+    await controller.async_set_sensors(outdoor, indoor)
     connection.send_result(msg["id"], {"saved": True})
+
+
+def _sensors_error(
+    hass: HomeAssistant, outdoor: str, indoor: list[str]
+) -> tuple[str, str] | None:
+    """The field and error that stop these sensors being saved, if any."""
+    if not indoor:
+        return "indoor", "sensor_required"
+    available = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+    if outdoor not in available:
+        return "outdoor", "not_a_sensor"
+    if any(entity_id not in available for entity_id in indoor):
+        return "indoor", "not_a_sensor"
+    if outdoor in indoor:
+        return "indoor", "same_sensor"
+    return None

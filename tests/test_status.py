@@ -57,7 +57,10 @@ async def test_status_asks_for_sensors_before_setup(hass):
     await setup(hass, entry)
 
     assert hass.states.get(STATUS).state == Status.SETUP
-    assert "Choose an outdoor and an indoor sensor" in hass.states.get(SUMMARY).state
+    assert (
+        "Choose an outdoor sensor and at least one indoor sensor"
+        in hass.states.get(SUMMARY).state
+    )
 
 
 async def test_without_a_device_kompromiss_only_plans(hass):

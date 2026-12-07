@@ -2,6 +2,7 @@
 // Draft handling for the settings form. Inputs hold text until saved, so a
 // half-typed number never reaches Home Assistant.
 import * as Result from "effect/Result";
+import { joinSensors, splitSensors } from "./indoor.js";
 export const GROUPS = [
   "sensors",
   "output",
@@ -13,26 +14,28 @@ export const GROUPS = [
 ];
 // The outdoor and indoor sensors belong to the integration's setup rather
 // than its options and are saved with their own command. The form shows them
-// as two more fields so they share the save bar with everything else.
+// as two more fields so they share the save bar with everything else. The
+// indoor field holds one or more sensors, joined with commas.
 export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
-export const SENSOR_DEFINITIONS = [OUTDOOR_SENSOR, INDOOR_SENSOR].map(
-  (key) => ({
-    key,
-    group: "sensors",
-    kind: "sensor",
-    default: "",
-    minimum: null,
-    maximum: null,
-    step: null,
-    unit: null,
-  }),
-);
+export const SENSOR_DEFINITIONS = [
+  [OUTDOOR_SENSOR, "sensor"],
+  [INDOOR_SENSOR, "sensors"],
+].map(([key, kind]) => ({
+  key,
+  group: "sensors",
+  kind,
+  default: "",
+  minimum: null,
+  maximum: null,
+  step: null,
+  unit: null,
+}));
 export function withSensors(settings, sensors) {
   return {
     ...settings,
     [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
-    [INDOOR_SENSOR]: sensors.indoor ?? "",
+    [INDOOR_SENSOR]: joinSensors(sensors.indoor),
   };
 }
 // Separate the sensor fields from the options. Sensors is null when neither
@@ -48,7 +51,7 @@ export function splitChanges(changes, saved) {
       ? null
       : {
           outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
-          indoor: String(indoor ?? saved[INDOOR_SENSOR] ?? ""),
+          indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
         };
   return { sensors, options };
 }
@@ -68,6 +71,9 @@ export function parseField(definition, raw) {
   const text = String(raw).trim();
   if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
     return Result.succeed(text);
+  }
+  if (definition.kind === "sensors") {
+    return Result.succeed(joinSensors(splitSensors(text)));
   }
   if (text === "") {
     return Result.fail("required");
@@ -133,16 +139,18 @@ export function crossFieldErrors(values) {
   ) {
     errors.lowest_simulated_temperature = "lowest_above_highest";
   }
-  // Planning needs both sensors, and two different ones.
+  // Planning needs an outdoor sensor and at least one indoor sensor, and the
+  // outdoor one cannot also count as indoors.
   for (const key of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
     if (values[key] === "") {
       errors[key] = "sensor_required";
     }
   }
+  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
   if (
     values[INDOOR_SENSOR] !== undefined &&
-    values[INDOOR_SENSOR] !== "" &&
-    values[INDOOR_SENSOR] === values[OUTDOOR_SENSOR]
+    outdoor !== "" &&
+    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
   ) {
     errors[INDOOR_SENSOR] ??= "same_sensor";
   }
