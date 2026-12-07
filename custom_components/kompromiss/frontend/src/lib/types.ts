@@ -126,6 +126,7 @@ export const SupplyStatus = Schema.Literals([
   "no_sensor",
   "waiting",
   "following",
+  "catching_up",
   "real_outdoor",
   "warmer",
   "colder",

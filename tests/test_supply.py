@@ -14,14 +14,20 @@ OUTDOOR = -5.0
 SENT = 5.0  # Kompromiss tells the heat pump it is warmer, so it heats less
 
 
-def _watch(supply_for, minutes=60, sent=SENT, step=60.0):
+def _watch(supply_for, minutes=60, sent=SENT, step=60.0, outdoor_for=None):
     monitor = SupplyMonitor()
     monitor.curve = (SLOPE, INTERCEPT)
     now = 0.0
     while now <= minutes * 60:
-        monitor.update(now, supply_for(now), sent, OUTDOOR)
+        outdoor = OUTDOOR if outdoor_for is None else outdoor_for(now)
+        monitor.update(now, supply_for(now), sent, outdoor)
         now += step
     return monitor, now - step
+
+
+# Where the supply starts when Kompromiss takes over: the heat for the real
+# outdoor temperature, 10 °C away from the heat for the temperature sent.
+START = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
 
 
 def test_following_the_sent_temperature():
@@ -35,6 +41,40 @@ def test_following_the_real_outdoor_temperature_means_not_connected():
     monitor, now = _watch(lambda _now: heat_curve(SLOPE, INTERCEPT, OUTDOOR))
 
     assert monitor.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+
+
+def test_slow_water_moving_towards_the_sent_temperature_is_catching_up():
+    """The water cools 2 °C an hour, far slower than the sent value changed."""
+    monitor, now = _watch(lambda now: START - 2.0 * now / 3600, minutes=75)
+
+    assert monitor.status(now, configured=True) is SupplyStatus.CATCHING_UP
+
+
+def test_movement_the_real_outdoor_temperature_explains_is_not_catching_up():
+    """A heat pump that ignores its input moves with the real outdoor temperature."""
+
+    def outdoor(now):
+        return OUTDOOR + 2.0 * now / 3600
+
+    monitor, now = _watch(
+        lambda now: heat_curve(SLOPE, INTERCEPT, outdoor(now)),
+        minutes=75,
+        outdoor_for=outdoor,
+    )
+
+    assert monitor.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+
+
+def test_water_that_stops_short_is_no_longer_catching_up():
+    """Once the supply stops moving, the gap to the heat curve counts again."""
+    stops_at = 45 * 60
+
+    def supply(now):
+        return START - 3.5 * min(now, stops_at) / stops_at
+
+    monitor, now = _watch(supply, minutes=120)
+
+    assert monitor.status(now, configured=True) is SupplyStatus.WARMER
 
 
 @pytest.mark.parametrize(

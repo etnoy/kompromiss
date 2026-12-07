@@ -215,8 +215,10 @@
   const supply = $derived(snapshot.supply);
   const unexplained = $derived(snapshot.model.unexplained_heat);
 
-  // Statuses that need explaining: the heat pump is not doing what it is sent.
+  // Statuses that need explaining: the heat pump is not, or not yet, doing
+  // what it is sent.
   const supplyNotes: Partial<Record<SupplyStatus, MessageKey>> = {
+    catching_up: "supply_note_catching_up",
     real_outdoor: "supply_note_real_outdoor",
     warmer: "supply_note_warmer",
     colder: "supply_note_colder",
