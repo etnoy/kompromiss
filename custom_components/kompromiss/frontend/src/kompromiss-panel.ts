@@ -38,7 +38,6 @@ export class KompromissPanel extends HTMLElement {
   declare shadowRoot: ShadowRoot;
 
   private readonly hassStore = writable<HomeAssistant | null>(null);
-  private readonly narrowStore = writable(false);
   private session: PanelSession | null = null;
   private component: ReturnType<typeof mount> | undefined;
   private current: HomeAssistant | null = null;
@@ -57,10 +56,6 @@ export class KompromissPanel extends HTMLElement {
     }
   }
 
-  set narrow(value: boolean) {
-    this.narrowStore.set(value);
-  }
-
   connectedCallback() {
     if (this.component) {
       return;
@@ -77,7 +72,6 @@ export class KompromissPanel extends HTMLElement {
       target: this.shadowRoot,
       props: {
         hass: this.hassStore,
-        narrow: this.narrowStore,
         session: this.session,
       },
     });

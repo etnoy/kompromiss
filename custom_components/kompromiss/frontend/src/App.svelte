@@ -13,18 +13,15 @@
 
   let {
     hass,
-    narrow,
     session,
   }: {
     hass: Readable<HomeAssistant | null>;
-    narrow: Readable<boolean>;
     session: PanelSession;
   } = $props();
 
   // The custom element pushes Home Assistant updates through stores; read
   // them as reactive values.
   const hassValue = $derived(fromStore(hass));
-  const narrowValue = $derived(fromStore(narrow));
   const sessionValue = $derived(fromStore(session.state));
 
   let view = $state<View>("forecast");
@@ -69,6 +66,26 @@
     }
   });
 
+  // The panel has no sidebar entry; people open it from the integration's
+  // page. Return there the way Home Assistant's own subpages do: step back
+  // through history, or navigate when the panel was opened directly.
+  function back() {
+    if (globalThis.history.length > 1) {
+      globalThis.history.back();
+
+      return;
+    }
+
+    globalThis.history.replaceState(
+      null,
+      "",
+      "/config/integrations/integration/kompromiss",
+    );
+    globalThis.dispatchEvent(
+      new CustomEvent("location-changed", { detail: { replace: true } }),
+    );
+  }
+
   function selectEntry(event: Event & { currentTarget: HTMLSelectElement }) {
     void session.select(event.currentTarget.value);
   }
@@ -77,8 +94,19 @@
 <div class="kmp-root" data-mode={dark ? "dark" : "light"}>
   <div class="kmp-app">
     <header class="kmp-toolbar">
-      <ha-menu-button hass={current} narrow={narrowValue.current}
-      ></ha-menu-button>
+      <button
+        type="button"
+        class="kmp-back"
+        aria-label={t("back")}
+        title={t("back")}
+        onclick={back}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"
+          />
+        </svg>
+      </button>
       <h1>{t("title")}</h1>
     </header>
 

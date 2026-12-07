@@ -21892,6 +21892,7 @@ function EntityPicker($$anchor, $$props) {
 // custom_components/kompromiss/frontend/src/lib/i18n/en.json
 var en_default = {
   title: "Kompromiss",
+  back: "Back",
   view_forecast: "Forecast",
   view_settings: "Settings",
   entry: "Heat pump",
@@ -22154,6 +22155,7 @@ var en_default = {
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
 var sv_default = {
   title: "Kompromiss",
+  back: "Tillbaka",
   view_forecast: "Prognos",
   view_settings: "Inst\xE4llningar",
   entry: "V\xE4rmepump",
@@ -24088,13 +24090,11 @@ var root_58 = from_html(
   1,
 );
 var root_67 = from_html(
-  `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><ha-menu-button></ha-menu-button> <h1> </h1></header> <main><!></main></div></div>`,
-  2,
+  `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><button type="button" class="kmp-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"></path></svg></button> <h1> </h1></header> <main><!></main></div></div>`,
 );
 function App($$anchor, $$props) {
   push($$props, true);
   const hassValue = user_derived(() => fromStore($$props.hass));
-  const narrowValue = user_derived(() => fromStore($$props.narrow));
   const sessionValue = user_derived(() => fromStore($$props.session.state));
   let view = state("forecast");
   const current = user_derived(() => get(hassValue).current);
@@ -24126,20 +24126,28 @@ function App($$anchor, $$props) {
       reload();
     }
   });
+  function back() {
+    if (globalThis.history.length > 1) {
+      globalThis.history.back();
+      return;
+    }
+    globalThis.history.replaceState(
+      null,
+      "",
+      "/config/integrations/integration/kompromiss",
+    );
+    globalThis.dispatchEvent(
+      new CustomEvent("location-changed", { detail: { replace: true } }),
+    );
+  }
   function selectEntry(event2) {
     void $$props.session.select(event2.currentTarget.value);
   }
   var div = root_67();
   var div_1 = child(div);
   var header = child(div_1);
-  var ha_menu_button = child(header);
-  template_effect(() =>
-    set_custom_element_data(ha_menu_button, "hass", get(current)),
-  );
-  template_effect(() =>
-    set_custom_element_data(ha_menu_button, "narrow", get(narrowValue).current),
-  );
-  var h1 = sibling(ha_menu_button, 2);
+  var button = child(header);
+  var h1 = sibling(button, 2);
   var text2 = only_child(h1, true);
   reset(header);
   var main = sibling(header, 2);
@@ -24232,10 +24240,10 @@ function App($$anchor, $$props) {
       var fragment_4 = root_58();
       var div_5 = first_child(fragment_4);
       var nav = child(div_5);
-      var button = child(nav);
-      var text_5 = only_child(button, true);
-      var button_1 = sibling(button, 2);
-      var text_6 = only_child(button_1, true);
+      var button_1 = child(nav);
+      var text_5 = only_child(button_1, true);
+      var button_2 = sibling(button_1, 2);
+      var text_6 = only_child(button_2, true);
       reset(nav);
       var node_4 = sibling(nav, 2);
       {
@@ -24331,13 +24339,13 @@ function App($$anchor, $$props) {
         ($0, $1, $2) => {
           set_attribute2(nav, "aria-label", $0);
           set_attribute2(
-            button,
+            button_1,
             "aria-current",
             get(view) === "forecast" ? "page" : void 0,
           );
           set_text(text_5, $1);
           set_attribute2(
-            button_1,
+            button_2,
             "aria-current",
             get(view) === "settings" ? "page" : void 0,
           );
@@ -24349,8 +24357,8 @@ function App($$anchor, $$props) {
           () => get(t)("view_settings"),
         ],
       );
-      delegated("click", button, () => set(view, "forecast"));
-      delegated("click", button_1, () => set(view, "settings"));
+      delegated("click", button_1, () => set(view, "forecast"));
+      delegated("click", button_2, () => set(view, "settings"));
       append($$anchor2, fragment_4);
     };
     if_block(node, ($$render) => {
@@ -24370,12 +24378,15 @@ function App($$anchor, $$props) {
   reset(div_1);
   reset(div);
   template_effect(
-    ($0) => {
+    ($0, $1, $2) => {
       set_attribute2(div, "data-mode", get(dark) ? "dark" : "light");
-      set_text(text2, $0);
+      set_attribute2(button, "aria-label", $0);
+      set_attribute2(button, "title", $1);
+      set_text(text2, $2);
     },
-    [() => get(t)("title")],
+    [() => get(t)("back"), () => get(t)("back"), () => get(t)("title")],
   );
+  delegated("click", button, back);
   append($$anchor, div);
   pop();
 }
@@ -26435,6 +26446,46 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   display: flex;
   position: sticky;
   top: 0;
+}
+
+.kmp-back {
+  width: 48px;
+  height: 48px;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  display: inline-flex;
+}
+
+.kmp-back:hover {
+  background: currentColor;
+}
+
+@supports (color: color-mix(in lab, red, red)) {
+  .kmp-back:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+.kmp-back:focus-visible {
+  outline-offset: -2px;
+  outline: 2px solid;
+}
+
+.kmp-back svg {
+  fill: currentColor;
+  width: 24px;
+  height: 24px;
+}
+
+:host-context([dir="rtl"]) .kmp-back svg {
+  transform: scaleX(-1);
 }
 
 .kmp-toolbar h1 {
@@ -28856,7 +28907,6 @@ function bundleVersion() {
 }
 var KompromissPanel = class extends HTMLElement {
   hassStore = writable(null);
-  narrowStore = writable(false);
   session = null;
   component;
   current = null;
@@ -28871,9 +28921,6 @@ var KompromissPanel = class extends HTMLElement {
       void this.session.connect(value.connection);
     }
   }
-  set narrow(value) {
-    this.narrowStore.set(value);
-  }
   connectedCallback() {
     if (this.component) {
       return;
@@ -28887,7 +28934,6 @@ var KompromissPanel = class extends HTMLElement {
       target: this.shadowRoot,
       props: {
         hass: this.hassStore,
-        narrow: this.narrowStore,
         session: this.session,
       },
     });
