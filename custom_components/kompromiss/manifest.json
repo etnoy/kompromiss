@@ -4,6 +4,10 @@
   "codeowners": [
     "@etnoy"
   ],
+  "after_dependencies": [
+    "nordpool",
+    "tibber"
+  ],
   "config_flow": true,
   "dependencies": [
     "frontend",

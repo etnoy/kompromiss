@@ -83,11 +83,11 @@
         "description": "Configure electricity pricing settings.",
         "data": {
           "electricity_price_enabled": "Enable Electricity Price Integration",
-          "electricity_price_area": "Electricity Price Area"
+          "electricity_price_source": "Price source"
         },
         "data_description": {
           "electricity_price_enabled": "Enable integration with electricity price data to optimize heating based on energy costs.",
-          "electricity_price_area": "Only needed when the Nord Pool integration has several areas. Leave empty to use its first area. The currency comes from Nord Pool."
+          "electricity_price_source": "Where prices come from: a price area of the official Nord Pool integration, the official Tibber integration, or a sensor with today's and tomorrow's prices, such as Nordpool from HACS or Energi Data Service."
         }
       }
     }

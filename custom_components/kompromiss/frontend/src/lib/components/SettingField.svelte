@@ -35,12 +35,22 @@
     // Home Assistant, once its entity picker is loaded; null keeps the
     // panel's own list.
     hass?: unknown;
-    // Where prices come from, for the price area field.
+    // The price sources to choose from, for the price source field.
     price?: Snapshot["price"] | null;
     onchange: (value: DraftValue) => void;
   } = $props();
 
   const id = $derived(`kmp-${definition.key}`);
+
+  const providers = ["nordpool", "tibber", "sensor"] as const;
+
+  const chosenSource = $derived(
+    price?.sources.find((source) => source.id === String(value)) ?? null,
+  );
+
+  // A chosen source that is gone, such as a sensor that has not loaded yet,
+  // stays visible instead of looking unset.
+  const missingSource = $derived(String(value) !== "" && chosenSource === null);
 
   // The outdoor and indoor sensors cannot be left empty; planning needs both.
   const required = $derived(definition.group === "sensors");
@@ -163,28 +173,45 @@
       <small id="{id}-error" class="error">{error}</small>
     {/if}
   </div>
-{:else if definition.kind === "price_area"}
+{:else if definition.kind === "price_source"}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
-    {#if (price?.areas.length ?? 0) > 1}
+    {#if (price?.sources.length ?? 0) > 0 || String(value)}
       <label for={id}>{label}</label>
       <select
         {id}
-        value={String(value) || (price?.area ?? "")}
-        aria-describedby="{id}-help"
+        value={String(value)}
+        aria-invalid={error === null ? undefined : "true"}
+        aria-describedby="{id}-help{error === null ? '' : ` ${id}-error`}"
         onchange={(event) => onchange(event.currentTarget.value)}
       >
-        {#each price?.areas ?? [] as area (area)}
-          <option value={area}>{area}</option>
+        <!-- Nothing is chosen for the user; prices wait until they pick. -->
+        <option value="" disabled={String(value) !== ""}>
+          {t("price_source_choose")}
+        </option>
+        {#if missingSource}
+          <option value={String(value)}>{String(value)}</option>
+        {/if}
+        {#each providers as provider (provider)}
+          {@const choices = (price?.sources ?? []).filter(
+            (source) => source.provider === provider,
+          )}
+          {#if choices.length > 0}
+            <optgroup label={t(`price_provider_${provider}`)}>
+              {#each choices as source (source.id)}
+                <option value={source.id}>{source.name}</option>
+              {/each}
+            </optgroup>
+          {/if}
         {/each}
       </select>
-      <small id="{id}-help" class="hint">{t("price_source_choose")}</small>
-    {:else if price?.area}
-      <p class="hint">
-        {t("price_source", {
-          area: price.area,
-          currency: price.currency ?? "",
-        })}
-      </p>
+      {#if error !== null}
+        <small id="{id}-error" class="error">{error}</small>
+      {/if}
+      <small id="{id}-help" class="hint">
+        {chosenSource?.currency
+          ? t("price_source", { currency: chosenSource.currency })
+          : ""}
+      </small>
     {:else}
       <p class="hint">{t("price_source_missing")}</p>
     {/if}

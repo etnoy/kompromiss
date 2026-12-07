@@ -1,6 +1,6 @@
 """Repositories: the only code that reads from or writes to Home Assistant.
 
-Each repository wraps one kind of input or output (entity states, Nord Pool
+Each repository wraps one kind of input or output (entity states, electricity
 prices, weather forecasts, the device that feeds the heat pump, the stored
 learned heat) and returns plain data, mostly the types in models.py. Home
 Assistant errors are turned into the errors in error.py.

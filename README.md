@@ -14,7 +14,7 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * Sophisticated temperature control thanks to using an Model Predictive Control (MPC) algorithm
 * Simulation of outdoor temperature to control heater
 * By default: heat regulation in order to stabilize indoor temperature
-* If enabled, import nordpool electricity prices and optimize when heat is produced
+* If enabled, plans around electricity prices and moves heat to cheap hours. Prices come from a source you choose in the panel: a price area of the official Nord Pool integration, the official Tibber integration, or any sensor that keeps today's and tomorrow's prices in its attributes (Nordpool from HACS, Energi Data Service, ENTSO-e and similar). Kompromiss never picks a source on its own. Prices per hour, half hour or quarter hour all work, in kronor, öre, euro or cents per kWh or MWh: the unit is read from the source and the prices are converted to the currency per kWh. Prices are placed by their timestamps, so a missing hour or the repeated hour when the clocks go back cannot shift them, and the plan never runs on a made-up price for a gap
 * Fully configurable: control parameters, thermal model, weights, prediction horizon etc.
 * Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone. With floor heating, a second state models the concrete slab
 * Plans from one or more indoor sensors. With several, it follows their median, so a room warmed by the sun or a fireplace does not turn down the heat for the whole house. With three or more, one odd room cannot move the reading at all. `sensor.kompromiss_indoor_temperature` shows the median, with each sensor's reading in its `sensors` attribute and any more than 1.5 °C from the median in `outliers`
@@ -30,7 +30,7 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * Home Assistant 2026.1 or newer
 * A device that stands in for the heat pump's outdoor sensor and shows up in Home Assistant as a number entity, such as an Ohmigo Ohm on WiFi
 * HACS
-* Nordpool integration (Official, not from HACS)
+* For price planning: the official Nord Pool or Tibber integration, or a price sensor such as Nordpool from HACS or Energi Data Service
 * Outdoor temperature sensor available in HA
 * One or more indoor temperature sensors available in HA
 
@@ -42,7 +42,7 @@ Your heating will also depend on Home Assistant and on the device that feeds the
 * Watch the plan for a while. When you trust it, choose your device under Settings, Heat pump input
 
 # Admin panel
-Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor sensor and one or more indoor sensors, listing each sensor with its current reading. With several indoor sensors, the forecast view shows them on one scale with a line at the median the plan follows. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor sensor and one or more indoor sensors, listing each sensor with its current reading. With several indoor sensors, the forecast view shows them on one scale with a line at the median the plan follows. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and electricity prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
 
 The forecast view also looks back. Left of "now", the chart shows the measured indoor temperature next to what a plan made one, three or six hours earlier expected for the same moment, with the difference filled in. The other panels continue to the left as well: what the heat pump was told, the heat the model estimates that gave, the price and the outdoor temperature. Above the chart, one sentence says how far off the forecasts were over the last 24 hours and whether the house tended to end up warmer or colder. If the three-hour forecasts keep missing by more than a few tenths of a degree in the same direction, check the house model's settings (thermal resistance and thermal mass). Plans made while Kompromiss was paused are left out, because the heat pump never got them. Kompromiss keeps two days of history in Home Assistant's `.storage` folder, so it survives a restart.
 
@@ -66,7 +66,7 @@ history_hours: 3
 
 The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump, the indoor temperature against your target, and the planned indoor temperature, heat output and electricity price for the next hours. To the left of now it shows the measured indoor temperature and, as a dashed line, the forecast made three hours earlier, and it says how close the two stayed. The switch in its corner pauses Kompromiss. Admins also get a link to the panel.
 
-The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the Nord Pool integration already show every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
+The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the price source already shows every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
 
 To build the same overview from Home Assistant's own cards:
 

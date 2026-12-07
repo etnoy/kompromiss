@@ -49,7 +49,13 @@ function snapshot(entryId: string) {
     model: { unexplained_heat: null, residual: null, learning: null },
     readiness: [],
     prices: [],
-    price: { enabled: false, area: null, currency: null, areas: [] },
+    price: {
+      enabled: false,
+      source: null,
+      sources: [
+        { id: "tibber", provider: "tibber", name: "Tibber", currency: "SEK" },
+      ],
+    },
     weather: { entity_id: null, updated_at: null, error: null },
     output: { entity_id: null, value: null, source: null, error: null },
     settings: { target_temperature: 21 },

@@ -1,5 +1,7 @@
 """PlanningService, tested with fake repositories instead of Home Assistant."""
 
+from datetime import UTC, datetime
+
 from custom_components.kompromiss import const
 from custom_components.kompromiss.error import PriceError, WeatherError
 from custom_components.kompromiss.models import (
@@ -8,6 +10,7 @@ from custom_components.kompromiss.models import (
     ForecastPoint,
     OutputCommand,
     OutputSource,
+    PriceProvider,
     PriceSource,
     TrackedEntities,
 )
@@ -46,13 +49,13 @@ class FakePrices:
         self.calls = 0
 
     def sources(self) -> list[PriceSource]:
-        return [PriceSource("nordpool", "SE3", "SEK")]
+        return [PriceSource("nordpool:SE3", PriceProvider.NORD_POOL, "SE3", "SEK")]
 
-    def source(self, area: str | None) -> PriceSource | None:
-        return self.sources()[0]
+    def source(self, source_id: str | None) -> PriceSource | None:
+        return next((s for s in self.sources() if s.id == source_id), None)
 
     async def async_next_24h(
-        self, area: str | None = None
+        self, source_id: str | None = None
     ) -> list[ElectricityPriceData]:
         self.calls += 1
         if self.error:
@@ -314,3 +317,36 @@ async def test_learned_heat_is_restored_saved_on_change_and_cleared():
     await service.async_clear_learned_heat()
     assert service.state.unexplained_heat == 0.0
     assert store.saved["disturbance"] == 0.0
+
+
+async def test_prices_for_quarters_that_are_over_are_dropped_before_planning():
+    clock = Clock()
+    start = clock.now - clock.now % 900
+
+    def iso(moment: float) -> str:
+        return datetime.fromtimestamp(moment, UTC).isoformat()
+
+    prices = FakePrices(
+        [
+            ElectricityPriceData(
+                iso(start + 900 * step), iso(start + 900 * (step + 1)), float(step)
+            )
+            for step in range(40)
+        ]
+    )
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        prices,
+        clock=clock,
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+
+    await service.async_plan()
+    assert service.state.electricity_price[0].price == 0.0
+
+    # Three quarters later the prices from the last fetch are still used, but
+    # the plan's first step is the quarter going on now.
+    clock.now += 3 * 900
+    await service.async_plan()
+    assert prices.calls == 1
+    assert service.state.electricity_price[0].price == 3.0

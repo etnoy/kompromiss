@@ -83,11 +83,11 @@
         "description": "Konfigurera inställningar för elpriser.",
         "data": {
           "electricity_price_enabled": "Aktivera elprisstyrning",
-          "electricity_price_area": "Elpriscellområde"
+          "electricity_price_source": "Priskälla"
         },
         "data_description": {
           "electricity_price_enabled": "Aktivera elprisstyrning.",
-          "electricity_price_area": "Behövs bara när Nord Pool-integrationen har flera områden. Lämna tomt för att använda det första. Valutan hämtas från Nord Pool."
+          "electricity_price_source": "Var priserna kommer från: ett elområde i den officiella Nord Pool-integrationen, den officiella Tibber-integrationen eller en sensor med dagens och morgondagens priser, som Nordpool från HACS eller Energi Data Service."
         }
       }
     }

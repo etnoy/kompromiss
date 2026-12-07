@@ -10,11 +10,12 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any, Final
 
 from ..const import (
-    ELECTRICITY_PRICE_AREA,
     ELECTRICITY_PRICE_ENABLED,
+    ELECTRICITY_PRICE_SOURCE,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
     HEAT_CURVE_INTERCEPT,
     HEAT_CURVE_SLOPE,
@@ -31,6 +32,7 @@ from ..contracts import (
 from ..error import PriceError
 from ..indoor import combine, outlier
 from ..models import OutputCommand, OutputSource, PriceSource, TrackedEntities
+from ..price_data import ended
 from ..regulator.mpc import MPCRegulator
 from ..reported import ReportedCheck
 from ..state import ControllerState
@@ -91,8 +93,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # real outdoor temperature.
         self._enabled = True
         self._price_control_enabled = False
-        # The Nord Pool area to use when it has several; empty for the first.
-        self._price_area = ""
+        # The chosen price source's ID; empty until the user chooses one.
+        self._price_source = ""
         self._price_last_updated_at: float | None = None
         self._price_error: str | None = None
         self._solved_at: float | None = None
@@ -142,12 +144,12 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._price_control_enabled
 
     def price_source(self) -> PriceSource | None:
-        """The Nord Pool area and currency prices come from."""
-        return self._prices.source(self._price_area)
+        """The chosen price source, or None when none is chosen or it is gone."""
+        return self._prices.source(self._price_source)
 
-    def price_areas(self) -> list[str]:
-        """The areas Nord Pool has, for choosing between them."""
-        return [source.area for source in self._prices.sources()]
+    def price_sources(self) -> list[PriceSource]:
+        """Every source the user can choose prices from."""
+        return self._prices.sources()
 
     @property
     def outdoor_temperature_entity_id(self) -> str | None:
@@ -275,7 +277,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         price_control_enabled = options.get(
             ELECTRICITY_PRICE_ENABLED, self._price_control_enabled
         )
-        price_area = str(options.get(ELECTRICITY_PRICE_AREA, self._price_area)).strip()
+        price_source = str(
+            options.get(ELECTRICITY_PRICE_SOURCE, self._price_source)
+        ).strip()
 
         self._regulator.update_parameters_from_options(options)
 
@@ -301,12 +305,12 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if self.weather.set_entity(weather):
             self._state.outdoor_forecast = []
 
-        if price_area != self._price_area:
+        if price_source != self._price_source:
             self._state.electricity_price = []
             self._price_last_updated_at = None
             self._price_error = None
         self._price_control_enabled = price_control_enabled
-        self._price_area = price_area
+        self._price_source = price_source
 
     async def async_restore(self) -> None:
         """Continue from the heat learned before the restart."""
@@ -417,6 +421,12 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             or now - self._price_last_updated_at >= ELECTRICITY_PRICE_UPDATE_INTERVAL
         ):
             await self._async_update_prices()
+        # The plan's first step is now, so prices for quarter hours that are
+        # over since the last fetch would shift every price by that much.
+        moment = datetime.fromtimestamp(now, UTC)
+        self._state.electricity_price = [
+            point for point in self._state.electricity_price if not ended(point, moment)
+        ]
 
         if self._price_control_enabled and not self._state.electricity_price:
             return False
@@ -447,7 +457,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
     async def _async_update_prices(self) -> None:
         try:
             self._state.electricity_price = await self._prices.async_next_24h(
-                self._price_area
+                self._price_source
             )
             if not self._state.electricity_price:
                 _LOGGER.error("No electricity price data was fetched")

@@ -13,7 +13,7 @@ from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.error import PriceError
 from custom_components.kompromiss.models import ElectricityPriceData
 from custom_components.kompromiss.repositories import PriceRepository
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry, mock_entry
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
 OPTIONS = {const.PREDICTION_HORIZON: 8}
@@ -55,12 +55,41 @@ async def test_old_default_weights_are_replaced_on_upgrade(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert old_default.minor_version == chosen.minor_version == 4
+    assert old_default.minor_version == chosen.minor_version == 5
     assert const.TEMPERATURE_DEVIATION_PENALTY not in old_default.options
     assert const.ENERGY_COST_PENALTY not in old_default.options
     assert const.SIMULATED_OUTDOOR_MOVE_PENALTY not in old_default.options
     assert chosen.options[const.TEMPERATURE_DEVIATION_PENALTY] == 250.0
     assert chosen.options[const.ENERGY_COST_PENALTY] == 40.0
+
+
+@pytest.mark.parametrize(
+    ("options", "source"),
+    [
+        # A chosen area keeps it.
+        ({const.ELECTRICITY_PRICE_AREA: "SE4"}, "nordpool:SE4"),
+        # Price planning on with no area used Nord Pool's first, so that is
+        # written out.
+        ({const.ELECTRICITY_PRICE_ENABLED: True}, "nordpool:SE3"),
+        # With price planning off nothing was in use, so the user chooses.
+        ({}, None),
+    ],
+)
+async def test_the_nord_pool_area_becomes_a_price_source(hass, options, source):
+    MockConfigEntry(
+        domain="nordpool", data={"areas": ["SE3", "SE4"], "currency": "SEK"}
+    ).add_to_hass(hass)
+    hass.states.async_set(OUTDOOR, "-2.0")
+    hass.states.async_set(INDOOR, "20.5")
+    entry = mock_entry(**OPTIONS, **{const.ELECTRICITY_PRICE_AREA: "", **options})
+    entry.add_to_hass(hass)
+    with patch.object(PriceRepository, "async_next_24h", return_value=[]):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.minor_version == 5
+    assert const.ELECTRICITY_PRICE_AREA not in entry.options
+    assert entry.options.get(const.ELECTRICITY_PRICE_SOURCE) == source
 
 
 async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
@@ -86,6 +115,48 @@ async def test_dashboard_card_loads_on_every_page_until_the_entry_is_removed(has
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert card_url not in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+
+
+async def test_the_panel_lists_price_sources_and_shows_the_chosen_one(
+    hass, hass_ws_client
+):
+    MockConfigEntry(
+        domain="nordpool", data={"areas": ["SE3"], "currency": "SEK"}
+    ).add_to_hass(hass)
+    hass.states.async_set(
+        "sensor.energi_data_service",
+        "2.1",
+        {
+            "friendly_name": "Energi Data Service",
+            "unit_of_measurement": "DKK/kWh",
+            "raw_today": [{"hour": "2026-12-07T13:00:00+01:00", "price": 2.1}],
+        },
+    )
+    entry = await setup(hass, electricity_price_source="sensor.energi_data_service")
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    price = (await receive(client))["event"]["price"]
+
+    sensor = {
+        "id": "sensor.energi_data_service",
+        "provider": "sensor",
+        "name": "Energi Data Service",
+        "currency": "DKK",
+    }
+    assert price["source"] == sensor
+    assert price["sources"] == [
+        {
+            "id": "nordpool:SE3",
+            "provider": "nordpool",
+            "name": "SE3",
+            "currency": "SEK",
+        },
+        sensor,
+    ]
 
 
 async def test_subscribe_sends_a_plan(hass, hass_ws_client):
@@ -276,7 +347,7 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
             hass,
             prediction_horizon=64,
             electricity_price_enabled=True,
-            electricity_price_area="SE3",
+            electricity_price_source="nordpool:SE3",
         )
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -291,7 +362,7 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
     prices = [ElectricityPriceData("", "", 1.0)] * 32
     price_options = {
         "electricity_price_enabled": True,
-        "electricity_price_area": "SE3",
+        "electricity_price_source": "nordpool:SE3",
     }
 
     with patch.object(PriceRepository, "async_next_24h", return_value=[]):
@@ -312,7 +383,7 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
 async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     price_options = {
         "electricity_price_enabled": True,
-        "electricity_price_area": "SE3",
+        "electricity_price_source": "nordpool:SE3",
     }
 
     with patch.object(

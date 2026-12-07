@@ -444,7 +444,7 @@
     {pastHours}
     prices={snapshot.prices}
     priceEnabled={snapshot.price.enabled}
-    currency={snapshot.price.currency}
+    currency={snapshot.price.source?.currency ?? null}
     {target}
     {minimum}
     {maximum}

@@ -20,9 +20,9 @@ class Setting:
 
     key: str
     group: str
-    # "number", "integer", "boolean", "text", "sensor", "price_area" (one of
-    # the areas Nord Pool is set up for), "output" (a number entity) or
-    # "weather" (a weather entity with an hourly forecast)
+    # "number", "integer", "boolean", "text", "sensor", "price_source" (a
+    # Nord Pool area, Tibber or a price sensor), "output" (a number entity)
+    # or "weather" (a weather entity with an hourly forecast)
     kind: str
     default: Any
     minimum: float | None = None
@@ -33,29 +33,24 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind in ("text", "price_area"):
+        if self.kind == "text":
             return vol.All(str, vol.Strip, vol.Length(max=16))
-        if self.kind == "sensor":
-            # A sensor entity ID, or empty for none.
-            return vol.All(
-                str, vol.Strip, vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+$"))
-            )
-        if self.kind == "output":
-            # A number or input_number entity ID, or empty for none.
-            return vol.All(
-                str,
-                vol.Strip,
-                vol.Any("", vol.Match(r"^(number|input_number)\.[a-z0-9_]+$")),
-            )
-        if self.kind == "weather":
-            # A weather entity ID, or empty for none.
-            return vol.All(
-                str, vol.Strip, vol.Any("", vol.Match(r"^weather\.[a-z0-9_]+$"))
-            )
+        if self.kind in _CHOICES:
+            # An entity ID or another choice of this kind, or empty for none.
+            return vol.All(str, vol.Strip, vol.Any("", vol.Match(_CHOICES[self.kind])))
         coerce = int if self.kind == "integer" else float
         return vol.All(
             vol.Coerce(coerce), vol.Range(min=self.minimum, max=self.maximum)
         )
+
+
+_CHOICES: dict[str, str] = {
+    "sensor": r"^sensor\.[a-z0-9_]+$",
+    "output": r"^(number|input_number)\.[a-z0-9_]+$",
+    "weather": r"^weather\.[a-z0-9_]+$",
+    # "nordpool:<area>", "tibber" or a price sensor.
+    "price_source": r"^(nordpool:\S+|tibber|sensor\.[a-z0-9_]+)$",
+}
 
 
 SETTINGS: tuple[Setting, ...] = (
@@ -97,13 +92,12 @@ SETTINGS: tuple[Setting, ...] = (
         "boolean",
         const.DEFAULT_ELECTRICITY_PRICE_ENABLED,
     ),
-    # Only matters when Nord Pool is set up for several areas; empty uses
-    # the first. The currency always comes from Nord Pool.
+    # The user always chooses; empty plans without prices until they do.
     Setting(
-        const.ELECTRICITY_PRICE_AREA,
+        const.ELECTRICITY_PRICE_SOURCE,
         "price",
-        "price_area",
-        const.DEFAULT_ELECTRICITY_PRICE_AREA,
+        "price_source",
+        const.DEFAULT_ELECTRICITY_PRICE_SOURCE,
     ),
     # Sending the temperature
     Setting(

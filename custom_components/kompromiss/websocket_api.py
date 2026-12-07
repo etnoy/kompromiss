@@ -32,6 +32,7 @@ from .const import (
 from .controller import TemperatureController
 from .history import LEADS, accuracy
 from .indoor import entity_ids
+from .models import PriceSource
 from .repositories import EntityRepository, WeatherRepository
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
@@ -169,14 +170,25 @@ def snapshot(
     }
 
 
+def _price_source(source: PriceSource) -> dict[str, Any]:
+    return {
+        "id": source.id,
+        "provider": str(source.provider),
+        "name": source.name,
+        "currency": source.currency,
+    }
+
+
 def _price(controller: TemperatureController) -> dict[str, Any]:
-    """Where prices come from: Nord Pool's own area and currency."""
+    """The chosen price source, and every one the user can choose."""
     source = controller.planning.price_source()
     return {
         "enabled": controller.planning.price_control_enabled,
-        "area": source.area if source else None,
-        "currency": source.currency if source else None,
-        "areas": controller.planning.price_areas(),
+        # None until the user chooses one.
+        "source": _price_source(source) if source else None,
+        "sources": [
+            _price_source(choice) for choice in controller.planning.price_sources()
+        ],
     }
 
 

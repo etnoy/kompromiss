@@ -25,15 +25,15 @@ class EntityReader(Protocol):
 
 class PriceReader(Protocol):
     def sources(self) -> list[PriceSource]:
-        """Every price area there is."""
+        """Every price source the user can choose."""
         ...
 
-    def source(self, area: str | None) -> PriceSource | None:
-        """The chosen area, or the first when it is missing."""
+    def source(self, source_id: str | None) -> PriceSource | None:
+        """The chosen source, or None when none is chosen or it is gone."""
         ...
 
     async def async_next_24h(
-        self, area: str | None = None
+        self, source_id: str | None = None
     ) -> list[ElectricityPriceData]:
         """Prices for the next 24 hours, raising PriceError on failure."""
         ...
