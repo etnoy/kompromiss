@@ -57,7 +57,7 @@ class EnabledSwitch(SwitchEntity, RestoreEntity):
 
     @property
     def is_on(self) -> bool:
-        return self._controller.enabled
+        return self._controller.planning.enabled
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._controller.async_set_enabled(True)

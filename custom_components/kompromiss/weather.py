@@ -17,9 +17,9 @@ from typing import Any, Final
 import numpy as np
 
 from .const import WEATHER_UPDATE_INTERVAL
+from .contracts import WeatherReader
 from .error import WeatherError
 from .models import ForecastPoint
-from .repositories import WeatherRepository
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ FORECAST_BLEND_TIME: Final = 3 * 3600
 class WeatherForecast:
     """The weather entity the plan follows and its last forecast."""
 
-    def __init__(self, repository: WeatherRepository) -> None:
+    def __init__(self, repository: WeatherReader) -> None:
         self._repository = repository
         self.entity_id: str | None = None
         self.points: list[ForecastPoint] = []

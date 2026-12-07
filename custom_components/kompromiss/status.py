@@ -116,16 +116,16 @@ _DIFFERENCES: Final = ("offset",)
 def report(controller: TemperatureController) -> Report:
     """Work out the status, most pressing first."""
     if not (
-        controller.outdoor_temperature_entity_id
-        and controller.indoor_temperature_entity_ids
+        controller.planning.outdoor_temperature_entity_id
+        and controller.planning.indoor_temperature_entity_ids
     ):
         return Report(Status.SETUP, "setup")
-    if not controller.enabled:
+    if not controller.planning.enabled:
         return Report(Status.PAUSED, "paused")
     if unready := _unready(controller):
         return unready
 
-    state = controller.state
+    state = controller.planning.state
     plan = state.simulated_outdoor_temperatures
     offsets = state.outdoor_temperature_offsets
     if not plan or not offsets:
@@ -161,7 +161,7 @@ def _unready(controller: TemperatureController) -> Report | None:
         # With several indoor sensors, the plan waits for all of them.
         if (
             step["step"] == "indoor_sensor"
-            and len(controller.indoor_temperature_entity_ids) > 1
+            and len(controller.planning.indoor_temperature_entity_ids) > 1
         ):
             reason += "s"
         return Report(
@@ -188,14 +188,14 @@ def _delivery_problem(controller: TemperatureController) -> Report | None:
             output.error,
         )
 
-    reported = controller.reported
+    reported = controller.planning.reported
     if reported.status(time.time()) is ReportedStatus.DIFFERS:
         return Report(
             Status.ERROR,
             "error_reported_differs",
             {"value": reported.value, "expected": reported.expected},
         )
-    if controller.supply_status() is SupplyStatus.REAL_OUTDOOR:
+    if controller.planning.supply_status() is SupplyStatus.REAL_OUTDOOR:
         return Report(Status.ERROR, "error_not_following")
     return None
 

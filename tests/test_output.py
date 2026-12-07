@@ -68,7 +68,7 @@ def test_values_fit_the_entity():
 async def test_the_plan_is_sent_to_the_device(hass, device):
     _, controller = await setup(hass)
 
-    planned = controller.state.simulated_outdoor_temperatures[0]["temperature"]
+    planned = controller.planning.state.simulated_outdoor_temperatures[0]["temperature"]
     assert device
     assert device[-1] == pytest.approx(round(planned, 1))
     assert controller.output.source is OutputSource.PLAN
@@ -177,14 +177,16 @@ async def test_the_heat_pump_reading_is_compared_with_what_was_sent(hass, device
     hass.states.async_set(REPORTED, "30.0")
     _, controller = await setup(hass, **{const.REPORTED_TEMPERATURE_SENSOR: REPORTED})
 
-    assert controller.reported.value == 30.0
-    assert controller.reported.expected == controller.output.sent
-    assert controller.reported.status(time.time()) is ReportedStatus.WAITING
+    assert controller.planning.reported.value == 30.0
+    assert controller.planning.reported.expected == controller.output.sent
+    assert controller.planning.reported.status(time.time()) is ReportedStatus.WAITING
 
     hass.states.async_set(REPORTED, str(controller.output.sent))
     await hass.async_block_till_done()
-    assert controller.reported.status(time.time()) is ReportedStatus.MATCHING
+    assert controller.planning.reported.status(time.time()) is ReportedStatus.MATCHING
 
     hass.states.async_set(REPORTED, STATE_UNAVAILABLE)
     await hass.async_block_till_done()
-    assert controller.reported.status(time.time()) is ReportedStatus.UNAVAILABLE
+    assert (
+        controller.planning.reported.status(time.time()) is ReportedStatus.UNAVAILABLE
+    )
