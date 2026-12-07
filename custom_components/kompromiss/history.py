@@ -8,6 +8,8 @@ moment. The history therefore keeps two things:
 - Quarter-hour buckets, aligned to the clock, with the mean of what each
   regulation saw: indoor and outdoor temperature, the temperature the heat
   pump was told, the heat the model says that gives, and the price.
+  The supply water temperature is averaged over time instead, since its
+  sensor reports far more often than Kompromiss plans.
 - The first carried-out plan of each bucket, with its projected indoor
   temperatures as far as the longest lead needs.
 
@@ -44,6 +46,8 @@ SAVE_DELAY: Final = 300
 STORAGE_VERSION: Final = 1
 # The averaged quantities, in the order rows list them.
 _MEANS: Final = ("indoor", "outdoor", "told", "power", "price")
+# Averaged over time: [sum of value times seconds, seconds].
+_SUPPLY: Final = "supply"
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +92,8 @@ class PlanHistory:
         self._buckets: dict[int, dict[str, Any]] = {}
         # Carried-out plans, oldest first: (made_at, time_step, indoor).
         self._plans: list[tuple[float, float, list[float]]] = []
+        # The last supply water reading and since when it has held.
+        self._supply: tuple[float, float] | None = None
 
     async def async_load(self) -> None:
         """Read the history saved before the last restart.
@@ -119,6 +125,9 @@ class PlanHistory:
                 if name in values:
                     total, count = values[name]
                     bucket[name] = [float(total), int(count)]
+            if _SUPPLY in values:
+                total, seconds = values[_SUPPLY]
+                bucket[_SUPPLY] = [float(total), float(seconds)]
             buckets[int(start)] = bucket
         plans = [
             (float(made_at), float(step), [float(value) for value in indoor])
@@ -168,6 +177,35 @@ class PlanHistory:
         if self._store is not None:
             self._store.async_delay_save(self._serialize, SAVE_DELAY)
 
+    def record_supply(self, now: float, value: float | None) -> None:
+        """Note a supply water reading. It holds until the next one.
+
+        None, for an unavailable sensor, holds nothing, so the chart breaks
+        its line there.
+        """
+        self._hold_supply(now)
+        if value is None or not math.isfinite(value):
+            self._supply = None
+        else:
+            self._supply = (now, float(value))
+
+    def _hold_supply(self, now: float) -> None:
+        """Add the held reading to each bucket it held in, up to now."""
+        if self._supply is None:
+            return
+        since, value = self._supply
+        # Never further back than the history reaches.
+        since = max(since, _bucket(now - RETENTION))
+        while since < now:
+            start = _bucket(since)
+            until = min(start + BUCKET, now)
+            bucket = self._buckets.setdefault(start, {"paused": False})
+            pair = bucket.setdefault(_SUPPLY, [0.0, 0.0])
+            pair[0] += value * (until - since)
+            pair[1] += until - since
+            since = until
+        self._supply = (now, value)
+
     def _prune(self, now: float) -> None:
         oldest = _bucket(now - RETENTION)
         for start in [start for start in self._buckets if start < oldest]:
@@ -206,6 +244,8 @@ class PlanHistory:
         The current bucket ends at `now`. Buckets without readings, such as
         during a restart, have nulls so a chart breaks its lines there.
         """
+        # The reading held now counts up to now.
+        self._hold_supply(now)
         current = _bucket(now)
         start = _bucket(now - min(hours * 3600, RETENTION))
         rows = []
@@ -217,6 +257,7 @@ class PlanHistory:
                 row: dict[str, Any] = {"start": _iso(start), "end": _iso(end)}
                 for name in _MEANS:
                     row[name] = _mean(bucket.get(name))
+                row[_SUPPLY] = _mean(bucket.get(_SUPPLY))
                 row["paused"] = bool(bucket.get("paused", False))
                 row["predicted"] = {
                     str(lead): self.predicted(middle, lead * 3600) for lead in LEADS

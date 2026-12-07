@@ -1,10 +1,10 @@
 // Generated from custom_components/kompromiss/frontend/src/kompromiss-panel.ts by pnpm run build. Do not edit.
-// node_modules/.pnpm/esm-env@1.2.2/node_modules/esm-env/dev-fallback.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/esm-env@1.2.2/node_modules/esm-env/dev-fallback.js
 var node_env = globalThis.process?.env?.NODE_ENV;
 var dev_fallback_default =
   node_env && !node_env.toLowerCase().startsWith("prod");
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/utils.js
 var is_array = Array.isArray;
 var index_of = Array.prototype.indexOf;
 var includes = Array.prototype.includes;
@@ -45,7 +45,7 @@ function fallback(value, fallback2, lazy = false) {
     : value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/constants.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/constants.js
 var DERIVED = 1 << 1;
 var EFFECT = 1 << 2;
 var RENDER_EFFECT = 1 << 3;
@@ -96,7 +96,7 @@ var ELEMENT_NODE = 1;
 var TEXT_NODE = 3;
 var COMMENT_NODE = 8;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/constants.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/constants.js
 var EACH_ITEM_REACTIVE = 1;
 var EACH_INDEX_REACTIVE = 1 << 1;
 var EACH_IS_CONTROLLED = 1 << 2;
@@ -126,7 +126,7 @@ var NAMESPACE_HTML = "http://www.w3.org/1999/xhtml";
 var NAMESPACE_SVG = "http://www.w3.org/2000/svg";
 var ATTACHMENT_KEY = "@attach";
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/warnings.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/warnings.js
 var bold = "font-weight: bold";
 var normal = "font-weight: normal";
 function await_reactivity_loss(name) {
@@ -247,7 +247,7 @@ https://svelte.dev/e/svelte_boundary_reset_noop`,
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/hydration.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/hydration.js
 var hydrating = false;
 function set_hydrating(value) {
   hydrating = value;
@@ -318,7 +318,7 @@ function read_hydration_instruction(node) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/equality.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/equality.js
 function equals(value) {
   return value === this.v;
 }
@@ -333,7 +333,7 @@ function safe_equals(value) {
   return !safe_not_equal(value, this.v);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/errors.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/errors.js
 function invariant_violation(message) {
   if (dev_fallback_default) {
     const error = new Error(`invariant_violation
@@ -368,7 +368,7 @@ https://svelte.dev/e/set_context_after_init`);
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/errors.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/errors.js
 function async_derived_orphan() {
   if (dev_fallback_default) {
     const error = new Error(`async_derived_orphan
@@ -568,12 +568,12 @@ https://svelte.dev/e/svelte_boundary_reset_onerror`);
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/flags/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/flags/index.js
 var async_mode_flag = false;
 var legacy_mode_flag = false;
 var tracing_mode_flag = false;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/tracing.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/tracing.js
 var tracing_expressions = null;
 function tag(source2, label) {
   source2.label = label;
@@ -585,7 +585,7 @@ function tag_proxy(value, label) {
   return value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/dev.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/dev.js
 function get_error(label) {
   const error = new Error();
   const stack2 = get_stack();
@@ -638,7 +638,7 @@ function invariant(condition, message) {
   if (!condition) invariant_violation(message);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/context.js
 function get_parent_context(context3) {
   let parent = context3.p;
   while (parent !== null && parent.c === null) {
@@ -653,7 +653,7 @@ function get_or_init_context_map(context3, name) {
   return (context3.c ??= new Map(get_parent_context(context3) || void 0));
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/context.js
 var component_context = null;
 function set_component_context(context3) {
   component_context = context3;
@@ -740,7 +740,7 @@ function is_runes() {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/task.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/task.js
 var micro_tasks = [];
 function run_micro_tasks() {
   var tasks = micro_tasks;
@@ -762,7 +762,7 @@ function flush_tasks() {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/status.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/status.js
 var STATUS_MASK = ~(DIRTY | MAYBE_DIRTY | CLEAN);
 function set_signal_status(signal, status) {
   signal.f = (signal.f & STATUS_MASK) | status;
@@ -775,7 +775,7 @@ function update_derived_status(derived3) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/utils.js
 function defer_effect(effect2, dirty_effects, maybe_dirty_effects) {
   if ((effect2.f & DIRTY) !== 0) {
     dirty_effects.add(effect2);
@@ -785,7 +785,7 @@ function defer_effect(effect2, dirty_effects, maybe_dirty_effects) {
   set_signal_status(effect2, CLEAN);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/misc.js
 function autofocus(dom, value) {
   if (value) {
     const body = document.body;
@@ -819,7 +819,7 @@ function add_form_reset_listener() {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js
 function without_reactive_context(fn2) {
   var previous_reaction = active_reaction;
   var previous_effect = active_effect;
@@ -853,7 +853,7 @@ function listen_to_event_and_reset_event(
   add_form_reset_listener();
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/async.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/async.js
 function flatten(blockers, sync4, async2, fn2) {
   const d = is_runes() ? derived : derived_safe_equal;
   var pending2 = blockers.filter((b) => !b.settled);
@@ -973,7 +973,7 @@ function increment_pending() {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/deriveds.js
 var reactivity_loss_tracker = null;
 function set_reactivity_loss_tracker(v) {
   reactivity_loss_tracker = v;
@@ -1265,7 +1265,7 @@ function unfreeze_derived_effects(derived3) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/batch.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/batch.js
 var first_batch = null;
 var last_batch = null;
 var current_batch = null;
@@ -2170,7 +2170,7 @@ function reset_all(effect2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/sources.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/sources.js
 var eager_effects = /* @__PURE__ */ new Set();
 var old_values = /* @__PURE__ */ new Map();
 function set_eager_effects(v) {
@@ -2380,7 +2380,7 @@ function mark_reactions(signal, status, updated_during_traversal) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/proxy.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/proxy.js
 var regex_is_valid_identifier = /^[a-zA-Z_$][a-zA-Z_$0-9]*$/;
 function proxy(value) {
   if (
@@ -2688,7 +2688,7 @@ function inspectable_array(array2) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/equality.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dev/equality.js
 function init_array_prototype_warnings() {
   const array_prototype2 = Array.prototype;
   const cleanup = Array.__svelte_cleanup;
@@ -2739,7 +2739,7 @@ function init_array_prototype_warnings() {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/operations.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/operations.js
 var $window;
 var $document;
 var is_firefox;
@@ -2912,7 +2912,7 @@ function merge_text_nodes(text2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/error-handling.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/error-handling.js
 var adjustments = /* @__PURE__ */ new WeakMap();
 function handle_error(error) {
   var effect2 = active_effect;
@@ -3000,7 +3000,7 @@ function apply_adjustments(error) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/effects.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/effects.js
 function validate_effect(rune) {
   if (active_effect === null) {
     if (active_reaction === null) {
@@ -3394,10 +3394,10 @@ function move_effect(effect2, fragment) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/legacy.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/legacy.js
 var captured_signals = null;
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/runtime.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/runtime.js
 var is_destroying_effect = false;
 function set_is_destroying_effect(value) {
   is_destroying_effect = value;
@@ -3916,7 +3916,7 @@ function untrack(fn2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/utils.js
 function is_capture_event(name) {
   return (
     name.endsWith("capture") &&
@@ -4054,7 +4054,7 @@ function is_raw_text_element(name) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/events.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/events.js
 var event_symbol = /* @__PURE__ */ Symbol("events");
 var all_registered_events = /* @__PURE__ */ new Set();
 var root_event_handles = /* @__PURE__ */ new Set();
@@ -4209,7 +4209,7 @@ function handle_event_propagation(event2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/reconciler.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/reconciler.js
 var policy =
   // We gotta write it like this because after downleveling the pure comment may end up in the wrong location
   globalThis?.window?.trustedTypes &&
@@ -4234,7 +4234,7 @@ function create_fragment_from_html(html2) {
   return elem.content;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/template.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/template.js
 function assign_nodes(start, end) {
   var effect2 =
     /** @type {Effect} */
@@ -4394,7 +4394,7 @@ function props_id() {
   return `c${window.__svelte.uid++}`;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/reactivity/create-subscriber.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/reactivity/create-subscriber.js
 function createSubscriber(start) {
   let subscribers = 0;
   let version = source(0);
@@ -4425,7 +4425,7 @@ function createSubscriber(start) {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/boundary.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/boundary.js
 var flags = EFFECT_TRANSPARENT | EFFECT_PRESERVED;
 function boundary(node, props, children, transform_error) {
   new Boundary(node, props, children, transform_error);
@@ -4872,7 +4872,7 @@ var Boundary = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/render.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/render.js
 var should_intro = true;
 function set_should_intro(value) {
   should_intro = value;
@@ -5068,7 +5068,7 @@ function unmount(component2, options) {
   return Promise.resolve();
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/branches.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/branches.js
 var BranchManager = class {
   /** @type {TemplateNode} */
   anchor;
@@ -5239,7 +5239,7 @@ var BranchManager = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/if.js
 function if_block(node, fn2, elseif = false) {
   var marker2;
   if (hydrating) {
@@ -5278,7 +5278,7 @@ function if_block(node, fn2, elseif = false) {
   }, flags2);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/key.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/key.js
 var NAN = /* @__PURE__ */ Symbol("NaN");
 function key(node, get_key, render_fn) {
   if (hydrating) {
@@ -5298,7 +5298,7 @@ function key(node, get_key, render_fn) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/each.js
 function index(_, i) {
   return i;
 }
@@ -5816,7 +5816,7 @@ function validate_each_keys(array2, key_fn) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
 function snippet(node, get_snippet, ...args2) {
   var branches = new BranchManager(node);
   block(() => {
@@ -5831,7 +5831,7 @@ function snippet(node, get_snippet, ...args2) {
   }, EFFECT_TRANSPARENT);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js
 function component(node, get_component, render_fn) {
   var hydration_start_node;
   if (hydrating) {
@@ -5868,13 +5868,13 @@ function component(node, get_component, render_fn) {
   }, EFFECT_TRANSPARENT);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/transitions.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/transitions.js
 var animation_effect_override = null;
 function set_animation_effect_override(v) {
   animation_effect_override = v;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js
 function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
   let was_hydrating = hydrating;
   if (hydrating) {
@@ -5967,7 +5967,7 @@ function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attachments.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attachments.js
 function attach(node, get_fn) {
   var fn2 = void 0;
   var e;
@@ -5989,7 +5989,7 @@ function attach(node, get_fn) {
   });
 }
 
-// node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
 function r(e) {
   var t,
     f,
@@ -6009,7 +6009,7 @@ function clsx() {
   return n;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/attributes.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/shared/attributes.js
 function clsx2(value) {
   if (typeof value === "object") {
     return clsx(value);
@@ -6146,7 +6146,7 @@ function to_style(value, styles) {
   return value == null ? null : String(value);
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/class.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/class.js
 function set_class(dom, is_html, value, hash3, prev_classes, next_classes) {
   var prev =
     /** @type {any} */
@@ -6174,7 +6174,7 @@ function set_class(dom, is_html, value, hash3, prev_classes, next_classes) {
   return next_classes;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/style.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/style.js
 function update_styles(dom, prev = {}, next2, priority) {
   for (var key2 in next2) {
     var value = next2[key2];
@@ -6212,7 +6212,7 @@ function set_style(dom, value, prev_styles, next_styles) {
   return next_styles;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
 function set_selected(option2, selected) {
   if (selected) {
     if (!option2.hasAttribute("selected")) option2.setAttribute("selected", "");
@@ -6326,7 +6326,7 @@ function is_selectedcontent_mutation(entry) {
   return false;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/attributes.js
 var CLASS = /* @__PURE__ */ Symbol("class");
 var STYLE = /* @__PURE__ */ Symbol("style");
 var IS_CUSTOM_ELEMENT = /* @__PURE__ */ Symbol("is custom element");
@@ -6783,7 +6783,7 @@ function srcset_url_equal(element2, srcset) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
 function bind_value(input, get4, set2 = get4) {
   var batches = /* @__PURE__ */ new WeakSet();
   listen_to_event_and_reset_event(input, "input", async (is_reset) => {
@@ -6858,7 +6858,7 @@ function to_number(value) {
   return value === "" ? null : +value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/size.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/size.js
 var ResizeObserverSingleton = class _ResizeObserverSingleton {
   /** */
   #listeners = /* @__PURE__ */ new WeakMap();
@@ -6920,7 +6920,7 @@ function bind_element_size(element2, type, set2) {
   });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
 function is_bound_this(bound_value, element_or_component) {
   return (
     bound_value === element_or_component ||
@@ -6981,7 +6981,7 @@ function bind_this(
   return element_or_component;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/utils.js
 function subscribe_to_store(store, run4, invalidate) {
   if (store == null) {
     run4(void 0);
@@ -6998,7 +6998,7 @@ function subscribe_to_store(store, run4, invalidate) {
   return unsub.unsubscribe ? () => unsub.unsubscribe() : unsub;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/shared/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/shared/index.js
 var subscriber_queue = [];
 function writable(value, start = noop) {
   let stop = null;
@@ -7055,7 +7055,7 @@ function get2(store) {
   return value;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/store.js
 var is_store_binding = false;
 function capture_store_binding(fn2) {
   var previous_is_store_binding = is_store_binding;
@@ -7067,7 +7067,7 @@ function capture_store_binding(fn2) {
   }
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/props.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/reactivity/props.js
 var rest_props_handler = {
   get(target, key2) {
     if (target.exclude.has(key2)) return;
@@ -7308,7 +7308,7 @@ function prop(props, key2, flags2, fallback2) {
   );
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/legacy/legacy-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/legacy/legacy-client.js
 function createClassComponent(options) {
   return new Svelte4Component(options);
 }
@@ -7413,7 +7413,7 @@ var Svelte4Component = class {
   }
 };
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/custom-element.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/client/dom/elements/custom-element.js
 var SvelteElement;
 if (typeof HTMLElement === "function") {
   SvelteElement = class extends HTMLElement {
@@ -7653,7 +7653,7 @@ function get_custom_elements_slots(element2) {
   return result2;
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/index-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/index-client.js
 if (dev_fallback_default) {
   let throw_rune_error = function (rune) {
     if (!(rune in globalThis)) {
@@ -7704,7 +7704,7 @@ function init_update_callbacks(context3) {
   return (l.u ??= { a: [], b: [], m: [] });
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/index-client.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/store/index-client.js
 function fromStore(store) {
   let value =
     /** @type {V} */
@@ -7742,17 +7742,17 @@ function fromStore(store) {
   };
 }
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
 
-// node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/disclose-version.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/internal/disclose-version.js
 if (typeof window !== "undefined") {
   ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(
     PUBLIC_VERSION,
   );
 }
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/tables.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/tables.js
 var P = 48;
 var U = (s, o = 0) => {
   const out = new Int32Array(s.length);
@@ -7916,7 +7916,7 @@ var tables_generated_default = {
   orderSensitiveModifiers,
 };
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/engine.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/engine.js
 var IS_JSC = "line" in /* @__PURE__ */ new Error();
 var EXTERNAL = -1;
 var DEAD = -1;
@@ -9086,12 +9086,12 @@ var wrapClsx = (mergeString, fresh) => {
   };
 };
 
-// node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/cn@0.5.2/node_modules/cn/dist/index.js
 var instance = /* @__PURE__ */ createEngine(tables_generated_default);
 var cn = /* @__PURE__ */ wrapClsx(instance.mergeString, instance);
 var twMerge = instance.merge;
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/context.js
 var BANNER_ACTION_CONTEXT = /* @__PURE__ */ Symbol("kumo-banner-action");
 function setBannerActionContext(context3) {
   setContext(BANNER_ACTION_CONTEXT, context3);
@@ -9105,7 +9105,7 @@ function getBannerActionContext() {
   );
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/Banner.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/Banner.svelte
 var KUMO_BANNER_BASE_STYLES = "flex w-full";
 var KUMO_BANNER_VARIANTS = {
   variant: {
@@ -9510,7 +9510,7 @@ function Banner($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/loader/Loader.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/loader/Loader.svelte
 var KUMO_LOADER_VARIANTS = {
   size: {
     xs: {
@@ -9584,7 +9584,7 @@ function TooltipProvider($$anchor, $$props) {
   append($$anchor, fragment);
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/Button.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/Button.svelte
 var rest_excludes3 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -9987,7 +9987,7 @@ function Button($$anchor, $$props) {
   return pop($$exports);
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/LinkButton.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/button/LinkButton.svelte
 var rest_excludes4 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -10090,7 +10090,7 @@ function LinkButton($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/BannerAction.svelte
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/BannerAction.svelte
 var rest_excludes5 = /* @__PURE__ */ new Set([
   "$$slots",
   "$$events",
@@ -10254,7 +10254,7 @@ function BannerAction($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/index.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/kumo-svelte@0.19.1_svelte@5.57.2_@typescript-eslint+types@8.68.0_/node_modules/kumo-svelte/dist/components/banner/index.js
 var Banner2 = Object.assign(Banner, {
   Action: BannerAction,
 });
@@ -10484,7 +10484,8 @@ function timeline(history, plan, lead, pastHours) {
             : row.told - row.outdoor,
         outdoor: row.outdoor,
         floor: null,
-        supply: null,
+        supply: row.supply_expected ?? null,
+        supply_measured: row.supply ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -10499,6 +10500,7 @@ function timeline(history, plan, lead, pastHours) {
       predicted: null,
       price: null,
       paused: false,
+      supply_measured: null,
     });
   }
   return steps;
@@ -10588,41 +10590,44 @@ var root_102 = from_svg(
   `<line stroke="var(--kmp-ink-muted)" stroke-dasharray="1.5 3" stroke-width="1.5" stroke-linecap="round"></line>`,
 );
 var root_112 = from_html(
-  `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><!><path fill="none" stroke="var(--kmp-supply)" stroke-width="2" stroke-linejoin="round"></path><!></svg></figure>`,
+  `<ul class="kmp-legend"><li><span class="kmp-key"></span> </li> <li><span class="kmp-key"></span> </li></ul>`,
 );
-var root_122 = from_svg(`<rect fill="var(--kmp-heat)"></rect>`);
-var root_132 = from_html(`<p class="kmp-note"> </p>`);
-var root_14 = from_svg(
+var root_122 = from_html(
+  `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <!></figcaption> <svg aria-hidden="true"><!><!><path fill="none" stroke="var(--kmp-supply)" stroke-width="2" stroke-linejoin="round"></path><path fill="none" stroke="var(--kmp-measured)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><!></svg></figure>`,
+);
+var root_132 = from_svg(`<rect fill="var(--kmp-heat)"></rect>`);
+var root_14 = from_html(`<p class="kmp-note"> </p>`);
+var root_15 = from_svg(
   `<svg aria-hidden="true"><!><!><path fill="none" stroke="var(--kmp-price)" stroke-width="2" stroke-linejoin="round"></path><!></svg>`,
 );
-var root_15 = from_svg(
+var root_16 = from_svg(
   `<text y="14" font-size="11" fill="var(--text-color-kumo-subtle)"> </text>`,
 );
-var root_16 = from_svg(
+var root_17 = from_svg(
   `<text y="14" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-color-kumo-default)"> </text>`,
 );
-var root_17 = from_html(
+var root_18 = from_html(
   `<dt> </dt> <dd><span class="kmp-key none"></span> </dd>`,
   1,
 );
-var root_18 = from_html(
+var root_19 = from_html(
   `<dt> </dt> <dd><span class="kmp-key"></span> </dd>`,
   1,
 );
-var root_19 = from_html(
-  `<dl><dt> </dt> <dd><span class="kmp-key"></span> </dd> <dt> </dt> <dd><span class="kmp-key dashed"></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <dt> </dt> <dd><span class="kmp-key block"></span> </dd> <!></dl>`,
-);
 var root_20 = from_html(
+  `<dl><dt> </dt> <dd><span class="kmp-key"></span> </dd> <dt> </dt> <dd><span class="kmp-key dashed"></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <!> <!> <dt> </dt> <dd><span class="kmp-key block"></span> </dd> <!></dl>`,
+);
+var root_21 = from_html(
   `<dt> </dt> <dd><span class="kmp-key dashed"></span> </dd>`,
   1,
 );
-var root_21 = from_html(
+var root_222 = from_html(
   `<dl><dt> </dt> <dd><span class="kmp-key area"></span> </dd> <dt> </dt> <dd><span></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key"></span> </dd> <!> <dt> </dt> <dd><span class="kmp-key block"></span> </dd> <!></dl>`,
 );
-var root_222 = from_html(
+var root_232 = from_html(
   `<div class="kmp-tooltip"><strong> </strong> <!></div>`,
 );
-var root_232 = from_html(
+var root_24 = from_html(
   `<div class="kmp-chart"><header class="kmp-chart-head"><div><h2> </h2> <small> </small></div> <!></header> <!> <div class="kmp-plot" tabindex="0" role="slider"><figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><li><span class="kmp-key area"></span> </li> <li><span class="kmp-key area"></span> </li></ul></figcaption> <svg aria-hidden="true"><defs><clipPath><rect x="0" y="0"></rect></clipPath><clipPath><rect x="0"></rect></clipPath></defs><!><!><!><line stroke="var(--kmp-axis)"></line><!></svg></figure> <!> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><!> <!> <li><span class="kmp-key"></span> </li> <li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key dotted"></span> </li> <li><span class="kmp-key dotted"></span> </li></ul></figcaption> <svg aria-hidden="true"><!><!><rect fill="var(--kmp-indoor)" opacity="0.08"></rect><line stroke="var(--kmp-ink-muted)" stroke-dasharray="6 4"></line><!><path fill="var(--kmp-indoor)" opacity="0.22"></path><path fill="none" stroke="var(--kmp-indoor)" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"></path><path fill="none" stroke="var(--kmp-measured)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><path fill="none" stroke="var(--kmp-indoor)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><!></svg></figure> <!> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <svg aria-hidden="true"><!><!><!><line stroke="var(--kmp-axis)"></line></svg></figure> <figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3></figcaption> <!></figure> <svg height="20" aria-hidden="true"><!><!></svg> <!></div></div>`,
 );
 function ForecastChart($$anchor, $$props) {
@@ -10806,6 +10811,9 @@ function ForecastChart($$anchor, $$props) {
   const supply = user_derived(() =>
     segments(get(steps), (step) => step.supply ?? null),
   );
+  const measuredSupply = user_derived(() =>
+    segments(get(steps), (step) => (step.past ? step.supply_measured : null)),
+  );
   const price = user_derived(() => [
     ...segments(
       get(steps).filter((step) => step.past),
@@ -10816,7 +10824,12 @@ function ForecastChart($$anchor, $$props) {
   const hasForecast = user_derived(
     () => definedValues(get(outdoor)).length > 0 || get(forecastAhead),
   );
-  const hasSupply = user_derived(() => definedValues(get(supply)).length > 0);
+  const hasMeasuredSupply = user_derived(
+    () => definedValues(get(measuredSupply)).length > 0,
+  );
+  const hasSupply = user_derived(
+    () => definedValues(get(supply)).length > 0 || get(hasMeasuredSupply),
+  );
   function scale2(values, minSpan, height) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
@@ -10881,7 +10894,11 @@ function ForecastChart($$anchor, $$props) {
     return bands;
   });
   const supplyScale = user_derived(() =>
-    scale2(definedValues(get(supply)), 4, SHORT),
+    scale2(
+      [...definedValues(get(supply)), ...definedValues(get(measuredSupply))],
+      4,
+      SHORT,
+    ),
   );
   const powerScale = user_derived(() => {
     const kilowatts = definedValues(get(power)).map((value) => value / 1e3);
@@ -11019,6 +11036,11 @@ function ForecastChart($$anchor, $$props) {
         `${$$props.t("series_measured")} ${formatTemperature(get(selected).indoor, $$props.locale)}`,
         `${$$props.t("series_indoor_forecast", { lead: lead() })} ${formatTemperature(get(selected).predicted, $$props.locale)}`,
         `${$$props.t("series_told")} ${formatTemperature(get(selected).simulated_outdoor, $$props.locale)}`,
+        ...(get(hasMeasuredSupply)
+          ? [
+              `${$$props.t("series_supply_measured")} ${formatTemperature(get(selected).supply_measured, $$props.locale)}`,
+            ]
+          : []),
         `${$$props.t("series_power_estimated")} ${formatPower(get(selected).power, $$props.locale)}`,
       ].join(", ");
     }
@@ -11039,7 +11061,7 @@ function ForecastChart($$anchor, $$props) {
   function clock(time) {
     return formatClock(time, $$props.locale, $$props.hour12);
   }
-  var div = root_232();
+  var div = root_24();
   set_style(div, "", {}, { "--kmp-gutter": "48px" });
   var header = child(div);
   var div_1 = child(header);
@@ -11350,76 +11372,111 @@ function ForecastChart($$anchor, $$props) {
   reset(figure_2);
   var node_22 = sibling(figure_2, 2);
   {
-    var consequent_6 = ($$anchor2) => {
-      var figure_3 = root_112();
+    var consequent_7 = ($$anchor2) => {
+      var figure_3 = root_122();
       var figcaption_3 = child(figure_3);
       var h3_3 = child(figcaption_3);
       var text_19 = only_child(h3_3);
+      var node_23 = sibling(h3_3, 2);
+      {
+        var consequent_6 = ($$anchor3) => {
+          var ul_3 = root_112();
+          var li_12 = child(ul_3);
+          var span_8 = child(li_12);
+          set_style(span_8, "", {}, { color: "var(--kmp-measured)" });
+          var text_20 = sibling(span_8, 1, true);
+          reset(li_12);
+          var li_13 = sibling(li_12, 2);
+          var span_9 = child(li_13);
+          set_style(span_9, "", {}, { color: "var(--kmp-supply)" });
+          var text_21 = sibling(span_9, 1, true);
+          reset(li_13);
+          reset(ul_3);
+          template_effect(
+            ($0, $1) => {
+              set_text(text_20, $0);
+              set_text(text_21, $1);
+            },
+            [
+              () => $$props.t("series_measured"),
+              () => $$props.t("series_heat_curve"),
+            ],
+          );
+          append($$anchor3, ul_3);
+        };
+        if_block(node_23, ($$render) => {
+          if (get(hasMeasuredSupply)) $$render(consequent_6);
+        });
+      }
       reset(figcaption_3);
       var svg_3 = sibling(figcaption_3, 2);
       set_attribute2(svg_3, "height", SHORT);
-      var node_23 = child(svg_3);
+      var node_24 = child(svg_3);
       grid(
-        node_23,
+        node_24,
         () => get(supplyScale).ticks,
         () => get(supplyScale).y,
         () => SHORT,
       );
-      var node_24 = sibling(node_23);
-      past(node_24, () => SHORT);
-      var path_9 = sibling(node_24);
-      var node_25 = sibling(path_9);
-      cursor(node_25, () => SHORT);
+      var node_25 = sibling(node_24);
+      past(node_25, () => SHORT);
+      var path_9 = sibling(node_25);
+      var path_10 = sibling(path_9);
+      var node_26 = sibling(path_10);
+      cursor(node_26, () => SHORT);
       reset(svg_3);
       reset(figure_3);
       template_effect(
-        ($0, $1) => {
+        ($0, $1, $2) => {
           set_text(text_19, `${$0 ?? ""}, \xB0C`);
           set_attribute2(svg_3, "width", get(width));
           set_attribute2(path_9, "d", $1);
+          set_attribute2(path_10, "d", $2);
         },
         [
-          () => $$props.t("panel_projected_supply"),
+          () =>
+            $$props.t(get(hasPast) ? "panel_supply" : "panel_projected_supply"),
           () => stepPath(get(supply), get(x), get(supplyScale).y),
+          () => linePath(get(measuredSupply), get(x), get(supplyScale).y),
         ],
       );
       append($$anchor2, figure_3);
     };
     if_block(node_22, ($$render) => {
-      if (get(hasSupply)) $$render(consequent_6);
+      if (get(hasSupply)) $$render(consequent_7);
     });
   }
   var figure_4 = sibling(node_22, 2);
   var figcaption_4 = child(figure_4);
   var h3_4 = child(figcaption_4);
-  var text_20 = only_child(h3_4);
+  var text_22 = only_child(h3_4);
   reset(figcaption_4);
   var svg_4 = sibling(figcaption_4, 2);
   set_attribute2(svg_4, "height", SHORT);
-  var node_26 = child(svg_4);
+  var node_27 = child(svg_4);
   grid(
-    node_26,
+    node_27,
     () => get(powerScale).ticks,
     () => get(powerScale).y,
     () => SHORT,
   );
-  var node_27 = sibling(node_26);
-  past(node_27, () => SHORT);
   var node_28 = sibling(node_27);
+  past(node_28, () => SHORT);
+  var node_29 = sibling(node_28);
   each(
-    node_28,
+    node_29,
     19,
     () => get(power),
     (item) => item.start,
     ($$anchor2, item, index2) => {
       var fragment_6 = comment();
-      var node_29 = first_child(fragment_6);
+      var node_30 = first_child(fragment_6);
       {
-        var consequent_7 = ($$anchor3) => {
+        var consequent_8 = ($$anchor3) => {
           const rect = user_derived(() =>
             bar(get(item), get(powerScale).y, SHORT),
           );
-          var rect_6 = root_122();
+          var rect_6 = root_132();
           template_effect(
             ($0) => {
               set_attribute2(rect_6, "x", get(rect).x);
@@ -11439,15 +11496,15 @@ function ForecastChart($$anchor, $$props) {
           );
           append($$anchor3, rect_6);
         };
-        if_block(node_29, ($$render) => {
+        if_block(node_30, ($$render) => {
           if (get(item).value !== null && get(item).value > 0)
-            $$render(consequent_7);
+            $$render(consequent_8);
         });
       }
       append($$anchor2, fragment_6);
     },
   );
-  var line_7 = sibling(node_28);
+  var line_7 = sibling(node_29);
   set_attribute2(line_7, "x1", GUTTER);
   set_attribute2(line_7, "y1", SHORT - 0.5);
   set_attribute2(line_7, "y2", SHORT - 0.5);
@@ -11456,75 +11513,75 @@ function ForecastChart($$anchor, $$props) {
   var figure_5 = sibling(figure_4, 2);
   var figcaption_5 = child(figure_5);
   var h3_5 = child(figcaption_5);
-  var text_21 = only_child(h3_5, true);
+  var text_23 = only_child(h3_5, true);
   reset(figcaption_5);
-  var node_30 = sibling(figcaption_5, 2);
+  var node_31 = sibling(figcaption_5, 2);
   {
-    var consequent_8 = ($$anchor2) => {
-      var p = root_132();
-      var text_22 = only_child(p, true);
+    var consequent_9 = ($$anchor2) => {
+      var p = root_14();
+      var text_24 = only_child(p, true);
       template_effect(
-        ($0) => set_text(text_22, $0),
+        ($0) => set_text(text_24, $0),
         [() => $$props.t("price_off")],
       );
       append($$anchor2, p);
     };
-    var consequent_9 = ($$anchor2) => {
-      var p_1 = root_132();
-      var text_23 = only_child(p_1, true);
+    var consequent_10 = ($$anchor2) => {
+      var p_1 = root_14();
+      var text_25 = only_child(p_1, true);
       template_effect(
-        ($0) => set_text(text_23, $0),
+        ($0) => set_text(text_25, $0),
         [() => $$props.t("price_missing")],
       );
       append($$anchor2, p_1);
     };
     var alternate = ($$anchor2) => {
-      var svg_5 = root_14();
+      var svg_5 = root_15();
       set_attribute2(svg_5, "height", SHORT);
-      var node_31 = child(svg_5);
+      var node_32 = child(svg_5);
       grid(
-        node_31,
+        node_32,
         () => get(priceScale).ticks,
         () => get(priceScale).y,
         () => SHORT,
       );
-      var node_32 = sibling(node_31);
-      past(node_32, () => SHORT);
-      var path_10 = sibling(node_32);
-      var node_33 = sibling(path_10);
-      cursor(node_33, () => SHORT);
+      var node_33 = sibling(node_32);
+      past(node_33, () => SHORT);
+      var path_11 = sibling(node_33);
+      var node_34 = sibling(path_11);
+      cursor(node_34, () => SHORT);
       reset(svg_5);
       template_effect(
         ($0) => {
           set_attribute2(svg_5, "width", get(width));
-          set_attribute2(path_10, "d", $0);
+          set_attribute2(path_11, "d", $0);
         },
         [() => stepPath(get(price), get(x), get(priceScale).y)],
       );
       append($$anchor2, svg_5);
     };
-    if_block(node_30, ($$render) => {
-      if (!$$props.priceEnabled) $$render(consequent_8);
-      else if (get(price).length === 0) $$render(consequent_9, 1);
+    if_block(node_31, ($$render) => {
+      if (!$$props.priceEnabled) $$render(consequent_9);
+      else if (get(price).length === 0) $$render(consequent_10, 1);
       else $$render(alternate, -1);
     });
   }
   reset(figure_5);
   var svg_6 = sibling(figure_5, 2);
-  var node_34 = child(svg_6);
+  var node_35 = child(svg_6);
   each(
-    node_34,
+    node_35,
     16,
     () => get(ticks),
     (tick2) => tick2,
     ($$anchor2, tick2) => {
-      var text_24 = root_15();
-      var text_25 = only_child(text_24, true);
+      var text_26 = root_16();
+      var text_27 = only_child(text_26, true);
       template_effect(
         ($0, $1, $2) => {
-          set_attribute2(text_24, "x", $0);
-          set_attribute2(text_24, "text-anchor", $1);
-          set_text(text_25, $2);
+          set_attribute2(text_26, "x", $0);
+          set_attribute2(text_26, "text-anchor", $1);
+          set_text(text_27, $2);
         },
         [
           () => get(x)(tick2),
@@ -11533,66 +11590,66 @@ function ForecastChart($$anchor, $$props) {
           () => clock(tick2),
         ],
       );
-      append($$anchor2, text_24);
+      append($$anchor2, text_26);
     },
   );
-  var node_35 = sibling(node_34);
+  var node_36 = sibling(node_35);
   {
-    var consequent_10 = ($$anchor2) => {
-      var text_26 = root_16();
-      var text_27 = only_child(text_26, true);
+    var consequent_11 = ($$anchor2) => {
+      var text_28 = root_17();
+      var text_29 = only_child(text_28, true);
       template_effect(
         ($0) => {
-          set_attribute2(text_26, "x", get(nowX));
-          set_text(text_27, $0);
+          set_attribute2(text_28, "x", get(nowX));
+          set_text(text_29, $0);
         },
         [() => $$props.t("card_now")],
       );
-      append($$anchor2, text_26);
+      append($$anchor2, text_28);
     };
-    if_block(node_35, ($$render) => {
-      if (get(hasPast)) $$render(consequent_10);
+    if_block(node_36, ($$render) => {
+      if (get(hasPast)) $$render(consequent_11);
     });
   }
   reset(svg_6);
-  var node_36 = sibling(svg_6, 2);
+  var node_37 = sibling(svg_6, 2);
   {
-    var consequent_17 = ($$anchor2) => {
-      var div_3 = root_222();
+    var consequent_20 = ($$anchor2) => {
+      var div_3 = root_232();
       let styles;
       var strong = child(div_3);
-      var text_28 = only_child(strong);
-      var node_37 = sibling(strong, 2);
+      var text_30 = only_child(strong);
+      var node_38 = sibling(strong, 2);
       {
-        var consequent_13 = ($$anchor3) => {
-          var dl = root_19();
+        var consequent_16 = ($$anchor3) => {
+          var dl = root_20();
           var dt = child(dl);
-          var text_29 = only_child(dt, true);
+          var text_31 = only_child(dt, true);
           var dd = sibling(dt, 2);
-          var span_8 = child(dd);
-          set_style(span_8, "", {}, { color: "var(--kmp-measured)" });
-          var text_30 = sibling(span_8, 1, true);
+          var span_10 = child(dd);
+          set_style(span_10, "", {}, { color: "var(--kmp-measured)" });
+          var text_32 = sibling(span_10, 1, true);
           reset(dd);
           var dt_1 = sibling(dd, 2);
-          var text_31 = only_child(dt_1, true);
+          var text_33 = only_child(dt_1, true);
           var dd_1 = sibling(dt_1, 2);
-          var span_9 = child(dd_1);
-          set_style(span_9, "", {}, { color: "var(--kmp-indoor)" });
-          var text_32 = sibling(span_9, 1, true);
+          var span_11 = child(dd_1);
+          set_style(span_11, "", {}, { color: "var(--kmp-indoor)" });
+          var text_34 = sibling(span_11, 1, true);
           reset(dd_1);
-          var node_38 = sibling(dd_1, 2);
+          var node_39 = sibling(dd_1, 2);
           {
-            var consequent_11 = ($$anchor4) => {
-              var fragment_7 = root_17();
+            var consequent_12 = ($$anchor4) => {
+              var fragment_7 = root_18();
               var dt_2 = first_child(fragment_7);
-              var text_33 = only_child(dt_2);
+              var text_35 = only_child(dt_2);
               var dd_2 = sibling(dt_2, 2);
-              var text_34 = sibling(child(dd_2), 1, true);
+              var text_36 = sibling(child(dd_2), 1, true);
               reset(dd_2);
               template_effect(
                 ($0, $1) => {
-                  set_text(text_33, `${$0 ?? ""}\xA0\xB0C`);
-                  set_text(text_34, $1);
+                  set_text(text_35, `${$0 ?? ""}\xA0\xB0C`);
+                  set_text(text_36, $1);
                 },
                 [
                   () => formatSigned(get(selectedMiss), $$props.locale),
@@ -11601,46 +11658,110 @@ function ForecastChart($$anchor, $$props) {
               );
               append($$anchor4, fragment_7);
             };
-            if_block(node_38, ($$render) => {
-              if (get(selectedMiss) !== null) $$render(consequent_11);
+            if_block(node_39, ($$render) => {
+              if (get(selectedMiss) !== null) $$render(consequent_12);
             });
           }
-          var dt_3 = sibling(node_38, 2);
-          var text_35 = only_child(dt_3, true);
+          var dt_3 = sibling(node_39, 2);
+          var text_37 = only_child(dt_3, true);
           var dd_3 = sibling(dt_3, 2);
-          var span_10 = child(dd_3);
-          set_style(span_10, "", {}, { color: "var(--kmp-sent)" });
-          var text_36 = sibling(span_10, 1, true);
+          var span_12 = child(dd_3);
+          set_style(span_12, "", {}, { color: "var(--kmp-sent)" });
+          var text_38 = sibling(span_12, 1, true);
           reset(dd_3);
           var dt_4 = sibling(dd_3, 2);
-          var text_37 = only_child(dt_4, true);
+          var text_39 = only_child(dt_4, true);
           var dd_4 = sibling(dt_4, 2);
-          var span_11 = child(dd_4);
-          set_style(span_11, "", {}, { color: "var(--kmp-outdoor)" });
-          var text_38 = sibling(span_11, 1, true);
+          var span_13 = child(dd_4);
+          set_style(span_13, "", {}, { color: "var(--kmp-outdoor)" });
+          var text_40 = sibling(span_13, 1, true);
           reset(dd_4);
-          var dt_5 = sibling(dd_4, 2);
-          var text_39 = only_child(dt_5, true);
-          var dd_5 = sibling(dt_5, 2);
-          var span_12 = child(dd_5);
-          set_style(span_12, "", {}, { color: "var(--kmp-heat)" });
-          var text_40 = sibling(span_12, 1, true);
-          reset(dd_5);
-          var node_39 = sibling(dd_5, 2);
+          var node_40 = sibling(dd_4, 2);
           {
-            var consequent_12 = ($$anchor4) => {
-              var fragment_8 = root_18();
-              var dt_6 = first_child(fragment_8);
-              var text_41 = only_child(dt_6, true);
-              var dd_6 = sibling(dt_6, 2);
-              var span_13 = child(dd_6);
-              set_style(span_13, "", {}, { color: "var(--kmp-price)" });
-              var text_42 = sibling(span_13, 1, true);
-              reset(dd_6);
+            var consequent_13 = ($$anchor4) => {
+              var fragment_8 = root_19();
+              var dt_5 = first_child(fragment_8);
+              var text_41 = only_child(dt_5, true);
+              var dd_5 = sibling(dt_5, 2);
+              var span_14 = child(dd_5);
+              set_style(span_14, "", {}, { color: "var(--kmp-measured)" });
+              var text_42 = sibling(span_14, 1, true);
+              reset(dd_5);
               template_effect(
                 ($0, $1) => {
                   set_text(text_41, $0);
                   set_text(text_42, $1);
+                },
+                [
+                  () =>
+                    formatTemperature(
+                      get(selected).supply_measured,
+                      $$props.locale,
+                    ),
+                  () => $$props.t("series_supply_measured"),
+                ],
+              );
+              append($$anchor4, fragment_8);
+            };
+            if_block(node_40, ($$render) => {
+              if (get(selected).supply_measured !== null)
+                $$render(consequent_13);
+            });
+          }
+          var node_41 = sibling(node_40, 2);
+          {
+            var consequent_14 = ($$anchor4) => {
+              var fragment_9 = root_19();
+              var dt_6 = first_child(fragment_9);
+              var text_43 = only_child(dt_6, true);
+              var dd_6 = sibling(dt_6, 2);
+              var span_15 = child(dd_6);
+              set_style(span_15, "", {}, { color: "var(--kmp-supply)" });
+              var text_44 = sibling(span_15, 1, true);
+              reset(dd_6);
+              template_effect(
+                ($0, $1) => {
+                  set_text(text_43, $0);
+                  set_text(text_44, $1);
+                },
+                [
+                  () => formatTemperature(get(selected).supply, $$props.locale),
+                  () => $$props.t("series_supply_curve"),
+                ],
+              );
+              append($$anchor4, fragment_9);
+            };
+            if_block(node_41, ($$render) => {
+              if (
+                get(hasSupply) &&
+                get(selected).supply !== void 0 &&
+                get(selected).supply !== null
+              )
+                $$render(consequent_14);
+            });
+          }
+          var dt_7 = sibling(node_41, 2);
+          var text_45 = only_child(dt_7, true);
+          var dd_7 = sibling(dt_7, 2);
+          var span_16 = child(dd_7);
+          set_style(span_16, "", {}, { color: "var(--kmp-heat)" });
+          var text_46 = sibling(span_16, 1, true);
+          reset(dd_7);
+          var node_42 = sibling(dd_7, 2);
+          {
+            var consequent_15 = ($$anchor4) => {
+              var fragment_10 = root_19();
+              var dt_8 = first_child(fragment_10);
+              var text_47 = only_child(dt_8, true);
+              var dd_8 = sibling(dt_8, 2);
+              var span_17 = child(dd_8);
+              set_style(span_17, "", {}, { color: "var(--kmp-price)" });
+              var text_48 = sibling(span_17, 1, true);
+              reset(dd_8);
+              template_effect(
+                ($0, $1) => {
+                  set_text(text_47, $0);
+                  set_text(text_48, $1);
                 },
                 [
                   () =>
@@ -11652,26 +11773,26 @@ function ForecastChart($$anchor, $$props) {
                   () => $$props.t("series_price"),
                 ],
               );
-              append($$anchor4, fragment_8);
+              append($$anchor4, fragment_10);
             };
-            if_block(node_39, ($$render) => {
+            if_block(node_42, ($$render) => {
               if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
-                $$render(consequent_12);
+                $$render(consequent_15);
             });
           }
           reset(dl);
           template_effect(
             ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9) => {
-              set_text(text_29, $0);
-              set_text(text_30, $1);
-              set_text(text_31, $2);
-              set_text(text_32, $3);
-              set_text(text_35, $4);
-              set_text(text_36, $5);
-              set_text(text_37, $6);
-              set_text(text_38, $7);
-              set_text(text_39, $8);
-              set_text(text_40, $9);
+              set_text(text_31, $0);
+              set_text(text_32, $1);
+              set_text(text_33, $2);
+              set_text(text_34, $3);
+              set_text(text_37, $4);
+              set_text(text_38, $5);
+              set_text(text_39, $6);
+              set_text(text_40, $7);
+              set_text(text_45, $8);
+              set_text(text_46, $9);
             },
             [
               () => formatTemperature(get(selected).indoor, $$props.locale),
@@ -11700,37 +11821,37 @@ function ForecastChart($$anchor, $$props) {
           append($$anchor3, dl);
         };
         var alternate_1 = ($$anchor3) => {
-          var dl_1 = root_21();
-          var dt_7 = child(dl_1);
-          var text_43 = only_child(dt_7);
-          var dd_7 = sibling(dt_7, 2);
-          var span_14 = child(dd_7);
+          var dl_1 = root_222();
+          var dt_9 = child(dl_1);
+          var text_49 = only_child(dt_9);
+          var dd_9 = sibling(dt_9, 2);
+          var span_18 = child(dd_9);
           let styles_1;
-          var text_44 = sibling(span_14, 1, true);
-          reset(dd_7);
-          var dt_8 = sibling(dd_7, 2);
-          var text_45 = only_child(dt_8, true);
-          var dd_8 = sibling(dt_8, 2);
-          var span_15 = child(dd_8);
+          var text_50 = sibling(span_18, 1, true);
+          reset(dd_9);
+          var dt_10 = sibling(dd_9, 2);
+          var text_51 = only_child(dt_10, true);
+          var dd_10 = sibling(dt_10, 2);
+          var span_19 = child(dd_10);
           let classes;
-          set_style(span_15, "", {}, { color: "var(--kmp-sent)" });
-          var text_46 = sibling(span_15, 1, true);
-          reset(dd_8);
-          var node_40 = sibling(dd_8, 2);
+          set_style(span_19, "", {}, { color: "var(--kmp-sent)" });
+          var text_52 = sibling(span_19, 1, true);
+          reset(dd_10);
+          var node_43 = sibling(dd_10, 2);
           {
-            var consequent_14 = ($$anchor4) => {
-              var fragment_9 = root_20();
-              var dt_9 = first_child(fragment_9);
-              var text_47 = only_child(dt_9, true);
-              var dd_9 = sibling(dt_9, 2);
-              var span_16 = child(dd_9);
-              set_style(span_16, "", {}, { color: "var(--kmp-outdoor)" });
-              var text_48 = sibling(span_16, 1, true);
-              reset(dd_9);
+            var consequent_17 = ($$anchor4) => {
+              var fragment_11 = root_21();
+              var dt_11 = first_child(fragment_11);
+              var text_53 = only_child(dt_11, true);
+              var dd_11 = sibling(dt_11, 2);
+              var span_20 = child(dd_11);
+              set_style(span_20, "", {}, { color: "var(--kmp-outdoor)" });
+              var text_54 = sibling(span_20, 1, true);
+              reset(dd_11);
               template_effect(
                 ($0, $1) => {
-                  set_text(text_47, $0);
-                  set_text(text_48, $1);
+                  set_text(text_53, $0);
+                  set_text(text_54, $1);
                 },
                 [
                   () =>
@@ -11738,78 +11859,78 @@ function ForecastChart($$anchor, $$props) {
                   () => $$props.t("series_forecast"),
                 ],
               );
-              append($$anchor4, fragment_9);
+              append($$anchor4, fragment_11);
             };
-            if_block(node_40, ($$render) => {
+            if_block(node_43, ($$render) => {
               if (
                 get(forecastAhead) &&
                 get(selected).outdoor !== void 0 &&
                 get(selected).outdoor !== null
               )
-                $$render(consequent_14);
+                $$render(consequent_17);
             });
           }
-          var dt_10 = sibling(node_40, 2);
-          var text_49 = only_child(dt_10, true);
-          var dd_10 = sibling(dt_10, 2);
-          var span_17 = child(dd_10);
-          set_style(span_17, "", {}, { color: "var(--kmp-indoor)" });
-          var text_50 = sibling(span_17, 1, true);
-          reset(dd_10);
-          var node_41 = sibling(dd_10, 2);
+          var dt_12 = sibling(node_43, 2);
+          var text_55 = only_child(dt_12, true);
+          var dd_12 = sibling(dt_12, 2);
+          var span_21 = child(dd_12);
+          set_style(span_21, "", {}, { color: "var(--kmp-indoor)" });
+          var text_56 = sibling(span_21, 1, true);
+          reset(dd_12);
+          var node_44 = sibling(dd_12, 2);
           {
-            var consequent_15 = ($$anchor4) => {
-              var fragment_10 = root_18();
-              var dt_11 = first_child(fragment_10);
-              var text_51 = only_child(dt_11, true);
-              var dd_11 = sibling(dt_11, 2);
-              var span_18 = child(dd_11);
-              set_style(span_18, "", {}, { color: "var(--kmp-supply)" });
-              var text_52 = sibling(span_18, 1, true);
-              reset(dd_11);
+            var consequent_18 = ($$anchor4) => {
+              var fragment_12 = root_19();
+              var dt_13 = first_child(fragment_12);
+              var text_57 = only_child(dt_13, true);
+              var dd_13 = sibling(dt_13, 2);
+              var span_22 = child(dd_13);
+              set_style(span_22, "", {}, { color: "var(--kmp-supply)" });
+              var text_58 = sibling(span_22, 1, true);
+              reset(dd_13);
               template_effect(
                 ($0, $1) => {
-                  set_text(text_51, $0);
-                  set_text(text_52, $1);
+                  set_text(text_57, $0);
+                  set_text(text_58, $1);
                 },
                 [
                   () => formatTemperature(get(selected).supply, $$props.locale),
                   () => $$props.t("series_supply"),
                 ],
               );
-              append($$anchor4, fragment_10);
+              append($$anchor4, fragment_12);
             };
-            if_block(node_41, ($$render) => {
+            if_block(node_44, ($$render) => {
               if (
                 get(hasSupply) &&
                 get(selected).supply !== void 0 &&
                 get(selected).supply !== null
               )
-                $$render(consequent_15);
+                $$render(consequent_18);
             });
           }
-          var dt_12 = sibling(node_41, 2);
-          var text_53 = only_child(dt_12, true);
-          var dd_12 = sibling(dt_12, 2);
-          var span_19 = child(dd_12);
-          set_style(span_19, "", {}, { color: "var(--kmp-heat)" });
-          var text_54 = sibling(span_19, 1, true);
-          reset(dd_12);
-          var node_42 = sibling(dd_12, 2);
+          var dt_14 = sibling(node_44, 2);
+          var text_59 = only_child(dt_14, true);
+          var dd_14 = sibling(dt_14, 2);
+          var span_23 = child(dd_14);
+          set_style(span_23, "", {}, { color: "var(--kmp-heat)" });
+          var text_60 = sibling(span_23, 1, true);
+          reset(dd_14);
+          var node_45 = sibling(dd_14, 2);
           {
-            var consequent_16 = ($$anchor4) => {
-              var fragment_11 = root_18();
-              var dt_13 = first_child(fragment_11);
-              var text_55 = only_child(dt_13, true);
-              var dd_13 = sibling(dt_13, 2);
-              var span_20 = child(dd_13);
-              set_style(span_20, "", {}, { color: "var(--kmp-price)" });
-              var text_56 = sibling(span_20, 1, true);
-              reset(dd_13);
+            var consequent_19 = ($$anchor4) => {
+              var fragment_13 = root_19();
+              var dt_15 = first_child(fragment_13);
+              var text_61 = only_child(dt_15, true);
+              var dd_15 = sibling(dt_15, 2);
+              var span_24 = child(dd_15);
+              set_style(span_24, "", {}, { color: "var(--kmp-price)" });
+              var text_62 = sibling(span_24, 1, true);
+              reset(dd_15);
               template_effect(
                 ($0, $1) => {
-                  set_text(text_55, $0);
-                  set_text(text_56, $1);
+                  set_text(text_61, $0);
+                  set_text(text_62, $1);
                 },
                 [
                   () =>
@@ -11821,32 +11942,32 @@ function ForecastChart($$anchor, $$props) {
                   () => $$props.t("series_price"),
                 ],
               );
-              append($$anchor4, fragment_11);
+              append($$anchor4, fragment_13);
             };
-            if_block(node_42, ($$render) => {
+            if_block(node_45, ($$render) => {
               if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
-                $$render(consequent_16);
+                $$render(consequent_19);
             });
           }
           reset(dl_1);
           template_effect(
             ($0, $1, $2, $3, $4, $5, $6) => {
-              set_text(text_43, `${$0 ?? ""}\xA0\xB0C`);
-              styles_1 = set_style(span_14, "", styles_1, {
+              set_text(text_49, `${$0 ?? ""}\xA0\xB0C`);
+              styles_1 = set_style(span_18, "", styles_1, {
                 color: get(selectedWay)
                   ? `var(--kmp-${get(selectedWay)})`
                   : "var(--kmp-axis)",
               });
-              set_text(text_44, get(selectedLabel));
-              set_text(text_45, $1);
-              classes = set_class(span_15, 1, "kmp-key", null, classes, {
+              set_text(text_50, get(selectedLabel));
+              set_text(text_51, $1);
+              classes = set_class(span_19, 1, "kmp-key", null, classes, {
                 none: !get(hasForecast),
               });
-              set_text(text_46, $2);
-              set_text(text_49, $3);
-              set_text(text_50, $4);
-              set_text(text_53, $5);
-              set_text(text_54, $6);
+              set_text(text_52, $2);
+              set_text(text_55, $3);
+              set_text(text_56, $4);
+              set_text(text_59, $5);
+              set_text(text_60, $6);
             },
             [
               () => formatSigned(get(selectedChange), $$props.locale),
@@ -11864,8 +11985,8 @@ function ForecastChart($$anchor, $$props) {
           );
           append($$anchor3, dl_1);
         };
-        if_block(node_37, ($$render) => {
-          if (get(selected).past) $$render(consequent_13);
+        if_block(node_38, ($$render) => {
+          if (get(selected).past) $$render(consequent_16);
           else $$render(alternate_1, -1);
         });
       }
@@ -11875,7 +11996,7 @@ function ForecastChart($$anchor, $$props) {
           styles = set_style(div_3, "", styles, {
             left: `${get(tooltipLeft) ?? ""}px`,
           });
-          set_text(text_28, `${$0 ?? ""}\u2013${$1 ?? ""}`);
+          set_text(text_30, `${$0 ?? ""}\u2013${$1 ?? ""}`);
         },
         [
           () => clock(Date.parse(get(selected).start)),
@@ -11884,8 +12005,8 @@ function ForecastChart($$anchor, $$props) {
       );
       append($$anchor2, div_3);
     };
-    if_block(node_36, ($$render) => {
-      if (get(selected)) $$render(consequent_17);
+    if_block(node_37, ($$render) => {
+      if (get(selected)) $$render(consequent_20);
     });
   }
   reset(div_2);
@@ -11952,10 +12073,10 @@ function ForecastChart($$anchor, $$props) {
       set_attribute2(path_6, "d", $18);
       set_attribute2(path_7, "d", $19);
       set_attribute2(path_8, "d", $20);
-      set_text(text_20, `${$21 ?? ""}, kW`);
+      set_text(text_22, `${$21 ?? ""}, kW`);
       set_attribute2(svg_4, "width", get(width));
       set_attribute2(line_7, "x2", GUTTER + get(plotWidth));
-      set_text(text_21, $22);
+      set_text(text_23, $22);
       set_attribute2(svg_6, "width", get(width));
     },
     [
@@ -12017,7 +12138,7 @@ delegate(["keydown", "pointermove"]);
 // custom_components/kompromiss/frontend/src/lib/components/ForecastTable.svelte
 var root5 = from_html(`<th scope="col"> </th>`);
 var root_110 = from_html(`<td> </td>`);
-var root_24 = from_html(
+var root_25 = from_html(
   `<tr><th scope="row"> </th><td> </td><!><td> </td><td> </td><td> </td><!><!></tr>`,
 );
 var root_34 = from_html(
@@ -12114,7 +12235,7 @@ function ForecastTable($$anchor, $$props) {
     () => $$props.plan,
     (step) => step.start,
     ($$anchor2, step) => {
-      var tr_1 = root_24();
+      var tr_1 = root_25();
       var th_8 = child(tr_1);
       var text_9 = only_child(th_8, true);
       var td = sibling(th_8);
@@ -12285,7 +12406,7 @@ function splitSensors(text2) {
 // custom_components/kompromiss/frontend/src/lib/components/IndoorVote.svelte
 var root6 = from_html(`<span class="kmp-vote-dot"></span>`);
 var root_111 = from_html(`<small> </small>`);
-var root_25 = from_html(
+var root_26 = from_html(
   `<li><span class="kmp-vote-name"> </span> <span class="kmp-vote-track" aria-hidden="true"><!></span> <span class="kmp-vote-value"><!> <!></span></li>`,
 );
 var root_35 = from_html(
@@ -12331,7 +12452,7 @@ function IndoorVote($$anchor, $$props) {
     (reading2) => reading2.entity_id,
     ($$anchor2, reading2) => {
       const text2 = user_derived(() => note(get(reading2)));
-      var li = root_25();
+      var li = root_26();
       var span_1 = child(li);
       var text_3 = only_child(span_1, true);
       var span_2 = sibling(span_1, 2);
@@ -12516,7 +12637,7 @@ var root7 = from_svg(
 var root_113 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M8 3.5v5.5M8 12v.5"></path></svg>`,
 );
-var root_26 = from_html(`<span class="kmp-value mark"> </span>`);
+var root_27 = from_html(`<span class="kmp-value mark"> </span>`);
 var root_36 = from_html(`<p class="kmp-step-sensor"> </p>`);
 var root_43 = from_html(`<p> </p>`);
 var root_53 = from_html(
@@ -12628,7 +12749,7 @@ function StartupChecklist($$anchor, $$props) {
       var node_1 = sibling(span_2, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var span_3 = root_26();
+          var span_3 = root_27();
           var text_4 = only_child(span_3, true);
           template_effect(() => {
             set_attribute2(span_3, "data-series", get(value).series);
@@ -12746,7 +12867,7 @@ function forecastTrend(plan, swing = FORECAST_SWING) {
 // custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
 var root8 = from_html(`<span> </span>`);
 var root_114 = from_html(`<p><!></p>`);
-var root_27 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
+var root_28 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
 var root_37 = from_html(`<span class="kmp-next"> </span>`);
 var root_44 = from_html(`<p class="kmp-check" role="status"> </p>`);
 var root_54 = from_html(`<button type="button"> </button>`);
@@ -13099,7 +13220,7 @@ function ForecastView($$anchor, $$props) {
       var node_7 = sibling(div_2, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var div_3 = root_27();
+          var div_3 = root_28();
           var dt_3 = child(div_3);
           var text_8 = only_child(dt_3, true);
           var dd_3 = sibling(dt_3, 2);
@@ -13131,7 +13252,7 @@ function ForecastView($$anchor, $$props) {
       var node_8 = sibling(node_7, 2);
       {
         var consequent_3 = ($$anchor3) => {
-          var div_4 = root_27();
+          var div_4 = root_28();
           var dt_4 = child(div_4);
           var text_10 = only_child(dt_4, true);
           var dd_4 = sibling(dt_4, 2);
@@ -13156,7 +13277,7 @@ function ForecastView($$anchor, $$props) {
       var node_9 = sibling(node_8, 2);
       {
         var consequent_4 = ($$anchor3) => {
-          var div_5 = root_27();
+          var div_5 = root_28();
           var dt_5 = child(div_5);
           var text_12 = only_child(dt_5, true);
           var dd_5 = sibling(dt_5, 2);
@@ -13565,7 +13686,7 @@ function ForecastView($$anchor, $$props) {
 }
 delegate(["click"]);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
 var pipeArguments = (self2, args2) => {
   let ret = self2;
   for (let i = 0; i < args2.length; i++) ret = args2[i](ret);
@@ -13582,7 +13703,7 @@ var Class = /* @__PURE__ */ (function () {
   return PipeableBase;
 })();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Function.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Function.js
 var dual = function (arity, body) {
   switch (arity) {
     case 0:
@@ -13686,7 +13807,7 @@ function memoizeIdempotent(f) {
   };
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
 function ownEnumerableKeys(self2) {
   const keys = Object.keys(self2);
   for (const key2 of Object.getOwnPropertySymbols(self2)) {
@@ -13718,7 +13839,7 @@ function assignProperties(self2, source2) {
   }
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
 var errorSiteKeys = [
   "line",
   "column",
@@ -13804,13 +13925,13 @@ var mix = (h) => {
 var combine = (self2, b) =>
   mix(Math.imul(self2, 2654435761) + Math.imul(b, 2246822507));
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/predicate.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/predicate.js
 var hasProperty = (self2, property) =>
   ((typeof self2 === "object" && self2 !== null) ||
     typeof self2 === "function") &&
   property in self2;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Hash.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Hash.js
 var symbol = "~effect/Hash";
 var hash2 = (self2) => {
   switch (typeof self2) {
@@ -13938,7 +14059,7 @@ var hashSetElement = (element2) => combine(setSeed, hash2(element2));
 var randomHashCache = /* @__PURE__ */ new WeakMap();
 var visitedObjects = /* @__PURE__ */ new WeakSet();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Equal.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Equal.js
 var symbol2 = "~effect/Equal";
 function equals3() {
   if (arguments.length === 1) {
@@ -14141,7 +14262,7 @@ var equalEntries = (self2, that) =>
 var isEqual = (u) =>
   hasProperty(u, symbol2) && typeof u[symbol2] === "function";
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
 function isString(input) {
   return typeof input === "string";
 }
@@ -14178,7 +14299,7 @@ function isIterable(input) {
   return hasProperty2(input, Symbol.iterator) || isString(input);
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Redactable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Redactable.js
 var symbolRedactable = /* @__PURE__ */ Symbol.for("~effect/Redactable");
 var isRedactable = (u) => hasProperty2(u, symbolRedactable);
 function redact(u) {
@@ -14202,7 +14323,7 @@ var emptyContext = {
   },
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Formatter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Formatter.js
 function format(input, options) {
   const space = options?.space ?? 0;
   const ancestors = /* @__PURE__ */ new WeakSet();
@@ -14425,7 +14546,7 @@ function isJsonPrimitiveWrapper(object) {
   return false;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Inspectable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Inspectable.js
 var NodeInspectSymbol = /* @__PURE__ */ Symbol.for(
   "nodejs.util.inspect.custom",
 );
@@ -14500,7 +14621,7 @@ var Class2 = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stackTraceLimit.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stackTraceLimit.js
 var isStackTraceLimitWritable = () => {
   const desc = Object.getOwnPropertyDescriptor(Error, "stackTraceLimit");
   if (desc === void 0) {
@@ -14518,7 +14639,7 @@ var setStackTraceLimit = (value) => {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Utils.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Utils.js
 var SingleShotGen = class {
   constructor(self2) {
     this.value = self2;
@@ -14572,7 +14693,7 @@ var pickInternalCall = () => {
 };
 var internalCall = /* @__PURE__ */ pickInternalCall();
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/core.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/core.js
 var EffectTypeId = `~effect/Effect`;
 var ExitTypeId = `~effect/Exit`;
 var effectVariance = {
@@ -15053,7 +15174,7 @@ var done = (value) => {
   return exitFail(Done(value));
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
 var TypeId = "~effect/Option";
 var CommonProto = {
   [TypeId]: {
@@ -15126,7 +15247,7 @@ var SomeImpl = function (value) {
 SomeImpl.prototype = SomeProto;
 var some = (value) => new SomeImpl(value);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/result.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/result.js
 var TypeId2 = "~effect/Result";
 var CommonProto2 = {
   [TypeId2]: {
@@ -15203,7 +15324,7 @@ var SuccessImpl = function (success) {
 SuccessImpl.prototype = SuccessProto;
 var succeed = (success) => new SuccessImpl(success);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
 var succeed2 = succeed;
 var fail2 = fail;
 var isFailure2 = isFailure;
@@ -15218,7 +15339,7 @@ var root9 = from_svg(
   1,
 );
 var root_115 = from_svg(`<text text-anchor="middle"> </text>`);
-var root_28 = from_svg(
+var root_29 = from_svg(
   `<circle r="4" fill="var(--kmp-sent)"><title> </title></circle>`,
 );
 var root_38 = from_html(
@@ -15330,7 +15451,7 @@ function HeatCurve($$anchor, $$props) {
       var node_3 = sibling(line_1);
       {
         var consequent = ($$anchor3) => {
-          var circle = root_28();
+          var circle = root_29();
           var title = child(circle);
           var text_5 = only_child(title, true);
           reset(circle);
@@ -15446,7 +15567,7 @@ function HeatCurve($$anchor, $$props) {
 // custom_components/kompromiss/frontend/src/lib/components/LearnedHeat.svelte
 var root10 = from_html(`<p role="status"> </p>`);
 var root_116 = from_html(`<p class="error" role="alert"> </p>`);
-var root_29 = from_html(
+var root_210 = from_html(
   `<div class="kmp-learned"><h3> </h3> <p> </p> <!> <!> <!></div>`,
 );
 function LearnedHeat($$anchor, $$props) {
@@ -15470,7 +15591,7 @@ function LearnedHeat($$anchor, $$props) {
       set(clearing, false);
     }
   }
-  var div = root_29();
+  var div = root_210();
   var h3 = child(div);
   var text2 = only_child(h3, true);
   var p = sibling(h3, 2);
@@ -15541,7 +15662,7 @@ function LearnedHeat($$anchor, $$props) {
   pop();
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
 function make(compare) {
   return (self2, that) => (self2 === that ? 0 : compare(self2, that));
 }
@@ -15560,7 +15681,7 @@ var min = (O) =>
     self2 === that || O(self2, that) < 1 ? self2 : that,
   );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Option.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Option.js
 var none2 = () => none;
 var some2 = some;
 var isNone2 = isNone;
@@ -15573,13 +15694,13 @@ var getOrElse = /* @__PURE__ */ dual(2, (self2, onNone) =>
 );
 var getOrUndefined = /* @__PURE__ */ getOrElse(constUndefined);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
 var isArrayNonEmpty = (self2) => self2.length > 0;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
 var normalize = (n) => (n > 0 ? Math.floor(n) : 0);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
 var Array2 = globalThis.Array;
 var fromIterable = (collection) =>
   Array2.isArray(collection) ? collection : Array2.from(collection);
@@ -15590,14 +15711,14 @@ var empty = () => [];
 var of = (a) => [a];
 var map = /* @__PURE__ */ dual(2, (self2, f) => self2.map(f));
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
 var Prototype2 = (options) =>
   makePrimitiveProto({
     op: options.label,
     [evaluate]: options.evaluate,
   });
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
 var SchedulerKey = "effect/Scheduler";
 var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
 var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
@@ -15629,7 +15750,7 @@ var runtimeKeys = [
 ];
 var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
 var ServiceTypeId = "~effect/Context/Service";
 var Service = function () {
   function KeyClass() {}
@@ -15937,7 +16058,7 @@ var merge = /* @__PURE__ */ dual(2, (self2, that) => {
 });
 var Reference = Service;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Duration.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Duration.js
 var TypeId4 = "~effect/Duration";
 var bigint0 = /* @__PURE__ */ BigInt(0);
 var bigint1 = /* @__PURE__ */ BigInt(1);
@@ -16288,7 +16409,7 @@ var equals4 = /* @__PURE__ */ dual(2, (self2, that) =>
   Equivalence(self2, that),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
 var defaultScheduler;
 var getDefaultScheduler = () => (defaultScheduler ??= new MixedScheduler());
 var setMicrotask = (f) => {
@@ -16428,10 +16549,10 @@ var MixedSchedulerDispatcher = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Data.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Data.js
 var TaggedError2 = TaggedError;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/EncodingError.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/EncodingError.js
 var EncodingErrorTypeId = "~effect/encoding/EncodingError";
 var EncodingError = class
   extends /* @__PURE__ */ TaggedError2("EncodingError")
@@ -16448,7 +16569,7 @@ var EncodingError = class
   [EncodingErrorTypeId] = EncodingErrorTypeId;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Hex.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Hex.js
 var random2 = (length) => {
   switch (length) {
     case 16:
@@ -16544,7 +16665,7 @@ var random32 = () => {
   );
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Tracer.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Tracer.js
 var make4 = (options) => options;
 var DisablePropagation = /* @__PURE__ */ Reference(
   "effect/Tracer/DisablePropagation",
@@ -16630,7 +16751,7 @@ var NativeSpan = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/references.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/references.js
 var TracerTimingEnabled = /* @__PURE__ */ Reference(
   "effect/References/TracerTimingEnabled",
   {
@@ -16668,7 +16789,7 @@ var CurrentLogSpans = /* @__PURE__ */ Reference(
   },
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/effect.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/effect.js
 var Interrupt = class extends ReasonBase {
   constructor(fiberId2, annotations = constEmptyAnnotations) {
     super("Interrupt", annotations, "Interrupted");
@@ -19089,7 +19210,7 @@ var tracerLogger = /* @__PURE__ */ loggerMake(
 );
 var undefined_ = /* @__PURE__ */ succeed3(void 0);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
 var isFailReason2 = isFailReason;
 var fromReasons = causeFromReasons;
 var die2 = causeDie;
@@ -19097,27 +19218,27 @@ var map3 = causeMap;
 var isDone2 = isDone;
 var done2 = done;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
 var succeed4 = exitSucceed;
 var failCause2 = exitFailCause;
 var fail4 = exitFail;
 var void_2 = exitVoid;
 var isSuccess3 = exitIsSuccess;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scope.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scope.js
 var makeUnsafe2 = scopeMakeUnsafe;
 var provide = provideScope;
 var addFinalizer = scopeAddFinalizer;
 var forkUnsafe2 = scopeForkUnsafe;
 var close = scopeClose;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
 var String2 = globalThis.String;
 var loneSurrogate = /[\uD800-\uDFFF]/u;
 var isWellFormed = (self2) =>
   self2.isWellFormed?.() ?? !loneSurrogate.test(self2);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pull.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pull.js
 var catchDone = /* @__PURE__ */ dual(2, (effect2, f) =>
   catchCauseFilter(effect2, filterDoneLeftover, (l) => f(l)),
 );
@@ -19163,7 +19284,7 @@ var matchEffect2 = /* @__PURE__ */ dual(2, (self2, options) =>
   }),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schedule.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schedule.js
 var TypeId5 = "~effect/Schedule";
 var CurrentMetadata = /* @__PURE__ */ Reference(
   "effect/Schedule/CurrentMetadata",
@@ -19321,7 +19442,7 @@ var while_ = /* @__PURE__ */ dual(2, (self2, predicate) =>
 );
 var forever2 = /* @__PURE__ */ spaced(zero);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schedule.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schedule.js
 var retryOrElse = /* @__PURE__ */ dual(3, (self2, policy2, orElse) =>
   flatMap(toStepWithMetadata(policy2), (step) => {
     let meta = CurrentMetadata.defaultValue();
@@ -19376,7 +19497,7 @@ var buildFromOptions = (options) => {
   return schedule2;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effect.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effect.js
 var whileLoop2 = whileLoop;
 var tryPromise2 = tryPromise;
 var succeed5 = succeed3;
@@ -19418,7 +19539,7 @@ var mapErrorEager2 = mapErrorEager;
 var flatMapEager2 = flatMapEager;
 var fnUntracedEager2 = fnUntracedEager;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
 var decodeNative = (str, decodedLength, options) => {
   if (str.length < 128) return void 0;
   const NativeUint8Array = Uint8Array;
@@ -19482,7 +19603,7 @@ var stripCrlf = (str) =>
     ? str
     : str.replace(/[\n\r]/g, "");
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Base64.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/encoding/Base64.js
 var encode = (input) =>
   encodeBytes(typeof input === "string" ? encoder.encode(input) : input);
 var decode = (str) => {
@@ -19639,7 +19760,7 @@ var getCode = (charCode) => {
   return codes[charCode];
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/annotations.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/annotations.js
 function resolve(ast) {
   return ast.checks
     ? ast.checks[ast.checks.length - 1].annotations
@@ -19654,7 +19775,7 @@ var getExpected = /* @__PURE__ */ memoize((ast) => {
   return ast.getExpected(getExpected);
 });
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/parser.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/parser.js
 var missing = /* @__PURE__ */ Symbol.for("effect/schema/parser/missing");
 var succeed6 = succeed4;
 var missingExit = /* @__PURE__ */ succeed6(missing);
@@ -19669,7 +19790,7 @@ var toOption = (value) => (value === missing ? none2() : some2(value));
 var fromOptionExit = (option2) =>
   option2._tag === "None" ? missingExit : succeed6(option2.value);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaIssue.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaIssue.js
 var TypeId6 = "~effect/SchemaIssue/Issue";
 function isIssue(u) {
   return hasProperty2(u, TypeId6) && u[TypeId6] === TypeId6;
@@ -20003,7 +20124,7 @@ function findMessage(issue) {
   if (typeof message === "string") return message;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/cause.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/cause.js
 function getSchemaIssue(cause) {
   let issue;
   for (const reason of cause.reasons) {
@@ -20024,7 +20145,7 @@ function getSchemaIssueOrThrow(cause, message) {
   return issue;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaGetter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaGetter.js
 var makeGetter = (fields) => Object.assign(Object.create(Prototype), fields);
 var passthrough_ = /* @__PURE__ */ makeGetter({
   _tag: "Passthrough",
@@ -20081,7 +20202,7 @@ function decodeBase64() {
   );
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaTransformation.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaTransformation.js
 var TypeId7 = "~effect/SchemaTransformation/Transformation";
 var Transformation = class extends Class {
   [TypeId7] = TypeId7;
@@ -20151,7 +20272,7 @@ var uint8ArrayFromBase64String = /* @__PURE__ */ new Transformation(
   /* @__PURE__ */ encodeBase64(),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaAST.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaAST.js
 function makeGuard(tag2) {
   return (ast) => ast._tag === tag2;
 }
@@ -22240,7 +22361,7 @@ function getConstructorDescriptor(ast) {
   return isFunction(getDescriptor) ? getDescriptor(ast.typeParameters) : void 0;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/interpreter.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/interpreter.js
 var flatMapTransformation = (result2, current, f) =>
   isSameExit(result2) ? f(current) : flatMapEager2(result2, f);
 function compileTransformation(transformation) {
@@ -22457,7 +22578,7 @@ function compile(ast, compile2, compileField2, base, specialize) {
   };
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/compilerRegistry.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/compilerRegistry.js
 var invalid2 = /* @__PURE__ */ Symbol();
 var cache = /* @__PURE__ */ new WeakMap();
 var compiler;
@@ -22578,7 +22699,7 @@ function resolve2(ast) {
   return entry;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaParser.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/SchemaParser.js
 function makeEffect(schema) {
   const ast = schema.ast;
   let entry;
@@ -22721,7 +22842,7 @@ function constructSync(entry, input, options) {
 }
 var normalCompiler = (ast) => resolve2(ast).parser;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/make.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schema/make.js
 var TypeId9 = "~effect/Schema/Schema";
 var RebuildOptions = /* @__PURE__ */ Symbol();
 var SchemaProto = {
@@ -22789,13 +22910,13 @@ function make6(ast, options) {
   return self2;
 }
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Struct.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Struct.js
 var lambda = (f) => f;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schemaError.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/schemaError.js
 var SchemaErrorTypeId = "~effect/Schema/SchemaError";
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schema.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Schema.js
 function declareConstructor() {
   return (typeParameters, run4, annotations) => {
     return make7(
@@ -23301,7 +23422,7 @@ var root12 = from_html(
   `<li><span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span> <!></li>`,
 );
 var root_117 = from_html(`<ul class="kmp-indoor-list"></ul>`);
-var root_210 = from_html(`<option> </option>`);
+var root_211 = from_html(`<option> </option>`);
 var root_39 = from_html(
   `<select class="kmp-indoor-add"><option> </option><!></select>`,
 );
@@ -23466,7 +23587,7 @@ function IndoorSensorsField($$anchor, $$props) {
             () => get(addable),
             (sensor) => sensor.entity_id,
             ($$anchor4, sensor) => {
-              var option_1 = root_210();
+              var option_1 = root_211();
               var text_6 = only_child(option_1);
               var option_1_value = {};
               template_effect(
@@ -23690,6 +23811,10 @@ var en_default = {
   series_price: "Price",
   series_floor: "Floor",
   series_supply: "Supply water",
+  panel_supply: "Supply water temperature",
+  series_heat_curve: "Heat curve",
+  series_supply_measured: "Supply water, measured",
+  series_supply_curve: "Supply water, heat curve",
   chart_label_history:
     "The last {past} hours and the plan for the next {hours}",
   history_past: "Look back",
@@ -24062,6 +24187,10 @@ var sv_default = {
   series_price: "Pris",
   series_floor: "Golv",
   series_supply: "Framledning",
+  panel_supply: "Framledningstemperatur",
+  series_heat_curve: "V\xE4rmekurva",
+  series_supply_measured: "Framledning, uppm\xE4tt",
+  series_supply_curve: "Framledning, v\xE4rmekurva",
   chart_label_history:
     "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
   history_past: "Bak\xE5t",
@@ -24319,7 +24448,7 @@ var root13 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <small class="hint"> </small></span></label></div>`,
 );
 var root_118 = from_html(`<small class="error"> </small>`);
-var root_211 = from_html(`<div><!> <!></div>`);
+var root_212 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
 var root_47 = from_html(`<optgroup></optgroup>`);
 var root_56 = from_html(
@@ -24458,7 +24587,7 @@ function SettingField($$anchor, $$props) {
       }
     };
     var consequent_3 = ($$anchor2) => {
-      var div_1 = root_211();
+      var div_1 = root_212();
       let classes_1;
       var node_1 = child(div_1);
       {
@@ -24519,7 +24648,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_1);
     };
     var consequent_5 = ($$anchor2) => {
-      var div_2 = root_211();
+      var div_2 = root_212();
       let classes_2;
       var node_3 = child(div_2);
       {
@@ -24570,7 +24699,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_2);
     };
     var consequent_7 = ($$anchor2) => {
-      var div_3 = root_211();
+      var div_3 = root_212();
       let classes_3;
       var node_5 = child(div_3);
       {
@@ -25178,7 +25307,7 @@ function inGroup(definitions, group) {
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root14 = from_html(`<li><button type="button"> </button></li>`);
 var root_119 = from_html(`<p> </p>`);
-var root_212 = from_html(
+var root_213 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!> <!> <!></div></section>`,
 );
 var root_311 = from_html(`<p> </p> <!> <!>`, 1);
@@ -25411,7 +25540,7 @@ function SettingsView($$anchor, $$props) {
     () => GROUPS,
     (group) => group,
     ($$anchor2, group) => {
-      var section_1 = root_212();
+      var section_1 = root_213();
       var header = child(section_1);
       var h2 = child(header);
       var text_2 = only_child(h2, true);
@@ -25721,7 +25850,7 @@ var root15 = from_svg(
 var root_120 = from_html(
   `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
-var root_213 = from_html(
+var root_214 = from_html(
   `<input class="kmp-setup-search" type="search" autocomplete="off"/>`,
 );
 var root_312 = from_html(
@@ -25762,7 +25891,7 @@ function SetupView($$anchor, $$props) {
     var node_1 = first_child(fragment);
     {
       var consequent_1 = ($$anchor3) => {
-        var input = root_213();
+        var input = root_214();
         remove_input_defaults(input);
         template_effect(
           ($0, $1) => {
@@ -26267,7 +26396,7 @@ delegate(["change"]);
 // custom_components/kompromiss/frontend/src/App.svelte
 var root16 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
 var root_121 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_214 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
+var root_215 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_313 = from_html(`<option> </option>`);
 var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
 var root_59 = from_html(
@@ -26390,7 +26519,7 @@ function App($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var consequent_3 = ($$anchor2) => {
-      var div_4 = root_214();
+      var div_4 = root_215();
       var node_2 = child(div_4);
       Loader(node_2, {});
       var p_2 = sibling(node_2, 2);
@@ -30144,12 +30273,12 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 `;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
 var join = fiberJoin;
 var interrupt2 = fiberInterrupt;
 var runIn = fiberRunIn;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
 var Empty = /* @__PURE__ */ Symbol.for("effect/MutableList/Empty");
 var make8 = () => ({
   head: void 0,
@@ -30268,7 +30397,7 @@ var take = (self2) => {
   return message;
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Queue.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Queue.js
 var TypeId10 = "~effect/Queue";
 var EnqueueTypeId = "~effect/Queue/Enqueue";
 var DequeueTypeId = "~effect/Queue/Dequeue";
@@ -30606,7 +30735,7 @@ var finalize = (self2, exit3, deferNotify = false) => {
   else notify();
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Semaphore.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Semaphore.js
 var makeUnsafe3 = (permits) => new SemaphoreImpl(permits);
 var firstAvailableWaiter = (self2) => {
   if (self2.free < self2.waiterPermitsLowerBound) return void 0;
@@ -30783,7 +30912,7 @@ var SemaphoreImpl = class {
   }
 };
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Channel.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Channel.js
 var TypeId12 = "~effect/Channel";
 var isChannel = (u) => hasProperty2(u, TypeId12);
 var ChannelProto = {
@@ -30982,7 +31111,7 @@ var runForEach = /* @__PURE__ */ dual(2, (self2, f) =>
   ),
 );
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stream.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/stream.js
 var TypeId13 = "~effect/Stream";
 var streamVariance = {
   _R: identity,
@@ -31000,7 +31129,7 @@ Stream.prototype = {
 };
 var fromChannel = (channel) => new Stream(channel);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Stream.js
+// ../../../../../../home/etnoy/code/kompromiss/node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Stream.js
 var TypeId14 = "~effect/Stream";
 var isStream = (u) => hasProperty2(u, TypeId14);
 var fromChannel2 = fromChannel;
@@ -31223,6 +31352,11 @@ var HistoryRow = Struct({
   // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Boolean3,
+  // The measured supply water temperature, averaged over time. Null without
+  // a supply sensor.
+  supply: optional2(NullableNumber),
+  // What the heat curve gives for `told`, only from kompromiss/history.
+  supply_expected: optional2(NullableNumber),
   // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });

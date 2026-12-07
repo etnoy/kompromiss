@@ -240,7 +240,8 @@ export function timeline(history, plan, lead, pastHours) {
             : row.told - row.outdoor,
         outdoor: row.outdoor,
         floor: null,
-        supply: null,
+        supply: row.supply_expected ?? null,
+        supply_measured: row.supply ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -255,6 +256,7 @@ export function timeline(history, plan, lead, pastHours) {
       predicted: null,
       price: null,
       paused: false,
+      supply_measured: null,
     });
   }
   return steps;

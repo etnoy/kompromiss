@@ -211,6 +211,11 @@ export const HistoryRow = Schema.Struct({
   // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Schema.Boolean,
+  // The measured supply water temperature, averaged over time. Null without
+  // a supply sensor.
+  supply: Schema.optional(NullableNumber),
+  // What the heat curve gives for `told`, only from kompromiss/history.
+  supply_expected: Schema.optional(NullableNumber),
   // Keyed by lead in hours, as a string.
   predicted: Schema.Record(Schema.String, NullableNumber),
 });

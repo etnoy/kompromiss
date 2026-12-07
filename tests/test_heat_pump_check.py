@@ -4,7 +4,10 @@ import asyncio
 from datetime import timedelta
 from importlib.util import find_spec
 
+import pytest
+
 from custom_components.kompromiss import const
+from custom_components.kompromiss.websocket_api import history
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):
@@ -115,6 +118,30 @@ async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
     assert controller.planning.supply.expected < 75.0
     # Nothing is learned while the heat pump follows neither input.
     assert controller.planning.state.unexplained_heat == 0.0
+
+
+async def test_history_has_the_measured_and_expected_supply(hass, freezer):
+    # On a quarter hour, so the whole test falls in one history bucket.
+    freezer.move_to("2027-01-15T08:00:00+00:00")
+    entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set(SUPPLY, "42.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=5))
+
+    rows = history(controller, 1)["rows"]
+
+    # 38 °C for five minutes, then 42 °C for five.
+    assert rows[-1]["supply"] == pytest.approx(40.0)
+    slope, intercept = controller.planning.supply.curve
+    for row in rows:
+        if row["told"] is None:
+            assert row["supply_expected"] is None
+        else:
+            assert row["supply_expected"] == pytest.approx(
+                intercept + slope * row["told"]
+            )
 
 
 async def test_plan_is_refreshed_on_a_schedule(hass, freezer):

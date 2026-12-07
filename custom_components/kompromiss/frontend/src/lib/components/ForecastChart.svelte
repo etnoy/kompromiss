@@ -145,7 +145,14 @@
   // What the heat pump was told before now, and what the plan sends after.
   const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
   const power = $derived(segments(steps, (step) => step.power));
+
+  // What the heat curve gives for what the heat pump is told, before and
+  // after now, and what the supply sensor measured before now.
   const supply = $derived(segments(steps, (step) => step.supply ?? null));
+
+  const measuredSupply = $derived(
+    segments(steps, (step) => (step.past ? step.supply_measured : null)),
+  );
 
   const price = $derived([
     ...segments(
@@ -159,7 +166,11 @@
     definedValues(outdoor).length > 0 || forecastAhead,
   );
 
-  const hasSupply = $derived(definedValues(supply).length > 0);
+  const hasMeasuredSupply = $derived(definedValues(measuredSupply).length > 0);
+
+  const hasSupply = $derived(
+    definedValues(supply).length > 0 || hasMeasuredSupply,
+  );
 
   function scale(values: number[], minSpan: number, height: number) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
@@ -245,7 +256,13 @@
     return bands;
   });
 
-  const supplyScale = $derived(scale(definedValues(supply), 4, SHORT));
+  const supplyScale = $derived(
+    scale(
+      [...definedValues(supply), ...definedValues(measuredSupply)],
+      4,
+      SHORT,
+    ),
+  );
 
   const powerScale = $derived.by(() => {
     const kilowatts = definedValues(power).map((value) => value / 1000);
@@ -404,6 +421,11 @@
         `${t("series_measured")} ${formatTemperature(selected.indoor, locale)}`,
         `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
         `${t("series_told")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
+        ...(hasMeasuredSupply
+          ? [
+              `${t("series_supply_measured")} ${formatTemperature(selected.supply_measured, locale)}`,
+            ]
+          : []),
         `${t("series_power_estimated")} ${formatPower(selected.power, locale)}`,
       ].join(", ");
     }
@@ -746,7 +768,22 @@
     {#if hasSupply}
       <figure class="kmp-panel">
         <figcaption class="kmp-panel-head">
-          <h3>{t("panel_projected_supply")}, °C</h3>
+          <h3>
+            {t(hasPast ? "panel_supply" : "panel_projected_supply")}, °C
+          </h3>
+          {#if hasMeasuredSupply}
+            <ul class="kmp-legend">
+              <li>
+                <span class="kmp-key" style:color="var(--kmp-measured)"
+                ></span>{t("series_measured")}
+              </li>
+              <li>
+                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
+                  "series_heat_curve",
+                )}
+              </li>
+            </ul>
+          {/if}
         </figcaption>
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(supplyScale.ticks, supplyScale.y, SHORT)}
@@ -757,6 +794,14 @@
             stroke="var(--kmp-supply)"
             stroke-width="2"
             stroke-linejoin="round"
+          />
+          <path
+            d={linePath(measuredSupply, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-measured)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
           />
           {@render cursor(SHORT)}
         </svg>
@@ -879,6 +924,21 @@
                 "step_outdoor_sensor",
               )}
             </dd>
+            {#if selected.supply_measured !== null}
+              <dt>{formatTemperature(selected.supply_measured, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-measured)"
+                ></span>{t("series_supply_measured")}
+              </dd>
+            {/if}
+            {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
+              <dt>{formatTemperature(selected.supply, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
+                  "series_supply_curve",
+                )}
+              </dd>
+            {/if}
             <dt>{formatPower(selected.power, locale)}</dt>
             <dd>
               <span class="kmp-key block" style:color="var(--kmp-heat)"

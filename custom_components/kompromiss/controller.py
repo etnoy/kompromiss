@@ -239,7 +239,9 @@ class TemperatureController:
     async def _handle_supply_change(
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
-        if self.planning.update_supply():
+        changed = self.planning.update_supply()
+        self.history.record_supply(time.time(), self.planning.supply.latest)
+        if changed:
             await self._notify_subscribers()
 
     async def _handle_reported_change(
@@ -295,6 +297,9 @@ class TemperatureController:
             plan=[float(step["temperature"]) for step in plan] if plan else None,
             time_step=planning.time_step,
         )
+        # Planning reads the supply sensor too, so the first reading after a
+        # start counts before the sensor changes.
+        self.history.record_supply(now, planning.supply.latest)
 
     async def _async_send(self, command: OutputCommand) -> None:
         if command.value is None:
