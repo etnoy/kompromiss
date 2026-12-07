@@ -1,4 +1,4 @@
-"""Prices come from the official Nord Pool integration's own setup."""
+"""PriceRepository reads prices from the official Nord Pool integration's own setup."""
 
 from datetime import timedelta
 
@@ -6,12 +6,9 @@ import pytest
 from homeassistant.core import SupportsResponse
 from homeassistant.util import dt as dt_util
 
-from custom_components.kompromiss.electricity import (
-    PriceSource,
-    fetch_next_24h_prices_15m,
-    nord_pool_sources,
-    price_source,
-)
+from custom_components.kompromiss.error import PriceError
+from custom_components.kompromiss.models import PriceSource
+from custom_components.kompromiss.repositories import PriceRepository
 from tests.helpers import MockConfigEntry
 
 
@@ -27,21 +24,23 @@ async def test_areas_and_currency_come_from_nord_pool(hass):
     first = _nord_pool(hass, ["SE3", "SE4"])
     second = _nord_pool(hass, ["FI"], currency="EUR")
 
-    assert nord_pool_sources(hass) == [
+    prices = PriceRepository(hass)
+    assert prices.sources() == [
         PriceSource(first.entry_id, "SE3", "SEK"),
         PriceSource(first.entry_id, "SE4", "SEK"),
         PriceSource(second.entry_id, "FI", "EUR"),
     ]
-    assert price_source(hass, "FI") == PriceSource(second.entry_id, "FI", "EUR")
+    assert prices.source("FI") == PriceSource(second.entry_id, "FI", "EUR")
     # No choice, or one Nord Pool no longer has, falls back to the first area.
-    assert price_source(hass, "").area == "SE3"
-    assert price_source(hass, "DK1").area == "SE3"
+    assert prices.source("").area == "SE3"
+    assert prices.source("DK1").area == "SE3"
 
 
 async def test_no_nord_pool_means_no_source(hass):
-    assert price_source(hass, "SE3") is None
-    with pytest.raises(RuntimeError, match="Nord Pool"):
-        await fetch_next_24h_prices_15m(hass, area="SE3")
+    prices = PriceRepository(hass)
+    assert prices.source("SE3") is None
+    with pytest.raises(PriceError, match="Nord Pool"):
+        await prices.async_next_24h("SE3")
 
 
 async def test_prices_are_read_per_kwh(hass):
@@ -72,9 +71,35 @@ async def test_prices_are_read_per_kwh(hass):
         supports_response=SupportsResponse.ONLY,
     )
 
-    result = await fetch_next_24h_prices_15m(hass)
+    result = await PriceRepository(hass).async_next_24h()
 
     assert [point.price for point in result] == [1.5, 1.6]
     assert calls[0]["config_entry"] == entry.entry_id
     assert calls[0]["areas"] == "SE3"
     assert calls[0]["currency"] == "SEK"
+
+
+async def test_nord_pool_failures_become_price_errors(hass):
+    _nord_pool(hass, ["SE3"])
+    start = dt_util.utcnow() + timedelta(minutes=15)
+
+    async def broken(_call):
+        return {"SE3": [{"start": start.isoformat()}]}
+
+    hass.services.async_register(
+        "nordpool",
+        "get_price_indices_for_date",
+        broken,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    # A point without a price is Nord Pool's problem, reported as a PriceError.
+    with pytest.raises(PriceError):
+        await PriceRepository(hass).async_next_24h("SE3")
+
+
+async def test_a_missing_nord_pool_action_becomes_a_price_error(hass):
+    _nord_pool(hass, ["SE3"])
+
+    with pytest.raises(PriceError):
+        await PriceRepository(hass).async_next_24h("SE3")

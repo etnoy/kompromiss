@@ -9,15 +9,13 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import area_registry as ar
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -32,13 +30,13 @@ from .const import (
 )
 from .controller import TemperatureController
 from .indoor import entity_ids
+from .repositories import EntityRepository
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
 from .status import report, summary
 from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
-_TEMPERATURE_UNITS = {"°C", "°F", "K"}
 
 
 @callback
@@ -337,13 +335,14 @@ async def _ws_save_settings(
 
     try:
         options = validate_settings(msg["settings"], dict(entry.options))
-        temperatures = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+        entities = EntityRepository(hass)
+        temperatures = {sensor.entity_id for sensor in entities.temperature_sensors()}
         for key in (SUPPLY_TEMPERATURE_SENSOR, REPORTED_TEMPERATURE_SENSOR):
             chosen = msg["settings"].get(key)
             if chosen and chosen not in temperatures:
                 raise vol.Invalid("not_a_sensor", path=[key])
         output = msg["settings"].get(OUTPUT_ENTITY)
-        if output and hass.states.get(output) is None:
+        if output and not entities.exists(output):
             raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the
@@ -364,40 +363,6 @@ async def _ws_save_settings(
     )
 
 
-def temperature_sensors(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """Sensors that report a temperature, for the panel's sensor picker."""
-    entities = er.async_get(hass)
-    devices = dr.async_get(hass)
-    areas = ar.async_get(hass)
-    sensors = []
-    for state in hass.states.async_all("sensor"):
-        unit = state.attributes.get("unit_of_measurement")
-        if (
-            state.attributes.get("device_class") != "temperature"
-            and unit not in _TEMPERATURE_UNITS
-        ):
-            continue
-        entry = entities.async_get(state.entity_id)
-        # Kompromiss's own temperatures are outputs, not readings to plan from.
-        if entry and entry.platform == DOMAIN:
-            continue
-        area_id = entry.area_id if entry else None
-        if area_id is None and entry and entry.device_id:
-            device = devices.async_get(entry.device_id)
-            area_id = device.area_id if device else None
-        area = areas.async_get_area(area_id) if area_id else None
-        sensors.append(
-            {
-                "entity_id": state.entity_id,
-                "name": state.name,
-                "state": state.state,
-                "unit": unit,
-                "area": area.name if area else None,
-            }
-        )
-    return sorted(sensors, key=lambda sensor: sensor["name"].casefold())
-
-
 @websocket_api.websocket_command(
     {vol.Required("type"): "kompromiss/temperature_sensors"}
 )
@@ -406,7 +371,10 @@ def temperature_sensors(hass: HomeAssistant) -> list[dict[str, Any]]:
 def _ws_temperature_sensors(
     hass: HomeAssistant, connection, msg: dict[str, Any]
 ) -> None:
-    connection.send_result(msg["id"], temperature_sensors(hass))
+    connection.send_result(
+        msg["id"],
+        [asdict(sensor) for sensor in EntityRepository(hass).temperature_sensors()],
+    )
 
 
 @websocket_api.websocket_command(
@@ -456,7 +424,9 @@ def _sensors_error(
     """The field and error that stop these sensors being saved, if any."""
     if not indoor:
         return "indoor", "sensor_required"
-    available = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+    available = {
+        sensor.entity_id for sensor in EntityRepository(hass).temperature_sensors()
+    }
     if outdoor not in available:
         return "outdoor", "not_a_sensor"
     if any(entity_id not in available for entity_id in indoor):

@@ -13,9 +13,7 @@ from homeassistant.core import (
     EventStateChangedData,
     HassJob,
     HomeAssistant,
-    State,
 )
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -34,17 +32,13 @@ from .const import (
     REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
 )
-from .electricity import (
-    PriceSource,
-    fetch_next_24h_prices_15m,
-    nord_pool_sources,
-    price_source,
-)
+from .error import PriceError
 from .indoor import combine, outlier
+from .models import PriceSource
 from .output import HeatPumpOutput, OutputSource
-from .output import reading as _temperature
 from .regulator.mpc import MPCRegulator
 from .reported import ReportedCheck
+from .repositories import Repositories
 from .state import ControllerState
 from .supply import SupplyMonitor, SupplyStatus
 
@@ -67,15 +61,22 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
 
     The entities, the panel and the card all read from here, which is why it
     has many small read-only properties.
+
+    It reads and writes Home Assistant only through the repositories. What it
+    still uses Home Assistant for directly is deciding when to act: listening
+    for state changes, timers, startup and shutdown.
     """
 
     def __init__(
         self,
         hass: HomeAssistant,
+        repositories: Repositories,
         actual_temperature_entity_id: str | None,
         indoor_temperature_entity_ids: list[str],
     ):
         self._hass = hass
+        self._entities = repositories.entities
+        self._prices = repositories.prices
         self._actual_outdoor_temperature_entity_id = actual_temperature_entity_id
         # The plan follows the median of these.
         self._indoor_temperature_entity_ids = list(indoor_temperature_entity_ids)
@@ -106,7 +107,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         self._next_plan_at: float | None = None
         # Status and reading the panel last heard about.
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
-        self._output = HeatPumpOutput(hass)
+        self._output = HeatPumpOutput(hass, repositories.heat_pump)
         self._output.on_error_change = self._notify_subscribers
         # Off pauses Kompromiss: it keeps planning, but the heat pump gets the
         # real outdoor temperature.
@@ -139,11 +140,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
 
     def price_source(self) -> PriceSource | None:
         """The Nord Pool area and currency prices come from."""
-        return price_source(self._hass, self._price_area)
+        return self._prices.source(self._price_area)
 
     def price_areas(self) -> list[str]:
         """The areas Nord Pool has, for choosing between them."""
-        return [source.area for source in nord_pool_sources(self._hass)]
+        return [source.area for source in self._prices.sources()]
 
     @property
     def outdoor_temperature_entity_id(self) -> str | None:
@@ -159,12 +160,12 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         middle = self._state.indoor_temperature
         sensors = []
         for entity_id in self._indoor_temperature_entity_ids:
-            state = self._sensor_state(entity_id)
+            reading = self._entities.reading(entity_id)
             value = self._indoor_readings.get(entity_id)
             sensors.append(
                 {
                     "entity_id": entity_id,
-                    "name": state.name if state else None,
+                    "name": reading.name if reading else None,
                     "value": value,
                     "outlier": outlier(value, middle),
                 }
@@ -232,10 +233,10 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         return steps
 
     def _sensor_step(self, step: str, entity_id: str | None) -> dict[str, Any]:
-        state = self._sensor_state(entity_id)
-        if _temperature(state) is not None:
+        reading = self._entities.reading(entity_id)
+        if reading is not None and reading.value is not None:
             status = "done"
-        elif entity_id and state is None and self._hass.state is CoreState.running:
+        elif entity_id and reading is None and self._hass.state is CoreState.running:
             # Every integration has loaded, so the entity is not coming.
             status = "failed"
         else:
@@ -244,8 +245,8 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             step,
             status,
             entity_id=entity_id,
-            name=state.name if state else None,
-            state=state.state if state else None,
+            name=reading.name if reading else None,
+            state=reading.state if reading else None,
         )
 
     def _indoor_step(self) -> dict[str, Any]:
@@ -270,9 +271,6 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         """Notify all subscribers of state changes."""
         for callback in self._subscribers:
             callback(self._state)
-
-    def _sensor_state(self, entity_id: str | None) -> State | None:
-        return self._hass.states.get(entity_id) if entity_id else None
 
     def _track_sensors(self) -> None:
         if self._unsub:
@@ -315,7 +313,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         expected = self._output.sent if self._output.entity_id else self._planned
         self.reported.update(
             time.time(),
-            _temperature(self._sensor_state(self.reported.entity_id)),
+            self._entities.value(self.reported.entity_id),
             expected,
         )
 
@@ -335,7 +333,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             sent = plan[0]["temperature"] if plan else None
         self._supply.update(
             now,
-            _temperature(self._sensor_state(self._supply_entity_id)),
+            self._entities.value(self._supply_entity_id),
             sent,
             self._state.actual_outdoor_temperature,
         )
@@ -448,9 +446,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             await self._send_fallback()
 
     async def _send_fallback(self) -> None:
-        actual = _temperature(
-            self._sensor_state(self._actual_outdoor_temperature_entity_id)
-        )
+        actual = self._entities.value(self._actual_outdoor_temperature_entity_id)
         if actual is None:
             # Repeating an old value would hold off the device's safety timer.
             self._output.forget()
@@ -507,11 +503,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
     async def _try_regulate(self) -> bool:
         """Invoke the regulator; return whether it made a plan."""
 
-        self._state.actual_outdoor_temperature = _temperature(
-            self._sensor_state(self._actual_outdoor_temperature_entity_id)
+        self._state.actual_outdoor_temperature = self._entities.value(
+            self._actual_outdoor_temperature_entity_id
         )
         self._indoor_readings = {
-            entity_id: _temperature(self._sensor_state(entity_id))
+            entity_id: self._entities.value(entity_id)
             for entity_id in self._indoor_temperature_entity_ids
         }
         self._state.indoor_temperature = combine(self._indoor_readings)
@@ -558,8 +554,8 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             return
 
         try:
-            self._state.electricity_price = await fetch_next_24h_prices_15m(
-                self._hass, area=self._price_area
+            self._state.electricity_price = await self._prices.async_next_24h(
+                self._price_area
             )
 
             if not self._state.electricity_price:
@@ -567,13 +563,10 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
 
             self._price_error = None
 
-        except (HomeAssistantError, KeyError, RuntimeError, TypeError, ValueError) as e:
-            _LOGGER.error(
-                "Failed to fetch electricity price data: %s",
-                e,
-            )
+        except PriceError as err:
+            _LOGGER.error("Failed to fetch electricity price data: %s", err)
             self._state.electricity_price = []
-            self._price_error = str(e) or type(e).__name__
+            self._price_error = str(err)
 
         self._price_last_updated_at = time.time()
 

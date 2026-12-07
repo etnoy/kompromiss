@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.models import NumberState
 from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
 from custom_components.kompromiss.reported import PERSIST, ReportedCheck, ReportedStatus
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
@@ -57,12 +58,11 @@ async def setup(hass, indoor="20.5", **options):
 
 
 def test_values_fit_the_entity():
-    class State:
-        attributes = ATTRIBUTES
+    number = NumberState(value=None, minimum=-40.0, maximum=40.0, step=0.1)
 
-    assert fit(State(), 3.14159) == 3.1
-    assert fit(State(), -55.0) == -40.0
-    assert fit(State(), 41.0) == 40.0
+    assert fit(number, 3.14159) == 3.1
+    assert fit(number, -55.0) == -40.0
+    assert fit(number, 41.0) == 40.0
 
 
 async def test_the_plan_is_sent_to_the_device(hass, device):

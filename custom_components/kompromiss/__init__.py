@@ -19,6 +19,7 @@ from .const import (
 from .controller import TemperatureController
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
+from .repositories import Repositories
 from .websocket_api import async_register_websocket_commands
 
 
@@ -82,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     actual_temp_entity_id = config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
     controller = TemperatureController(
         hass,
+        Repositories.create(hass),
         actual_temp_entity_id,
         entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
     )

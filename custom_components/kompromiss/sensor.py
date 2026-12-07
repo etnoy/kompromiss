@@ -22,6 +22,7 @@ from .const import (
 )
 from .controller import ControllerState, TemperatureController
 from .device import ensure_device
+from .repositories import EntityRepository
 from .status import Report, Status, report, summary
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -114,14 +115,7 @@ class _PassthroughEntitySensor(_BaseKompromissSensor):
         if not entity_id:
             return None
 
-        state = hass.states.get(entity_id)
-        if state is None:
-            return None
-
-        try:
-            return float(state.state)
-        except (ValueError, TypeError):
-            return None
+        return EntityRepository(hass).value(entity_id)
 
 
 class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):

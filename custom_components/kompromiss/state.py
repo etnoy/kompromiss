@@ -1,6 +1,6 @@
 from typing import Any
 
-from .electricity import ElectricityPriceData
+from .models import ElectricityPriceData
 
 
 class ControllerState:
