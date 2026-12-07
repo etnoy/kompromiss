@@ -379,8 +379,10 @@ class _ReportSensor(_BaseKompromissSensor):
         return await super().async_will_remove_from_hass()
 
     def _on_update(self, _state: ControllerState) -> None:
+        # The controller notifies from the event loop, so write right away.
+        # Older releases write a scheduled update later than the change.
         self._report = report(self._controller)
-        self.schedule_update_ha_state()
+        self.async_write_ha_state()
 
 
 class StatusSensor(_ReportSensor):

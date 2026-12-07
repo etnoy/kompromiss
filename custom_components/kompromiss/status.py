@@ -51,6 +51,9 @@ class Report:
     detail: str | None = None
 
 
+# One sentence per line reads better than wrapped strings when comparing the
+# languages.
+# pylint: disable=line-too-long
 MESSAGES: Final[dict[str, dict[str, str]]] = {
     "en": {
         "setup": "Choose an outdoor and an indoor sensor in the Kompromiss panel to start.",
@@ -99,6 +102,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "degrees": "{value} grader",
     },
 }
+# pylint: enable=line-too-long
 
 # Placeholders that hold a temperature, and the one that holds a difference.
 _TEMPERATURES: Final = ("sent", "actual", "value", "expected")
@@ -114,17 +118,8 @@ def report(controller: TemperatureController) -> Report:
         return Report(Status.SETUP, "setup")
     if not controller.enabled:
         return Report(Status.PAUSED, "paused")
-
-    for step in controller.readiness():
-        if step["status"] == "done":
-            continue
-        status = Status.ERROR if step["status"] == "failed" else Status.WAITING
-        return Report(
-            status,
-            f"{status}_{step['step']}",
-            {"entity": step["name"] or step["entity_id"]},
-            step["error"],
-        )
+    if unready := _unready(controller):
+        return unready
 
     state = controller.state
     plan = state.simulated_outdoor_temperatures
@@ -145,9 +140,31 @@ def report(controller: TemperatureController) -> Report:
         "offset": abs(offset),
     }
 
-    output = controller.output
-    if not output.entity_id:
+    if not controller.output.entity_id:
         return Report(Status.PLANNING_ONLY, f"planning_only_{direction}", values)
+    return _delivery_problem(controller) or Report(
+        Status.ACTIVE, f"active_{direction}", values
+    )
+
+
+def _unready(controller: TemperatureController) -> Report | None:
+    """The first thing the plan is still waiting for."""
+    for step in controller.readiness():
+        if step["status"] == "done":
+            continue
+        status = Status.ERROR if step["status"] == "failed" else Status.WAITING
+        return Report(
+            status,
+            f"{status}_{step['step']}",
+            {"entity": step["name"] or step["entity_id"]},
+            step["error"],
+        )
+    return None
+
+
+def _delivery_problem(controller: TemperatureController) -> Report | None:
+    """Why the plan does not reach the heat pump, if it does not."""
+    output = controller.output
     if output.error == "unavailable":
         return Report(
             Status.ERROR, "error_output_unavailable", {"entity": output.entity_id}
@@ -169,19 +186,18 @@ def report(controller: TemperatureController) -> Report:
         )
     if controller.supply_status() is SupplyStatus.REAL_OUTDOOR:
         return Report(Status.ERROR, "error_not_following")
+    return None
 
-    return Report(Status.ACTIVE, f"active_{direction}", values)
 
-
-def summary(report: Report, language: str | None) -> str:
+def summary(described: Report, language: str | None) -> str:
     """One or two sentences describing the report."""
     code = (language or "en").split("-")[0].lower()
     messages = MESSAGES.get(code, MESSAGES["en"])
     placeholders = {
         name: _format(name, value, code, messages)
-        for name, value in report.values.items()
+        for name, value in described.values.items()
     }
-    text = messages[report.reason].format(**placeholders)
+    text = messages[described.reason].format(**placeholders)
     return text[:MAX_STATE_LENGTH]
 
 
