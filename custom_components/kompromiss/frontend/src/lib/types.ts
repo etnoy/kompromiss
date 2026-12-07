@@ -9,6 +9,8 @@ export const SettingKind = Schema.Literals([
   "integer",
   "boolean",
   "text",
+  // A sensor entity ID, or an empty string for none.
+  "sensor",
 ]);
 
 export type SettingKind = typeof SettingKind.Type;
@@ -61,6 +63,8 @@ export const PlanStep = Schema.Struct({
   offset: NullableNumber,
   // Forecast outdoor temperature. Absent unless a weather forecast is set up.
   outdoor: Schema.optional(NullableNumber),
+  // Floor slab temperature. Null unless the house has floor heating.
+  floor: Schema.optional(NullableNumber),
 });
 
 export type PlanStep = typeof PlanStep.Type;
@@ -89,6 +93,43 @@ export const ReadinessStep = Schema.Struct({
 
 export type ReadinessStep = typeof ReadinessStep.Type;
 
+// Whether the heat pump follows the temperature Kompromiss sends, judged from
+// its supply water against the heat curve.
+export const SupplyStatus = Schema.Literals([
+  "no_sensor",
+  "waiting",
+  "following",
+  "real_outdoor",
+  "warmer",
+  "colder",
+]);
+
+export type SupplyStatus = typeof SupplyStatus.Type;
+
+export const Supply = Schema.Struct({
+  entity_id: NullableString,
+  status: SupplyStatus,
+  // Smoothed reading, and what the heat curve gives for the temperature sent
+  // and for the real outdoor temperature.
+  measured: NullableNumber,
+  expected: NullableNumber,
+  expected_real: NullableNumber,
+});
+
+export type Supply = typeof Supply.Type;
+
+// What the estimator has learned about the house.
+export const ModelCheck = Schema.Struct({
+  // Heat the model does not explain, in W: sun, people, model error.
+  unexplained_heat: NullableNumber,
+  // Measured minus predicted indoor temperature over the last hour.
+  residual: NullableNumber,
+  // False while the heat pump follows neither input, so nothing is learned.
+  learning: Schema.NullOr(Schema.Boolean),
+});
+
+export type ModelCheck = typeof ModelCheck.Type;
+
 export const Snapshot = Schema.Struct({
   entry_id: Schema.String,
   title: Schema.String,
@@ -104,6 +145,8 @@ export const Snapshot = Schema.Struct({
     power: NullableNumber,
   }),
   plan: Schema.Array(PlanStep),
+  supply: Supply,
+  model: ModelCheck,
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
   price: Schema.Struct({ enabled: Schema.Boolean, currency: NullableString }),

@@ -48,7 +48,7 @@
         "data_description": {
           "prediction_horizon": "Number of time steps to predict ahead in MPC optimization.",
           "time_step": "Duration of each MPC prediction step (seconds).",
-          "temperature_deviation_penalty": "Cost for deviating from target temperature. Higher = stays closer to target.",
+          "temperature_deviation_penalty": "Weak pull toward the target inside the comfort band. Higher = reacts to smaller deviations.",
           "comfort_band_violation_penalty": "Large penalty for violating min/max bounds. Should be much higher than deviation penalty.",
           "energy_cost_penalty": "Weight on electricity cost. Higher = more estimated energy cost savings.",
           "simulated_outdoor_move_penalty": "Penalizes rapid changes in control output. Higher = smoother operation."
@@ -127,6 +127,9 @@
       },
       "minimum_indoor_temperature": {
         "name": "Minimum Indoor Temperature"
+      },
+      "maximum_indoor_temperature": {
+        "name": "Maximum Indoor Temperature"
       }
     }
   }

@@ -53,6 +53,25 @@ async def test_too_warm_holds_back_until_back_at_target():
     assert indoor[-1] == pytest.approx(TARGET, abs=0.3)
 
 
+async def test_small_overshoot_inside_the_band_is_left_alone():
+    """Slightly warm is no reason to hold back; the house drifts back itself."""
+    holding = _regulator()._heat(OUTDOOR)  # pylint: disable=protected-access
+    _, indoor, power = await _plan(_regulator(), TARGET + 0.8)
+
+    assert power[0] > 0.95 * holding
+    assert power.min() > 0.85 * holding
+    assert np.all(np.diff(indoor) <= 1e-6)
+
+
+async def test_above_the_band_holds_back_hard():
+    holding = _regulator()._heat(OUTDOOR)  # pylint: disable=protected-access
+    _, indoor, power = await _plan(_regulator(), TARGET + 1.8)
+
+    assert power.min() < 0.7 * holding
+    # Back inside the band within two hours.
+    assert indoor[8] < 22.0
+
+
 async def test_too_cold_heats_harder():
     simulated, indoor, _ = await _plan(_regulator(), TARGET - 3)
 

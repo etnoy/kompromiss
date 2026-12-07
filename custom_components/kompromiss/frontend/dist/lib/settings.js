@@ -23,7 +23,7 @@ export function parseField(definition, raw) {
     return Result.succeed(raw === true);
   }
   const text = String(raw).trim();
-  if (definition.kind === "text") {
+  if (definition.kind === "text" || definition.kind === "sensor") {
     return Result.succeed(text);
   }
   if (text === "") {
@@ -77,6 +77,12 @@ export function crossFieldErrors(values) {
     Number(values.target_temperature)
   ) {
     errors.minimum_indoor_temperature = "minimum_above_target";
+  }
+  if (
+    Number(values.maximum_indoor_temperature) <
+    Number(values.target_temperature)
+  ) {
+    errors.maximum_indoor_temperature = "maximum_below_target";
   }
   if (
     Number(values.lowest_simulated_temperature) >=

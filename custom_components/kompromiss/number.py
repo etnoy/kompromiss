@@ -11,6 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     DEFAULT_TARGET_TEMPERATURE,
     DOMAIN,
@@ -55,6 +56,16 @@ NUMBER_ENTITIES = [
         max_value=50.0,
         step=0.1,
         translation_key="minimum_indoor_temperature",
+        unit_of_measurement="°C",
+    ),
+    NumberConfig(
+        unique_id="kompromiss_maximum_indoor_temperature",
+        storage_key="maximum_indoor_temperature",
+        default_value=DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
+        min_value=5.0,
+        max_value=50.0,
+        step=0.1,
+        translation_key="maximum_indoor_temperature",
         unit_of_measurement="°C",
     ),
 ]

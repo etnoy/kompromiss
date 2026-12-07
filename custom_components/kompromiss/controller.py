@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from math import isfinite
 from typing import Any, Final
 
@@ -15,7 +16,10 @@ from homeassistant.core import (
     State,
 )
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.start import async_at_started
 
 from .const import (
@@ -23,12 +27,17 @@ from .const import (
     ELECTRICITY_PRICE_CURRENCY,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
+    HEAT_CURVE_INTERCEPT,
+    HEAT_CURVE_SLOPE,
+    REPLAN_INTERVAL,
+    SUPPLY_TEMPERATURE_SENSOR,
 )
 from .electricity import (
     fetch_next_24h_prices_15m,
 )
 from .regulator.mpc import MPCRegulator
 from .state import ControllerState
+from .supply import SupplyMonitor, SupplyStatus
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -80,6 +89,12 @@ class TemperatureController:
         self._solved_at: float | None = None
         self._price_error: str | None = None
         self._plan_error: str | None = None
+        self._supply_entity_id: str | None = None
+        self._supply = SupplyMonitor()
+        self._unsub_supply = None
+        self._unsub_timer = None
+        # Status and reading the panel last heard about.
+        self._supply_notified: tuple[SupplyStatus, float | None] | None = None
 
     @property
     def state(self) -> ControllerState:
@@ -106,6 +121,19 @@ class TemperatureController:
     @property
     def indoor_temperature_entity_id(self) -> str | None:
         return self._indoor_temperature_entity_id
+
+    @property
+    def supply_temperature_entity_id(self) -> str | None:
+        return self._supply_entity_id
+
+    @property
+    def supply(self) -> SupplyMonitor:
+        """Smoothed supply water readings and what the heat curve expects."""
+        return self._supply
+
+    def supply_status(self) -> SupplyStatus:
+        """Whether the heat pump follows the temperature Kompromiss sends."""
+        return self._supply.status(time.time(), self._supply_entity_id is not None)
 
     def async_subscribe_sensor(self, callback: Callable[[float | None], Any]) -> None:
         """Subscribe a sensor to state change notifications."""
@@ -186,10 +214,57 @@ class TemperatureController:
                 self._hass, entity_ids, self._handle_state_change
             )
 
+        # The supply water changes every few seconds. It only feeds the check
+        # that the heat pump follows its input, so it does not trigger a plan.
+        if self._unsub_supply:
+            self._unsub_supply()
+            self._unsub_supply = None
+        if self._supply_entity_id:
+            self._unsub_supply = async_track_state_change_event(
+                self._hass, [self._supply_entity_id], self._handle_supply_change
+            )
+
+    def _update_supply(self, now: float) -> SupplyStatus:
+        sent = self._state.simulated_outdoor_temperatures
+        self._supply.update(
+            now,
+            _temperature(self._sensor_state(self._supply_entity_id)),
+            sent[0]["temperature"] if sent else None,
+            self._state.actual_outdoor_temperature,
+        )
+        status = self._supply.status(now, self._supply_entity_id is not None)
+        self._state.supply_status = status
+        return status
+
+    async def _handle_supply_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        status = self._update_supply(time.time())
+        reading = self._supply.latest
+        if self._supply_notified is not None:
+            last_status, last_reading = self._supply_notified
+            if (
+                status is last_status
+                and reading is not None
+                and last_reading is not None
+                and abs(reading - last_reading) < 0.5
+            ):
+                return
+        self._supply_notified = (status, reading)
+        await self._notify_subscribers()
+
+    async def _handle_timer(self, _now: datetime) -> None:
+        await self._handle_state_change()
+
     async def async_subscribe(self) -> None:
         """Track sensor changes and plan from readings already available in HA."""
         self._started = True
         self._track_sensors()
+        # Plan on a schedule too: a steady sensor sends no changes, but the
+        # plan moves on in time and the estimator needs regular readings.
+        self._unsub_timer = async_track_time_interval(
+            self._hass, self._handle_timer, timedelta(seconds=REPLAN_INTERVAL)
+        )
         # During startup Nord Pool or a sensor's integration may still be
         # loading. Plan again once Home Assistant has started instead of
         # waiting for the next sensor change.
@@ -216,6 +291,12 @@ class TemperatureController:
         if getattr(self, "_unsub", None):
             self._unsub()
             self._unsub = None
+        if self._unsub_supply:
+            self._unsub_supply()
+            self._unsub_supply = None
+        if self._unsub_timer:
+            self._unsub_timer()
+            self._unsub_timer = None
         self._started = False
 
         # Unsubscribe from all dispatcher signals
@@ -260,6 +341,9 @@ class TemperatureController:
         if self._price_control_enabled and not self._state.electricity_price:
             return
 
+        # Judge the heat pump on the interval that just ended, before the
+        # estimator learns from it.
+        self._update_supply(current_time)
         self._regulator.set_state(self._state)
         try:
             await self._regulator.async_regulate()
@@ -270,6 +354,8 @@ class TemperatureController:
         self._state = self._regulator.get_state()
         self._solved_at = time.time()
         self._plan_error = None
+        # From now on the heat pump is expected to follow the new plan.
+        self._update_supply(self._solved_at)
 
     async def _update_price_data(self) -> None:
         """Fetch updated electricity price data."""
@@ -334,6 +420,20 @@ class TemperatureController:
             price_currency = None
 
         self._regulator.update_parameters_from_options(options)
+
+        supply = options.get(SUPPLY_TEMPERATURE_SENSOR, self._supply_entity_id) or None
+        heat_curve = (
+            float(options.get(HEAT_CURVE_SLOPE, self._supply.curve[0])),
+            float(options.get(HEAT_CURVE_INTERCEPT, self._supply.curve[1])),
+        )
+        if (supply, heat_curve) != (self._supply_entity_id, self._supply.curve):
+            self._supply.reset()
+            self._supply_notified = None
+        if supply != self._supply_entity_id:
+            self._supply_entity_id = supply
+            if self._started:
+                self._track_sensors()
+        self._supply.curve = heat_curve
         if (price_area, price_currency) != (self._price_area, self._price_currency):
             self._state.electricity_price = []
             self._price_last_updated_at = None

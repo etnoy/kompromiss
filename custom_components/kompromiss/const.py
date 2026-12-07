@@ -12,9 +12,16 @@ TARGET_TEMPERATURE = "target_temperature"
 DEFAULT_TARGET_TEMPERATURE = 21.0
 MINIMUM_INDOOR_TEMPERATURE = "minimum_indoor_temperature"
 DEFAULT_MINIMUM_INDOOR_TEMPERATURE = 19.5
+MAXIMUM_INDOOR_TEMPERATURE = "maximum_indoor_temperature"
+DEFAULT_MAXIMUM_INDOOR_TEMPERATURE = 22.0
 
 TEMPERATURE_DEVIATION_PENALTY = "temperature_deviation_penalty"
-DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 100.0
+# Inside the comfort band only a weak pull draws the house toward the target, so
+# small deviations do not make the plan cut or boost the heat
+DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 10.0
+# The default before the comfort band had an upper edge, when this weight alone
+# held the house at the target
+PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 100.0
 
 COMFORT_BAND_VIOLATION_PENALTY = "comfort_band_violation_penalty"
 DEFAULT_COMFORT_BAND_VIOLATION_PENALTY = 10000.0
@@ -26,6 +33,17 @@ DEFAULT_THERMAL_RESISTANCE = 0.005
 # 28 hours (R * C) when the heat is off
 THERMAL_CAPACITANCE = "thermal_capacitance"
 DEFAULT_THERMAL_CAPACITANCE = 2.0e7
+
+# Floor heating in a concrete slab: the heat pump warms the slab, the slab
+# warms the room. About 1600 W per degree between slab and room (150 m² at
+# roughly 11 W/m²K) and about 4 kWh per degree in the slab, so the slab takes
+# around 2.5 hours (R * C) to follow a change.
+FLOOR_HEATING = "floor_heating"
+DEFAULT_FLOOR_HEATING = False
+FLOOR_THERMAL_RESISTANCE = "floor_thermal_resistance"
+DEFAULT_FLOOR_THERMAL_RESISTANCE = 0.0006
+FLOOR_THERMAL_CAPACITANCE = "floor_thermal_capacitance"
+DEFAULT_FLOOR_THERMAL_CAPACITANCE = 1.5e7
 
 ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
@@ -42,6 +60,21 @@ ELECTRICITY_PRICE_TIME_STEP = 900  # 15 minutes in seconds
 
 HEATER_THERMAL_POWER = "heater_thermal_power"
 DEFAULT_HEATER_THERMAL_POWER = 10000.0
+
+# Optional sensor on the supply water, used to check that the heat pump
+# follows the temperature Kompromiss sends
+SUPPLY_TEMPERATURE_SENSOR = "supply_temperature_sensor"
+DEFAULT_SUPPLY_TEMPERATURE_SENSOR = ""
+# The heat pump's heat curve: supply water temperature = intercept + slope *
+# outdoor temperature. Only the supply check uses it; the plan assumes the
+# curve is tuned to hold the target temperature.
+HEAT_CURVE_SLOPE = "heat_curve_slope"
+DEFAULT_HEAT_CURVE_SLOPE = -0.7
+HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
+DEFAULT_HEAT_CURVE_INTERCEPT = 35.0
+
+# Plan again this often even when no sensor changes, in seconds
+REPLAN_INTERVAL = 15 * 60
 
 PREDICTION_HORIZON = "prediction_horizon"
 

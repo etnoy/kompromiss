@@ -26,8 +26,10 @@ export type FieldError =
   | "too_low"
   | "too_high"
   | "minimum_above_target"
+  | "maximum_below_target"
   | "lowest_above_highest"
-  | "required_for_price";
+  | "required_for_price"
+  | "not_a_sensor";
 
 export type Parsed = Result.Result<SettingValue, FieldError>;
 
@@ -56,7 +58,7 @@ export function parseField(
 
   const text = String(raw).trim();
 
-  if (definition.kind === "text") {
+  if (definition.kind === "text" || definition.kind === "sensor") {
     return Result.succeed(text);
   }
 
@@ -138,6 +140,13 @@ export function crossFieldErrors(
     Number(values.target_temperature)
   ) {
     errors.minimum_indoor_temperature = "minimum_above_target";
+  }
+
+  if (
+    Number(values.maximum_indoor_temperature) <
+    Number(values.target_temperature)
+  ) {
+    errors.maximum_indoor_temperature = "maximum_below_target";
   }
 
   if (

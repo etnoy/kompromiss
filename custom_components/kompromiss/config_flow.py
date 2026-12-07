@@ -54,6 +54,7 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Kompromiss."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         # Sensors are chosen in the Kompromiss panel, where the readings are

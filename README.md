@@ -18,7 +18,9 @@ Also consider that having your heating system depend on Home Assistant and exter
 * By default: heat regulation in order to stabilize indoor temperature
 * If enabled, import nordpool electricity prices and optimize when heat is produced
 * Fully configurable: control parameters, thermal model, weights, prediction horizon etc.
-* Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone
+* Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone. With floor heating, a second state models the concrete slab
+* Learns heat the model does not explain (sun, people, model error) from the indoor sensor, so a model that is a little off does not leave the house off target
+* Optional supply water sensor: checks against the heat curve that the heat pump really follows what Kompromiss sends
 
 # Roadmap ideas
 * Fail safe operation: if a sensor is unavailable or something goes wrong, the heat pump should automatically fall back on using the real outdoor sensor

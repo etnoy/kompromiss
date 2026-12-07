@@ -11,8 +11,8 @@
     formatSigned,
     formatTemperature,
   } from "../format.js";
-  import type { Translate } from "../i18n/translations.js";
-  import type { Snapshot } from "../types.js";
+  import type { MessageKey, Translate } from "../i18n/translations.js";
+  import type { Snapshot, SupplyStatus } from "../types.js";
 
   let {
     snapshot,
@@ -34,6 +34,10 @@
 
   const minimum = $derived(
     Number(snapshot.settings.minimum_indoor_temperature),
+  );
+
+  const maximum = $derived(
+    Number(snapshot.settings.maximum_indoor_temperature),
   );
 
   const hasPlan = $derived(
@@ -63,6 +67,28 @@
     }
 
     return heroKey === "hero_warmer" ? "less" : "";
+  });
+
+  const supply = $derived(snapshot.supply);
+  const unexplained = $derived(snapshot.model.unexplained_heat);
+
+  // Statuses that need explaining: the heat pump is not doing what it is sent.
+  const supplyNotes: Partial<Record<SupplyStatus, MessageKey>> = {
+    real_outdoor: "supply_note_real_outdoor",
+    warmer: "supply_note_warmer",
+    colder: "supply_note_colder",
+  };
+
+  const supplyNote = $derived.by(() => {
+    const key = supplyNotes[supply.status];
+
+    return key
+      ? t(key, {
+          measured: formatTemperature(supply.measured, locale),
+          expected: formatTemperature(supply.expected, locale),
+          real: formatTemperature(supply.expected_real, locale),
+        })
+      : null;
   });
 
   const heroParts = $derived(parts(t(heroKey)));
@@ -111,6 +137,18 @@
       <dt>{t("fact_power")}</dt>
       <dd>{formatPower(now.power, locale)}</dd>
     </div>
+    {#if supply.status !== "no_sensor"}
+      <div>
+        <dt>{t("fact_heat_pump")}</dt>
+        <dd>{t(`supply_${supply.status}`)}</dd>
+      </div>
+    {/if}
+    {#if unexplained !== null}
+      <div>
+        <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
+        <dd>{formatSigned(unexplained / 1000, locale)}&nbsp;kW</dd>
+      </div>
+    {/if}
     <p class="kmp-solved">
       {#if snapshot.solved_at}
         {t("fact_solved", {
@@ -123,6 +161,13 @@
     </p>
   </dl>
 
+  {#if supplyNote}
+    <p class="kmp-check" role="status">{supplyNote}</p>
+  {/if}
+  {#if snapshot.model.learning === false && !supplyNote}
+    <p class="kmp-check" role="status">{t("model_paused")}</p>
+  {/if}
+
   <ForecastChart
     plan={snapshot.plan}
     prices={snapshot.prices}
@@ -130,6 +175,7 @@
     currency={snapshot.price.currency}
     {target}
     {minimum}
+    {maximum}
     {t}
     {locale}
     {hour12}

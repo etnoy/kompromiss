@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
+  import * as Result from "effect/Result";
   import { Button } from "kumo-svelte/components/button";
+  import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatNumber } from "../format.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
@@ -8,13 +10,19 @@
   import {
     GROUPS,
     inGroup,
+    parseField,
     reviewDraft,
     toDraft,
     type Draft,
     type DraftValue,
     type FieldError,
   } from "../settings.js";
-  import type { SettingDefinition, SettingValue, Snapshot } from "../types.js";
+  import type {
+    SettingDefinition,
+    SettingValue,
+    Snapshot,
+    TemperatureSensor,
+  } from "../types.js";
 
   let {
     snapshot,
@@ -35,6 +43,32 @@
   let serverErrors = $state<Record<string, string>>({});
   let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
+
+  // Choices for sensor settings. A failed load leaves only "none" and the
+  // saved sensor to choose from.
+  let sensors = $state<readonly TemperatureSensor[] | null>(null);
+
+  onMount(async () => {
+    try {
+      sensors = await session.temperatureSensors();
+    } catch {
+      sensors = [];
+    }
+  });
+
+  // The heat curve preview follows the draft as the user types.
+  function draftNumber(key: string) {
+    const definition = definitions.find((item) => item.key === key);
+    const raw = draft[key];
+
+    if (!definition || raw === undefined) {
+      return NaN;
+    }
+
+    const parsed = parseField(definition, raw);
+
+    return Result.isSuccess(parsed) ? Number(parsed.success) : NaN;
+  }
 
   const definitions = $derived(snapshot.definitions);
   const review = $derived(reviewDraft(draft, snapshot.settings, definitions));
@@ -213,9 +247,22 @@
               error={fieldError(definition)}
               {t}
               {locale}
+              {sensors}
               onchange={(value) => update(definition.key, value)}
             />
           {/each}
+          {#if group === "heat_pump"}
+            <HeatCurve
+              slope={draftNumber("heat_curve_slope")}
+              intercept={draftNumber("heat_curve_intercept")}
+              lowest={draftNumber("lowest_simulated_temperature")}
+              highest={draftNumber("highest_simulated_temperature")}
+              sent={snapshot.now.simulated_outdoor}
+              measured={snapshot.supply.measured}
+              {t}
+              {locale}
+            />
+          {/if}
         </div>
       </section>
     {/each}

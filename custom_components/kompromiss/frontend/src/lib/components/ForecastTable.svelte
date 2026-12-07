@@ -35,6 +35,11 @@
   );
 
   const showPrice = $derived(priceEnabled && price.length > 0);
+
+  // Only houses with floor heating have a slab temperature to show.
+  const showFloor = $derived(
+    plan.some((step) => step.floor !== undefined && step.floor !== null),
+  );
 </script>
 
 <details class="kmp-table">
@@ -48,6 +53,9 @@
           <th scope="col">{t("series_sent")}</th>
           <th scope="col">{t("panel_indoor")}</th>
           <th scope="col">{t("series_power")}</th>
+          {#if showFloor}
+            <th scope="col">{t("series_floor")}</th>
+          {/if}
           {#if showPrice}
             <th scope="col">{t("series_price")}</th>
           {/if}
@@ -61,6 +69,9 @@
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
             <td>{formatTemperature(step.indoor, locale)}</td>
             <td>{formatPower(step.power, locale)}</td>
+            {#if showFloor}
+              <td>{formatTemperature(step.floor, locale)}</td>
+            {/if}
             {#if showPrice}
               <td
                 >{formatNumber(

@@ -81,6 +81,17 @@ void test("the lowest allowed temperature cannot exceed the target", () => {
   });
 });
 
+void test("the highest allowed temperature cannot be below the target", () => {
+  assert.deepEqual(
+    crossFieldErrors({
+      target_temperature: 21,
+      minimum_indoor_temperature: 19.5,
+      maximum_indoor_temperature: 20.5,
+    }),
+    { maximum_indoor_temperature: "maximum_below_target" },
+  );
+});
+
 void test("price planning needs an area and a currency", () => {
   assert.deepEqual(
     crossFieldErrors({

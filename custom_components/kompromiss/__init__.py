@@ -6,10 +6,34 @@ from .const import (
     DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
     PLATFORMS,
+    PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
+    TEMPERATURE_DEVIATION_PENALTY,
 )
 from .controller import TemperatureController
 from .panel import async_register_panel, async_remove_panel
 from .websocket_api import async_register_websocket_commands
+
+
+async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    """Bring options saved by earlier versions up to date."""
+    if config_entry.version > 1:
+        return False
+
+    if config_entry.minor_version < 2:
+        # The comfort band gained an upper edge and the target weight a lower
+        # default. An entry still holding the old default gets the new one; a
+        # weight the user chose is kept.
+        options = dict(config_entry.options)
+        if (
+            options.get(TEMPERATURE_DEVIATION_PENALTY)
+            == PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY
+        ):
+            del options[TEMPERATURE_DEVIATION_PENALTY]
+        hass.config_entries.async_update_entry(
+            config_entry, options=options, minor_version=2
+        )
+
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:

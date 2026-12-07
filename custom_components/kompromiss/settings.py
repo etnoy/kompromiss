@@ -20,7 +20,7 @@ class Setting:
 
     key: str
     group: str
-    kind: str  # "number", "integer", "boolean" or "text"
+    kind: str  # "number", "integer", "boolean", "text" or "sensor"
     default: Any
     minimum: float | None = None
     maximum: float | None = None
@@ -32,6 +32,11 @@ class Setting:
             return bool
         if self.kind == "text":
             return vol.All(str, vol.Strip, vol.Length(max=16))
+        if self.kind == "sensor":
+            # A sensor entity ID, or empty for none.
+            return vol.All(
+                str, vol.Strip, vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+$"))
+            )
         coerce = int if self.kind == "integer" else float
         return vol.All(
             vol.Coerce(coerce), vol.Range(min=self.minimum, max=self.maximum)
@@ -60,6 +65,16 @@ SETTINGS: tuple[Setting, ...] = (
         0.1,
         "°C",
     ),
+    Setting(
+        const.MAXIMUM_INDOOR_TEMPERATURE,
+        "comfort",
+        "number",
+        const.DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
+        5.0,
+        30.0,
+        0.1,
+        "°C",
+    ),
     # Electricity price
     Setting(
         const.ELECTRICITY_PRICE_ENABLED,
@@ -80,6 +95,31 @@ SETTINGS: tuple[Setting, ...] = (
         const.DEFAULT_ELECTRICITY_PRICE_CURRENCY,
     ),
     # Heat pump
+    Setting(
+        const.SUPPLY_TEMPERATURE_SENSOR,
+        "heat_pump",
+        "sensor",
+        const.DEFAULT_SUPPLY_TEMPERATURE_SENSOR,
+    ),
+    Setting(
+        const.HEAT_CURVE_SLOPE,
+        "heat_pump",
+        "number",
+        const.DEFAULT_HEAT_CURVE_SLOPE,
+        -3.0,
+        0.0,
+        0.05,
+    ),
+    Setting(
+        const.HEAT_CURVE_INTERCEPT,
+        "heat_pump",
+        "number",
+        const.DEFAULT_HEAT_CURVE_INTERCEPT,
+        15.0,
+        70.0,
+        0.5,
+        "°C",
+    ),
     Setting(
         const.HEATER_THERMAL_POWER,
         "heat_pump",
@@ -128,6 +168,32 @@ SETTINGS: tuple[Setting, ...] = (
         const.DEFAULT_THERMAL_CAPACITANCE,
         1e6,
         5e7,
+        1e5,
+        "J/K",
+    ),
+    Setting(
+        const.FLOOR_HEATING,
+        "building",
+        "boolean",
+        const.DEFAULT_FLOOR_HEATING,
+    ),
+    Setting(
+        const.FLOOR_THERMAL_RESISTANCE,
+        "building",
+        "number",
+        const.DEFAULT_FLOOR_THERMAL_RESISTANCE,
+        0.00005,
+        0.01,
+        0.00005,
+        "K/W",
+    ),
+    Setting(
+        const.FLOOR_THERMAL_CAPACITANCE,
+        "building",
+        "number",
+        const.DEFAULT_FLOOR_THERMAL_CAPACITANCE,
+        1e6,
+        1e8,
         1e5,
         "J/K",
     ),
@@ -232,6 +298,10 @@ def validate_settings(
     if resolved[const.MINIMUM_INDOOR_TEMPERATURE] > resolved[const.TARGET_TEMPERATURE]:
         raise vol.Invalid(
             "minimum_above_target", path=[const.MINIMUM_INDOOR_TEMPERATURE]
+        )
+    if resolved[const.MAXIMUM_INDOOR_TEMPERATURE] < resolved[const.TARGET_TEMPERATURE]:
+        raise vol.Invalid(
+            "maximum_below_target", path=[const.MAXIMUM_INDOOR_TEMPERATURE]
         )
     if (
         resolved[const.LOWEST_SIMULATED_TEMPERATURE]

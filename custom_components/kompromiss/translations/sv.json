@@ -48,7 +48,7 @@
         "data_description": {
           "prediction_horizon": "Antal tidssteg att förutsäga framåt i MPC-optimering.",
           "time_step": "Varaktighet för varje MPC-prediktionssteg (sekunder).",
-          "temperature_deviation_penalty": "Kostnad för att avvika från måltemperatur. Högre = håller närmare målet.",
+          "temperature_deviation_penalty": "Svag dragning mot målet inom komfortintervallet. Högre = reagerar på mindre avvikelser.",
           "comfort_band_violation_penalty": "Stort straff för att bryta mot min/max-gränser. Bör vara mycket högre än avvikelsestraffet.",
           "energy_cost_penalty": "Vikt på elkostnad. Högre = mer aggressiv energibesparing.",
           "simulated_outdoor_move_penalty": "Straffar snabba förändringar i styrningen. Högre = jämnare drift."
@@ -127,6 +127,9 @@
       },
       "minimum_indoor_temperature": {
         "name": "Lägsta tillåtna innetemperatur"
+      },
+      "maximum_indoor_temperature": {
+        "name": "Högsta tillåtna innetemperatur"
       }
     }
   }

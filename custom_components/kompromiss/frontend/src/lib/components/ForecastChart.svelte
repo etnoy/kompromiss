@@ -31,6 +31,7 @@
     currency,
     target,
     minimum,
+    maximum,
     t,
     locale,
     hour12,
@@ -41,6 +42,7 @@
     currency: string | null;
     target: number;
     minimum: number;
+    maximum: number;
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
@@ -92,7 +94,7 @@
   });
 
   const indoorScale = $derived(
-    scale([...definedValues(indoor), target, minimum], 2, TALL),
+    scale([...definedValues(indoor), minimum, maximum], 2, TALL),
   );
 
   const outdoorScale = $derived(scale(definedValues(outdoor), 4, SHORT));
@@ -388,6 +390,7 @@
           </li>
           <li><span class="kmp-key dashed"></span>{t("series_target")}</li>
           <li><span class="kmp-key dotted"></span>{t("series_minimum")}</li>
+          <li><span class="kmp-key dotted"></span>{t("series_maximum")}</li>
         </ul>
       </figcaption>
       <svg {width} height={TALL} aria-hidden="true">
@@ -395,8 +398,8 @@
         <rect
           x={GUTTER}
           width={plotWidth}
-          y={indoorScale.y(target)}
-          height={Math.max(indoorScale.y(minimum) - indoorScale.y(target), 0)}
+          y={indoorScale.y(maximum)}
+          height={Math.max(indoorScale.y(minimum) - indoorScale.y(maximum), 0)}
           fill="var(--kmp-indoor)"
           opacity="0.08"
         />
@@ -408,16 +411,18 @@
           stroke="var(--kmp-ink-muted)"
           stroke-dasharray="6 4"
         />
-        <line
-          x1={GUTTER}
-          x2={GUTTER + plotWidth}
-          y1={indoorScale.y(minimum)}
-          y2={indoorScale.y(minimum)}
-          stroke="var(--kmp-ink-muted)"
-          stroke-dasharray="1.5 3"
-          stroke-width="1.5"
-          stroke-linecap="round"
-        />
+        {#each [minimum, maximum] as edge (edge)}
+          <line
+            x1={GUTTER}
+            x2={GUTTER + plotWidth}
+            y1={indoorScale.y(edge)}
+            y2={indoorScale.y(edge)}
+            stroke="var(--kmp-ink-muted)"
+            stroke-dasharray="1.5 3"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        {/each}
         <path
           d={linePath(indoor, x, indoorScale.y)}
           fill="none"

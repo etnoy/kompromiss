@@ -535,6 +535,16 @@ nav button[aria-current="page"]:not(:disabled):hover {
   font-weight: 500;
 }
 
+/* Why the heat pump is not doing what Kompromiss sends. */
+.kmp-check {
+  max-width: 48rem;
+  margin: -0.5rem 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-kumo-warning);
+  color: var(--text-color-kumo-default);
+  font-size: 0.875rem;
+}
+
 .kmp-facts .kmp-solved {
   align-self: flex-end;
   margin-left: auto;

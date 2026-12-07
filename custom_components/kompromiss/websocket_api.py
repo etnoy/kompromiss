@@ -12,7 +12,12 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import ACTUAL_OUTDOOR_TEMPERATURE_SENSOR, DOMAIN, INDOOR_TEMPERATURE_SENSOR
+from .const import (
+    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
+    INDOOR_TEMPERATURE_SENSOR,
+    SUPPLY_TEMPERATURE_SENSOR,
+)
 from .controller import TemperatureController
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
@@ -46,6 +51,7 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
     """Merge the regulator's projections into one row per time step."""
     series = {
         "indoor": state.projected_indoor_temperature,
+        "floor": state.projected_floor_temperature,
         "power": state.projected_thermal_power,
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
@@ -87,6 +93,18 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             "power": _first(state.projected_thermal_power),
         },
         "plan": _plan(state),
+        "supply": {
+            "entity_id": controller.supply_temperature_entity_id,
+            "status": str(controller.supply_status()),
+            "measured": controller.supply.measured,
+            "expected": controller.supply.expected,
+            "expected_real": controller.supply.expected_real,
+        },
+        "model": {
+            "unexplained_heat": state.unexplained_heat,
+            "residual": state.prediction_residual,
+            "learning": state.model_learning,
+        },
         "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
@@ -171,6 +189,11 @@ async def _ws_save_settings(
 
     try:
         options = validate_settings(msg["settings"], dict(entry.options))
+        supply = msg["settings"].get(SUPPLY_TEMPERATURE_SENSOR)
+        if supply and supply not in {
+            sensor["entity_id"] for sensor in temperature_sensors(hass)
+        }:
+            raise vol.Invalid("not_a_sensor", path=[SUPPLY_TEMPERATURE_SENSOR])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the
         # panel can attach to the offending field rather than a command error.
