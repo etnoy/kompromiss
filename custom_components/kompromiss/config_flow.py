@@ -76,6 +76,14 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         """Initialize options flow."""
         self._conf_app_id: str | None = None
 
+    def _save(self, user_input: dict[str, Any]) -> ConfigFlowResult:
+        """Save one step's fields and keep every other option.
+
+        Each step edits a few options, but the entry's options also hold the
+        comfort temperatures, the sensors and the device chosen in the panel.
+        """
+        return self.async_create_entry(data={**self.config_entry.options, **user_input})
+
     async def async_step_init(
         self, _user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -88,7 +96,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
     async def async_step_mpc(self, user_input: dict[str, Any] | None = None):
         """Handle MPC tuning parameters."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save(user_input)
 
         schema = vol.Schema(
             {
@@ -189,7 +197,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
     async def async_step_heater(self, user_input: dict[str, Any] | None = None):
         """Handle heater parameters."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save(user_input)
 
         schema = vol.Schema(
             {
@@ -221,7 +229,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
     async def async_step_output(self, user_input: dict[str, Any] | None = None):
         """Handle output parameters."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save(user_input)
 
         schema = vol.Schema(
             {
@@ -283,7 +291,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
     async def async_step_pricing(self, user_input: dict[str, Any] | None = None):
         """Handle pricing parameters."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save(user_input)
 
         schema = vol.Schema(
             {
@@ -315,7 +323,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
     async def async_step_thermal(self, user_input: dict[str, Any] | None = None):
         """Handle thermal model parameters."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save(user_input)
 
         schema = vol.Schema(
             {
