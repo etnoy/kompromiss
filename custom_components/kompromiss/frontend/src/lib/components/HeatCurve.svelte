@@ -4,12 +4,16 @@
   import type { Translate } from "../i18n/translations.js";
 
   // Water temperature the heat pump aims for at each outdoor temperature,
-  // redrawn as the slope and intercept fields change.
+  // redrawn as the slope and intercept fields change. With a supply water
+  // sensor, a dot shows the measured supply at the temperature Kompromiss
+  // sent: on the curve when the heat pump follows it.
   let {
     slope,
     intercept,
     lowest,
     highest,
+    sent = null,
+    measured = null,
     t,
     locale,
   }: {
@@ -17,6 +21,8 @@
     intercept: number;
     lowest: number;
     highest: number;
+    sent?: number | null;
+    measured?: number | null;
     t: Translate;
     locale: string;
   } = $props();
@@ -34,11 +40,21 @@
 
   const outdoor = $derived(niceDomain([lowest, highest], 10, 5));
 
+  const reading = $derived(
+    sent !== null &&
+      measured !== null &&
+      Number.isFinite(sent) &&
+      Number.isFinite(measured)
+      ? { sent, measured }
+      : null,
+  );
+
   const water = $derived(
     niceDomain(
       [
         slope * outdoor.domain[0] + intercept,
         slope * outdoor.domain[1] + intercept,
+        ...(reading ? [reading.measured] : []),
       ],
       10,
       3,
@@ -98,7 +114,36 @@
         stroke-width="2"
         stroke-linecap="round"
       />
+      {#if reading}
+        <circle
+          cx={x(
+            Math.min(
+              outdoor.domain[1],
+              Math.max(outdoor.domain[0], reading.sent),
+            ),
+          )}
+          cy={y(reading.measured)}
+          r="4"
+          fill="var(--kmp-sent)"
+        >
+          <title
+            >{t("heat_curve_measured", {
+              supply: formatNumber(reading.measured, locale),
+              sent: formatNumber(reading.sent, locale),
+            })}</title
+          >
+        </circle>
+      {/if}
     </svg>
-    <small class="hint">{t("heat_curve_axes")} {t("heat_curve_range")}</small>
+    <small class="hint"
+      >{t("heat_curve_axes")}
+      {t("heat_curve_range")}
+      {#if reading}
+        {t("heat_curve_measured", {
+          supply: formatNumber(reading.measured, locale),
+          sent: formatNumber(reading.sent, locale),
+        })}
+      {/if}</small
+    >
   {/if}
 </figure>

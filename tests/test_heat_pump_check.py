@@ -1,0 +1,135 @@
+"""The supply water sensor, the learned model correction and floor heating in HA."""
+
+import asyncio
+from datetime import timedelta
+from importlib.util import find_spec
+
+from custom_components.kompromiss import const
+from tests.helpers import INDOOR, OUTDOOR, mock_entry
+
+if find_spec("pytest_homeassistant"):
+    from pytest_homeassistant.common import async_fire_time_changed
+else:
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+SUPPLY = "sensor.supply"
+OPTIONS = {const.PREDICTION_HORIZON: 8}
+
+
+async def receive(client):
+    async with asyncio.timeout(30):
+        return await client.receive_json()
+
+
+async def setup(hass, **options):
+    hass.states.async_set(OUTDOOR, "-2.0", {"device_class": "temperature"})
+    hass.states.async_set(INDOOR, "20.5", {"device_class": "temperature"})
+    hass.states.async_set(SUPPLY, "38.0", {"device_class": "temperature"})
+    hass.states.async_set("sensor.humidity", "45", {"unit_of_measurement": "%"})
+    entry = mock_entry(**(OPTIONS | options))
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return entry
+
+
+async def snapshot(hass, hass_ws_client, entry):
+    client = await hass_ws_client(hass)
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    return (await receive(client))["event"]
+
+
+async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_client):
+    entry = await setup(hass)
+
+    result = await snapshot(hass, hass_ws_client, entry)
+
+    assert result["supply"]["entity_id"] is None
+    assert result["supply"]["status"] == "no_sensor"
+    # The first plan has nothing to learn from yet.
+    assert result["model"] == {
+        "unexplained_heat": 0.0,
+        "residual": None,
+        "learning": False,
+    }
+
+
+async def test_supply_sensor_is_chosen_in_settings(hass, hass_ws_client):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.SUPPLY_TEMPERATURE_SENSOR: "sensor.humidity"},
+        }
+    )
+    assert (await receive(client))["result"] == {
+        "saved": False,
+        "field": const.SUPPLY_TEMPERATURE_SENSOR,
+        "error": "not_a_sensor",
+    }
+
+    await client.send_json(
+        {
+            "id": 2,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY},
+        }
+    )
+    assert (await receive(client))["result"]["saved"]
+    await hass.async_block_till_done()
+
+    result = await snapshot(hass, hass_ws_client, entry)
+    assert result["supply"]["entity_id"] == SUPPLY
+    assert result["supply"]["status"] == "waiting"
+    assert result["supply"]["measured"] == 38.0
+
+
+async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
+    """Far hotter supply water than any heat curve value, for over half an hour."""
+    entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    hass.states.async_set(SUPPLY, "75.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+    assert controller.supply_status() == "waiting"
+
+    # Moving the clock this far would expire a websocket login, so read the
+    # controller the snapshot is built from.
+    for _ in range(3):
+        freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert controller.supply_status() == "warmer"
+    assert controller.supply.expected < 75.0
+    # Nothing is learned while the heat pump follows neither input.
+    assert controller.state.unexplained_heat == 0.0
+
+
+async def test_plan_is_refreshed_on_a_schedule(hass, freezer):
+    entry = await setup(hass)
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    first = controller.solved_at
+
+    freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert controller.solved_at > first
+
+
+async def test_floor_heating_plans_the_slab_temperature(hass, hass_ws_client):
+    entry = await setup(hass, **{const.FLOOR_HEATING: True})
+
+    result = await snapshot(hass, hass_ws_client, entry)
+
+    assert len(result["plan"]) == 8
+    # The slab is warmer than the room: it is what heats it.
+    assert all(row["floor"] > row["indoor"] for row in result["plan"])

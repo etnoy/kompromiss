@@ -47,20 +47,17 @@ def test_partial_update_merges_and_coerces():
             "minimum_above_target",
         ),
         (
+            {const.MAXIMUM_INDOOR_TEMPERATURE: 20, const.TARGET_TEMPERATURE: 21},
+            const.MAXIMUM_INDOOR_TEMPERATURE,
+            "maximum_below_target",
+        ),
+        (
             {
                 const.LOWEST_SIMULATED_TEMPERATURE: 10,
                 const.HIGHEST_SIMULATED_TEMPERATURE: 10,
             },
             const.LOWEST_SIMULATED_TEMPERATURE,
             "lowest_above_highest",
-        ),
-        (
-            {
-                const.ELECTRICITY_PRICE_ENABLED: True,
-                const.ELECTRICITY_PRICE_AREA: "SE3",
-            },
-            const.ELECTRICITY_PRICE_CURRENCY,
-            "required_for_price",
         ),
         ({"unknown": 1}, "unknown", None),
     ],

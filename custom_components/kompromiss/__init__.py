@@ -4,12 +4,57 @@ from homeassistant.core import HomeAssistant
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
+    ENERGY_COST_PENALTY,
     INDOOR_TEMPERATURE_SENSOR,
     PLATFORMS,
+    PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
+    PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
+    PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
+    SIMULATED_OUTDOOR_MOVE_PENALTY,
+    TEMPERATURE_DEVIATION_PENALTY,
 )
 from .controller import TemperatureController
 from .panel import async_register_panel, async_remove_panel
 from .websocket_api import async_register_websocket_commands
+
+
+async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    """Bring options saved by earlier versions up to date."""
+    if config_entry.version > 1:
+        return False
+
+    # An entry still holding an old default gets the new one; a weight the
+    # user chose is kept.
+    steps = {
+        # The comfort band gained an upper edge and the target weight a lower
+        # default.
+        2: {
+            TEMPERATURE_DEVIATION_PENALTY: (
+                PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY
+            ),
+        },
+        # Prices are read per kWh instead of per MWh, so the energy weight
+        # needs a larger default to mean the same, and the steady output
+        # weight a smaller one to match the weaker target weight.
+        3: {
+            ENERGY_COST_PENALTY: PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
+            SIMULATED_OUTDOOR_MOVE_PENALTY: (
+                PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY
+            ),
+        },
+    }
+    for minor_version, old_defaults in steps.items():
+        if config_entry.minor_version >= minor_version:
+            continue
+        options = dict(config_entry.options)
+        for key, old_default in old_defaults.items():
+            if options.get(key) == old_default:
+                del options[key]
+        hass.config_entries.async_update_entry(
+            config_entry, options=options, minor_version=minor_version
+        )
+
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -60,6 +105,10 @@ async def async_options_updated(hass: HomeAssistant, config_entry: ConfigEntry) 
 
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    controller = hass.data[DOMAIN].get(config_entry.entry_id)
+    if controller:
+        # Nothing updates the heat pump once Kompromiss is gone.
+        await controller.async_release()
     unload_ok = await hass.config_entries.async_unload_platforms(
         config_entry, PLATFORMS
     )

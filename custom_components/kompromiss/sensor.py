@@ -14,6 +14,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -25,6 +26,9 @@ from .device import ensure_device
 
 _LOGGER: Final = logging.getLogger(__name__)
 
+# Sensors earlier versions created that the model no longer has data for.
+_REMOVED_SENSOR_UNIQUE_IDS: Final = ("kompromiss_projected_medium_temperature",)
+
 
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities
@@ -32,12 +36,16 @@ async def async_setup_entry(
     device = ensure_device(hass, config_entry)
     controller = hass.data[DOMAIN][config_entry.entry_id]
 
+    registry = er.async_get(hass)
+    for unique_id in _REMOVED_SENSOR_UNIQUE_IDS:
+        if entity_id := registry.async_get_entity_id("sensor", DOMAIN, unique_id):
+            registry.async_remove(entity_id)
+
     sensors = [
         SimulatedOutdoorTemperatureSensor(config_entry, device.id, controller),
         ActualOutdoorTemperatureSensor(config_entry, device.id),
         IndoorTemperatureSensor(config_entry, device.id),
         ProjectedIndoorTemperatureSensor(config_entry, device.id, controller),
-        ProjectedMediumTemperatureSensor(config_entry, device.id, controller),
         ProjectedThermalPowerSensor(config_entry, device.id, controller),
         TemperatureOffsetSensor(config_entry, device.id, controller),
         MPCComputationTimeSensor(config_entry, device.id, controller),
@@ -230,58 +238,6 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
     @property
     def translation_key(self) -> str:
         return "projected_indoor_temperature"
-
-
-class ProjectedMediumTemperatureSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for the MPC-projected medium temperature trajectory."""
-
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "°C"
-    _attr_has_entity_name = True
-    _attr_name = "Projected Medium Temperature"
-    _attr_unique_id = "kompromiss_projected_medium_temperature"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = lambda s: (
-            s.projected_medium_temperature[0]["temperature"]
-            if s.projected_medium_temperature
-            else None
-        )
-
-        self._data: list[dict[str, any]] | None = None
-
-    def _on_update(self, state: ControllerState) -> None:
-        """Store full projection and extract next step value."""
-        if not state.projected_medium_temperature:
-            self._native_value = None
-            self.schedule_update_ha_state()
-            return
-
-        self._native_value = state.projected_medium_temperature[0]["temperature"]
-
-        self._data = state.projected_medium_temperature
-
-        self.schedule_update_ha_state()
-
-    @property
-    def extra_state_attributes(self) -> dict[str, any] | None:
-        """Return all projected medium temperatures as attributes."""
-        if not self._data:
-            return None
-
-        return {"data": self._data}
-
-    @property
-    def translation_key(self) -> str:
-        return "projected_medium_temperature"
 
 
 class ProjectedThermalPowerSensor(_ControllerBoundSensor):

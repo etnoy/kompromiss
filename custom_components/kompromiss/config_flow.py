@@ -16,22 +16,14 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_ELECTRICITY_PRICE_AREA,
-    DEFAULT_ELECTRICITY_PRICE_CURRENCY,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
     DEFAULT_ENERGY_COST_PENALTY,
-    DEFAULT_HEAT_CURVE_INTERCEPT,
-    DEFAULT_HEAT_CURVE_SLOPE,
     DEFAULT_HEATER_THERMAL_POWER,
-    DEFAULT_HEATER_TRANSFER_COEFFICIENT,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
-    DEFAULT_MEDIUM_THERMAL_CAPACITY,
-    DEFAULT_MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-    DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
     DEFAULT_PREDICTION_HORIZON,
     DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
     DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
@@ -40,19 +32,11 @@ from .const import (
     DEFAULT_TIME_STEP,
     DOMAIN,
     ELECTRICITY_PRICE_AREA,
-    ELECTRICITY_PRICE_CURRENCY,
     ELECTRICITY_PRICE_ENABLED,
     ENERGY_COST_PENALTY,
-    HEAT_CURVE_INTERCEPT,
-    HEAT_CURVE_SLOPE,
     HEATER_THERMAL_POWER,
-    HEATER_TRANSFER_COEFFICIENT,
     HIGHEST_SIMULATED_TEMPERATURE,
-    INDOOR_TEMPERATURE_SENSOR,
     LOWEST_SIMULATED_TEMPERATURE,
-    MEDIUM_THERMAL_CAPACITY,
-    MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-    MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
     PREDICTION_HORIZON,
     SIMULATED_OUTDOOR_MOVE_PENALTY,
     TEMPERATURE_DEVIATION_PENALTY,
@@ -68,31 +52,12 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Kompromiss."""
 
     VERSION = 1
+    MINOR_VERSION = 3
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
-        if user_input is not None:
-            return self.async_create_entry(title="Kompromiss", data=user_input)
-
-        schema = vol.Schema(
-            {
-                vol.Required(
-                    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
-                ): selector.EntitySelector(
-                    selector.EntitySelectorConfig(
-                        domain=["sensor"], device_class="temperature"
-                    )
-                ),
-                vol.Required(
-                    INDOOR_TEMPERATURE_SENSOR,
-                ): selector.EntitySelector(
-                    selector.EntitySelectorConfig(
-                        domain=["sensor"], device_class="temperature"
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(step_id="user", data_schema=schema)
+        # Sensors are chosen in the Kompromiss panel, where the readings are
+        # visible. The success message links there.
+        return self.async_create_entry(title="Kompromiss", data={})
 
     @staticmethod
     @callback
@@ -191,7 +156,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0.0,
-                        max=1000.0,
+                        max=100000.0,
                         step=1.0,
                         mode=selector.NumberSelectorMode.BOX,
                     )
@@ -239,48 +204,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                         min=0.0,
                         max=100000.0,
                         step=100.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    HEAT_CURVE_SLOPE,
-                    default=self.config_entry.options.get(
-                        HEAT_CURVE_SLOPE,
-                        DEFAULT_HEAT_CURVE_SLOPE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=-1,
-                        max=-0.1,
-                        step=0.05,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    HEAT_CURVE_INTERCEPT,
-                    default=self.config_entry.options.get(
-                        HEAT_CURVE_INTERCEPT,
-                        DEFAULT_HEAT_CURVE_INTERCEPT,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=1,
-                        max=100,
-                        step=0.5,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    HEATER_TRANSFER_COEFFICIENT,
-                    default=self.config_entry.options.get(
-                        HEATER_TRANSFER_COEFFICIENT,
-                        DEFAULT_HEATER_TRANSFER_COEFFICIENT,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=100.0,
-                        max=5000.0,
-                        step=10.0,
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
@@ -378,13 +301,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                         DEFAULT_ELECTRICITY_PRICE_AREA,
                     ),
                 ): selector.TextSelector(),
-                vol.Optional(
-                    ELECTRICITY_PRICE_CURRENCY,
-                    default=self.config_entry.options.get(
-                        ELECTRICITY_PRICE_CURRENCY,
-                        DEFAULT_ELECTRICITY_PRICE_CURRENCY,
-                    ),
-                ): selector.TextSelector(),
             }
         )
 
@@ -426,48 +342,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=1e6,
-                        max=5e7,
-                        step=1e5,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-                    default=self.config_entry.options.get(
-                        MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-                        DEFAULT_MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.001,
-                        max=0.1,
-                        step=0.001,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
-                    default=self.config_entry.options.get(
-                        MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
-                        DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.001,
-                        max=10.0,
-                        step=0.001,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    MEDIUM_THERMAL_CAPACITY,
-                    default=self.config_entry.options.get(
-                        MEDIUM_THERMAL_CAPACITY,
-                        DEFAULT_MEDIUM_THERMAL_CAPACITY,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=1e5,
                         max=5e7,
                         step=1e5,
                         mode=selector.NumberSelectorMode.BOX,

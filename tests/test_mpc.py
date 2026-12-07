@@ -1,0 +1,204 @@
+"""The MPC plans a sensible, stable simulated outdoor temperature."""
+
+import math
+
+import numpy as np
+import pytest
+
+from custom_components.kompromiss.electricity import ElectricityPriceData
+from custom_components.kompromiss.regulator.mpc import MPCRegulator
+
+TARGET = 21.0
+OUTDOOR = -2.0
+
+
+def _regulator(**options) -> MPCRegulator:
+    regulator = MPCRegulator()
+    regulator.update_parameters_from_options(
+        {"prediction_horizon": 32, "target_temperature": TARGET} | options
+    )
+    return regulator
+
+
+async def _plan(regulator: MPCRegulator, indoor: float, outdoor: float = OUTDOOR):
+    state = regulator.get_state()
+    state.indoor_temperature = indoor
+    state.actual_outdoor_temperature = outdoor
+    regulator.set_state(state)
+    await regulator.async_regulate()
+    state = regulator.get_state()
+
+    def values(series):
+        return np.array([point["temperature"] for point in series], dtype=float)
+
+    return (
+        values(state.simulated_outdoor_temperatures),
+        values(state.projected_indoor_temperature),
+        values(state.projected_thermal_power),
+    )
+
+
+async def test_at_target_sends_the_real_outdoor_temperature():
+    simulated, indoor, _ = await _plan(_regulator(), TARGET)
+
+    np.testing.assert_allclose(simulated, OUTDOOR, atol=0.05)
+    np.testing.assert_allclose(indoor, TARGET, atol=0.01)
+
+
+async def test_too_warm_holds_back_until_back_at_target():
+    simulated, indoor, _ = await _plan(_regulator(), TARGET + 1.5)
+
+    assert simulated[0] > OUTDOOR
+    assert indoor[8] < 22.0
+    # Cutting back may undershoot a little, but stays well inside the band.
+    assert indoor.min() > TARGET - 0.3
+    assert indoor[-1] == pytest.approx(TARGET, abs=0.3)
+
+
+async def test_small_overshoot_inside_the_band_is_left_alone():
+    """Slightly warm is no reason to hold back; the house drifts back itself."""
+    holding = _regulator()._heat(OUTDOOR)  # pylint: disable=protected-access
+    _, indoor, power = await _plan(_regulator(), TARGET + 0.8)
+
+    assert power[0] > 0.95 * holding
+    assert power.min() > 0.8 * holding
+    assert np.all(np.diff(indoor) <= 1e-6)
+
+
+async def test_above_the_band_holds_back_hard():
+    holding = _regulator()._heat(OUTDOOR)  # pylint: disable=protected-access
+    _, indoor, power = await _plan(_regulator(), TARGET + 1.8)
+
+    assert power.min() < 0.7 * holding
+    # Back inside the band within two hours.
+    assert indoor[8] < 22.0
+
+
+async def test_too_cold_heats_harder():
+    simulated, indoor, _ = await _plan(_regulator(), TARGET - 3)
+
+    assert simulated[0] < OUTDOOR
+    assert np.all(np.diff(indoor[:12]) > 0)
+    # Heating a cold house may overshoot a little, but stays well inside the band.
+    assert indoor.max() < TARGET + 0.3
+
+
+@pytest.mark.parametrize("indoor", [TARGET - 4, TARGET, TARGET + 4])
+async def test_plan_stays_within_limits(indoor):
+    regulator = _regulator(
+        heater_thermal_power=6000.0,
+        lowest_simulated_temperature=-20.0,
+        highest_simulated_temperature=15.0,
+        outdoor_ramp_limit=2.0,
+    )
+    simulated, _, power = await _plan(regulator, indoor)
+
+    assert np.all(simulated >= -20.0 - 1e-6)
+    assert np.all(simulated <= 15.0 + 1e-6)
+    assert np.all(power >= 0)
+    assert np.all(power <= 6000.0 + 1)
+    # The first step may move at most the ramp limit from the real outdoor
+    # temperature, which is where a regulator without an earlier plan starts.
+    moves = np.diff(np.concatenate([[OUTDOOR], simulated]))
+    assert np.all(np.abs(moves) <= 2.0 + 1e-6)
+
+
+async def test_plan_does_not_zigzag():
+    """The old two-state model oscillated every other step (eigenvalue < -1)."""
+    _, indoor, power = await _plan(_regulator(), TARGET - 2)
+
+    def sign_changes(values):
+        signs = np.sign(np.round(np.diff(values), 6))
+        signs = signs[signs != 0]
+        return int(np.sum(signs[1:] != signs[:-1]))
+
+    assert sign_changes(indoor) <= 1
+    assert sign_changes(power) <= 2
+
+
+async def test_closed_loop_settles_at_target():
+    """Feed each plan's first step to a simulated house and plan again."""
+    regulator = _regulator()
+    parameters = regulator._parameters  # pylint: disable=protected-access
+    decay = math.exp(
+        -parameters.time_step
+        / (parameters.thermal_resistance * parameters.thermal_capacitance)
+    )
+    indoor = TARGET - 3
+    history = []
+    for _ in range(48):
+        simulated, _, power = await _plan(regulator, indoor)
+        settles_at = OUTDOOR + parameters.thermal_resistance * power[0]
+        indoor = decay * indoor + (1 - decay) * settles_at
+        history.append(indoor)
+
+    # Inside the band only a weak pull remains, so the last bit is slow.
+    assert history[-1] == pytest.approx(TARGET, abs=0.2)
+    assert max(history) < TARGET + 0.5
+    assert simulated[-1] == pytest.approx(OUTDOOR, abs=0.5)
+
+
+async def test_cheap_hours_get_more_heat():
+    def prices(cheap_first: bool) -> list[ElectricityPriceData]:
+        return [
+            ElectricityPriceData("", "", 0.1 if (step < 16) == cheap_first else 3.0)
+            for step in range(32)
+        ]
+
+    def regulator(cheap_first: bool) -> MPCRegulator:
+        regulator = _regulator(
+            electricity_price_enabled=True,
+            electricity_price_area="SE3",
+        )
+        regulator.get_state().electricity_price = prices(cheap_first)
+        return regulator
+
+    _, _, cheap_first = await _plan(regulator(cheap_first=True), TARGET)
+    _, _, cheap_last = await _plan(regulator(cheap_first=False), TARGET)
+
+    assert cheap_first[:16].sum() > cheap_last[:16].sum()
+    assert cheap_first[16:].sum() < cheap_last[16:].sum()
+
+
+def _priced(prices: list[float], **options) -> MPCRegulator:
+    regulator = _regulator(
+        electricity_price_enabled=True,
+        electricity_price_area="SE3",
+        **options,
+    )
+    regulator.get_state().electricity_price = [
+        ElectricityPriceData("", "", price) for price in prices
+    ]
+    return regulator
+
+
+async def test_flat_prices_hold_the_target():
+    """A price that never changes gives nothing to move heat toward."""
+    _, indoor, _ = await _plan(_priced([2.0] * 32), TARGET)
+
+    np.testing.assert_allclose(indoor, TARGET, atol=0.02)
+
+
+async def test_a_price_peak_never_pushes_the_house_out_of_the_band():
+    """Even a weight far too large for the prices stops at the band's edge."""
+    peak = [0.5] * 8 + [3000.0] * 16 + [0.5] * 8
+    _, indoor, power = await _plan(_priced(peak), TARGET)
+
+    assert indoor.min() >= 19.5 - 0.02
+    assert indoor.max() <= 22.0 + 0.02
+    assert power[8:24].mean() < power[:8].mean()
+
+
+async def test_options_from_older_versions_are_ignored():
+    regulator = _regulator(heat_curve_slope=-0.7, medium_thermal_capacity=2.5e5)
+
+    simulated, _, _ = await _plan(regulator, TARGET)
+
+    assert simulated[0] == pytest.approx(OUTDOOR, abs=0.05)
+
+
+async def test_impossible_range_is_reported():
+    regulator = _regulator(lowest_simulated_temperature=10.0, target_temperature=5.0)
+
+    with pytest.raises(RuntimeError, match="simulated outdoor temperature"):
+        await _plan(regulator, 5.0)

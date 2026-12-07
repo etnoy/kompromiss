@@ -5,12 +5,69 @@ import * as Result from "effect/Result";
 import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
 
 export const GROUPS: readonly SettingGroup[] = [
+  "sensors",
+  "output",
   "comfort",
   "price",
   "heat_pump",
   "building",
   "optimizer",
 ];
+
+// The outdoor and indoor sensors belong to the integration's setup rather
+// than its options and are saved with their own command. The form shows them
+// as two more fields so they share the save bar with everything else.
+export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
+
+export const INDOOR_SENSOR = "indoor_temperature_sensor";
+
+export const SENSOR_DEFINITIONS: readonly SettingDefinition[] = [
+  OUTDOOR_SENSOR,
+  INDOOR_SENSOR,
+].map((key) => ({
+  key,
+  group: "sensors",
+  kind: "sensor",
+  default: "",
+  minimum: null,
+  maximum: null,
+  step: null,
+  unit: null,
+}));
+
+export function withSensors(
+  settings: Readonly<Record<string, SettingValue>>,
+  sensors: { outdoor: string | null; indoor: string | null },
+) {
+  return {
+    ...settings,
+    [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
+    [INDOOR_SENSOR]: sensors.indoor ?? "",
+  };
+}
+
+// Separate the sensor fields from the options. Sensors is null when neither
+// changed, otherwise both, since they are saved together.
+export function splitChanges(
+  changes: Readonly<Record<string, SettingValue>>,
+  saved: Readonly<Record<string, SettingValue>>,
+) {
+  const {
+    [OUTDOOR_SENSOR]: outdoor,
+    [INDOOR_SENSOR]: indoor,
+    ...options
+  } = changes;
+
+  const sensors =
+    outdoor === undefined && indoor === undefined
+      ? null
+      : {
+          outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
+          indoor: String(indoor ?? saved[INDOOR_SENSOR] ?? ""),
+        };
+
+  return { sensors, options };
+}
 
 export type DraftValue = string | boolean;
 
@@ -26,8 +83,11 @@ export type FieldError =
   | "too_low"
   | "too_high"
   | "minimum_above_target"
+  | "maximum_below_target"
   | "lowest_above_highest"
-  | "required_for_price";
+  | "not_a_sensor"
+  | "sensor_required"
+  | "same_sensor";
 
 export type Parsed = Result.Result<SettingValue, FieldError>;
 
@@ -56,7 +116,7 @@ export function parseField(
 
   const text = String(raw).trim();
 
-  if (definition.kind === "text") {
+  if (["text", "sensor", "price_area", "output"].includes(definition.kind)) {
     return Result.succeed(text);
   }
 
@@ -141,21 +201,32 @@ export function crossFieldErrors(
   }
 
   if (
+    Number(values.maximum_indoor_temperature) <
+    Number(values.target_temperature)
+  ) {
+    errors.maximum_indoor_temperature = "maximum_below_target";
+  }
+
+  if (
     Number(values.lowest_simulated_temperature) >=
     Number(values.highest_simulated_temperature)
   ) {
     errors.lowest_simulated_temperature = "lowest_above_highest";
   }
 
-  if (values.electricity_price_enabled === true) {
-    for (const key of [
-      "electricity_price_area",
-      "electricity_price_currency",
-    ]) {
-      if (String(values[key] ?? "").trim() === "") {
-        errors[key] = "required_for_price";
-      }
+  // Planning needs both sensors, and two different ones.
+  for (const key of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
+    if (values[key] === "") {
+      errors[key] = "sensor_required";
     }
+  }
+
+  if (
+    values[INDOOR_SENSOR] !== undefined &&
+    values[INDOOR_SENSOR] !== "" &&
+    values[INDOOR_SENSOR] === values[OUTDOOR_SENSOR]
+  ) {
+    errors[INDOOR_SENSOR] ??= "same_sensor";
   }
 
   return errors;

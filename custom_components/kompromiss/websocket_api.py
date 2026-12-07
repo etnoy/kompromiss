@@ -2,19 +2,32 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN
+from .const import (
+    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
+    INDOOR_TEMPERATURE_SENSOR,
+    OUTPUT_ENTITY,
+    REPORTED_TEMPERATURE_SENSOR,
+    SUPPLY_TEMPERATURE_SENSOR,
+)
 from .controller import TemperatureController
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
+from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
+_TEMPERATURE_UNITS = {"°C", "°F", "K"}
 
 
 @callback
@@ -22,7 +35,13 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     data = hass.data.setdefault(DOMAIN, {})
     if data.get(_REGISTERED):
         return
-    for command in (_ws_entries, _ws_subscribe, _ws_save_settings):
+    for command in (
+        _ws_entries,
+        _ws_subscribe,
+        _ws_save_settings,
+        _ws_temperature_sensors,
+        _ws_save_sensors,
+    ):
         websocket_api.async_register_command(hass, command)
     data[_REGISTERED] = True
 
@@ -32,11 +51,14 @@ def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | N
     return controller if isinstance(controller, TemperatureController) else None
 
 
-def _plan(state: ControllerState) -> list[dict[str, Any]]:
-    """Merge the regulator's projections into one row per time step."""
+def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, Any]]:
+    """Merge the regulator's projections into one row per time step.
+
+    The supply water is what the heat curve gives for the temperature sent.
+    """
     series = {
         "indoor": state.projected_indoor_temperature,
-        "medium": state.projected_medium_temperature,
+        "floor": state.projected_floor_temperature,
         "power": state.projected_thermal_power,
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
@@ -50,6 +72,8 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
                 values[index]["temperature"] if values and index < len(values) else None
             )
             row[name] = None if value is None else float(value)
+        sent = row["simulated_outdoor"]
+        row["supply"] = None if sent is None else heat_curve(*curve, sent)
         rows.append(row)
     return rows
 
@@ -58,13 +82,20 @@ def _first(values: list[dict[str, Any]] | None) -> float | None:
     return float(values[0]["temperature"]) if values else None
 
 
-def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str, Any]:
+def snapshot(
+    entry: ConfigEntry,
+    controller: TemperatureController,
+    panel_version: str | None = None,
+) -> dict[str, Any]:
     """Return everything the panel shows for one config entry."""
     state = controller.state
     return {
+        # Hash of the panel bundle Home Assistant serves now.
+        "panel_version": panel_version,
         "entry_id": entry.entry_id,
         "title": entry.title,
         "solved_at": controller.solved_at,
+        "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,
         "sensors": {
             "outdoor": controller.outdoor_temperature_entity_id,
@@ -75,21 +106,52 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             "outdoor": state.actual_outdoor_temperature,
             "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
             "offset": _first(state.outdoor_temperature_offsets),
-            "medium": _first(state.projected_medium_temperature),
             "power": _first(state.projected_thermal_power),
         },
-        "plan": _plan(state),
+        "plan": _plan(state, controller.supply.curve),
+        "supply": {
+            "entity_id": controller.supply_temperature_entity_id,
+            "status": str(controller.supply_status()),
+            "measured": controller.supply.measured,
+            "expected": controller.supply.expected,
+            "expected_real": controller.supply.expected_real,
+        },
+        "model": {
+            "unexplained_heat": state.unexplained_heat,
+            "residual": state.prediction_residual,
+            "learning": state.model_learning,
+        },
         "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
             for point in (state.electricity_price or [])
         ],
-        "price": {
-            "enabled": controller.price_control_enabled,
-            "currency": controller.price_currency,
+        "price": _price(controller),
+        "reported": {
+            "entity_id": controller.reported.entity_id,
+            "status": str(controller.reported.status(time.time())),
+            "value": controller.reported.value,
+            "expected": controller.reported.expected,
+        },
+        "output": {
+            "entity_id": controller.output.entity_id,
+            "value": controller.output.sent,
+            "source": controller.output.source,
+            "error": controller.output.error,
         },
         "settings": current_settings(dict(entry.options)),
         "definitions": describe_settings(),
+    }
+
+
+def _price(controller: TemperatureController) -> dict[str, Any]:
+    """Where prices come from: Nord Pool's own area and currency."""
+    source = controller.price_source()
+    return {
+        "enabled": controller.price_control_enabled,
+        "area": source.area if source else None,
+        "currency": source.currency if source else None,
+        "areas": controller.price_areas(),
     }
 
 
@@ -122,7 +184,10 @@ def _ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     @callback
     def forward(_state: ControllerState | None = None) -> None:
         connection.send_message(
-            websocket_api.event_message(msg["id"], snapshot(entry, controller))
+            websocket_api.event_message(
+                msg["id"],
+                snapshot(entry, controller, hass.data[DOMAIN].get("panel_version")),
+            )
         )
 
     controller.async_subscribe_sensor(forward)
@@ -163,6 +228,14 @@ async def _ws_save_settings(
 
     try:
         options = validate_settings(msg["settings"], dict(entry.options))
+        temperatures = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+        for key in (SUPPLY_TEMPERATURE_SENSOR, REPORTED_TEMPERATURE_SENSOR):
+            chosen = msg["settings"].get(key)
+            if chosen and chosen not in temperatures:
+                raise vol.Invalid("not_a_sensor", path=[key])
+        output = msg["settings"].get(OUTPUT_ENTITY)
+        if output and hass.states.get(output) is None:
+            raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the
         # panel can attach to the offending field rather than a command error.
@@ -180,3 +253,92 @@ async def _ws_save_settings(
     connection.send_result(
         msg["id"], {"saved": True, "settings": current_settings(options)}
     )
+
+
+def temperature_sensors(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Sensors that report a temperature, for the panel's sensor picker."""
+    entities = er.async_get(hass)
+    devices = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    sensors = []
+    for state in hass.states.async_all("sensor"):
+        unit = state.attributes.get("unit_of_measurement")
+        if (
+            state.attributes.get("device_class") != "temperature"
+            and unit not in _TEMPERATURE_UNITS
+        ):
+            continue
+        entry = entities.async_get(state.entity_id)
+        # Kompromiss's own temperatures are outputs, not readings to plan from.
+        if entry and entry.platform == DOMAIN:
+            continue
+        area_id = entry.area_id if entry else None
+        if area_id is None and entry and entry.device_id:
+            device = devices.async_get(entry.device_id)
+            area_id = device.area_id if device else None
+        area = areas.async_get_area(area_id) if area_id else None
+        sensors.append(
+            {
+                "entity_id": state.entity_id,
+                "name": state.name,
+                "state": state.state,
+                "unit": unit,
+                "area": area.name if area else None,
+            }
+        )
+    return sorted(sensors, key=lambda sensor: sensor["name"].casefold())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "kompromiss/temperature_sensors"}
+)
+@websocket_api.require_admin
+@callback
+def _ws_temperature_sensors(
+    hass: HomeAssistant, connection, msg: dict[str, Any]
+) -> None:
+    connection.send_result(msg["id"], temperature_sensors(hass))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "kompromiss/save_sensors",
+        vol.Required("entry_id"): str,
+        vol.Required("outdoor"): str,
+        vol.Required("indoor"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_save_sensors(
+    hass: HomeAssistant, connection, msg: dict[str, Any]
+) -> None:
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    controller = _controller(hass, msg["entry_id"])
+    if entry is None or controller is None:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
+        return
+
+    available = {sensor["entity_id"] for sensor in temperature_sensors(hass)}
+    for field in ("outdoor", "indoor"):
+        if msg[field] not in available:
+            connection.send_result(
+                msg["id"], {"saved": False, "field": field, "error": "not_a_sensor"}
+            )
+            return
+    if msg["outdoor"] == msg["indoor"]:
+        connection.send_result(
+            msg["id"], {"saved": False, "field": "indoor", "error": "same_sensor"}
+        )
+        return
+
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: msg["outdoor"],
+            INDOOR_TEMPERATURE_SENSOR: msg["indoor"],
+        },
+    )
+    await controller.async_set_sensors(msg["outdoor"], msg["indoor"])
+    connection.send_result(msg["id"], {"saved": True})

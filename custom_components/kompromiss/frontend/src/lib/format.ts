@@ -53,11 +53,16 @@ export function formatClock(
   time: string | number | Date,
   locale: string,
   hour12?: boolean,
+  seconds = false,
 ) {
   const options: Intl.DateTimeFormatOptions = {
     hour: "2-digit",
     minute: "2-digit",
   };
+
+  if (seconds) {
+    options.second = "2-digit";
+  }
 
   if (hour12 !== undefined) {
     options.hour12 = hour12;
@@ -73,4 +78,13 @@ export function hour12Preference(timeFormat: string | undefined) {
   }
 
   return timeFormat === "24" ? false : undefined;
+}
+
+// A countdown as m:ss, never below zero.
+export function formatCountdown(milliseconds: number) {
+  const total = Math.max(Math.ceil(milliseconds / 1000), 0);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

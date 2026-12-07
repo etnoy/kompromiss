@@ -3,6 +3,7 @@
 import asyncio
 from unittest.mock import patch
 
+import pytest
 from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
@@ -32,10 +33,41 @@ async def setup(hass, indoor="20.5", **options):
     return entry
 
 
+async def test_old_default_weights_are_replaced_on_upgrade(hass):
+    hass.states.async_set(OUTDOOR, "-2.0")
+    hass.states.async_set(INDOOR, "20.5")
+    old_default = mock_entry(
+        **OPTIONS,
+        **{
+            const.TEMPERATURE_DEVIATION_PENALTY: 100.0,
+            const.ENERGY_COST_PENALTY: 5.0,
+            const.SIMULATED_OUTDOOR_MOVE_PENALTY: 50.0,
+        },
+    )
+    chosen = mock_entry(
+        **OPTIONS,
+        **{const.TEMPERATURE_DEVIATION_PENALTY: 250.0, const.ENERGY_COST_PENALTY: 40.0},
+    )
+    for entry in (old_default, chosen):
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert old_default.minor_version == chosen.minor_version == 3
+    assert const.TEMPERATURE_DEVIATION_PENALTY not in old_default.options
+    assert const.ENERGY_COST_PENALTY not in old_default.options
+    assert const.SIMULATED_OUTDOOR_MOVE_PENALTY not in old_default.options
+    assert chosen.options[const.TEMPERATURE_DEVIATION_PENALTY] == 250.0
+    assert chosen.options[const.ENERGY_COST_PENALTY] == 40.0
+
+
 async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
     entry = await setup(hass)
     panel = hass.data[frontend.DATA_PANELS][DOMAIN]
     assert panel.require_admin
+    # Reached from the integration's page, not the sidebar.
+    assert panel.sidebar_title is None
+    assert panel.config_panel_domain == DOMAIN
     assert panel.config["_panel_custom"]["name"] == "kompromiss-panel"
 
     assert await hass.config_entries.async_remove(entry.entry_id)
@@ -56,6 +88,8 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     )
     assert (await receive(client))["success"]
     snapshot = (await receive(client))["event"]
+    assert snapshot["panel_version"] == hass.data[DOMAIN]["panel_version"]
+    assert len(snapshot["panel_version"]) == 16
     assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": INDOOR}
     assert snapshot["settings"][const.PREDICTION_HORIZON] == 8
     assert {definition["key"] for definition in snapshot["definitions"]} == set(
@@ -65,7 +99,17 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert snapshot["now"]["outdoor"] == -2.0
     assert len(snapshot["plan"]) == 8
     assert all(row["indoor"] is not None for row in snapshot["plan"])
+    slope, intercept = (
+        const.DEFAULT_HEAT_CURVE_SLOPE,
+        const.DEFAULT_HEAT_CURVE_INTERCEPT,
+    )
+    for row in snapshot["plan"]:
+        expected = intercept + slope * row["simulated_outdoor"]
+        assert row["supply"] == pytest.approx(expected)
     assert snapshot["solved_at"] is not None
+    assert snapshot["next_plan_at"] == pytest.approx(
+        snapshot["solved_at"] + const.REPLAN_INTERVAL, abs=5
+    )
 
     hass.states.async_set(OUTDOOR, "-4.0")
     await hass.async_block_till_done()
@@ -116,7 +160,6 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
             prediction_horizon=64,
             electricity_price_enabled=True,
             electricity_price_area="SE3",
-            electricity_price_currency="SEK",
         )
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -133,7 +176,6 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
-        "electricity_price_currency": "SEK",
     }
 
     with patch(fetch, return_value=[]):
@@ -156,7 +198,6 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
-        "electricity_price_currency": "SEK",
     }
 
     with patch(fetch, side_effect=RuntimeError("No Nordpool config entry found")):
@@ -202,6 +243,78 @@ async def test_a_sensor_that_does_not_exist_is_reported(hass):
         "entity_id": INDOOR,
         "state": None,
     }
+
+
+async def test_adding_kompromiss_asks_for_nothing(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    assert result["type"] == "create_entry"
+    assert result["data"] == {}
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller.outdoor_temperature_entity_id is None
+    assert controller.solved_at is None
+
+
+async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
+    hass.states.async_set(
+        OUTDOOR, "-2.0", {"device_class": "temperature", "unit_of_measurement": "°C"}
+    )
+    hass.states.async_set(INDOOR, "20.5", {"unit_of_measurement": "°C"})
+    hass.states.async_set("sensor.humidity", "40", {"unit_of_measurement": "%"})
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    entry = hass.config_entries.async_get_entry(result["result"].entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": "kompromiss/temperature_sensors"})
+    sensors = (await receive(client))["result"]
+    assert [sensor["entity_id"] for sensor in sensors] == [INDOOR, OUTDOOR]
+    assert sensors[1]["state"] == "-2.0"
+
+    await client.send_json(
+        {"id": 2, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    snapshot = (await receive(client))["event"]
+    assert snapshot["sensors"] == {"outdoor": None, "indoor": None}
+
+    save = {"type": "kompromiss/save_sensors", "entry_id": entry.entry_id}
+    await client.send_json({"id": 3, **save, "outdoor": OUTDOOR, "indoor": OUTDOOR})
+    assert (await receive(client))["result"] == {
+        "saved": False,
+        "field": "indoor",
+        "error": "same_sensor",
+    }
+
+    await client.send_json(
+        {"id": 4, **save, "outdoor": OUTDOOR, "indoor": "sensor.humidity"}
+    )
+    assert (await receive(client))["result"]["error"] == "not_a_sensor"
+
+    await client.send_json({"id": 5, **save, "outdoor": OUTDOOR, "indoor": INDOOR})
+    response = None
+    while response is None or response.get("id") != 5 or "result" not in response:
+        response = await receive(client)
+    assert response["result"] == {"saved": True}
+    assert entry.data == {
+        const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
+        const.INDOOR_TEMPERATURE_SENSOR: INDOOR,
+    }
+
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller.solved_at is not None
+
+    # The new sensors are followed from now on.
+    hass.states.async_set(INDOOR, "21.0", {"unit_of_measurement": "°C"})
+    await hass.async_block_till_done()
+    assert controller.state.indoor_temperature == 21.0
 
 
 async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):

@@ -26,11 +26,14 @@
 .kmp-root {
   /* Chart series, validated as a set for colour vision deficiency on both
      surfaces. Each colour always means the same quantity. */
-  --kmp-indoor: #257de0;
-  --kmp-sent: #6a4ce2;
+  --kmp-more: #d6393f;
+  --kmp-less: #0e93c9;
+  --kmp-indoor: #8a56e8;
   --kmp-heat: #f47230;
   --kmp-price: #00b894;
+  --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
+  --kmp-outdoor: var(--kmp-ink-muted);
   --kmp-grid: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 9%,
@@ -339,18 +342,22 @@
 }
 
 .kmp-root[data-mode="dark"] {
-  --kmp-indoor: #338ced;
-  --kmp-sent: #9887ef;
+  --kmp-more: #ec4f52;
+  --kmp-less: #147cbb;
+  --kmp-indoor: #a586ec;
   --kmp-heat: #e76624;
   --kmp-price: #00a888;
+  --kmp-supply: #e8609f;
 }
 
 @media (forced-colors: active) {
   .kmp-root {
+    --kmp-more: CanvasText;
+    --kmp-less: Highlight;
     --kmp-indoor: CanvasText;
-    --kmp-sent: Highlight;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
+    --kmp-supply: CanvasText;
   }
 }
 
@@ -376,6 +383,40 @@
   background: var(--app-header-background-color, var(--primary-color, #03a9f4));
   color: var(--app-header-text-color, var(--text-primary-color, #fff));
   border-bottom: var(--app-header-border-bottom, none);
+}
+
+.kmp-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.kmp-back:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.kmp-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.kmp-back svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+:host-context([dir="rtl"]) .kmp-back svg {
+  transform: scaleX(-1);
 }
 
 .kmp-toolbar h1 {
@@ -452,7 +493,8 @@ nav button[aria-current="page"]:not(:disabled):hover {
 }
 
 /* ---------------------------------------------------------------------------
-   Forecast: the sentence doubles as the legend for the two outdoor series.
+   Forecast: the sentence underlines its values in the colours of their chart
+   series, so it also works as a legend.
    ------------------------------------------------------------------------ */
 
 .kmp-hero {
@@ -488,8 +530,12 @@ nav button[aria-current="page"]:not(:disabled):hover {
   text-decoration-skip-ink: none;
 }
 
-.kmp-value[data-series="sent"] {
-  text-decoration-color: var(--kmp-sent);
+.kmp-value[data-series="more"] {
+  text-decoration-color: var(--kmp-more);
+}
+
+.kmp-value[data-series="less"] {
+  text-decoration-color: var(--kmp-less);
 }
 
 .kmp-value[data-series="measured"] {
@@ -524,6 +570,30 @@ nav button[aria-current="page"]:not(:disabled):hover {
   color: var(--text-color-kumo-strong);
   font-size: 1rem;
   font-weight: 500;
+}
+
+/* The countdown sits under the planned time; fixed-width digits keep it
+   from shifting as it ticks. */
+.kmp-solved .kmp-next {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A fact with nothing to report yet, such as no device chosen. */
+.kmp-facts dd.muted {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+/* Why the heat pump is not doing what Kompromiss sends. */
+.kmp-check {
+  max-width: 48rem;
+  margin: -0.5rem 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-kumo-warning);
+  color: var(--text-color-kumo-default);
+  font-size: 0.875rem;
 }
 
 .kmp-facts .kmp-solved {
@@ -638,6 +708,119 @@ nav button[aria-current="page"]:not(:disabled):hover {
 
 [data-phase="pending"] .kmp-marker {
   border-color: var(--kmp-grid);
+}
+
+/* Choosing sensors reuses the checklist rail: each question is a step. */
+
+.kmp-setup fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kmp-setup legend {
+  padding: 0;
+}
+
+.kmp-setup .kmp-step .kmp-step-hint {
+  max-width: 34rem;
+}
+
+.kmp-setup-search {
+  width: 100%;
+  margin-top: 0.875rem;
+}
+
+.kmp-picker {
+  max-height: 18rem;
+  margin-top: 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 0.5rem;
+  background: var(--color-kumo-base);
+}
+
+.kmp-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--color-kumo-hairline);
+  cursor: pointer;
+}
+
+.kmp-option:last-child {
+  border-bottom: 0;
+}
+
+.kmp-option:hover {
+  background: var(--color-kumo-tint);
+}
+
+.kmp-option:has(input:checked) {
+  background: color-mix(in srgb, var(--color-kumo-brand) 10%, transparent);
+}
+
+.kmp-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-kumo-focus);
+  outline-offset: -2px;
+}
+
+.kmp-option-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.kmp-option-text small {
+  overflow: hidden;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kmp-option .kmp-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-option .kmp-value.missing {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
+.kmp-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.kmp-picker-empty {
+  margin: 0;
+  padding: 0.875rem;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-setup-loading {
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+}
+
+.kmp-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 2rem 0 0 2.5rem;
+}
+
+.kmp-setup-actions p {
+  margin: 0;
 }
 
 @keyframes kmp-waiting {
@@ -782,6 +965,16 @@ nav button[aria-current="page"]:not(:disabled):hover {
 
 .kmp-key.dotted {
   border-top-style: dotted;
+}
+
+/* A line over its tinted area, as in the adjustment panel. */
+.kmp-key.area {
+  height: 0.5rem;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.kmp-key.none {
+  border-top-color: transparent;
 }
 
 .kmp-key.block {

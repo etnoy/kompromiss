@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { priceSegments, segmentAt } from "../chart.js";
+  import { adjustment, priceSegments, segmentAt } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -35,6 +35,11 @@
   );
 
   const showPrice = $derived(priceEnabled && price.length > 0);
+
+  // Only houses with floor heating have a slab temperature to show.
+  const showFloor = $derived(
+    plan.some((step) => step.floor !== undefined && step.floor !== null),
+  );
 </script>
 
 <details class="kmp-table">
@@ -44,11 +49,13 @@
       <thead>
         <tr>
           <th scope="col">{t("table_time")}</th>
-          <th scope="col">{t("panel_indoor")}</th>
+          <th scope="col">{t("panel_change")}</th>
           <th scope="col">{t("series_sent")}</th>
-          <th scope="col">{t("series_offset")}</th>
+          <th scope="col">{t("panel_indoor")}</th>
           <th scope="col">{t("series_power")}</th>
-          <th scope="col">{t("series_medium")}</th>
+          {#if showFloor}
+            <th scope="col">{t("series_floor")}</th>
+          {/if}
           {#if showPrice}
             <th scope="col">{t("series_price")}</th>
           {/if}
@@ -58,11 +65,13 @@
         {#each plan as step (step.start)}
           <tr>
             <th scope="row">{formatClock(step.start, locale, hour12)}</th>
-            <td>{formatTemperature(step.indoor, locale)}</td>
+            <td>{formatSigned(adjustment(step.offset), locale)}&nbsp;°C</td>
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
-            <td>{formatSigned(step.offset, locale)}&nbsp;°C</td>
+            <td>{formatTemperature(step.indoor, locale)}</td>
             <td>{formatPower(step.power, locale)}</td>
-            <td>{formatTemperature(step.medium, locale)}</td>
+            {#if showFloor}
+              <td>{formatTemperature(step.floor, locale)}</td>
+            {/if}
             {#if showPrice}
               <td
                 >{formatNumber(

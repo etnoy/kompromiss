@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as Result from "effect/Result";
 import {
+  INDOOR_SENSOR,
+  OUTDOOR_SENSOR,
+  SENSOR_DEFINITIONS,
   crossFieldErrors,
   parseField,
   reviewDraft,
+  splitChanges,
   toDraft,
+  withSensors,
 } from "@kompromiss/lib/settings.js";
 import type { SettingDefinition } from "@kompromiss/lib/types.js";
 
@@ -81,13 +86,61 @@ void test("the lowest allowed temperature cannot exceed the target", () => {
   });
 });
 
-void test("price planning needs an area and a currency", () => {
+void test("the highest allowed temperature cannot be below the target", () => {
   assert.deepEqual(
     crossFieldErrors({
-      electricity_price_enabled: true,
-      electricity_price_area: "SE3",
-      electricity_price_currency: " ",
+      target_temperature: 21,
+      minimum_indoor_temperature: 19.5,
+      maximum_indoor_temperature: 20.5,
     }),
-    { electricity_price_currency: "required_for_price" },
+    { maximum_indoor_temperature: "maximum_below_target" },
   );
+});
+
+void test("the outdoor and indoor sensors are required and must differ", () => {
+  const saved = withSensors(
+    { target_temperature: 21 },
+    { outdoor: "sensor.outdoor", indoor: "sensor.hall" },
+  );
+
+  const cleared = {
+    ...toDraft(saved, SENSOR_DEFINITIONS),
+    [OUTDOOR_SENSOR]: "",
+  };
+
+  assert.deepEqual(reviewDraft(cleared, saved, SENSOR_DEFINITIONS).errors, {
+    [OUTDOOR_SENSOR]: "sensor_required",
+  });
+
+  const same = {
+    ...toDraft(saved, SENSOR_DEFINITIONS),
+    [INDOOR_SENSOR]: "sensor.outdoor",
+  };
+
+  assert.deepEqual(reviewDraft(same, saved, SENSOR_DEFINITIONS).errors, {
+    [INDOOR_SENSOR]: "same_sensor",
+  });
+});
+
+void test("changing one sensor saves both, apart from the options", () => {
+  const saved = withSensors(
+    { target_temperature: 21 },
+    { outdoor: "sensor.outdoor", indoor: "sensor.hall" },
+  );
+
+  assert.deepEqual(
+    splitChanges(
+      { [INDOOR_SENSOR]: "sensor.bedroom", target_temperature: 21.5 },
+      saved,
+    ),
+    {
+      sensors: { outdoor: "sensor.outdoor", indoor: "sensor.bedroom" },
+      options: { target_temperature: 21.5 },
+    },
+  );
+
+  assert.deepEqual(splitChanges({ target_temperature: 21.5 }, saved), {
+    sensors: null,
+    options: { target_temperature: 21.5 },
+  });
 });

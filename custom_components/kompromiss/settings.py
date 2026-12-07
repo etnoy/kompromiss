@@ -20,7 +20,9 @@ class Setting:
 
     key: str
     group: str
-    kind: str  # "number", "integer", "boolean" or "text"
+    # "number", "integer", "boolean", "text", "sensor", "price_area" (one of
+    # the areas Nord Pool is set up for) or "output" (a number entity)
+    kind: str
     default: Any
     minimum: float | None = None
     maximum: float | None = None
@@ -30,8 +32,20 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind == "text":
+        if self.kind in ("text", "price_area"):
             return vol.All(str, vol.Strip, vol.Length(max=16))
+        if self.kind == "sensor":
+            # A sensor entity ID, or empty for none.
+            return vol.All(
+                str, vol.Strip, vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+$"))
+            )
+        if self.kind == "output":
+            # A number or input_number entity ID, or empty for none.
+            return vol.All(
+                str,
+                vol.Strip,
+                vol.Any("", vol.Match(r"^(number|input_number)\.[a-z0-9_]+$")),
+            )
         coerce = int if self.kind == "integer" else float
         return vol.All(
             vol.Coerce(coerce), vol.Range(min=self.minimum, max=self.maximum)
@@ -60,6 +74,16 @@ SETTINGS: tuple[Setting, ...] = (
         0.1,
         "°C",
     ),
+    Setting(
+        const.MAXIMUM_INDOOR_TEMPERATURE,
+        "comfort",
+        "number",
+        const.DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
+        5.0,
+        30.0,
+        0.1,
+        "°C",
+    ),
     # Electricity price
     Setting(
         const.ELECTRICITY_PRICE_ENABLED,
@@ -67,19 +91,53 @@ SETTINGS: tuple[Setting, ...] = (
         "boolean",
         const.DEFAULT_ELECTRICITY_PRICE_ENABLED,
     ),
+    # Only matters when Nord Pool is set up for several areas; empty uses
+    # the first. The currency always comes from Nord Pool.
     Setting(
         const.ELECTRICITY_PRICE_AREA,
         "price",
-        "text",
+        "price_area",
         const.DEFAULT_ELECTRICITY_PRICE_AREA,
     ),
+    # Sending the temperature
     Setting(
-        const.ELECTRICITY_PRICE_CURRENCY,
-        "price",
-        "text",
-        const.DEFAULT_ELECTRICITY_PRICE_CURRENCY,
+        const.OUTPUT_ENTITY,
+        "output",
+        "output",
+        const.DEFAULT_OUTPUT_ENTITY,
+    ),
+    Setting(
+        const.REPORTED_TEMPERATURE_SENSOR,
+        "output",
+        "sensor",
+        const.DEFAULT_REPORTED_TEMPERATURE_SENSOR,
     ),
     # Heat pump
+    Setting(
+        const.SUPPLY_TEMPERATURE_SENSOR,
+        "heat_pump",
+        "sensor",
+        const.DEFAULT_SUPPLY_TEMPERATURE_SENSOR,
+    ),
+    Setting(
+        const.HEAT_CURVE_SLOPE,
+        "heat_pump",
+        "number",
+        const.DEFAULT_HEAT_CURVE_SLOPE,
+        -3.0,
+        0.0,
+        0.05,
+    ),
+    Setting(
+        const.HEAT_CURVE_INTERCEPT,
+        "heat_pump",
+        "number",
+        const.DEFAULT_HEAT_CURVE_INTERCEPT,
+        15.0,
+        70.0,
+        0.5,
+        "°C",
+    ),
     Setting(
         const.HEATER_THERMAL_POWER,
         "heat_pump",
@@ -89,35 +147,6 @@ SETTINGS: tuple[Setting, ...] = (
         100000.0,
         100.0,
         "W",
-    ),
-    Setting(
-        const.HEAT_CURVE_SLOPE,
-        "heat_pump",
-        "number",
-        const.DEFAULT_HEAT_CURVE_SLOPE,
-        -1.0,
-        -0.1,
-        0.05,
-    ),
-    Setting(
-        const.HEAT_CURVE_INTERCEPT,
-        "heat_pump",
-        "number",
-        const.DEFAULT_HEAT_CURVE_INTERCEPT,
-        1.0,
-        100.0,
-        0.5,
-        "°C",
-    ),
-    Setting(
-        const.HEATER_TRANSFER_COEFFICIENT,
-        "heat_pump",
-        "number",
-        const.DEFAULT_HEATER_TRANSFER_COEFFICIENT,
-        100.0,
-        5000.0,
-        10.0,
-        "W/K",
     ),
     Setting(
         const.LOWEST_SIMULATED_TEMPERATURE,
@@ -161,32 +190,28 @@ SETTINGS: tuple[Setting, ...] = (
         "J/K",
     ),
     Setting(
-        const.MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
+        const.FLOOR_HEATING,
+        "building",
+        "boolean",
+        const.DEFAULT_FLOOR_HEATING,
+    ),
+    Setting(
+        const.FLOOR_THERMAL_RESISTANCE,
         "building",
         "number",
-        const.DEFAULT_MEDIUM_TO_BUILDING_THERMAL_RESISTANCE,
-        0.001,
-        0.1,
-        0.001,
+        const.DEFAULT_FLOOR_THERMAL_RESISTANCE,
+        0.00005,
+        0.01,
+        0.00005,
         "K/W",
     ),
     Setting(
-        const.MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
+        const.FLOOR_THERMAL_CAPACITANCE,
         "building",
         "number",
-        const.DEFAULT_MEDIUM_TO_OUTDOOR_THERMAL_RESISTANCE,
-        0.001,
-        10.0,
-        0.001,
-        "K/W",
-    ),
-    Setting(
-        const.MEDIUM_THERMAL_CAPACITY,
-        "building",
-        "number",
-        const.DEFAULT_MEDIUM_THERMAL_CAPACITY,
-        1e5,
-        5e7,
+        const.DEFAULT_FLOOR_THERMAL_CAPACITANCE,
+        1e6,
+        1e8,
         1e5,
         "J/K",
     ),
@@ -244,8 +269,8 @@ SETTINGS: tuple[Setting, ...] = (
         "number",
         const.DEFAULT_ENERGY_COST_PENALTY,
         0.0,
-        1000.0,
-        0.1,
+        100000.0,
+        1.0,
     ),
     Setting(
         const.SIMULATED_OUTDOOR_MOVE_PENALTY,
@@ -292,6 +317,10 @@ def validate_settings(
         raise vol.Invalid(
             "minimum_above_target", path=[const.MINIMUM_INDOOR_TEMPERATURE]
         )
+    if resolved[const.MAXIMUM_INDOOR_TEMPERATURE] < resolved[const.TARGET_TEMPERATURE]:
+        raise vol.Invalid(
+            "maximum_below_target", path=[const.MAXIMUM_INDOOR_TEMPERATURE]
+        )
     if (
         resolved[const.LOWEST_SIMULATED_TEMPERATURE]
         >= resolved[const.HIGHEST_SIMULATED_TEMPERATURE]
@@ -299,9 +328,5 @@ def validate_settings(
         raise vol.Invalid(
             "lowest_above_highest", path=[const.LOWEST_SIMULATED_TEMPERATURE]
         )
-    if resolved[const.ELECTRICITY_PRICE_ENABLED]:
-        for key in (const.ELECTRICITY_PRICE_AREA, const.ELECTRICITY_PRICE_CURRENCY):
-            if not str(resolved[key]).strip():
-                raise vol.Invalid("required_for_price", path=[key])
 
     return merged

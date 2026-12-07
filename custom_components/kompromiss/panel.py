@@ -34,6 +34,9 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         return
     frontend_path = Path(__file__).parent / "frontend" / "dist"
     version = await hass.async_add_executor_job(_asset_version, frontend_path)
+    # Sent with every snapshot so a page still running an older bundle, as
+    # after an update and restart, knows to reload.
+    data["panel_version"] = version
     asset_url = f"/kompromiss_static/{version}"
     registered_paths = data.setdefault("static_registered_paths", set())
     if asset_url not in registered_paths:
@@ -47,8 +50,8 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         hass,
         frontend_url_path=DOMAIN,
         webcomponent_name="kompromiss-panel",
-        sidebar_title="Kompromiss",
-        sidebar_icon="mdi:heat-pump-outline",
+        # No sidebar entry. config_panel_domain puts an "Open Kompromiss"
+        # button on the integration's page under Devices & services instead.
         # A content hash keeps the entry module and relative imports on one
         # bundle, with a new URL whenever any shipped asset changes.
         module_url=f"{asset_url}/kompromiss-panel.js",

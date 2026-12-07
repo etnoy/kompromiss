@@ -9,11 +9,22 @@ export const SettingKind = Schema.Literals([
   "integer",
   "boolean",
   "text",
+  // A sensor entity ID, or an empty string for none.
+  "sensor",
+  // One of the areas the Nord Pool integration is set up for, or an empty
+  // string for its first.
+  "price_area",
+  // A number or input_number entity ID for the device that feeds the heat
+  // pump, or an empty string for none.
+  "output",
 ]);
 
 export type SettingKind = typeof SettingKind.Type;
 
 export const SettingGroup = Schema.Literals([
+  // The outdoor and indoor sensors; the panel adds these fields itself.
+  "sensors",
+  "output",
   "comfort",
   "price",
   "heat_pump",
@@ -56,10 +67,15 @@ export const PlanStep = Schema.Struct({
   start: Schema.String,
   end: Schema.String,
   indoor: NullableNumber,
-  medium: NullableNumber,
   power: NullableNumber,
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
+  // Forecast outdoor temperature. Absent unless a weather forecast is set up.
+  outdoor: Schema.optional(NullableNumber),
+  // Floor slab temperature. Null unless the house has floor heating.
+  floor: Schema.optional(NullableNumber),
+  // Supply water the heat curve gives for the temperature sent.
+  supply: Schema.optional(NullableNumber),
 });
 
 export type PlanStep = typeof PlanStep.Type;
@@ -88,24 +104,100 @@ export const ReadinessStep = Schema.Struct({
 
 export type ReadinessStep = typeof ReadinessStep.Type;
 
+// Whether the heat pump follows the temperature Kompromiss sends, judged from
+// its supply water against the heat curve.
+export const SupplyStatus = Schema.Literals([
+  "no_sensor",
+  "waiting",
+  "following",
+  "real_outdoor",
+  "warmer",
+  "colder",
+]);
+
+export type SupplyStatus = typeof SupplyStatus.Type;
+
+export const Supply = Schema.Struct({
+  entity_id: NullableString,
+  status: SupplyStatus,
+  // Smoothed reading, and what the heat curve gives for the temperature sent
+  // and for the real outdoor temperature.
+  measured: NullableNumber,
+  expected: NullableNumber,
+  expected_real: NullableNumber,
+});
+
+export type Supply = typeof Supply.Type;
+
+// Whether the heat pump reads the outdoor temperature it was sent.
+export const Reported = Schema.Struct({
+  entity_id: NullableString,
+  status: Schema.Literals([
+    "no_sensor",
+    "unavailable",
+    "waiting",
+    "matching",
+    "differs",
+  ]),
+  // The heat pump's reading, and what it should be.
+  value: NullableNumber,
+  expected: NullableNumber,
+});
+
+export type Reported = typeof Reported.Type;
+
+// What the estimator has learned about the house.
+export const ModelCheck = Schema.Struct({
+  // Heat the model does not explain, in W: sun, people, model error.
+  unexplained_heat: NullableNumber,
+  // Measured minus predicted indoor temperature over the last hour.
+  residual: NullableNumber,
+  // False while the heat pump follows neither input, so nothing is learned.
+  learning: Schema.NullOr(Schema.Boolean),
+});
+
+export type ModelCheck = typeof ModelCheck.Type;
+
 export const Snapshot = Schema.Struct({
+  // Hash of the panel bundle Home Assistant serves.
+  panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
   title: Schema.String,
   solved_at: NullableNumber,
+  // When the next plan is due if no sensor changes first.
+  next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
-  sensors: Schema.Struct({ outdoor: Schema.String, indoor: Schema.String }),
+  // Null until the sensors are chosen in the panel.
+  sensors: Schema.Struct({ outdoor: NullableString, indoor: NullableString }),
   now: Schema.Struct({
     indoor: NullableNumber,
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
     offset: NullableNumber,
-    medium: NullableNumber,
     power: NullableNumber,
   }),
   plan: Schema.Array(PlanStep),
+  supply: Supply,
+  reported: Reported,
+  model: ModelCheck,
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
-  price: Schema.Struct({ enabled: Schema.Boolean, currency: NullableString }),
+  // Area and currency come from the Nord Pool integration; null without it.
+  price: Schema.Struct({
+    enabled: Schema.Boolean,
+    area: NullableString,
+    currency: NullableString,
+    areas: Schema.Array(Schema.String),
+  }),
+  // What was last set on the device that feeds the heat pump.
+  output: Schema.Struct({
+    entity_id: NullableString,
+    value: NullableNumber,
+    // "fallback" is the real outdoor temperature, sent when there is no plan.
+    source: Schema.NullOr(Schema.Literals(["plan", "fallback"])),
+    // "unavailable", or why Home Assistant refused the value.
+    error: NullableString,
+  }),
   settings: Settings,
   definitions: Schema.Array(SettingDefinition),
 });
@@ -130,10 +222,34 @@ export const SaveResult = Schema.Union([
 
 export type SaveResult = typeof SaveResult.Type;
 
+// A sensor that reports a temperature, offered when choosing sensors.
+export const TemperatureSensor = Schema.Struct({
+  entity_id: Schema.String,
+  name: Schema.String,
+  state: Schema.String,
+  unit: NullableString,
+  area: NullableString,
+});
+
+export type TemperatureSensor = typeof TemperatureSensor.Type;
+
+export const SaveSensorsResult = Schema.Union([
+  Schema.Struct({ saved: Schema.Literal(true) }),
+  Schema.Struct({
+    saved: Schema.Literal(false),
+    field: Schema.Literals(["outdoor", "indoor"]),
+    error: Schema.String,
+  }),
+]);
+
+export type SaveSensorsResult = typeof SaveSensorsResult.Type;
+
 export interface OutgoingMessage {
   type: string;
   entry_id?: string;
   settings?: Settings;
+  outdoor?: string;
+  indoor?: string;
 }
 
 // The parts of Home Assistant's websocket connection the panel uses. Replies
@@ -143,7 +259,10 @@ export interface Connection {
   subscribeMessage(
     callback: (message: Schema.Json) => void,
     message: OutgoingMessage,
+    options?: { resubscribe?: boolean },
   ): Promise<() => Promise<void>>;
+  addEventListener(event: "ready", listener: () => void): void;
+  removeEventListener(event: "ready", listener: () => void): void;
 }
 
 export interface HomeAssistant {

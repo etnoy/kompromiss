@@ -4,13 +4,11 @@
 
 ---
 
-NOTE: at this point in the project, please only use this integration to run simulations, not to control an actual heat pump.
-
 # Warning
 
-This tool is used at your own risk. An incorrect setup can lead to damage to your heat pump or house.
+Kompromiss is experimental and you use it at your own risk. An incorrect setup can damage your heat pump or your house.
 
-Also consider that having your heating system depend on Home Assistant and external hardware creates a dependency that may lead to your heating system not working if something goes wrong. Make sure you have a fail safe operation in place.
+Your heating will also depend on Home Assistant and on the device that feeds the heat pump. Kompromiss sends the real outdoor temperature when it has no plan and when Home Assistant shuts down cleanly, but it cannot do anything if Home Assistant crashes or the device loses its connection. Find out what your device does then, and keep an eye on the indoor temperature.
 
 # Features
 * Sophisticated temperature control thanks to using an Model Predictive Control (MPC) algorithm
@@ -18,17 +16,20 @@ Also consider that having your heating system depend on Home Assistant and exter
 * By default: heat regulation in order to stabilize indoor temperature
 * If enabled, import nordpool electricity prices and optimize when heat is produced
 * Fully configurable: control parameters, thermal model, weights, prediction horizon etc.
-* Uses two chained 1R1C heat models where the medium flow temperature as well as the indoor temperature are taken into consideration
+* Models the house as one thermal mass (1R1C) with the heat pump as its heat source, assuming the heat pump's own heat curve holds the target temperature when left alone. With floor heating, a second state models the concrete slab
+* Learns heat the model does not explain (sun, people, model error) from the indoor sensor, so a model that is a little off does not leave the house off target
+* Optional supply water sensor: checks against the heat curve that the heat pump really follows what Kompromiss sends
+* Sets a number entity, such as an Ohmigo Ohm on WiFi in place of the heat pump's outdoor sensor, after every plan. Without a plan, and when Home Assistant shuts down, it sets the real outdoor temperature instead. It repeats the value every 60 seconds, so the Ohmigo's safety timer (900 seconds by default) runs out only if the commands stop
+* Optionally reads the outdoor temperature the heat pump reports and warns when it stays more than 1 °C from what was sent for 10 minutes
 
 # Roadmap ideas
-* Fail safe operation: if a sensor is unavailable or something goes wrong, the heat pump should automatically fall back on using the real outdoor sensor
 * Easy for developers to add their own control algorithms
 * Support for multiple indoor sensors with better weighting than just their average
 * If multiple indoor sensors are used, the controller should (up to a point) ignore sensors affected by strong sunlight or a fireplace. In other words, allow specific sensors to be ignored automatically
 
 # Requirements
 * Home Assistant 2026.1 or newer
-* Hardware, such as ohmonwifiplus
+* A device that stands in for the heat pump's outdoor sensor and shows up in Home Assistant as a number entity, such as an Ohmigo Ohm on WiFi
 * HACS
 * Nordpool integration (Official, not from HACS)
 * Outdoor temperature sensor available in HA
@@ -38,9 +39,11 @@ Also consider that having your heating system depend on Home Assistant and exter
 * Add the repository to HACS
 * Download the integration from HACS
 * Add the integration to Home Assistant
+* Open Kompromiss from the integration's page under Settings, Devices & services, and choose your outdoor and indoor temperature sensors
+* Watch the plan for a while. When you trust it, choose your device under Settings, Heat pump input
 
 # Admin panel
-Kompromiss adds a Kompromiss page to the Home Assistant sidebar for admins. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
+Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor and indoor temperature sensors, listing each sensor with its current reading. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and Nord Pool prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
 
 # Compatibility
 Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.

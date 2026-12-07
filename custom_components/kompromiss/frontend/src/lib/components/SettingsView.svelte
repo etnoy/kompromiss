@@ -1,32 +1,46 @@
 <script lang="ts">
+  import { onMount, untrack } from "svelte";
   import * as Result from "effect/Result";
-  import { untrack } from "svelte";
   import { Button } from "kumo-svelte/components/button";
   import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatNumber } from "../format.js";
+  import { loadEntityPicker } from "../ha-components.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import {
     GROUPS,
+    INDOOR_SENSOR,
+    OUTDOOR_SENSOR,
+    SENSOR_DEFINITIONS,
     inGroup,
     parseField,
     reviewDraft,
+    splitChanges,
     toDraft,
+    withSensors,
     type Draft,
     type DraftValue,
     type FieldError,
   } from "../settings.js";
-  import type { SettingDefinition, SettingValue, Snapshot } from "../types.js";
+  import type {
+    HomeAssistant,
+    SettingDefinition,
+    SettingValue,
+    Snapshot,
+    TemperatureSensor,
+  } from "../types.js";
 
   let {
     snapshot,
     session,
+    hass,
     t,
     locale,
   }: {
     snapshot: Snapshot;
     session: PanelSession;
+    hass: HomeAssistant | null;
     t: Translate;
     locale: string;
   } = $props();
@@ -39,8 +53,47 @@
   let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
-  const definitions = $derived(snapshot.definitions);
-  const review = $derived(reviewDraft(draft, snapshot.settings, definitions));
+  // Choices for sensor settings. A failed load leaves only "none" and the
+  // saved sensor to choose from.
+  let sensors = $state<readonly TemperatureSensor[] | null>(null);
+
+  // Home Assistant's own entity picker replaces the sensor list once it loads.
+  let picker = $state(false);
+
+  onMount(async () => {
+    void loadEntityPicker().then((loaded) => {
+      picker = loaded;
+    });
+
+    try {
+      sensors = await session.temperatureSensors();
+    } catch {
+      sensors = [];
+    }
+  });
+
+  // The heat curve preview follows the draft as the user types.
+  function draftNumber(key: string) {
+    const definition = definitions.find((item) => item.key === key);
+    const raw = draft[key];
+
+    if (!definition || raw === undefined) {
+      return NaN;
+    }
+
+    const parsed = parseField(definition, raw);
+
+    return Result.isSuccess(parsed) ? Number(parsed.success) : NaN;
+  }
+
+  const definitions = $derived([
+    ...SENSOR_DEFINITIONS,
+    ...snapshot.definitions,
+  ]);
+
+  // What is saved, with the outdoor and indoor sensors as two more fields.
+  const saved = $derived(withSensors(snapshot.settings, snapshot.sensors));
+  const review = $derived(reviewDraft(draft, saved, definitions));
   const changeCount = $derived(Object.keys(review.changes).length);
 
   const dirty = $derived(
@@ -49,7 +102,7 @@
 
   // Take new values from Home Assistant into fields the user has not touched.
   $effect.pre(() => {
-    const incoming = snapshot.settings;
+    const incoming = saved;
     const fresh = toDraft(incoming, definitions);
 
     untrack(() => {
@@ -114,7 +167,7 @@
   }
 
   function discard() {
-    draft = toDraft(snapshot.settings, definitions);
+    draft = toDraft(saved, definitions);
     serverErrors = {};
     saveError = null;
   }
@@ -128,25 +181,37 @@
     saveError = null;
 
     try {
-      const result = await session.save(review.changes);
+      const { sensors: chosen, options } = splitChanges(review.changes, saved);
+      let settings = snapshot.settings;
 
-      if (result.saved) {
-        draft = toDraft(result.settings, definitions);
-        baseline = result.settings;
-        savedNotice = true;
+      if (chosen) {
+        const result = await session.saveSensors(chosen.outdoor, chosen.indoor);
 
-        return;
+        if (!result.saved) {
+          rejected(
+            result.field === "outdoor" ? OUTDOOR_SENSOR : INDOOR_SENSOR,
+            result.error,
+          );
+
+          return;
+        }
       }
 
-      const key = `error_${result.error}`;
-      const text = isMessageKey(key) ? t(key) : result.error;
+      if (Object.keys(options).length > 0) {
+        const result = await session.save(options);
 
-      if (result.field) {
-        serverErrors = { ...serverErrors, [result.field]: text };
-        form?.querySelector<HTMLElement>(`#kmp-${result.field}`)?.focus();
-      } else {
-        saveError = t("save_failed", { error: text });
+        if (!result.saved) {
+          rejected(result.field, result.error);
+
+          return;
+        }
+
+        settings = result.settings;
       }
+
+      baseline = withSensors(settings, chosen ?? snapshot.sensors);
+      draft = toDraft(baseline, definitions);
+      savedNotice = true;
     } catch (cause) {
       saveError = t("save_failed", {
         error: cause instanceof Error ? cause.message : String(cause),
@@ -156,18 +221,19 @@
     }
   }
 
-  // The heat curve preview follows the draft as the user types.
-  function draftNumber(key: string) {
-    const definition = definitions.find((item) => item.key === key);
-    const raw = draft[key];
+  // Show why Home Assistant refused a save next to the field it names.
+  function rejected(field: string | null | undefined, error: string) {
+    const key = `error_${error}`;
+    const text = isMessageKey(key) ? t(key) : error;
 
-    if (!definition || raw === undefined) {
-      return NaN;
+    if (!field) {
+      saveError = t("save_failed", { error: text });
+
+      return;
     }
 
-    const parsed = parseField(definition, raw);
-
-    return Result.isSuccess(parsed) ? Number(parsed.success) : NaN;
+    serverErrors = { ...serverErrors, [field]: text };
+    form?.querySelector<HTMLElement>(`#kmp-${field}`)?.focus();
   }
 
   // Anchor links would change Home Assistant's URL, so scroll instead.
@@ -230,6 +296,9 @@
               error={fieldError(definition)}
               {t}
               {locale}
+              {sensors}
+              hass={picker ? hass : null}
+              price={snapshot.price}
               onchange={(value) => update(definition.key, value)}
             />
           {/each}
@@ -239,6 +308,8 @@
               intercept={draftNumber("heat_curve_intercept")}
               lowest={draftNumber("lowest_simulated_temperature")}
               highest={draftNumber("highest_simulated_temperature")}
+              sent={snapshot.now.simulated_outdoor}
+              measured={snapshot.supply.measured}
               {t}
               {locale}
             />
