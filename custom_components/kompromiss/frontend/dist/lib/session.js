@@ -32,6 +32,9 @@ export class HomeAssistantError extends Data.TaggedError(
 // A reply did not match the shape in types.ts.
 export class InvalidReply extends Data.TaggedError("InvalidReply") {}
 export class NotConnected extends Data.TaggedError("NotConnected") {}
+// Home Assistant serves a newer panel, usually after an update and restart.
+// This page's code may not read the new snapshots, so it has to reload.
+export class OutdatedPanel extends Data.TaggedError("OutdatedPanel") {}
 // Home Assistant rejects a command with { code, message }. The websocket
 // library rejects with a whole result message when the socket drops.
 const RejectionReason = Schema.Struct({
@@ -77,9 +80,28 @@ function request(connection, message, schema) {
     catch: rejected,
   }).pipe(Effect.flatMap(decodeReply(schema, message.type)));
 }
+const decodeServed = Schema.decodeUnknownOption(
+  Schema.Struct({ panel_version: Schema.String }),
+);
+// Checked before the snapshot is decoded, since a newer snapshot may not
+// match this version's schemas.
+function checkVersion(reply, version) {
+  return Option.match(decodeServed(reply), {
+    onNone: () => Effect.void,
+    onSome: ({ panel_version: served }) =>
+      version === null || served === version
+        ? Effect.void
+        : Effect.fail(
+            new OutdatedPanel({
+              message: "Kompromiss was updated",
+              version: served,
+            }),
+          ),
+  });
+}
 // Snapshots for one entry. The subscription lives as long as the stream runs.
 // Only the newest snapshot matters, so a slow consumer skips stale ones.
-function snapshots(connection, entryId) {
+function snapshots(connection, entryId, version) {
   const message = { type: "kompromiss/subscribe", entry_id: entryId };
   const decodeSnapshot = decodeReply(Snapshot, message.type);
   return Stream.callback(
@@ -101,13 +123,17 @@ function snapshots(connection, entryId) {
         (unsubscribe) => Effect.ignore(Effect.tryPromise(unsubscribe)),
       ),
     { bufferSize: 1, strategy: "sliding" },
-  ).pipe(Stream.mapEffect((reply) => decodeSnapshot(reply)));
+  ).pipe(
+    Stream.mapEffect((reply) =>
+      checkVersion(reply, version).pipe(Effect.andThen(decodeSnapshot(reply))),
+    ),
+  );
 }
 function update(state, change) {
   return Effect.sync(() => state.update(change));
 }
-function follow(state, connection, entryId) {
-  return snapshots(connection, entryId).pipe(
+function follow(state, connection, entryId, version) {
+  return snapshots(connection, entryId, version).pipe(
     Stream.runForEach((snapshot) =>
       update(state, (current) => ({
         ...current,
@@ -118,7 +144,7 @@ function follow(state, connection, entryId) {
     ),
   );
 }
-function load(state, connection) {
+function load(state, connection, version) {
   return Effect.gen(function* () {
     const entries = yield* request(
       connection,
@@ -137,7 +163,7 @@ function load(state, connection) {
       error: null,
     }));
     if (selected) {
-      yield* follow(state, connection, selected);
+      yield* follow(state, connection, selected, version);
     }
   });
 }
@@ -150,21 +176,27 @@ const backoff = Schedule.min([
   Schedule.spaced("30 seconds"),
 ]);
 export class PanelSession {
+  version;
   state = writable({
     status: "loading",
     entries: [],
     selected: null,
     snapshot: null,
     error: null,
+    outdated: null,
   });
   connection = null;
+  // The hash in this bundle's URL; null when it is not known, as in tests.
+  constructor(version = null) {
+    this.version = version;
+  }
   fiber = null;
   // Home Assistant keeps the same connection object across a restart and
   // fires "ready" once the socket is open again. The old subscription died
   // with the socket, so load everything again.
   reconnected = () => {
     if (this.connection) {
-      this.run(load(this.state, this.connection));
+      this.run(load(this.state, this.connection, this.version));
     }
   };
   connect(connection) {
@@ -174,7 +206,7 @@ export class PanelSession {
     this.connection?.removeEventListener("ready", this.reconnected);
     this.connection = connection;
     connection.addEventListener("ready", this.reconnected);
-    this.run(load(this.state, connection));
+    this.run(load(this.state, connection, this.version));
   }
   select(entryId) {
     const connection = this.connection;
@@ -185,7 +217,7 @@ export class PanelSession {
       status: "loading",
     }));
     if (connection) {
-      this.run(follow(this.state, connection, entryId));
+      this.run(follow(this.state, connection, entryId, this.version));
     }
   }
   save(changes) {
@@ -277,13 +309,19 @@ export class PanelSession {
     const report = (error) => {
       failures += 1;
       const quiet = isTransient(error) && failures < QUIET_FAILURES;
-      return quiet
-        ? Effect.void
-        : update(state, (current) => ({
-            ...current,
-            status: "error",
-            error: error.message,
-          }));
+      if (quiet) {
+        return Effect.void;
+      }
+      return update(state, (current) => ({
+        ...current,
+        status: Predicate.isTagged(error, "OutdatedPanel")
+          ? "outdated"
+          : "error",
+        error: error.message,
+        outdated: Predicate.isTagged(error, "OutdatedPanel")
+          ? error.version
+          : current.outdated,
+      }));
     };
     this.fiber = Effect.runFork(
       (previous ? Fiber.interrupt(previous) : Effect.void).pipe(

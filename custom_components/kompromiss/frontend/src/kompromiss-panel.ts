@@ -29,6 +29,11 @@ function registerStyleProperties() {
   document.head.append(style);
 }
 
+// Home Assistant serves the bundle under a hash of its contents.
+function bundleVersion() {
+  return /\/kompromiss_static\/([\da-f]+)\//.exec(import.meta.url)?.[1] ?? null;
+}
+
 export class KompromissPanel extends HTMLElement {
   declare shadowRoot: ShadowRoot;
 
@@ -67,7 +72,7 @@ export class KompromissPanel extends HTMLElement {
     style.textContent = styles;
     this.shadowRoot.append(style);
 
-    this.session = new PanelSession();
+    this.session = new PanelSession(bundleVersion());
     this.component = mount(App, {
       target: this.shadowRoot,
       props: {

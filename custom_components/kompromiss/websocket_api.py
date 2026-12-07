@@ -80,10 +80,16 @@ def _first(values: list[dict[str, Any]] | None) -> float | None:
     return float(values[0]["temperature"]) if values else None
 
 
-def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str, Any]:
+def snapshot(
+    entry: ConfigEntry,
+    controller: TemperatureController,
+    panel_version: str | None = None,
+) -> dict[str, Any]:
     """Return everything the panel shows for one config entry."""
     state = controller.state
     return {
+        # Hash of the panel bundle Home Assistant serves now.
+        "panel_version": panel_version,
         "entry_id": entry.entry_id,
         "title": entry.title,
         "solved_at": controller.solved_at,
@@ -170,7 +176,10 @@ def _ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     @callback
     def forward(_state: ControllerState | None = None) -> None:
         connection.send_message(
-            websocket_api.event_message(msg["id"], snapshot(entry, controller))
+            websocket_api.event_message(
+                msg["id"],
+                snapshot(entry, controller, hass.data[DOMAIN].get("panel_version")),
+            )
         )
 
     controller.async_subscribe_sensor(forward)

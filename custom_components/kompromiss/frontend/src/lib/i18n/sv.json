@@ -6,6 +6,8 @@
   "loading": "Laddar",
   "connection_lost": "Tappade anslutningen till Home Assistant. Ansluter igen.",
   "load_failed": "Kunde inte ladda Kompromiss: {error}",
+  "panel_updated": "Kompromiss har uppdaterats. Ladda om sidan för att använda den nya versionen.",
+  "panel_reload": "Ladda om sidan",
   "no_entries": "Kompromiss är inte konfigurerat än. Lägg till det under Inställningar, Enheter och tjänster.",
   "hero_colder": "Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}, så den värmer mer.",
   "hero_warmer": "Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}, så den håller igen.",

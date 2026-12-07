@@ -28,7 +28,9 @@ import {
   type Settings,
 } from "./types.js";
 
-export type SessionStatus = "loading" | "ready" | "empty" | "error";
+// "outdated" means Home Assistant serves a newer panel than this page runs.
+export type SessionStatus =
+  "loading" | "ready" | "empty" | "error" | "outdated";
 
 export interface SessionState {
   status: SessionStatus;
@@ -36,6 +38,8 @@ export interface SessionState {
   selected: string | null;
   snapshot: Snapshot | null;
   error: string | null;
+  // The panel version Home Assistant serves, once it differs from this one.
+  outdated: string | null;
 }
 
 // Home Assistant rejected a websocket command. Transient rejections come from
@@ -55,7 +59,15 @@ export class NotConnected extends Data.TaggedError("NotConnected")<{
   readonly message: string;
 }> {}
 
-export type SessionError = HomeAssistantError | InvalidReply | NotConnected;
+// Home Assistant serves a newer panel, usually after an update and restart.
+// This page's code may not read the new snapshots, so it has to reload.
+export class OutdatedPanel extends Data.TaggedError("OutdatedPanel")<{
+  readonly message: string;
+  readonly version: string;
+}> {}
+
+export type SessionError =
+  HomeAssistantError | InvalidReply | NotConnected | OutdatedPanel;
 
 // Home Assistant rejects a command with { code, message }. The websocket
 // library rejects with a whole result message when the socket drops.
@@ -118,9 +130,34 @@ function request<A>(
   }).pipe(Effect.flatMap(decodeReply(schema, message.type)));
 }
 
+const decodeServed = Schema.decodeUnknownOption(
+  Schema.Struct({ panel_version: Schema.String }),
+);
+
+// Checked before the snapshot is decoded, since a newer snapshot may not
+// match this version's schemas.
+function checkVersion(reply: Schema.Json, version: string | null) {
+  return Option.match(decodeServed(reply), {
+    onNone: () => Effect.void,
+    onSome: ({ panel_version: served }) =>
+      version === null || served === version
+        ? Effect.void
+        : Effect.fail(
+            new OutdatedPanel({
+              message: "Kompromiss was updated",
+              version: served,
+            }),
+          ),
+  });
+}
+
 // Snapshots for one entry. The subscription lives as long as the stream runs.
 // Only the newest snapshot matters, so a slow consumer skips stale ones.
-function snapshots(connection: Connection, entryId: string) {
+function snapshots(
+  connection: Connection,
+  entryId: string,
+  version: string | null,
+) {
   const message = { type: "kompromiss/subscribe", entry_id: entryId };
   const decodeSnapshot = decodeReply(Snapshot, message.type);
 
@@ -143,7 +180,11 @@ function snapshots(connection: Connection, entryId: string) {
         (unsubscribe) => Effect.ignore(Effect.tryPromise(unsubscribe)),
       ),
     { bufferSize: 1, strategy: "sliding" },
-  ).pipe(Stream.mapEffect((reply) => decodeSnapshot(reply)));
+  ).pipe(
+    Stream.mapEffect((reply) =>
+      checkVersion(reply, version).pipe(Effect.andThen(decodeSnapshot(reply))),
+    ),
+  );
 }
 
 function update(
@@ -157,8 +198,9 @@ function follow(
   state: Writable<SessionState>,
   connection: Connection,
   entryId: string,
+  version: string | null,
 ) {
-  return snapshots(connection, entryId).pipe(
+  return snapshots(connection, entryId, version).pipe(
     Stream.runForEach((snapshot) =>
       update(state, (current) => ({
         ...current,
@@ -170,7 +212,11 @@ function follow(
   );
 }
 
-function load(state: Writable<SessionState>, connection: Connection) {
+function load(
+  state: Writable<SessionState>,
+  connection: Connection,
+  version: string | null,
+) {
   return Effect.gen(function* () {
     const entries = yield* request(
       connection,
@@ -193,7 +239,7 @@ function load(state: Writable<SessionState>, connection: Connection) {
     }));
 
     if (selected) {
-      yield* follow(state, connection, selected);
+      yield* follow(state, connection, selected, version);
     }
   });
 }
@@ -215,9 +261,14 @@ export class PanelSession {
     selected: null,
     snapshot: null,
     error: null,
+    outdated: null,
   });
 
   private connection: Connection | null = null;
+
+  // The hash in this bundle's URL; null when it is not known, as in tests.
+  constructor(private readonly version: string | null = null) {}
+
   private fiber: Fiber.Fiber<void> | null = null;
 
   // Home Assistant keeps the same connection object across a restart and
@@ -225,7 +276,7 @@ export class PanelSession {
   // with the socket, so load everything again.
   private readonly reconnected = () => {
     if (this.connection) {
-      this.run(load(this.state, this.connection));
+      this.run(load(this.state, this.connection, this.version));
     }
   };
 
@@ -237,7 +288,7 @@ export class PanelSession {
     this.connection?.removeEventListener("ready", this.reconnected);
     this.connection = connection;
     connection.addEventListener("ready", this.reconnected);
-    this.run(load(this.state, connection));
+    this.run(load(this.state, connection, this.version));
   }
 
   select(entryId: string) {
@@ -251,7 +302,7 @@ export class PanelSession {
     }));
 
     if (connection) {
-      this.run(follow(this.state, connection, entryId));
+      this.run(follow(this.state, connection, entryId, this.version));
     }
   }
 
@@ -358,13 +409,20 @@ export class PanelSession {
       failures += 1;
       const quiet = isTransient(error) && failures < QUIET_FAILURES;
 
-      return quiet
-        ? Effect.void
-        : update(state, (current) => ({
-            ...current,
-            status: "error",
-            error: error.message,
-          }));
+      if (quiet) {
+        return Effect.void;
+      }
+
+      return update(state, (current) => ({
+        ...current,
+        status: Predicate.isTagged(error, "OutdatedPanel")
+          ? "outdated"
+          : "error",
+        error: error.message,
+        outdated: Predicate.isTagged(error, "OutdatedPanel")
+          ? error.version
+          : current.outdated,
+      }));
     };
 
     this.fiber = Effect.runFork(

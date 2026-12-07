@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fromStore, type Readable } from "svelte/store";
   import { Banner } from "kumo-svelte/components/banner";
+  import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
   import ForecastView from "./lib/components/ForecastView.svelte";
   import SettingsView from "./lib/components/SettingsView.svelte";
@@ -40,6 +41,34 @@
   const hour12 = $derived(hour12Preference(current?.locale?.time_format));
   const dark = $derived(current?.themes?.darkMode === true);
 
+  function reload() {
+    globalThis.location.reload();
+  }
+
+  // After an update Home Assistant serves a newer panel. Reload once on our
+  // own; if the page still runs old code after that, leave it to the button.
+  $effect(() => {
+    const served = sessionState.outdated;
+
+    if (sessionState.status !== "outdated" || !served) {
+      return;
+    }
+
+    const key = `kompromiss-reloaded-${served}`;
+    let tried = true;
+
+    try {
+      tried = globalThis.sessionStorage.getItem(key) !== null;
+      globalThis.sessionStorage.setItem(key, "1");
+    } catch {
+      // Without storage there is no way to stop a reload loop.
+    }
+
+    if (!tried) {
+      reload();
+    }
+  });
+
   function selectEntry(event: Event & { currentTarget: HTMLSelectElement }) {
     void session.select(event.currentTarget.value);
   }
@@ -54,7 +83,14 @@
     </header>
 
     <main>
-      {#if sessionState.status === "error"}
+      {#if sessionState.status === "outdated"}
+        <div class="kmp-state">
+          <p>{t("panel_updated")}</p>
+          <Button variant="primary" type="button" onclick={reload}
+            >{t("panel_reload")}</Button
+          >
+        </div>
+      {:else if sessionState.status === "error"}
         <Banner
           variant="error"
           text={t("load_failed", { error: sessionState.error ?? "" })}

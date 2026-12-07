@@ -142,6 +142,8 @@ export const ModelCheck = Schema.Struct({
 export type ModelCheck = typeof ModelCheck.Type;
 
 export const Snapshot = Schema.Struct({
+  // Hash of the panel bundle Home Assistant serves.
+  panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
   title: Schema.String,
   solved_at: NullableNumber,

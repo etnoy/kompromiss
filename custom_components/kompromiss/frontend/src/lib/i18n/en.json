@@ -6,6 +6,8 @@
   "loading": "Loading",
   "connection_lost": "Lost the connection to Home Assistant. Reconnecting.",
   "load_failed": "Could not load Kompromiss: {error}",
+  "panel_updated": "Kompromiss has been updated. Reload the page to use the new version.",
+  "panel_reload": "Reload page",
   "no_entries": "Kompromiss is not set up yet. Add it under Settings, Devices & services.",
   "hero_colder": "Telling the heat pump it is {sent} outside. It is really {actual}, so it heats more.",
   "hero_warmer": "Telling the heat pump it is {sent} outside. It is really {actual}, so it holds back.",

@@ -88,6 +88,8 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     )
     assert (await receive(client))["success"]
     snapshot = (await receive(client))["event"]
+    assert snapshot["panel_version"] == hass.data[DOMAIN]["panel_version"]
+    assert len(snapshot["panel_version"]) == 16
     assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": INDOOR}
     assert snapshot["settings"][const.PREDICTION_HORIZON] == 8
     assert {definition["key"] for definition in snapshot["definitions"]} == set(

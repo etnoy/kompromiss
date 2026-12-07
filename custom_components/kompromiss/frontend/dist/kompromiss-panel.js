@@ -21898,6 +21898,9 @@ var en_default = {
   loading: "Loading",
   connection_lost: "Lost the connection to Home Assistant. Reconnecting.",
   load_failed: "Could not load Kompromiss: {error}",
+  panel_updated:
+    "Kompromiss has been updated. Reload the page to use the new version.",
+  panel_reload: "Reload page",
   no_entries:
     "Kompromiss is not set up yet. Add it under Settings, Devices & services.",
   hero_colder:
@@ -22157,6 +22160,9 @@ var sv_default = {
   loading: "Laddar",
   connection_lost: "Tappade anslutningen till Home Assistant. Ansluter igen.",
   load_failed: "Kunde inte ladda Kompromiss: {error}",
+  panel_updated:
+    "Kompromiss har uppdaterats. Ladda om sidan f\xF6r att anv\xE4nda den nya versionen.",
+  panel_reload: "Ladda om sidan",
   no_entries:
     "Kompromiss \xE4r inte konfigurerat \xE4n. L\xE4gg till det under Inst\xE4llningar, Enheter och tj\xE4nster.",
   hero_colder:
@@ -24072,15 +24078,16 @@ function SetupView($$anchor, $$props) {
 delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
-var root13 = from_html(`<div class="kmp-state"><p> </p></div>`);
-var root_114 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
-var root_211 = from_html(`<option> </option>`);
-var root_311 = from_html(`<label class="kmp-entry"> <select></select></label>`);
-var root_49 = from_html(
+var root13 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
+var root_114 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_211 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
+var root_311 = from_html(`<option> </option>`);
+var root_49 = from_html(`<label class="kmp-entry"> <select></select></label>`);
+var root_58 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
-var root_58 = from_html(
+var root_67 = from_html(
   `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><ha-menu-button></ha-menu-button> <h1> </h1></header> <main><!></main></div></div>`,
   2,
 );
@@ -24101,10 +24108,28 @@ function App($$anchor, $$props) {
     hour12Preference(get(current)?.locale?.time_format),
   );
   const dark = user_derived(() => get(current)?.themes?.darkMode === true);
+  function reload() {
+    globalThis.location.reload();
+  }
+  user_effect(() => {
+    const served = get(sessionState).outdated;
+    if (get(sessionState).status !== "outdated" || !served) {
+      return;
+    }
+    const key2 = `kompromiss-reloaded-${served}`;
+    let tried = true;
+    try {
+      tried = globalThis.sessionStorage.getItem(key2) !== null;
+      globalThis.sessionStorage.setItem(key2, "1");
+    } catch {}
+    if (!tried) {
+      reload();
+    }
+  });
   function selectEntry(event2) {
     void $$props.session.select(event2.currentTarget.value);
   }
-  var div = root_58();
+  var div = root_67();
   var div_1 = child(div);
   var header = child(div_1);
   var ha_menu_button = child(header);
@@ -24121,6 +24146,33 @@ function App($$anchor, $$props) {
   var node = child(main);
   {
     var consequent = ($$anchor2) => {
+      var div_2 = root13();
+      var p = child(div_2);
+      var text_1 = only_child(p, true);
+      var node_1 = sibling(p, 2);
+      Button(node_1, {
+        variant: "primary",
+        type: "button",
+        onclick: reload,
+        children: ($$anchor3, $$slotProps) => {
+          next();
+          var text_2 = text();
+          template_effect(
+            ($0) => set_text(text_2, $0),
+            [() => get(t)("panel_reload")],
+          );
+          append($$anchor3, text_2);
+        },
+        $$slots: { default: true },
+      });
+      reset(div_2);
+      template_effect(
+        ($0) => set_text(text_1, $0),
+        [() => get(t)("panel_updated")],
+      );
+      append($$anchor2, div_2);
+    };
+    var consequent_1 = ($$anchor2) => {
       {
         let $0 = user_derived(() =>
           get(t)("load_failed", { error: get(sessionState).error ?? "" }),
@@ -24133,32 +24185,32 @@ function App($$anchor, $$props) {
         });
       }
     };
-    var consequent_1 = ($$anchor2) => {
-      var div_2 = root13();
-      var p = child(div_2);
-      var text_1 = only_child(p, true);
-      reset(div_2);
-      template_effect(
-        ($0) => set_text(text_1, $0),
-        [() => get(t)("no_entries")],
-      );
-      append($$anchor2, div_2);
-    };
     var consequent_2 = ($$anchor2) => {
       var div_3 = root_114();
-      var node_1 = child(div_3);
-      Loader(node_1, {});
-      var p_1 = sibling(node_1, 2);
-      var text_2 = only_child(p_1, true);
+      var p_1 = child(div_3);
+      var text_3 = only_child(p_1, true);
       reset(div_3);
-      template_effect(($0) => set_text(text_2, $0), [() => get(t)("loading")]);
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [() => get(t)("no_entries")],
+      );
       append($$anchor2, div_3);
     };
     var consequent_3 = ($$anchor2) => {
-      var fragment_1 = comment();
-      var node_2 = first_child(fragment_1);
+      var div_4 = root_211();
+      var node_2 = child(div_4);
+      Loader(node_2, {});
+      var p_2 = sibling(node_2, 2);
+      var text_4 = only_child(p_2, true);
+      reset(div_4);
+      template_effect(($0) => set_text(text_4, $0), [() => get(t)("loading")]);
+      append($$anchor2, div_4);
+    };
+    var consequent_4 = ($$anchor2) => {
+      var fragment_2 = comment();
+      var node_3 = first_child(fragment_2);
       key(
-        node_2,
+        node_3,
         () => get(snapshot2).entry_id,
         ($$anchor3) => {
           SetupView($$anchor3, {
@@ -24174,34 +24226,34 @@ function App($$anchor, $$props) {
           });
         },
       );
-      append($$anchor2, fragment_1);
+      append($$anchor2, fragment_2);
     };
     var alternate_1 = ($$anchor2) => {
-      var fragment_3 = root_49();
-      var div_4 = first_child(fragment_3);
-      var nav = child(div_4);
+      var fragment_4 = root_58();
+      var div_5 = first_child(fragment_4);
+      var nav = child(div_5);
       var button = child(nav);
-      var text_3 = only_child(button, true);
+      var text_5 = only_child(button, true);
       var button_1 = sibling(button, 2);
-      var text_4 = only_child(button_1, true);
+      var text_6 = only_child(button_1, true);
       reset(nav);
-      var node_3 = sibling(nav, 2);
+      var node_4 = sibling(nav, 2);
       {
-        var consequent_4 = ($$anchor3) => {
-          var label = root_311();
-          var text_5 = child(label);
-          var select = sibling(text_5);
+        var consequent_5 = ($$anchor3) => {
+          var label = root_49();
+          var text_7 = child(label);
+          var select = sibling(text_7);
           each(
             select,
             21,
             () => get(sessionState).entries,
             (entry) => entry.entry_id,
             ($$anchor4, entry) => {
-              var option2 = root_211();
-              var text_6 = only_child(option2, true);
+              var option2 = root_311();
+              var text_8 = only_child(option2, true);
               var option_value = {};
               template_effect(() => {
-                set_text(text_6, get(entry).title);
+                set_text(text_8, get(entry).title);
                 if (option_value !== (option_value = get(entry).entry_id)) {
                   option2.value = (option2.__value = option_value) ?? "";
                 }
@@ -24215,7 +24267,7 @@ function App($$anchor, $$props) {
           reset(label);
           template_effect(
             ($0) => {
-              set_text(text_5, `${$0 ?? ""} `);
+              set_text(text_7, `${$0 ?? ""} `);
               if (
                 select_value !== (select_value = get(sessionState).selected)
               ) {
@@ -24228,14 +24280,14 @@ function App($$anchor, $$props) {
           delegated("change", select, selectEntry);
           append($$anchor3, label);
         };
-        if_block(node_3, ($$render) => {
-          if (get(sessionState).entries.length > 1) $$render(consequent_4);
+        if_block(node_4, ($$render) => {
+          if (get(sessionState).entries.length > 1) $$render(consequent_5);
         });
       }
-      reset(div_4);
-      var node_4 = sibling(div_4, 2);
+      reset(div_5);
+      var node_5 = sibling(div_5, 2);
       {
-        var consequent_5 = ($$anchor3) => {
+        var consequent_6 = ($$anchor3) => {
           ForecastView($$anchor3, {
             get snapshot() {
               return get(snapshot2);
@@ -24270,8 +24322,8 @@ function App($$anchor, $$props) {
             },
           });
         };
-        if_block(node_4, ($$render) => {
-          if (get(view) === "forecast") $$render(consequent_5);
+        if_block(node_5, ($$render) => {
+          if (get(view) === "forecast") $$render(consequent_6);
           else $$render(alternate, -1);
         });
       }
@@ -24283,13 +24335,13 @@ function App($$anchor, $$props) {
             "aria-current",
             get(view) === "forecast" ? "page" : void 0,
           );
-          set_text(text_3, $1);
+          set_text(text_5, $1);
           set_attribute2(
             button_1,
             "aria-current",
             get(view) === "settings" ? "page" : void 0,
           );
-          set_text(text_4, $2);
+          set_text(text_6, $2);
         },
         [
           () => get(t)("title"),
@@ -24299,17 +24351,18 @@ function App($$anchor, $$props) {
       );
       delegated("click", button, () => set(view, "forecast"));
       delegated("click", button_1, () => set(view, "settings"));
-      append($$anchor2, fragment_3);
+      append($$anchor2, fragment_4);
     };
     if_block(node, ($$render) => {
-      if (get(sessionState).status === "error") $$render(consequent);
-      else if (get(sessionState).status === "empty") $$render(consequent_1, 1);
-      else if (!get(snapshot2)) $$render(consequent_2, 2);
+      if (get(sessionState).status === "outdated") $$render(consequent);
+      else if (get(sessionState).status === "error") $$render(consequent_1, 1);
+      else if (get(sessionState).status === "empty") $$render(consequent_2, 2);
+      else if (!get(snapshot2)) $$render(consequent_3, 3);
       else if (
         !get(snapshot2).sensors.outdoor ||
         !get(snapshot2).sensors.indoor
       )
-        $$render(consequent_3, 3);
+        $$render(consequent_4, 4);
       else $$render(alternate_1, -1);
     });
   }
@@ -28421,6 +28474,8 @@ var ModelCheck = Struct({
   learning: NullOr(Boolean3),
 });
 var Snapshot = Struct({
+  // Hash of the panel bundle Home Assistant serves.
+  panel_version: optional2(NullableString),
   entry_id: String5,
   title: String5,
   solved_at: NullableNumber,
@@ -28492,6 +28547,7 @@ var SaveSensorsResult = Union2([
 var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
 var InvalidReply = class extends TaggedError2("InvalidReply") {};
 var NotConnected = class extends TaggedError2("NotConnected") {};
+var OutdatedPanel = class extends TaggedError2("OutdatedPanel") {};
 var RejectionReason = Struct({
   code: Union2([String5, Number5]),
   message: String5,
@@ -28534,7 +28590,22 @@ function request(connection, message, schema) {
     catch: rejected,
   }).pipe(flatMap2(decodeReply(schema, message.type)));
 }
-function snapshots(connection, entryId) {
+var decodeServed = decodeUnknownOption2(Struct({ panel_version: String5 }));
+function checkVersion(reply, version) {
+  return match2(decodeServed(reply), {
+    onNone: () => void_3,
+    onSome: ({ panel_version: served }) =>
+      version === null || served === version
+        ? void_3
+        : fail5(
+            new OutdatedPanel({
+              message: "Kompromiss was updated",
+              version: served,
+            }),
+          ),
+  });
+}
+function snapshots(connection, entryId, version) {
   const message = { type: "kompromiss/subscribe", entry_id: entryId };
   const decodeSnapshot = decodeReply(Snapshot, message.type);
   return callback2(
@@ -28556,13 +28627,17 @@ function snapshots(connection, entryId) {
         (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
       ),
     { bufferSize: 1, strategy: "sliding" },
-  ).pipe(mapEffect2((reply) => decodeSnapshot(reply)));
+  ).pipe(
+    mapEffect2((reply) =>
+      checkVersion(reply, version).pipe(andThen2(decodeSnapshot(reply))),
+    ),
+  );
 }
 function update2(state2, change) {
   return sync2(() => state2.update(change));
 }
-function follow(state2, connection, entryId) {
-  return snapshots(connection, entryId).pipe(
+function follow(state2, connection, entryId, version) {
+  return snapshots(connection, entryId, version).pipe(
     runForEach2((snapshot2) =>
       update2(state2, (current) => ({
         ...current,
@@ -28573,7 +28648,7 @@ function follow(state2, connection, entryId) {
     ),
   );
 }
-function load2(state2, connection) {
+function load2(state2, connection, version) {
   return gen2(function* () {
     const entries = yield* request(
       connection,
@@ -28592,19 +28667,25 @@ function load2(state2, connection) {
       error: null,
     }));
     if (selected) {
-      yield* follow(state2, connection, selected);
+      yield* follow(state2, connection, selected, version);
     }
   });
 }
 var QUIET_FAILURES = 5;
 var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
 var PanelSession = class {
+  // The hash in this bundle's URL; null when it is not known, as in tests.
+  constructor(version = null) {
+    this.version = version;
+  }
+  version;
   state = writable({
     status: "loading",
     entries: [],
     selected: null,
     snapshot: null,
     error: null,
+    outdated: null,
   });
   connection = null;
   fiber = null;
@@ -28613,7 +28694,7 @@ var PanelSession = class {
   // with the socket, so load everything again.
   reconnected = () => {
     if (this.connection) {
-      this.run(load2(this.state, this.connection));
+      this.run(load2(this.state, this.connection, this.version));
     }
   };
   connect(connection) {
@@ -28623,7 +28704,7 @@ var PanelSession = class {
     this.connection?.removeEventListener("ready", this.reconnected);
     this.connection = connection;
     connection.addEventListener("ready", this.reconnected);
-    this.run(load2(this.state, connection));
+    this.run(load2(this.state, connection, this.version));
   }
   select(entryId) {
     const connection = this.connection;
@@ -28634,7 +28715,7 @@ var PanelSession = class {
       status: "loading",
     }));
     if (connection) {
-      this.run(follow(this.state, connection, entryId));
+      this.run(follow(this.state, connection, entryId, this.version));
     }
   }
   save(changes) {
@@ -28726,13 +28807,17 @@ var PanelSession = class {
     const report = (error) => {
       failures += 1;
       const quiet = isTransient(error) && failures < QUIET_FAILURES;
-      return quiet
-        ? void_3
-        : update2(state2, (current) => ({
-            ...current,
-            status: "error",
-            error: error.message,
-          }));
+      if (quiet) {
+        return void_3;
+      }
+      return update2(state2, (current) => ({
+        ...current,
+        status: isTagged(error, "OutdatedPanel") ? "outdated" : "error",
+        error: error.message,
+        outdated: isTagged(error, "OutdatedPanel")
+          ? error.version
+          : current.outdated,
+      }));
     };
     this.fiber = runFork2(
       (previous ? interrupt2(previous) : void_3).pipe(
@@ -28766,6 +28851,9 @@ function registerStyleProperties() {
   style.textContent = properties.join("\n");
   document.head.append(style);
 }
+function bundleVersion() {
+  return /\/kompromiss_static\/([\da-f]+)\//.exec(import.meta.url)?.[1] ?? null;
+}
 var KompromissPanel = class extends HTMLElement {
   hassStore = writable(null);
   narrowStore = writable(false);
@@ -28794,7 +28882,7 @@ var KompromissPanel = class extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = app_default;
     this.shadowRoot.append(style);
-    this.session = new PanelSession();
+    this.session = new PanelSession(bundleVersion());
     this.component = mount(App, {
       target: this.shadowRoot,
       props: {

@@ -303,6 +303,37 @@ void test("the session loads again when the socket is back", async () => {
   assert.equal(connection.ready.size, 0);
 });
 
+void test("a newer panel on the server asks for a reload", async () => {
+  const connection = new FakeConnection();
+
+  connection.replies.set("kompromiss/entries", [
+    { entry_id: "a", title: "House" },
+  ]);
+
+  const session = new PanelSession("0123456789abcdef");
+  session.connect(connection);
+  await subscribed(connection, "a");
+
+  connection.push("a", { ...snapshot("a"), panel_version: "0123456789abcdef" });
+  await until(session, (current) => current.status === "ready");
+
+  // A newer snapshot that this version could not read.
+  connection.push("a", {
+    ...snapshot("a"),
+    panel_version: "fedcba9876543210",
+    plan: "new shape",
+  });
+
+  const state = await until(
+    session,
+    (current) => current.status === "outdated",
+  );
+
+  assert.equal(state.outdated, "fedcba9876543210");
+
+  await session.dispose();
+});
+
 void test("saving updates the snapshot's settings", async () => {
   const { connection, session } = connected();
 

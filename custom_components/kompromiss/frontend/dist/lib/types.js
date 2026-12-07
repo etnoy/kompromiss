@@ -103,6 +103,8 @@ export const ModelCheck = Schema.Struct({
   learning: Schema.NullOr(Schema.Boolean),
 });
 export const Snapshot = Schema.Struct({
+  // Hash of the panel bundle Home Assistant serves.
+  panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
   title: Schema.String,
   solved_at: NullableNumber,

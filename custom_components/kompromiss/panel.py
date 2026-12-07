@@ -34,6 +34,9 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         return
     frontend_path = Path(__file__).parent / "frontend" / "dist"
     version = await hass.async_add_executor_job(_asset_version, frontend_path)
+    # Sent with every snapshot so a page still running an older bundle, as
+    # after an update and restart, knows to reload.
+    data["panel_version"] = version
     asset_url = f"/kompromiss_static/{version}"
     registered_paths = data.setdefault("static_registered_paths", set())
     if asset_url not in registered_paths:
