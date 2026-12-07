@@ -100,7 +100,13 @@
         {#if view === "forecast"}
           <ForecastView {snapshot} {t} locale={language} {hour12} />
         {:else}
-          <SettingsView {snapshot} {session} {t} locale={language} />
+          <SettingsView
+            {snapshot}
+            {session}
+            hass={current}
+            {t}
+            locale={language}
+          />
         {/if}
       {/if}
     </main>

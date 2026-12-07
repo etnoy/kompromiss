@@ -34,7 +34,7 @@ function snapshot(entryId: string) {
     model: { unexplained_heat: null, residual: null, learning: null },
     readiness: [],
     prices: [],
-    price: { enabled: false, currency: null },
+    price: { enabled: false, area: null, currency: null, areas: [] },
     settings: { target_temperature: 21 },
     definitions: [],
   };

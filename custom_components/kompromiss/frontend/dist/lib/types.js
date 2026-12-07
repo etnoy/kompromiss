@@ -10,6 +10,9 @@ export const SettingKind = Schema.Literals([
   "text",
   // A sensor entity ID, or an empty string for none.
   "sensor",
+  // One of the areas the Nord Pool integration is set up for, or an empty
+  // string for its first.
+  "price_area",
 ]);
 export const SettingGroup = Schema.Literals([
   "comfort",
@@ -110,7 +113,13 @@ export const Snapshot = Schema.Struct({
   model: ModelCheck,
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
-  price: Schema.Struct({ enabled: Schema.Boolean, currency: NullableString }),
+  // Area and currency come from the Nord Pool integration; null without it.
+  price: Schema.Struct({
+    enabled: Schema.Boolean,
+    area: NullableString,
+    currency: NullableString,
+    areas: Schema.Array(Schema.String),
+  }),
   settings: Settings,
   definitions: Schema.Array(SettingDefinition),
 });

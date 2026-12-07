@@ -110,12 +110,20 @@ def snapshot(entry: ConfigEntry, controller: TemperatureController) -> dict[str,
             {"start": point.start_time, "end": point.end_time, "price": point.price}
             for point in (state.electricity_price or [])
         ],
-        "price": {
-            "enabled": controller.price_control_enabled,
-            "currency": controller.price_currency,
-        },
+        "price": _price(controller),
         "settings": current_settings(dict(entry.options)),
         "definitions": describe_settings(),
+    }
+
+
+def _price(controller: TemperatureController) -> dict[str, Any]:
+    """Where prices come from: Nord Pool's own area and currency."""
+    source = controller.price_source()
+    return {
+        "enabled": controller.price_control_enabled,
+        "area": source.area if source else None,
+        "currency": source.currency if source else None,
+        "areas": controller.price_areas(),
     }
 
 

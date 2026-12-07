@@ -83,13 +83,11 @@
         "description": "Configure electricity pricing settings.",
         "data": {
           "electricity_price_enabled": "Enable Electricity Price Integration",
-          "electricity_price_area": "Electricity Price Area",
-          "electricity_price_currency": "Currency"
+          "electricity_price_area": "Electricity Price Area"
         },
         "data_description": {
           "electricity_price_enabled": "Enable integration with electricity price data to optimize heating based on energy costs.",
-          "electricity_price_area": "Nordpool price area code (e.g., FI, LV, DK1, DK2, please refer to Nordpool).",
-          "electricity_price_currency": "Currency code (EUR, DKK, NOK, PLN, or SEK). Please update control parameters since energy cost scaling will depend the numerical price value."
+          "electricity_price_area": "Only needed when the Nord Pool integration has several areas. Leave empty to use its first area. The currency comes from Nord Pool."
         }
       }
     }

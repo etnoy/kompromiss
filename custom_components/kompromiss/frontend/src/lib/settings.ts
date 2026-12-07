@@ -28,7 +28,6 @@ export type FieldError =
   | "minimum_above_target"
   | "maximum_below_target"
   | "lowest_above_highest"
-  | "required_for_price"
   | "not_a_sensor";
 
 export type Parsed = Result.Result<SettingValue, FieldError>;
@@ -58,7 +57,7 @@ export function parseField(
 
   const text = String(raw).trim();
 
-  if (definition.kind === "text" || definition.kind === "sensor") {
+  if (["text", "sensor", "price_area"].includes(definition.kind)) {
     return Result.succeed(text);
   }
 
@@ -154,17 +153,6 @@ export function crossFieldErrors(
     Number(values.highest_simulated_temperature)
   ) {
     errors.lowest_simulated_temperature = "lowest_above_highest";
-  }
-
-  if (values.electricity_price_enabled === true) {
-    for (const key of [
-      "electricity_price_area",
-      "electricity_price_currency",
-    ]) {
-      if (String(values[key] ?? "").trim() === "") {
-        errors[key] = "required_for_price";
-      }
-    }
   }
 
   return errors;

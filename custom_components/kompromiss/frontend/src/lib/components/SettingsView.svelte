@@ -5,6 +5,7 @@
   import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatNumber } from "../format.js";
+  import { loadEntityPicker } from "../ha-components.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import {
@@ -18,6 +19,7 @@
     type FieldError,
   } from "../settings.js";
   import type {
+    HomeAssistant,
     SettingDefinition,
     SettingValue,
     Snapshot,
@@ -27,11 +29,13 @@
   let {
     snapshot,
     session,
+    hass,
     t,
     locale,
   }: {
     snapshot: Snapshot;
     session: PanelSession;
+    hass: HomeAssistant | null;
     t: Translate;
     locale: string;
   } = $props();
@@ -48,7 +52,14 @@
   // saved sensor to choose from.
   let sensors = $state<readonly TemperatureSensor[] | null>(null);
 
+  // Home Assistant's own entity picker replaces the sensor list once it loads.
+  let picker = $state(false);
+
   onMount(async () => {
+    void loadEntityPicker().then((loaded) => {
+      picker = loaded;
+    });
+
     try {
       sensors = await session.temperatureSensors();
     } catch {
@@ -248,6 +259,8 @@
               {t}
               {locale}
               {sensors}
+              hass={picker ? hass : null}
+              price={snapshot.price}
               onchange={(value) => update(definition.key, value)}
             />
           {/each}

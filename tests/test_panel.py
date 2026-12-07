@@ -32,19 +32,32 @@ async def setup(hass, indoor="20.5", **options):
     return entry
 
 
-async def test_old_default_target_weight_is_replaced_on_upgrade(hass):
+async def test_old_default_weights_are_replaced_on_upgrade(hass):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "20.5")
-    old_default = mock_entry(**OPTIONS, **{const.TEMPERATURE_DEVIATION_PENALTY: 100.0})
-    chosen = mock_entry(**OPTIONS, **{const.TEMPERATURE_DEVIATION_PENALTY: 250.0})
+    old_default = mock_entry(
+        **OPTIONS,
+        **{
+            const.TEMPERATURE_DEVIATION_PENALTY: 100.0,
+            const.ENERGY_COST_PENALTY: 5.0,
+            const.SIMULATED_OUTDOOR_MOVE_PENALTY: 50.0,
+        },
+    )
+    chosen = mock_entry(
+        **OPTIONS,
+        **{const.TEMPERATURE_DEVIATION_PENALTY: 250.0, const.ENERGY_COST_PENALTY: 40.0},
+    )
     for entry in (old_default, chosen):
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert old_default.minor_version == chosen.minor_version == 2
+    assert old_default.minor_version == chosen.minor_version == 3
     assert const.TEMPERATURE_DEVIATION_PENALTY not in old_default.options
+    assert const.ENERGY_COST_PENALTY not in old_default.options
+    assert const.SIMULATED_OUTDOOR_MOVE_PENALTY not in old_default.options
     assert chosen.options[const.TEMPERATURE_DEVIATION_PENALTY] == 250.0
+    assert chosen.options[const.ENERGY_COST_PENALTY] == 40.0
 
 
 async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
@@ -134,7 +147,6 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
             prediction_horizon=64,
             electricity_price_enabled=True,
             electricity_price_area="SE3",
-            electricity_price_currency="SEK",
         )
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -151,7 +163,6 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
-        "electricity_price_currency": "SEK",
     }
 
     with patch(fetch, return_value=[]):
@@ -174,7 +185,6 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     price_options = {
         "electricity_price_enabled": True,
         "electricity_price_area": "SE3",
-        "electricity_price_currency": "SEK",
     }
 
     with patch(fetch, side_effect=RuntimeError("No Nordpool config entry found")):

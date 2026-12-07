@@ -83,13 +83,11 @@
         "description": "Konfigurera inställningar för elpriser.",
         "data": {
           "electricity_price_enabled": "Aktivera elprisstyrning",
-          "electricity_price_area": "Elpriscellområde",
-          "electricity_price_currency": "Valuta"
+          "electricity_price_area": "Elpriscellområde"
         },
         "data_description": {
           "electricity_price_enabled": "Aktivera elprisstyrning.",
-          "electricity_price_area": "Områdeskod för Nordpool (t.ex. FI, LV, DK1, DK2 m.fl.).",
-          "electricity_price_currency": "Valutakod för priser (EUR, DKK, NOK, PLN eller SEK). Uppdatera reglerparametrarna eftersom energikostnadsskalan beror på det numeriska prisvärdet."
+          "electricity_price_area": "Behövs bara när Nord Pool-integrationen har flera områden. Lämna tomt för att använda det första. Valutan hämtas från Nord Pool."
         }
       }
     }

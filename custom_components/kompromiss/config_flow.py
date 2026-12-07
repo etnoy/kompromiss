@@ -19,7 +19,6 @@ from .const import (
     COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_ELECTRICITY_PRICE_AREA,
-    DEFAULT_ELECTRICITY_PRICE_CURRENCY,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
     DEFAULT_ENERGY_COST_PENALTY,
     DEFAULT_HEATER_THERMAL_POWER,
@@ -33,7 +32,6 @@ from .const import (
     DEFAULT_TIME_STEP,
     DOMAIN,
     ELECTRICITY_PRICE_AREA,
-    ELECTRICITY_PRICE_CURRENCY,
     ELECTRICITY_PRICE_ENABLED,
     ENERGY_COST_PENALTY,
     HEATER_THERMAL_POWER,
@@ -54,7 +52,7 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Kompromiss."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         # Sensors are chosen in the Kompromiss panel, where the readings are
@@ -158,7 +156,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0.0,
-                        max=1000.0,
+                        max=100000.0,
                         step=1.0,
                         mode=selector.NumberSelectorMode.BOX,
                     )
@@ -301,13 +299,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                     default=self.config_entry.options.get(
                         ELECTRICITY_PRICE_AREA,
                         DEFAULT_ELECTRICITY_PRICE_AREA,
-                    ),
-                ): selector.TextSelector(),
-                vol.Optional(
-                    ELECTRICITY_PRICE_CURRENCY,
-                    default=self.config_entry.options.get(
-                        ELECTRICITY_PRICE_CURRENCY,
-                        DEFAULT_ELECTRICITY_PRICE_CURRENCY,
                     ),
                 ): selector.TextSelector(),
             }

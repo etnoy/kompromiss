@@ -91,14 +91,3 @@ void test("the highest allowed temperature cannot be below the target", () => {
     { maximum_indoor_temperature: "maximum_below_target" },
   );
 });
-
-void test("price planning needs an area and a currency", () => {
-  assert.deepEqual(
-    crossFieldErrors({
-      electricity_price_enabled: true,
-      electricity_price_area: "SE3",
-      electricity_price_currency: " ",
-    }),
-    { electricity_price_currency: "required_for_price" },
-  );
-});

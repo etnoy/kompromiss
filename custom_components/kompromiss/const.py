@@ -49,8 +49,6 @@ ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
 ELECTRICITY_PRICE_AREA = "electricity_price_area"
 DEFAULT_ELECTRICITY_PRICE_AREA = ""
-ELECTRICITY_PRICE_CURRENCY = "electricity_price_currency"
-DEFAULT_ELECTRICITY_PRICE_CURRENCY = ""
 
 # How many hours of future electricity price data we require to enable price control
 ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE = 8
@@ -88,7 +86,12 @@ OUTDOOR_RAMP_LIMIT = "outdoor_ramp_limit"
 DEFAULT_OUTDOOR_RAMP_LIMIT = 4.0
 
 ENERGY_COST_PENALTY = "energy_cost_penalty"
-DEFAULT_ENERGY_COST_PENALTY = 5.0
+# Scaled for prices per kWh in a currency like SEK or NOK, where an evening peak
+# is a few kronor above the night. With EUR prices, about ten times higher.
+DEFAULT_ENERGY_COST_PENALTY = 500.0
+# The default while prices were read per MWh, so it acted a thousand times
+# stronger than its value
+PREVIOUS_DEFAULT_ENERGY_COST_PENALTY = 5.0
 
 LOWEST_SIMULATED_TEMPERATURE = "lowest_simulated_temperature"
 DEFAULT_LOWEST_SIMULATED_TEMPERATURE = -30.0
@@ -96,7 +99,10 @@ HIGHEST_SIMULATED_TEMPERATURE = "highest_simulated_temperature"
 # 20 degrees is often where summer mode kicks in, so let's put 19 as the max
 DEFAULT_HIGHEST_SIMULATED_TEMPERATURE = 19.0
 SIMULATED_OUTDOOR_MOVE_PENALTY = "simulated_outdoor_move_penalty"
-DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY = 50.0
+# Scaled with the weak target weight; larger values make the plan ramp down so
+# slowly after heating a cold house that it overshoots the target
+DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY = 10.0
+PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY = 50.0
 
 # Signals for MPC parameter changes
 SIGNAL_MPC_WEIGHT_TEMP_DEVIATION_CHANGED = (

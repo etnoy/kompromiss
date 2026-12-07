@@ -20,7 +20,7 @@
   } = $props();
 
   const items = $derived(checklist(snapshot.readiness));
-  const area = $derived(String(snapshot.settings.electricity_price_area ?? ""));
+  const area = $derived(snapshot.price.area ?? "");
 
   function label({ step }: ChecklistItem) {
     switch (step.step) {

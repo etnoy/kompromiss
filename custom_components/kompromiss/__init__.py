@@ -4,9 +4,13 @@ from homeassistant.core import HomeAssistant
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
+    ENERGY_COST_PENALTY,
     INDOOR_TEMPERATURE_SENSOR,
     PLATFORMS,
+    PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
+    PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
     PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
+    SIMULATED_OUTDOOR_MOVE_PENALTY,
     TEMPERATURE_DEVIATION_PENALTY,
 )
 from .controller import TemperatureController
@@ -19,18 +23,35 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     if config_entry.version > 1:
         return False
 
-    if config_entry.minor_version < 2:
+    # An entry still holding an old default gets the new one; a weight the
+    # user chose is kept.
+    steps = {
         # The comfort band gained an upper edge and the target weight a lower
-        # default. An entry still holding the old default gets the new one; a
-        # weight the user chose is kept.
+        # default.
+        2: {
+            TEMPERATURE_DEVIATION_PENALTY: (
+                PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY
+            ),
+        },
+        # Prices are read per kWh instead of per MWh, so the energy weight
+        # needs a larger default to mean the same, and the steady output
+        # weight a smaller one to match the weaker target weight.
+        3: {
+            ENERGY_COST_PENALTY: PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
+            SIMULATED_OUTDOOR_MOVE_PENALTY: (
+                PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY
+            ),
+        },
+    }
+    for minor_version, old_defaults in steps.items():
+        if config_entry.minor_version >= minor_version:
+            continue
         options = dict(config_entry.options)
-        if (
-            options.get(TEMPERATURE_DEVIATION_PENALTY)
-            == PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY
-        ):
-            del options[TEMPERATURE_DEVIATION_PENALTY]
+        for key, old_default in old_defaults.items():
+            if options.get(key) == old_default:
+                del options[key]
         hass.config_entries.async_update_entry(
-            config_entry, options=options, minor_version=2
+            config_entry, options=options, minor_version=minor_version
         )
 
     return True

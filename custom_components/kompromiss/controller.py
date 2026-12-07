@@ -24,7 +24,6 @@ from homeassistant.helpers.start import async_at_started
 
 from .const import (
     ELECTRICITY_PRICE_AREA,
-    ELECTRICITY_PRICE_CURRENCY,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
     HEAT_CURVE_INTERCEPT,
@@ -33,7 +32,10 @@ from .const import (
     SUPPLY_TEMPERATURE_SENSOR,
 )
 from .electricity import (
+    PriceSource,
     fetch_next_24h_prices_15m,
+    nord_pool_sources,
+    price_source,
 )
 from .regulator.mpc import MPCRegulator
 from .state import ControllerState
@@ -83,8 +85,8 @@ class TemperatureController:
         self._subscribers: list[Callable[[float | None], Any]] = []
         self._state = ControllerState()
         self._price_control_enabled = False
-        self._price_area: str | None = None
-        self._price_currency: str | None = None
+        # The Nord Pool area to use when it has several; empty for the first.
+        self._price_area: str = ""
         self._price_last_updated_at: float | None = None
         self._solved_at: float | None = None
         self._price_error: str | None = None
@@ -110,9 +112,13 @@ class TemperatureController:
     def price_control_enabled(self) -> bool:
         return self._price_control_enabled
 
-    @property
-    def price_currency(self) -> str | None:
-        return self._price_currency
+    def price_source(self) -> PriceSource | None:
+        """The Nord Pool area and currency prices come from."""
+        return price_source(self._hass, self._price_area)
+
+    def price_areas(self) -> list[str]:
+        """The areas Nord Pool has, for choosing between them."""
+        return [source.area for source in nord_pool_sources(self._hass)]
 
     @property
     def outdoor_temperature_entity_id(self) -> str | None:
@@ -362,17 +368,9 @@ class TemperatureController:
         if not self._price_control_enabled:
             return
 
-        _LOGGER.debug(
-            "Fetching updated electricity price data for area %s and currency %s",
-            self._price_area,
-            self._price_currency,
-        )
-
         try:
             self._state.electricity_price = await fetch_next_24h_prices_15m(
-                self._hass,
-                area=self._price_area,
-                currency=self._price_currency,
+                self._hass, area=self._price_area
             )
 
             if not self._state.electricity_price:
@@ -401,23 +399,7 @@ class TemperatureController:
         price_control_enabled = options.get(
             ELECTRICITY_PRICE_ENABLED, self._price_control_enabled
         )
-        if price_control_enabled:
-            price_area = options.get(ELECTRICITY_PRICE_AREA, self._price_area)
-            if not price_area or price_area.strip() == "":
-                raise ValueError(
-                    "Electricity price area must be set when price control is enabled"
-                )
-
-            price_currency = options.get(
-                ELECTRICITY_PRICE_CURRENCY, self._price_currency
-            )
-            if not price_currency or price_currency.strip() == "":
-                raise ValueError(
-                    "Electricity price currency must be set when price control is enabled"
-                )
-        else:
-            price_area = None
-            price_currency = None
+        price_area = str(options.get(ELECTRICITY_PRICE_AREA, self._price_area)).strip()
 
         self._regulator.update_parameters_from_options(options)
 
@@ -434,11 +416,10 @@ class TemperatureController:
             if self._started:
                 self._track_sensors()
         self._supply.curve = heat_curve
-        if (price_area, price_currency) != (self._price_area, self._price_currency):
+        if price_area != self._price_area:
             self._state.electricity_price = []
             self._price_last_updated_at = None
             self._price_error = None
 
         self._price_control_enabled = price_control_enabled
         self._price_area = price_area
-        self._price_currency = price_currency

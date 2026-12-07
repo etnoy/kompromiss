@@ -20,7 +20,9 @@ class Setting:
 
     key: str
     group: str
-    kind: str  # "number", "integer", "boolean", "text" or "sensor"
+    # "number", "integer", "boolean", "text", "sensor" or "price_area" (one of
+    # the areas Nord Pool is set up for)
+    kind: str
     default: Any
     minimum: float | None = None
     maximum: float | None = None
@@ -30,7 +32,7 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind == "text":
+        if self.kind in ("text", "price_area"):
             return vol.All(str, vol.Strip, vol.Length(max=16))
         if self.kind == "sensor":
             # A sensor entity ID, or empty for none.
@@ -82,17 +84,13 @@ SETTINGS: tuple[Setting, ...] = (
         "boolean",
         const.DEFAULT_ELECTRICITY_PRICE_ENABLED,
     ),
+    # Only matters when Nord Pool is set up for several areas; empty uses
+    # the first. The currency always comes from Nord Pool.
     Setting(
         const.ELECTRICITY_PRICE_AREA,
         "price",
-        "text",
+        "price_area",
         const.DEFAULT_ELECTRICITY_PRICE_AREA,
-    ),
-    Setting(
-        const.ELECTRICITY_PRICE_CURRENCY,
-        "price",
-        "text",
-        const.DEFAULT_ELECTRICITY_PRICE_CURRENCY,
     ),
     # Heat pump
     Setting(
@@ -251,8 +249,8 @@ SETTINGS: tuple[Setting, ...] = (
         "number",
         const.DEFAULT_ENERGY_COST_PENALTY,
         0.0,
-        1000.0,
-        0.1,
+        100000.0,
+        1.0,
     ),
     Setting(
         const.SIMULATED_OUTDOOR_MOVE_PENALTY,
@@ -310,9 +308,5 @@ def validate_settings(
         raise vol.Invalid(
             "lowest_above_highest", path=[const.LOWEST_SIMULATED_TEMPERATURE]
         )
-    if resolved[const.ELECTRICITY_PRICE_ENABLED]:
-        for key in (const.ELECTRICITY_PRICE_AREA, const.ELECTRICITY_PRICE_CURRENCY):
-            if not str(resolved[key]).strip():
-                raise vol.Invalid("required_for_price", path=[key])
 
     return merged

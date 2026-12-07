@@ -50,7 +50,6 @@ import numpy as np
 from ..const import (
     DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_ELECTRICITY_PRICE_AREA,
-    DEFAULT_ELECTRICITY_PRICE_CURRENCY,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
     DEFAULT_ENERGY_COST_PENALTY,
     DEFAULT_FLOOR_HEATING,
@@ -127,7 +126,6 @@ class MPCParameters:
     # Electricity price settings
     electricity_price_enabled: bool = DEFAULT_ELECTRICITY_PRICE_ENABLED
     electricity_price_area: str = DEFAULT_ELECTRICITY_PRICE_AREA
-    electricity_price_currency: str = DEFAULT_ELECTRICITY_PRICE_CURRENCY
 
     def __repr__(self) -> str:
         """Return string representation of MPCParameters."""
@@ -240,7 +238,14 @@ class MPCRegulator(Regulator):
         return lowest, highest
 
     def _prices(self, horizon: int) -> np.ndarray | None:
-        """Electricity price for each step, or None when price control is off."""
+        """How much dearer than average each step is, or None when price control is off.
+
+        Only the difference matters: heat moved from a dear hour to a cheap one
+        saves money, but cooling the house to save energy at any price is a
+        comfort question that the target already answers. With absolute
+        prices the plan would settle below the target whenever heat costs
+        anything.
+        """
         if not self._parameters.electricity_price_enabled:
             return None
         prices = self._state.electricity_price
@@ -251,7 +256,8 @@ class MPCRegulator(Regulator):
             )
             for step in range(horizon)
         ]
-        return np.array([prices[index].price for index in indices], dtype=float)
+        step_prices = np.array([prices[index].price for index in indices], dtype=float)
+        return step_prices - step_prices.mean()
 
     def _solve(
         self,
@@ -387,8 +393,11 @@ class MPCRegulator(Regulator):
                 p.temperature_deviation_penalty
                 * (indoor[step + 1] - p.target_temperature) ** 2
             )
+            # The linear part makes even a small step outside the band cost
+            # more than any saving; the square part grows with larger ones.
+            outside = too_cold[step] + too_warm[step]
             objective += p.comfort_band_violation_penalty * (
-                too_cold[step] ** 2 + too_warm[step] ** 2
+                outside + too_cold[step] ** 2 + too_warm[step] ** 2
             )
             objective += p.simulated_outdoor_move_penalty * move**2
             if prices is not None:
