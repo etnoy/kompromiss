@@ -1,7 +1,7 @@
 """Repositories: the only code that reads from or writes to Home Assistant.
 
 Each repository wraps one kind of input or output (entity states, Nord Pool
-prices, the device that feeds the heat pump) and returns the plain data in
+prices, weather forecasts, the device that feeds the heat pump) and returns the plain data in
 models.py. Home Assistant errors are turned into the errors in error.py.
 
 Repositories hold no rules about heating. The code that uses them decides what
@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from .entities import EntityRepository
 from .heat_pump import HeatPumpRepository
 from .prices import PriceRepository
+from .weather import WeatherRepository
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class Repositories:
     entities: EntityRepository
     prices: PriceRepository
     heat_pump: HeatPumpRepository
+    weather: WeatherRepository
 
     @classmethod
     def create(cls, hass: HomeAssistant) -> Repositories:
@@ -36,6 +38,7 @@ class Repositories:
             entities=EntityRepository(hass),
             prices=PriceRepository(hass),
             heat_pump=HeatPumpRepository(hass),
+            weather=WeatherRepository(hass),
         )
 
 
@@ -44,4 +47,5 @@ __all__ = [
     "HeatPumpRepository",
     "PriceRepository",
     "Repositories",
+    "WeatherRepository",
 ]

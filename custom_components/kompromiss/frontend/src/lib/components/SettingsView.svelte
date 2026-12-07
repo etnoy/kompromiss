@@ -4,7 +4,7 @@
   import { Button } from "kumo-svelte/components/button";
   import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
-  import { formatNumber } from "../format.js";
+  import { formatClock, formatNumber, hour12Preference } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
   import { isMessageKey, type Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
@@ -251,6 +251,27 @@
     return isMessageKey(key) ? t(key) : group;
   }
 
+  // Whether the saved weather entity is giving the plan a forecast.
+  function weatherNote(weather: Snapshot["weather"]) {
+    if (!weather.entity_id) {
+      return "";
+    }
+
+    if (weather.error !== null) {
+      return t("weather_failed", { error: weather.error });
+    }
+
+    return weather.updated_at === null
+      ? t("weather_waiting")
+      : t("weather_updated", {
+          time: formatClock(
+            weather.updated_at * 1000,
+            locale,
+            hour12Preference(hass?.locale?.time_format),
+          ),
+        });
+  }
+
   function groupHelp(group: string) {
     const key = `group_${group}_help`;
 
@@ -302,6 +323,17 @@
               onchange={(value) => update(definition.key, value)}
             />
           {/each}
+          {#if group === "weather"}
+            {@const note = weatherNote(snapshot.weather)}
+            {#if note}
+              <p
+                class="hint wide"
+                class:error={snapshot.weather.error !== null}
+              >
+                {note}
+              </p>
+            {/if}
+          {/if}
           {#if group === "heat_pump"}
             <HeatCurve
               slope={draftNumber("heat_curve_slope")}

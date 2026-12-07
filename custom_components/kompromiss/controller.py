@@ -30,6 +30,7 @@ from .const import (
     REPLAN_INTERVAL,
     REPORTED_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
+    WEATHER_ENTITY,
 )
 from .error import PriceError
 from .indoor import combine, outlier
@@ -40,6 +41,7 @@ from .reported import ReportedCheck
 from .repositories import Repositories
 from .state import ControllerState
 from .supply import SupplyMonitor, SupplyStatus
+from .weather import WeatherForecast
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -114,6 +116,9 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         # The heat pump's outdoor reading and what it should be.
         self.reported = ReportedCheck()
         self._unsub_reported = None
+        # The weather entity whose hourly forecast the plan follows.
+        self.weather = WeatherForecast(repositories.weather)
+        self._unsub_weather = None
 
     @property
     def state(self) -> ControllerState:
@@ -295,6 +300,16 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
                 self._hass, [self._supply_entity_id], self._handle_supply_change
             )
 
+        # A weather entity changes state when its integration updates, which
+        # is when a new forecast may be out. The next plan fetches it.
+        if self._unsub_weather:
+            self._unsub_weather()
+            self._unsub_weather = None
+        if self.weather.entity_id:
+            self._unsub_weather = async_track_state_change_event(
+                self._hass, [self.weather.entity_id], self._handle_weather_change
+            )
+
         # Only checks that the sent temperature arrived, so no plan either.
         if self._unsub_reported:
             self._unsub_reported()
@@ -303,6 +318,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             self._unsub_reported = async_track_state_change_event(
                 self._hass, [self.reported.entity_id], self._handle_reported_change
             )
+
+    async def _handle_weather_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        self.weather.invalidate()
 
     def _update_reported(self) -> None:
         # Without a device, whoever sends the temperature uses the plan.
@@ -449,6 +469,9 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         if self._unsub_reported:
             self._unsub_reported()
             self._unsub_reported = None
+        if self._unsub_weather:
+            self._unsub_weather()
+            self._unsub_weather = None
         if self._unsub_timer:
             self._unsub_timer()
             self._unsub_timer = None
@@ -509,6 +532,10 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
 
         if self._price_control_enabled and not self._state.electricity_price:
             return False
+
+        if self.weather.due(current_time):
+            await self.weather.async_refresh(current_time)
+        self._state.outdoor_forecast = self.weather.points
 
         # Judge the heat pump on the interval that just ended, before the
         # estimator learns from it.
@@ -591,6 +618,11 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         if reported != self.reported.entity_id:
             self.reported.entity_id = reported
             self.reported.reset()
+            if self._started:
+                self._track_sensors()
+        weather = options.get(WEATHER_ENTITY, self.weather.entity_id) or None
+        if self.weather.set_entity(weather):
+            self._state.outdoor_forecast = []
             if self._started:
                 self._track_sensors()
         self._supply.curve = heat_curve

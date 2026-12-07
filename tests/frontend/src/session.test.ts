@@ -50,6 +50,7 @@ function snapshot(entryId: string) {
     readiness: [],
     prices: [],
     price: { enabled: false, area: null, currency: null, areas: [] },
+    weather: { entity_id: null, updated_at: null, error: null },
     output: { entity_id: null, value: null, source: null, error: null },
     settings: { target_temperature: 21 },
     definitions: [],

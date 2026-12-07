@@ -36,6 +36,11 @@
 
   const showPrice = $derived(priceEnabled && price.length > 0);
 
+  // Only a plan that followed a weather forecast has outdoor temperatures.
+  const showOutdoor = $derived(
+    plan.some((step) => step.outdoor !== undefined && step.outdoor !== null),
+  );
+
   // Only houses with floor heating have a slab temperature to show.
   const showFloor = $derived(
     plan.some((step) => step.floor !== undefined && step.floor !== null),
@@ -50,6 +55,9 @@
         <tr>
           <th scope="col">{t("table_time")}</th>
           <th scope="col">{t("panel_change")}</th>
+          {#if showOutdoor}
+            <th scope="col">{t("series_forecast")}</th>
+          {/if}
           <th scope="col">{t("series_sent")}</th>
           <th scope="col">{t("panel_indoor")}</th>
           <th scope="col">{t("series_power")}</th>
@@ -66,6 +74,9 @@
           <tr>
             <th scope="row">{formatClock(step.start, locale, hour12)}</th>
             <td>{formatSigned(adjustment(step.offset), locale)}&nbsp;°C</td>
+            {#if showOutdoor}
+              <td>{formatTemperature(step.outdoor, locale)}</td>
+            {/if}
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
             <td>{formatTemperature(step.indoor, locale)}</td>
             <td>{formatPower(step.power, locale)}</td>

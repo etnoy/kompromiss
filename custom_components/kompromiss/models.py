@@ -28,6 +28,16 @@ class ElectricityPriceData:
 
 
 @dataclass(frozen=True)
+class ForecastPoint:
+    """The forecast outdoor temperature at one moment."""
+
+    # Unix time
+    time: float
+    # °C
+    temperature: float
+
+
+@dataclass(frozen=True)
 class EntityReading:
     """An entity's current state."""
 
