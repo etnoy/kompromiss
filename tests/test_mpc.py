@@ -5,9 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from custom_components.kompromiss.models import ElectricityPriceData
+from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
-from custom_components.kompromiss.weather import ForecastPoint
 
 TARGET = 21.0
 OUTDOOR = -2.0

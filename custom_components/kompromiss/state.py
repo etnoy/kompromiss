@@ -1,7 +1,6 @@
 from typing import Any
 
-from .models import ElectricityPriceData
-from .weather import ForecastPoint
+from .models import ElectricityPriceData, ForecastPoint
 
 
 class ControllerState:

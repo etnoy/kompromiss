@@ -117,7 +117,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
         self.reported = ReportedCheck()
         self._unsub_reported = None
         # The weather entity whose hourly forecast the plan follows.
-        self.weather = WeatherForecast()
+        self.weather = WeatherForecast(repositories.weather)
         self._unsub_weather = None
 
     @property
@@ -534,7 +534,7 @@ class TemperatureController:  # pylint: disable=too-many-public-methods
             return False
 
         if self.weather.due(current_time):
-            await self.weather.async_refresh(self._hass, current_time)
+            await self.weather.async_refresh(current_time)
         self._state.outdoor_forecast = self.weather.points
 
         # Judge the heat pump on the interval that just ended, before the

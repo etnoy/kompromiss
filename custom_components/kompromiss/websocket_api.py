@@ -31,12 +31,11 @@ from .const import (
 )
 from .controller import TemperatureController
 from .indoor import entity_ids
-from .repositories import EntityRepository
+from .repositories import EntityRepository, WeatherRepository
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
 from .status import report, summary
 from .supply import heat_curve
-from .weather import supports_hourly
 
 _REGISTERED = "websocket_registered"
 
@@ -353,10 +352,9 @@ async def _ws_save_settings(
             raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
         weather = msg["settings"].get(WEATHER_ENTITY)
         if weather:
-            state = hass.states.get(weather)
-            if state is None:
+            if not entities.exists(weather):
                 raise vol.Invalid("no_such_entity", path=[WEATHER_ENTITY])
-            if not supports_hourly(state):
+            if not WeatherRepository(hass).has_hourly_forecast(weather):
                 raise vol.Invalid("no_hourly_forecast", path=[WEATHER_ENTITY])
     except vol.Invalid as err:
         # Validation failures are an expected answer, so they are a result the

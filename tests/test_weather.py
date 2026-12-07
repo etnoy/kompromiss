@@ -10,11 +10,11 @@ from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from homeassistant.core import SupportsResponse
 
 from custom_components.kompromiss import const
+from custom_components.kompromiss.error import WeatherError
+from custom_components.kompromiss.models import ForecastPoint
+from custom_components.kompromiss.repositories import WeatherRepository
 from custom_components.kompromiss.weather import (
     FORECAST_BLEND_TIME,
-    ForecastPoint,
-    WeatherError,
-    fetch_hourly_forecast,
     outdoor_forecast,
 )
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
@@ -111,7 +111,7 @@ async def test_forecast_is_read_in_celsius(hass):
         ],
     )
 
-    points = await fetch_hourly_forecast(hass, WEATHER)
+    points = await WeatherRepository(hass).async_hourly(WEATHER)
 
     assert points == [ForecastPoint(NOW, 0.0), ForecastPoint(NOW + HOUR, -10.0)]
 
@@ -120,9 +120,9 @@ async def test_an_entity_without_hourly_forecasts_is_refused(hass):
     _weather_state(hass, features=WeatherEntityFeature.FORECAST_DAILY)
 
     with pytest.raises(WeatherError, match="no hourly forecast"):
-        await fetch_hourly_forecast(hass, WEATHER)
+        await WeatherRepository(hass).async_hourly(WEATHER)
     with pytest.raises(WeatherError, match="does not exist"):
-        await fetch_hourly_forecast(hass, "weather.missing")
+        await WeatherRepository(hass).async_hourly("weather.missing")
 
 
 async def _setup(hass, **options):
