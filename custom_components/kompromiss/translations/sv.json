@@ -1,5 +1,11 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Lägg till Kompromiss",
+        "description": "Kompromiss läggs till utan frågor. Du väljer dina temperaturgivare i Kompromiss-panelen efteråt."
+      }
+    },
     "create_entry": {
       "default": "Kompromiss är tillagt. [Öppna Kompromiss](/kompromiss) för att välja dina temperaturgivare. Du hittar det också under Inställningar, Enheter och tjänster, Kompromiss."
     }

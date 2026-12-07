@@ -1,5 +1,11 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Add Kompromiss",
+        "description": "Kompromiss is added without questions. You choose your temperature sensors in the Kompromiss panel afterwards."
+      }
+    },
     "create_entry": {
       "default": "Kompromiss is added. [Open Kompromiss](/kompromiss) to choose your temperature sensors. You can also find it under Settings, Devices & services, Kompromiss."
     }
