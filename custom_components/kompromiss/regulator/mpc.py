@@ -46,6 +46,13 @@ Once the real outdoor temperature is above it, there is no fake temperature
 worth sending: the plan sends the real one for those steps, and expects the
 heat that temperature gives (none once it is warmer than the target) instead
 of the heat for the capped value, which the heat pump would not deliver.
+
+At the cold end, the plan sends nothing colder than where the heat pump's heat
+curve reaches the warmest supply water it makes. Colder than that the heat
+would come from the add-on heater, or not at all, while the model counts on it.
+The limit never holds back heat the heat pump would give on its own, though:
+in a step whose real outdoor temperature is colder than the limit, the plan may
+still send the real temperature (see _lowest_per_step).
 """
 
 from __future__ import annotations
@@ -66,10 +73,13 @@ from ..const import (
     DEFAULT_FLOOR_HEATING,
     DEFAULT_FLOOR_THERMAL_CAPACITANCE,
     DEFAULT_FLOOR_THERMAL_RESISTANCE,
+    DEFAULT_HEAT_CURVE_INTERCEPT,
+    DEFAULT_HEAT_CURVE_SLOPE,
     DEFAULT_HEATER_THERMAL_POWER,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
     DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
+    DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     DEFAULT_OUTDOOR_RAMP_LIMIT,
     DEFAULT_PREDICTION_HORIZON,
@@ -83,7 +93,7 @@ from ..const import (
     ELECTRICITY_PRICE_TIME_STEP,
 )
 from ..state import ControllerState
-from ..supply import SupplyStatus
+from ..supply import SupplyStatus, coldest_for_supply
 from ..weather import outdoor_forecast
 from . import Regulator
 from .estimator import DisturbanceEstimator, HeatSource
@@ -114,6 +124,10 @@ class MPCParameters:
 
     # Heat source
     heater_thermal_power: float = DEFAULT_HEATER_THERMAL_POWER
+    # The heat pump's heat curve and the warmest supply water it makes
+    heat_curve_slope: float = DEFAULT_HEAT_CURVE_SLOPE
+    heat_curve_intercept: float = DEFAULT_HEAT_CURVE_INTERCEPT
+    maximum_supply_temperature: float = DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE
 
     # Comfort targets
     target_temperature: float = DEFAULT_TARGET_TEMPERATURE
@@ -282,6 +296,8 @@ class MPCRegulator(Regulator):
         The configured range, narrowed so the heat stays between zero and the
         heat pump's maximum output. Steps where the real outdoor temperature is
         warmer than this send the real temperature instead (see _real_steps).
+        The supply water limit narrows it further per step (see
+        _lowest_per_step).
         """
         p = self._parameters
         lowest = max(
@@ -297,6 +313,44 @@ class MPCRegulator(Regulator):
                 f"(at most {p.target_temperature} °C for zero heat)"
             )
         return lowest, highest
+
+    def _lowest_per_step(
+        self, real: np.ndarray, ramp_start: tuple[float, float]
+    ) -> np.ndarray:
+        """The coldest temperature each step may send.
+
+        Colder than where the heat curve reaches the maximum supply
+        temperature, the add-on heater would make up the heat or it would not
+        come at all, while the model counts on it. So the plan sends nothing
+        colder than that, unless the step's real outdoor temperature (`real`,
+        see _real_steps) is colder still: the heat pump would then ask for
+        that water on its own, and the plan may send the real temperature so
+        it never gives less heat than the heat pump would without it.
+
+        Because this follows the forecast, it may rise faster than the ramp
+        limit allows, for example as a cold night ends. Each step's limit is
+        then relaxed to what the step before can reach from its own limit,
+        starting from `ramp_start` (see _ramp_start), so the plan can always
+        keep to both.
+        """
+        p = self._parameters
+        lowest, highest = self._simulated_outdoor_bounds()
+        bounds = np.full(len(real), lowest)
+        supply_limit = coldest_for_supply(
+            float(p.heat_curve_slope),
+            float(p.heat_curve_intercept),
+            float(p.maximum_supply_temperature),
+        )
+        if supply_limit is not None:
+            bounds = np.maximum(lowest, np.minimum(real, supply_limit))
+        bounds = np.minimum(bounds, highest)
+
+        start, reach = ramp_start
+        reachable = start + reach
+        for step, bound in enumerate(bounds):
+            bounds[step] = min(bound, reachable)
+            reachable = bounds[step] + self.ramp_limit
+        return bounds
 
     def _real_steps(
         self, outdoor_temperatures: np.ndarray, measured: float
@@ -353,7 +407,9 @@ class MPCRegulator(Regulator):
         starting now; row 0 is the indoor temperature).
         """
         horizon = len(outdoor_temperatures)
-        lowest, highest = self._simulated_outdoor_bounds()
+        _, highest = self._simulated_outdoor_bounds()
+        sends_real, real = real_steps
+        lowest = self._lowest_per_step(real, ramp_start)
         disturbance = self._estimator.disturbance
 
         # Where the plan hands back after the horizon: the steady input that
@@ -364,9 +420,8 @@ class MPCRegulator(Regulator):
         # nearest allowed input takes it.
         final_outdoor = float(outdoor_temperatures[-1])
         hand_back = min(
-            highest, max(lowest, self._steady_input(final_outdoor, disturbance))
+            highest, max(lowest[-1], self._steady_input(final_outdoor, disturbance))
         )
-        sends_real, real = real_steps
         real_heat = np.array([self._clamped_heat(value) for value in real])
         settle_inputs = np.zeros(3)
         # A plan that ends sending the real temperature keeps sending it.
@@ -384,6 +439,7 @@ class MPCRegulator(Regulator):
             sends_real.astype(float),
             real_heat,
             *ramp_start,
+            lowest,
             hand_back,
             model.steady_state(settle_inputs),
         ]
@@ -428,7 +484,7 @@ class MPCRegulator(Regulator):
         if self._planner is not None and self._planner[0] == key:
             return self._planner[1]
 
-        lowest, highest = self._simulated_outdoor_bounds()
+        _, highest = self._simulated_outdoor_bounds()
         ad, bd = model.discretize(float(p.time_step))
         # Exact discretization keeps a stable model stable, so this only trips
         # on nonsensical settings such as a negative thermal mass.
@@ -449,6 +505,8 @@ class MPCRegulator(Regulator):
         # How far the first step may move from it; later steps move up to
         # the ramp limit from the step before.
         first_reach = opti.parameter()
+        # The coldest each step may send (see _lowest_per_step).
+        lowest = opti.parameter(horizon)
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
         prices = opti.parameter(horizon) if priced else None
@@ -527,6 +585,7 @@ class MPCRegulator(Regulator):
             real_heat,
             previous_simulated_outdoor,
             first_reach,
+            lowest,
             hand_back,
             hand_back_settles_at,
         ]

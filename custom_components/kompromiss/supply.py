@@ -60,6 +60,19 @@ def heat_curve(slope: float, intercept: float, outdoor: float) -> float:
     return intercept + slope * outdoor
 
 
+def coldest_for_supply(
+    slope: float, intercept: float, maximum_supply: float
+) -> float | None:
+    """Coldest outdoor temperature whose heat curve stays within maximum_supply.
+
+    None when the curve does not get warmer with colder weather, so no outdoor
+    temperature asks for more.
+    """
+    if slope >= 0:
+        return None
+    return (maximum_supply - intercept) / slope
+
+
 class _Lag:
     """First-order lag of a piecewise constant input."""
 

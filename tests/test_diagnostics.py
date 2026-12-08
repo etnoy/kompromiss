@@ -74,6 +74,9 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     # The heat pump's own curve at -2 °C: (21 - -2) / 0.004.
     assert derived["heat_at_real_outdoor_w"] == pytest.approx(5750)
     assert derived["unexplained_heat_degrees"] == pytest.approx(0)
+    # The default curve reaches 55 °C at -28.6 °C, but full power at -19 °C.
+    assert derived["coldest_for_supply"] == pytest.approx((55 - 35) / -0.7)
+    assert derived["usable_simulated_range"] == pytest.approx([-19, 19])
 
     assert result["status"]["status"] == "planning_only"
     assert result["status"]["summary"]
@@ -107,6 +110,21 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert used["indoor"][INDOOR]["attributes"] == {"unit_of_measurement": "°C"}
     assert used["output"] == {}
     assert "sensor.kompromiss_status" in result["entities"]["kompromiss"]
+
+
+async def test_the_supply_limit_narrows_the_usable_range(hass):
+    entry = await setup(
+        hass,
+        **{
+            const.HEAT_CURVE_SLOPE: -1.0,
+            const.HEAT_CURVE_INTERCEPT: 40.0,
+            const.MAXIMUM_SUPPLY_TEMPERATURE: 50.0,
+        },
+    )
+    derived = (await diagnostics(hass, entry))["derived"]
+
+    assert derived["coldest_for_supply"] == pytest.approx(-10)
+    assert derived["usable_simulated_range"] == pytest.approx([-10, 19])
 
 
 async def test_long_attribute_lists_are_shortened(hass):

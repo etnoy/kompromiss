@@ -307,6 +307,131 @@ async def test_impossible_range_is_reported():
         await _plan(regulator, 5.0)
 
 
+@pytest.mark.parametrize(
+    ("options", "coldest"),
+    [
+        # The default curve reaches 55 °C at -28.6 °C, warmer than the -29 °C
+        # full power gives and the -30 °C lowest simulated temperature.
+        ({}, (55.0 - 35.0) / -0.7),
+        ({"maximum_supply_temperature": 70.0}, TARGET - 10000.0 * 0.005),
+        (
+            {"maximum_supply_temperature": 70.0, "heater_thermal_power": 1e5},
+            -30.0,
+        ),
+        (
+            {
+                "heat_curve_slope": -1.0,
+                "heat_curve_intercept": 40.0,
+                "maximum_supply_temperature": 52.0,
+            },
+            -12.0,
+        ),
+        # The lowest simulated temperature still wins when it is warmer.
+        (
+            {
+                "heat_curve_slope": -1.0,
+                "heat_curve_intercept": 40.0,
+                "maximum_supply_temperature": 52.0,
+                "lowest_simulated_temperature": -10.0,
+            },
+            -10.0,
+        ),
+        # A flat curve never asks for warmer water in colder weather.
+        (
+            {"heat_curve_slope": 0.0, "maximum_supply_temperature": 25.0},
+            TARGET - 10000.0 * 0.005,
+        ),
+    ],
+)
+def test_in_mild_weather_the_supply_limit_sets_the_coldest_step(options, coldest):
+    regulator = _regulator(**options)
+
+    lowest = regulator._lowest_per_step(  # pylint: disable=protected-access
+        np.full(4, 3.0), (3.0, 100.0)
+    )
+
+    np.testing.assert_allclose(lowest, coldest)
+
+
+def test_the_supply_limit_never_holds_back_heat_in_deep_cold():
+    """Colder outside than the limit, the plan may send the real temperature."""
+    regulator = _regulator(
+        maximum_supply_temperature=50.0,
+        heater_thermal_power=1e5,
+        outdoor_ramp_limit=50.0,
+    )
+    limit = (50.0 - 35.0) / -0.7
+
+    lowest = regulator._lowest_per_step(  # pylint: disable=protected-access
+        np.array([-30.0, -25.0, -10.0, 3.0]), (-30.0, 100.0)
+    )
+
+    np.testing.assert_allclose(lowest, [-30.0, -25.0, limit, limit])
+
+
+def test_the_supply_limit_rises_no_faster_than_the_ramp():
+    """A cold night that ends quickly cannot leave the plan nowhere to go."""
+    regulator = _regulator(
+        maximum_supply_temperature=50.0,
+        heater_thermal_power=1e5,
+        outdoor_ramp_limit=2.0,
+    )
+    limit = (50.0 - 35.0) / -0.7
+
+    lowest = regulator._lowest_per_step(  # pylint: disable=protected-access
+        np.array([-30.0, 0.0, 0.0, 0.0, 0.0, 0.0]), (-30.0, 1.0)
+    )
+
+    np.testing.assert_allclose(lowest, [-30.0, -28.0, -26.0, -24.0, -22.0, limit])
+
+
+async def test_deep_cold_may_send_the_real_temperature():
+    """The curve asks for 56 °C at -30 °C, but the compressor stops at 50 °C.
+
+    The heat pump would ask for that water on its own, so Kompromiss may still
+    tell it the real -30 °C and never gives less heat than its own curve.
+    """
+    regulator = _regulator(
+        heater_thermal_power=1e5,
+        outdoor_ramp_limit=50.0,
+        maximum_supply_temperature=50.0,
+    )
+
+    simulated, _, power = await _plan(regulator, TARGET, outdoor=-30.0)
+
+    np.testing.assert_allclose(simulated, -30.0, atol=0.05)
+    assert power[0] == pytest.approx((TARGET + 30.0) / 0.005, rel=0.01)
+
+
+async def test_mild_weather_is_not_boosted_past_the_supply_limit():
+    regulator = _regulator(
+        heater_thermal_power=1e5,
+        outdoor_ramp_limit=50.0,
+        maximum_supply_temperature=50.0,
+    )
+    limit = (50.0 - 35.0) / -0.7
+
+    simulated, _, _ = await _plan(regulator, TARGET - 4, outdoor=3.0)
+
+    assert simulated.min() >= limit - 1e-6
+    # Without the limit the plan would boost harder still.
+    assert simulated[0] == pytest.approx(limit, abs=0.01)
+
+
+async def test_a_plan_leaving_deep_cold_keeps_to_the_ramp():
+    regulator = _regulator(
+        heater_thermal_power=1e5,
+        outdoor_ramp_limit=2.0,
+        maximum_supply_temperature=50.0,
+    )
+    _forecast(regulator, [-30.0] + [0.0] * 11)
+
+    simulated, _, _ = await _plan(regulator, TARGET - 3, outdoor=-30.0)
+
+    moves = np.diff(simulated)
+    assert np.all(np.abs(moves) <= 2.0 + 1e-6)
+
+
 def _forecast(regulator: MPCRegulator, temperatures) -> None:
     """Hourly forecast points starting at the regulator's clock."""
     now = regulator._clock()  # pylint: disable=protected-access

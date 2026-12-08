@@ -29,6 +29,7 @@ from .controller import TemperatureController
 from .history import RETENTION, accuracy
 from .settings import SETTINGS, current_settings
 from .status import problems, report, summary
+from .supply import coldest_for_supply
 from .websocket_api import history, snapshot
 
 # Longer lists and dicts in entity attributes, such as a price sensor's prices,
@@ -64,10 +65,11 @@ GUIDE: Final[dict[str, Any]] = {
         const.REPORTED_TEMPERATURE_SENSOR: "Sensor with the outdoor temperature the heat pump says it reads, to check that what was sent arrived (within 1 °C, after 10 minutes).",
         const.WEATHER_ENTITY: "Weather entity whose hourly forecast gives the real outdoor temperature through the plan. Empty: the plan holds today's reading.",
         const.SUPPLY_TEMPERATURE_SENSOR: "Sensor on the supply water. Compared with the heat curve to tell whether the heat pump follows what was sent; hours where it follows neither are not learned from.",
-        const.HEAT_CURVE_SLOPE: "Slope of the heat pump's heat curve: supply = intercept + slope * outdoor. Only the supply check uses it, not the plan.",
-        const.HEAT_CURVE_INTERCEPT: "Intercept of the heat curve (°C). Only the supply check uses it.",
+        const.HEAT_CURVE_SLOPE: "Slope of the heat pump's heat curve: supply = intercept + slope * outdoor. The supply check uses it, and with maximum_supply_temperature it sets the coldest usable u.",
+        const.HEAT_CURVE_INTERCEPT: "Intercept of the heat curve (°C): the supply water it asks for at 0 °C outside.",
+        const.MAXIMUM_SUPPLY_TEMPERATURE: "Warmest supply water the heat pump's compressor makes (°C). The plan sends no u colder than (maximum_supply_temperature - intercept) / slope (derived.coldest_for_supply), where the heat curve reaches it, since colder the add-on heater or nothing would deliver the heat the model counts on. The limit never takes away heat the heat pump's own curve gives: in a step whose real (forecast) outdoor temperature is colder than the limit, the plan may still send down to that real temperature. So in deep cold it cannot boost beyond the heat pump's own curve, but it does not hold heat back either.",
         const.HEATER_THERMAL_POWER: "Most heat the heat pump can deliver (W). Caps the plan's heat and sets the coldest usable u: target - power * R.",
-        const.LOWEST_SIMULATED_TEMPERATURE: "Coldest temperature the plan may send (°C).",
+        const.LOWEST_SIMULATED_TEMPERATURE: "Coldest temperature the plan may send (°C). The heater power and maximum_supply_temperature can make the usable range narrower; see derived.usable_simulated_range.",
         const.HIGHEST_SIMULATED_TEMPERATURE: "Warmest temperature the plan may send (°C), below the heat pump's summer mode. When it is really warmer, the real temperature is sent.",
         const.THERMAL_RESISTANCE: "R, between indoors and outdoors (K/W). 1/R is the heat loss in W per degree of difference, and the heat one degree of offset gives.",
         const.THERMAL_CAPACITANCE: "C, the thermal mass of the house (J/K). R*C is how fast the house cools with the heat off.",
@@ -109,7 +111,8 @@ GUIDE: Final[dict[str, Any]] = {
         "A mean_abs below about 0.2 to 0.3 °C at 3 hours with a small bias is good for a house model this simple.",
         "If the sent temperature swings back and forth between plans, raise simulated_outdoor_move_penalty or lower outdoor_ramp_limit.",
         "If prices barely move the heat, raise energy_cost_penalty or widen the comfort band. If the house strays too far from the target, raise temperature_deviation_penalty or narrow the band.",
-        "If heat often sits at heater_thermal_power or u at lowest_simulated_temperature in cold weather, the plan has no room to boost: check heater_thermal_power and thermal_resistance.",
+        "If heat often sits at heater_thermal_power or u at the cold end of derived.usable_simulated_range in cold weather, the plan has no room to boost: check heater_thermal_power and thermal_resistance. derived.coldest_for_supply shows whether the supply water limit sets that end.",
+        "If the supply water stays below supply_expected while u is cold, the heat pump has reached its limit and the add-on heater may run: set maximum_supply_temperature to the warmest supply measured then.",
         "A panel.computation_ms in the thousands means the horizon is long for the hardware; fewer or longer steps help.",
     ],
 }
@@ -148,6 +151,11 @@ def _derived(
     capacitance = float(settings[const.THERMAL_CAPACITANCE])
     target = float(settings[const.TARGET_TEMPERATURE])
     power = float(settings[const.HEATER_THERMAL_POWER])
+    supply_limit = coldest_for_supply(
+        float(settings[const.HEAT_CURVE_SLOPE]),
+        float(settings[const.HEAT_CURVE_INTERCEPT]),
+        float(settings[const.MAXIMUM_SUPPLY_TEMPERATURE]),
+    )
     derived: dict[str, Any] = {
         "heat_loss_w_per_k": 1 / resistance,
         "heat_per_degree_offset_w": 1 / resistance,
@@ -155,12 +163,17 @@ def _derived(
         "plan_length_hours": int(settings[const.PREDICTION_HORIZON])
         * float(settings[const.TIME_STEP])
         / 3600,
+        # Where the heat curve reaches the maximum supply temperature.
+        "coldest_for_supply": supply_limit,
         # The range the plan really sends within: no colder than full power
-        # gives, and no warmer than zero heat.
+        # gives or than the heat pump's warmest supply water allows, and no
+        # warmer than zero heat. In a step whose real temperature is colder
+        # than coldest_for_supply, the plan may send down to the real one.
         "usable_simulated_range": [
             max(
                 float(settings[const.LOWEST_SIMULATED_TEMPERATURE]),
                 target - power * resistance,
+                *([] if supply_limit is None else [supply_limit]),
             ),
             min(float(settings[const.HIGHEST_SIMULATED_TEMPERATURE]), target),
         ],

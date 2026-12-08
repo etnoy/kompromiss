@@ -90,6 +90,7 @@ export type FieldError =
   | "minimum_above_target"
   | "maximum_below_target"
   | "lowest_above_highest"
+  | "supply_limit_above_highest"
   | "not_a_sensor"
   | "sensor_required"
   | "same_sensor";
@@ -227,6 +228,19 @@ export function crossFieldErrors(
     errors.lowest_simulated_temperature = "lowest_above_highest";
   }
 
+  const coldest = coldestForSupply(
+    Number(values.heat_curve_slope),
+    Number(values.heat_curve_intercept),
+    Number(values.maximum_supply_temperature),
+  );
+
+  if (
+    coldest !== null &&
+    coldest >= Number(values.highest_simulated_temperature)
+  ) {
+    errors.maximum_supply_temperature = "supply_limit_above_highest";
+  }
+
   // Planning needs an outdoor sensor and at least one indoor sensor, and the
   // outdoor one cannot also count as indoors.
   for (const key of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
@@ -246,6 +260,21 @@ export function crossFieldErrors(
   }
 
   return errors;
+}
+
+// The coldest outdoor temperature whose heat curve stays within the warmest
+// supply water, as coldest_for_supply in supply.py. Null when the curve does
+// not get warmer with colder weather, or a value is missing.
+export function coldestForSupply(
+  slope: number,
+  intercept: number,
+  maximumSupply: number,
+) {
+  return [slope, intercept, maximumSupply].every((value) =>
+    Number.isFinite(value),
+  ) && slope < 0
+    ? (maximumSupply - intercept) / slope
+    : null;
 }
 
 export function inGroup(

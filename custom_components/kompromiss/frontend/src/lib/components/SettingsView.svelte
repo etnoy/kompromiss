@@ -339,6 +339,7 @@
             <HeatCurve
               slope={draftNumber("heat_curve_slope")}
               intercept={draftNumber("heat_curve_intercept")}
+              maximumSupply={draftNumber("maximum_supply_temperature")}
               lowest={draftNumber("lowest_simulated_temperature")}
               highest={draftNumber("highest_simulated_temperature")}
               sent={snapshot.now.simulated_outdoor}

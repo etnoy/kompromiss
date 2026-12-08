@@ -15353,6 +15353,175 @@ var match = /* @__PURE__ */ dual(2, (self2, { onFailure, onSuccess }) =>
   isFailure2(self2) ? onFailure(self2.failure) : onSuccess(self2.success),
 );
 
+// custom_components/kompromiss/frontend/src/lib/settings.ts
+var GROUPS = [
+  "sensors",
+  "output",
+  "comfort",
+  "price",
+  "weather",
+  "heat_pump",
+  "building",
+  "optimizer",
+];
+var OUTDOOR_SENSOR = "outdoor_temperature_sensor";
+var INDOOR_SENSOR = "indoor_temperature_sensor";
+var SENSOR_DEFINITIONS = [
+  [OUTDOOR_SENSOR, "sensor"],
+  [INDOOR_SENSOR, "sensors"],
+].map(([key2, kind]) => ({
+  key: key2,
+  group: "sensors",
+  kind,
+  default: "",
+  minimum: null,
+  maximum: null,
+  step: null,
+  unit: null,
+}));
+function withSensors(settings, sensors) {
+  return {
+    ...settings,
+    [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
+    [INDOOR_SENSOR]: joinSensors(sensors.indoor),
+  };
+}
+function splitChanges(changes, saved) {
+  const {
+    [OUTDOOR_SENSOR]: outdoor,
+    [INDOOR_SENSOR]: indoor,
+    ...options
+  } = changes;
+  const sensors =
+    outdoor === void 0 && indoor === void 0
+      ? null
+      : {
+          outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
+          indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
+        };
+  return { sensors, options };
+}
+function toDraft(settings, definitions) {
+  const draft = {};
+  for (const definition of definitions) {
+    const value = settings[definition.key] ?? definition.default;
+    draft[definition.key] =
+      definition.kind === "boolean" ? value === true : String(value);
+  }
+  return draft;
+}
+function parseField(definition, raw) {
+  if (definition.kind === "boolean") {
+    return succeed2(raw === true);
+  }
+  const text2 = String(raw).trim();
+  if (
+    ["text", "sensor", "price_source", "output", "weather"].includes(
+      definition.kind,
+    )
+  ) {
+    return succeed2(text2);
+  }
+  if (definition.kind === "sensors") {
+    return succeed2(joinSensors(splitSensors(text2)));
+  }
+  if (text2 === "") {
+    return fail2("required");
+  }
+  const value = Number(text2.replace(",", ".").replace("\u2212", "-"));
+  if (!Number.isFinite(value)) {
+    return fail2("not_a_number");
+  }
+  if (definition.kind === "integer" && !Number.isSafeInteger(value)) {
+    return fail2("whole_number");
+  }
+  if (definition.minimum !== null && value < definition.minimum) {
+    return fail2("too_low");
+  }
+  return definition.maximum !== null && value > definition.maximum
+    ? fail2("too_high")
+    : succeed2(value);
+}
+function reviewDraft(draft, saved, definitions) {
+  const changes = {};
+  const errors = {};
+  for (const definition of definitions) {
+    const raw = draft[definition.key];
+    if (raw === void 0) {
+      continue;
+    }
+    const parsed = parseField(definition, raw);
+    if (isFailure2(parsed)) {
+      errors[definition.key] = parsed.failure;
+      continue;
+    }
+    if (parsed.success !== (saved[definition.key] ?? definition.default)) {
+      changes[definition.key] = parsed.success;
+    }
+  }
+  const resolved = { ...saved, ...changes };
+  for (const [key2, error] of Object.entries(crossFieldErrors(resolved))) {
+    errors[key2] ??= error;
+  }
+  return { changes, errors };
+}
+function crossFieldErrors(values) {
+  const errors = {};
+  if (
+    Number(values.minimum_indoor_temperature) >
+    Number(values.target_temperature)
+  ) {
+    errors.minimum_indoor_temperature = "minimum_above_target";
+  }
+  if (
+    Number(values.maximum_indoor_temperature) <
+    Number(values.target_temperature)
+  ) {
+    errors.maximum_indoor_temperature = "maximum_below_target";
+  }
+  if (
+    Number(values.lowest_simulated_temperature) >=
+    Number(values.highest_simulated_temperature)
+  ) {
+    errors.lowest_simulated_temperature = "lowest_above_highest";
+  }
+  const coldest = coldestForSupply(
+    Number(values.heat_curve_slope),
+    Number(values.heat_curve_intercept),
+    Number(values.maximum_supply_temperature),
+  );
+  if (
+    coldest !== null &&
+    coldest >= Number(values.highest_simulated_temperature)
+  ) {
+    errors.maximum_supply_temperature = "supply_limit_above_highest";
+  }
+  for (const key2 of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
+    if (values[key2] === "") {
+      errors[key2] = "sensor_required";
+    }
+  }
+  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
+  if (
+    values[INDOOR_SENSOR] !== void 0 &&
+    outdoor !== "" &&
+    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
+  ) {
+    errors[INDOOR_SENSOR] ??= "same_sensor";
+  }
+  return errors;
+}
+function coldestForSupply(slope, intercept, maximumSupply) {
+  return [slope, intercept, maximumSupply].every((value) =>
+    Number.isFinite(value),
+  ) && slope < 0
+    ? (maximumSupply - intercept) / slope
+    : null;
+}
+function inGroup(definitions, group) {
+  return definitions.filter((definition) => definition.group === group);
+}
+
 // custom_components/kompromiss/frontend/src/lib/components/HeatCurve.svelte
 var root9 = from_svg(
   `<line stroke="var(--kmp-grid)"></line><text dy="0.32em" text-anchor="end"> </text>`,
@@ -15360,13 +15529,16 @@ var root9 = from_svg(
 );
 var root_115 = from_svg(`<text text-anchor="middle"> </text>`);
 var root_29 = from_svg(
+  `<line stroke="var(--kmp-heat)" stroke-dasharray="4 3" opacity="0.7"></line>`,
+);
+var root_38 = from_svg(
   `<circle r="4" fill="var(--kmp-sent)"><title> </title></circle>`,
 );
-var root_38 = from_html(
-  `<svg width="100%" role="img"><!><!><rect y="6" fill="var(--kmp-sent)" opacity="0.08"></rect><line stroke="var(--kmp-heat)" stroke-width="2" stroke-linecap="round"></line><!></svg> <small class="hint"> <!></small>`,
+var root_45 = from_html(
+  `<svg width="100%" role="img"><!><!><rect y="6" fill="var(--kmp-sent)" opacity="0.08"></rect><line stroke="var(--kmp-heat)" stroke-width="2" stroke-linecap="round"></line><!><!></svg> <small class="hint"> <!> <!></small>`,
   1,
 );
-var root_45 = from_html(`<figure class="kmp-curve"><h3> </h3> <!></figure>`);
+var root_55 = from_html(`<figure class="kmp-curve"><h3> </h3> <!></figure>`);
 function HeatCurve($$anchor, $$props) {
   push($$props, true);
   let sent = prop($$props, "sent", 3, null),
@@ -15384,6 +15556,19 @@ function HeatCurve($$anchor, $$props) {
   const outdoor = user_derived(() =>
     niceDomain([$$props.lowest, $$props.highest], 10, 5),
   );
+  const supplyLimit = user_derived(() => {
+    const coldest = coldestForSupply(
+      $$props.slope,
+      $$props.intercept,
+      $$props.maximumSupply,
+    );
+    return coldest !== null &&
+      coldest > $$props.lowest &&
+      coldest < $$props.highest
+      ? coldest
+      : null;
+  });
+  const usableLowest = user_derived(() => get(supplyLimit) ?? $$props.lowest);
   const reading2 = user_derived(() =>
     sent() !== null &&
     measured() !== null &&
@@ -15405,13 +15590,13 @@ function HeatCurve($$anchor, $$props) {
   );
   const x = user_derived(() => linear(get(outdoor).domain, [LEFT, WIDTH - 8]));
   const y = user_derived(() => linear(get(water).domain, [HEIGHT - BOTTOM, 6]));
-  var figure = root_45();
+  var figure = root_55();
   var h3 = child(figure);
   var text2 = only_child(h3, true);
   var node = sibling(h3, 2);
   {
-    var consequent_2 = ($$anchor2) => {
-      var fragment = root_38();
+    var consequent_4 = ($$anchor2) => {
+      var fragment = root_45();
       var svg = first_child(fragment);
       set_attribute2(svg, "viewBox", "0 0 440 160");
       var node_1 = child(svg);
@@ -15471,7 +15656,29 @@ function HeatCurve($$anchor, $$props) {
       var node_3 = sibling(line_1);
       {
         var consequent = ($$anchor3) => {
-          var circle = root_29();
+          var line_2 = root_29();
+          set_attribute2(line_2, "x1", LEFT);
+          set_attribute2(line_2, "x2", WIDTH - 8);
+          template_effect(
+            ($0, $1) => {
+              set_attribute2(line_2, "y1", $0);
+              set_attribute2(line_2, "y2", $1);
+            },
+            [
+              () => get(y)($$props.maximumSupply),
+              () => get(y)($$props.maximumSupply),
+            ],
+          );
+          append($$anchor3, line_2);
+        };
+        if_block(node_3, ($$render) => {
+          if (get(supplyLimit) !== null) $$render(consequent);
+        });
+      }
+      var node_4 = sibling(node_3);
+      {
+        var consequent_1 = ($$anchor3) => {
+          var circle = root_38();
           var title = child(circle);
           var text_5 = only_child(title, true);
           reset(circle);
@@ -15499,19 +15706,38 @@ function HeatCurve($$anchor, $$props) {
           );
           append($$anchor3, circle);
         };
-        if_block(node_3, ($$render) => {
-          if (get(reading2)) $$render(consequent);
+        if_block(node_4, ($$render) => {
+          if (get(reading2)) $$render(consequent_1);
         });
       }
       reset(svg);
       var small = sibling(svg, 2);
       var text_6 = child(small);
-      var node_4 = sibling(text_6);
+      var node_5 = sibling(text_6);
       {
-        var consequent_1 = ($$anchor3) => {
+        var consequent_2 = ($$anchor3) => {
           var text_7 = text();
           template_effect(
             ($0) => set_text(text_7, $0),
+            [
+              () =>
+                $$props.t("heat_curve_supply_limit", {
+                  coldest: formatNumber(get(supplyLimit), $$props.locale, 1),
+                }),
+            ],
+          );
+          append($$anchor3, text_7);
+        };
+        if_block(node_5, ($$render) => {
+          if (get(supplyLimit) !== null) $$render(consequent_2);
+        });
+      }
+      var node_6 = sibling(node_5, 2);
+      {
+        var consequent_3 = ($$anchor3) => {
+          var text_8 = text();
+          template_effect(
+            ($0) => set_text(text_8, $0),
             [
               () =>
                 $$props.t("heat_curve_measured", {
@@ -15520,10 +15746,10 @@ function HeatCurve($$anchor, $$props) {
                 }),
             ],
           );
-          append($$anchor3, text_7);
+          append($$anchor3, text_8);
         };
-        if_block(node_4, ($$render) => {
-          if (get(reading2)) $$render(consequent_1);
+        if_block(node_6, ($$render) => {
+          if (get(reading2)) $$render(consequent_3);
         });
       }
       reset(small);
@@ -15560,8 +15786,8 @@ function HeatCurve($$anchor, $$props) {
               $$props.locale,
             ),
           () => formatNumber($$props.highest, $$props.locale, 0),
-          () => get(x)($$props.lowest),
-          () => get(x)($$props.highest) - get(x)($$props.lowest),
+          () => get(x)(get(usableLowest)),
+          () => get(x)($$props.highest) - get(x)(get(usableLowest)),
           () => get(x)(get(outdoor).domain[0]),
           () => get(x)(get(outdoor).domain[1]),
           () =>
@@ -15575,7 +15801,7 @@ function HeatCurve($$anchor, $$props) {
       append($$anchor2, fragment);
     };
     if_block(node, ($$render) => {
-      if (get(valid)) $$render(consequent_2);
+      if (get(valid)) $$render(consequent_4);
     });
   }
   reset(figure);
@@ -23447,7 +23673,7 @@ var root_39 = from_html(
   `<select class="kmp-indoor-add"><option> </option><!></select>`,
 );
 var root_46 = from_html(`<small class="error"> </small>`);
-var root_55 = from_html(
+var root_56 = from_html(
   `<div role="group"><span class="kmp-indoor-label"> </span> <!> <!> <!> <small class="hint"> </small></div>`,
 );
 function IndoorSensorsField($$anchor, $$props) {
@@ -23482,7 +23708,7 @@ function IndoorSensorsField($$anchor, $$props) {
       joinSensors(get(chosen).filter((item) => item !== entityId)),
     );
   }
-  var div = root_55();
+  var div = root_56();
   let classes;
   var span = child(div);
   var text2 = only_child(span, true);
@@ -23896,6 +24122,8 @@ var en_default = {
     "The highest allowed temperature must be at or above the target.",
   error_lowest_above_highest:
     "The coldest temperature to send must be below the warmest.",
+  error_supply_limit_above_highest:
+    "The heat curve asks for warmer water than this even at the warmest temperature to send. Raise it or check the heat curve.",
   error_not_a_sensor:
     "That sensor does not report a temperature. Choose another one.",
   error_no_such_entity: "Home Assistant has no entity with that ID.",
@@ -23966,14 +24194,19 @@ var en_default = {
   heat_curve_axes:
     "Water temperature against outdoor temperature, both in \xB0C.",
   heat_curve_range: "The shaded band is the range Kompromiss can send.",
+  heat_curve_supply_limit:
+    "The dashed line is the warmest supply water. Kompromiss sends nothing colder than where the curve crosses it, {coldest} \xB0C, unless it is colder outside.",
   heat_curve_measured:
     "The dot is the measured supply water, {supply} \xB0C, at the {sent} \xB0C Kompromiss sends.",
   heat_curve_slope: "Heat curve slope",
   heat_curve_slope_help:
-    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Only used to check the heat pump against the supply water sensor.",
+    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor and to find where the water reaches its warmest.",
   heat_curve_intercept: "Heat curve at 0 \xB0C",
   heat_curve_intercept_help:
     "The water temperature the heat curve asks for when it is 0 \xB0C outside.",
+  maximum_supply_temperature: "Warmest supply water",
+  maximum_supply_temperature_help:
+    "The warmest water the heat pump makes without its electric add-on heater. Kompromiss sends nothing colder than where the heat curve reaches it, unless it is colder outside: then it may send the real temperature, so it never gives less heat than the heat pump would on its own.",
   lowest_simulated_temperature: "Coldest temperature to send",
   lowest_simulated_temperature_help:
     "The temperature sent to the heat pump never goes below this.",
@@ -24278,6 +24511,8 @@ var sv_default = {
     "H\xF6gsta till\xE5tna temperatur f\xE5r inte vara l\xE4gre \xE4n m\xE5let.",
   error_lowest_above_highest:
     "Kallaste temperaturen att skicka m\xE5ste vara l\xE4gre \xE4n den varmaste.",
+  error_supply_limit_above_highest:
+    "V\xE4rmekurvan vill ha varmare vatten \xE4n s\xE5 h\xE4r \xE4ven vid den varmaste temperaturen att skicka. H\xF6j v\xE4rdet eller kontrollera v\xE4rmekurvan.",
   error_not_a_sensor:
     "Den givaren rapporterar ingen temperatur. V\xE4lj en annan.",
   error_no_such_entity: "Home Assistant har ingen entitet med det id:t.",
@@ -24350,14 +24585,19 @@ var sv_default = {
   heat_curve_axes: "Vattentemperatur mot utetemperatur, b\xE5da i \xB0C.",
   heat_curve_range:
     "Det skuggade bandet \xE4r intervallet Kompromiss kan skicka.",
+  heat_curve_supply_limit:
+    "Den streckade linjen \xE4r den varmaste framledningen. Kompromiss skickar inget kallare \xE4n d\xE4r kurvan korsar den, {coldest} \xB0C, utom n\xE4r det \xE4r kallare ute.",
   heat_curve_measured:
     "Punkten \xE4r den uppm\xE4tta framledningen, {supply} \xB0C, vid de {sent} \xB0C som Kompromiss skickar.",
   heat_curve_slope: "V\xE4rmekurvans lutning",
   heat_curve_slope_help:
-    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds bara f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren.",
+    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren och f\xF6r att hitta var vattnet n\xE5r sin h\xF6gsta temperatur.",
   heat_curve_intercept: "V\xE4rmekurvan vid 0 \xB0C",
   heat_curve_intercept_help:
     "Vattentemperaturen som v\xE4rmekurvan ger n\xE4r det \xE4r 0 \xB0C ute.",
+  maximum_supply_temperature: "Varmaste framledning",
+  maximum_supply_temperature_help:
+    "Det varmaste vatten v\xE4rmepumpen g\xF6r utan sin elpatron. Kompromiss skickar inget kallare \xE4n d\xE4r v\xE4rmekurvan n\xE5r den, utom n\xE4r det \xE4r kallare ute: d\xE5 kan den skicka den riktiga temperaturen, s\xE5 att den aldrig ger mindre v\xE4rme \xE4n v\xE4rmepumpen skulle ge sj\xE4lv.",
   lowest_simulated_temperature: "Kallaste temperatur att skicka",
   lowest_simulated_temperature_help:
     "Temperaturen som skickas till v\xE4rmepumpen blir aldrig l\xE4gre \xE4n s\xE5 h\xE4r.",
@@ -24481,7 +24721,7 @@ var root_118 = from_html(`<small class="error"> </small>`);
 var root_212 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
 var root_47 = from_html(`<optgroup></optgroup>`);
-var root_56 = from_html(
+var root_57 = from_html(
   `<label> </label> <select><option> </option><!><!></select> <!> <small class="hint"> </small>`,
   1,
 );
@@ -24788,7 +25028,7 @@ function SettingField($$anchor, $$props) {
       var node_7 = child(div_4);
       {
         var consequent_11 = ($$anchor3) => {
-          var fragment_2 = root_56();
+          var fragment_2 = root_57();
           var label_2 = first_child(fragment_2);
           var text_5 = only_child(label_2, true);
           var select = sibling(label_2, 2);
@@ -25183,157 +25423,6 @@ function SettingField($$anchor, $$props) {
 }
 delegate(["change", "input"]);
 
-// custom_components/kompromiss/frontend/src/lib/settings.ts
-var GROUPS = [
-  "sensors",
-  "output",
-  "comfort",
-  "price",
-  "weather",
-  "heat_pump",
-  "building",
-  "optimizer",
-];
-var OUTDOOR_SENSOR = "outdoor_temperature_sensor";
-var INDOOR_SENSOR = "indoor_temperature_sensor";
-var SENSOR_DEFINITIONS = [
-  [OUTDOOR_SENSOR, "sensor"],
-  [INDOOR_SENSOR, "sensors"],
-].map(([key2, kind]) => ({
-  key: key2,
-  group: "sensors",
-  kind,
-  default: "",
-  minimum: null,
-  maximum: null,
-  step: null,
-  unit: null,
-}));
-function withSensors(settings, sensors) {
-  return {
-    ...settings,
-    [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
-    [INDOOR_SENSOR]: joinSensors(sensors.indoor),
-  };
-}
-function splitChanges(changes, saved) {
-  const {
-    [OUTDOOR_SENSOR]: outdoor,
-    [INDOOR_SENSOR]: indoor,
-    ...options
-  } = changes;
-  const sensors =
-    outdoor === void 0 && indoor === void 0
-      ? null
-      : {
-          outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
-          indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
-        };
-  return { sensors, options };
-}
-function toDraft(settings, definitions) {
-  const draft = {};
-  for (const definition of definitions) {
-    const value = settings[definition.key] ?? definition.default;
-    draft[definition.key] =
-      definition.kind === "boolean" ? value === true : String(value);
-  }
-  return draft;
-}
-function parseField(definition, raw) {
-  if (definition.kind === "boolean") {
-    return succeed2(raw === true);
-  }
-  const text2 = String(raw).trim();
-  if (
-    ["text", "sensor", "price_source", "output", "weather"].includes(
-      definition.kind,
-    )
-  ) {
-    return succeed2(text2);
-  }
-  if (definition.kind === "sensors") {
-    return succeed2(joinSensors(splitSensors(text2)));
-  }
-  if (text2 === "") {
-    return fail2("required");
-  }
-  const value = Number(text2.replace(",", ".").replace("\u2212", "-"));
-  if (!Number.isFinite(value)) {
-    return fail2("not_a_number");
-  }
-  if (definition.kind === "integer" && !Number.isSafeInteger(value)) {
-    return fail2("whole_number");
-  }
-  if (definition.minimum !== null && value < definition.minimum) {
-    return fail2("too_low");
-  }
-  return definition.maximum !== null && value > definition.maximum
-    ? fail2("too_high")
-    : succeed2(value);
-}
-function reviewDraft(draft, saved, definitions) {
-  const changes = {};
-  const errors = {};
-  for (const definition of definitions) {
-    const raw = draft[definition.key];
-    if (raw === void 0) {
-      continue;
-    }
-    const parsed = parseField(definition, raw);
-    if (isFailure2(parsed)) {
-      errors[definition.key] = parsed.failure;
-      continue;
-    }
-    if (parsed.success !== (saved[definition.key] ?? definition.default)) {
-      changes[definition.key] = parsed.success;
-    }
-  }
-  const resolved = { ...saved, ...changes };
-  for (const [key2, error] of Object.entries(crossFieldErrors(resolved))) {
-    errors[key2] ??= error;
-  }
-  return { changes, errors };
-}
-function crossFieldErrors(values) {
-  const errors = {};
-  if (
-    Number(values.minimum_indoor_temperature) >
-    Number(values.target_temperature)
-  ) {
-    errors.minimum_indoor_temperature = "minimum_above_target";
-  }
-  if (
-    Number(values.maximum_indoor_temperature) <
-    Number(values.target_temperature)
-  ) {
-    errors.maximum_indoor_temperature = "maximum_below_target";
-  }
-  if (
-    Number(values.lowest_simulated_temperature) >=
-    Number(values.highest_simulated_temperature)
-  ) {
-    errors.lowest_simulated_temperature = "lowest_above_highest";
-  }
-  for (const key2 of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
-    if (values[key2] === "") {
-      errors[key2] = "sensor_required";
-    }
-  }
-  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
-  if (
-    values[INDOOR_SENSOR] !== void 0 &&
-    outdoor !== "" &&
-    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
-  ) {
-    errors[INDOOR_SENSOR] ??= "same_sensor";
-  }
-  return errors;
-}
-function inGroup(definitions, group) {
-  return definitions.filter((definition) => definition.group === group);
-}
-
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root14 = from_html(`<li><button type="button"> </button></li>`);
 var root_119 = from_html(`<p> </p>`);
@@ -25342,7 +25431,7 @@ var root_213 = from_html(
 );
 var root_311 = from_html(`<p> </p> <!> <!>`, 1);
 var root_48 = from_html(`<p class="error"> </p>`);
-var root_57 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
+var root_58 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
 var root_66 = from_html(
   `<div class="kmp-settings"><ul class="kmp-toc"></ul> <form novalidate=""><!> <!></form></div>`,
 );
@@ -25661,9 +25750,12 @@ function SettingsView($$anchor, $$props) {
             let $0 = user_derived(() => draftNumber("heat_curve_slope"));
             let $1 = user_derived(() => draftNumber("heat_curve_intercept"));
             let $2 = user_derived(() =>
-              draftNumber("lowest_simulated_temperature"),
+              draftNumber("maximum_supply_temperature"),
             );
             let $3 = user_derived(() =>
+              draftNumber("lowest_simulated_temperature"),
+            );
+            let $4 = user_derived(() =>
               draftNumber("highest_simulated_temperature"),
             );
             HeatCurve($$anchor3, {
@@ -25673,11 +25765,14 @@ function SettingsView($$anchor, $$props) {
               get intercept() {
                 return get($1);
               },
-              get lowest() {
+              get maximumSupply() {
                 return get($2);
               },
-              get highest() {
+              get lowest() {
                 return get($3);
+              },
+              get highest() {
+                return get($4);
               },
               get sent() {
                 return $$props.snapshot.now.simulated_outdoor;
@@ -25742,7 +25837,7 @@ function SettingsView($$anchor, $$props) {
   var node_6 = sibling(node, 2);
   {
     var consequent_7 = ($$anchor2) => {
-      var div_2 = root_57();
+      var div_2 = root_58();
       var node_7 = child(div_2);
       {
         var consequent_4 = ($$anchor3) => {
@@ -25888,7 +25983,7 @@ var root_312 = from_html(
   1,
 );
 var root_49 = from_html(`<p class="error"> </p>`);
-var root_58 = from_html(`<div class="kmp-setup-loading"><!></div>`);
+var root_59 = from_html(`<div class="kmp-setup-loading"><!></div>`);
 var root_67 = from_html(`<p> </p>`);
 var root_75 = from_html(`<div class="kmp-choice"><!> <!></div>`);
 var root_85 = from_html(
@@ -26112,7 +26207,7 @@ function SetupView($$anchor, $$props) {
       append($$anchor2, p_1);
     };
     var consequent_3 = ($$anchor2) => {
-      var div = root_58();
+      var div = root_59();
       var node_3 = child(div);
       Loader(node_3, {});
       reset(div);
@@ -26429,7 +26524,7 @@ var root_121 = from_html(`<div class="kmp-state"><p> </p></div>`);
 var root_215 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_313 = from_html(`<option> </option>`);
 var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
-var root_59 = from_html(
+var root_510 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
@@ -26581,7 +26676,7 @@ function App($$anchor, $$props) {
       append($$anchor2, fragment_2);
     };
     var alternate_1 = ($$anchor2) => {
-      var fragment_4 = root_59();
+      var fragment_4 = root_510();
       var div_5 = first_child(fragment_4);
       var nav = child(div_5);
       var button_1 = child(nav);
