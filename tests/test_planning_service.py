@@ -492,3 +492,45 @@ async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
         "sensor.kitchen": None,
         "sensor.sauna": 25.0,
     }
+
+
+async def test_replans_within_a_step_move_no_faster_than_the_ramp_limit():
+    """Every sensor change makes a plan, but the heat pump must not feel that."""
+    clock = Clock()
+    # A cold house, so each plan wants to move as far as it may.
+    entities = FakeEntities(outdoor=-2.0, indoor=18.0)
+    service = _service(entities, clock=clock)
+    limit = const.DEFAULT_OUTDOOR_RAMP_LIMIT
+
+    told = [(await service.async_plan()).value]
+    # The first plan starts from the real outdoor temperature.
+    assert told[0] == pytest.approx(-2.0 - limit, abs=1e-4)
+    for minute in range(15):
+        clock.now += 60
+        entities.values[INDOOR] = 18.0 - minute * 0.01
+        command = await service.async_plan()
+        assert command.source is OutputSource.PLAN
+        told.append(command.value)
+
+    moves = [later - earlier for earlier, later in pairwise(told)]
+    assert all(abs(move) <= limit * 60 / 900 + 1e-4 for move in moves)
+    # A whole step of time later, a whole step further.
+    assert told[-1] == pytest.approx(told[0] - limit, abs=1e-3)
+
+
+async def test_resuming_after_a_pause_ramps_from_the_real_outdoor_temperature():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=18.0)
+    service = _service(entities, clock=clock)
+    await service.async_plan()
+
+    service.set_enabled(False)
+    assert (await service.async_plan()).value == -2.0
+
+    clock.now += 300
+    service.set_enabled(True)
+    command = await service.async_plan()
+
+    assert command.source is OutputSource.PLAN
+    reach = const.DEFAULT_OUTDOOR_RAMP_LIMIT * 300 / 900
+    assert command.value == pytest.approx(-2.0 - reach, abs=1e-4)
