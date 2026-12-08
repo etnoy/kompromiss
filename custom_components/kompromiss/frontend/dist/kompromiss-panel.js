@@ -24375,7 +24375,7 @@ var en_default = {
     "In the shade, away from sunny walls. The heat pump's own sensor works if Home Assistant can read it.",
   setup_indoor_question: "Indoor sensors",
   setup_indoor_help:
-    "Rooms you use. With three or more, one room warmed by sun or a fire cannot turn down the heat for the whole house.",
+    "Rooms you use. With three or more, one room warmed by sun or a fire cannot turn down the whole house.",
   setup_search: "Search by name, room or ID",
   setup_no_match: "No sensor matches the search.",
   setup_no_sensors:
@@ -24423,8 +24423,7 @@ var en_default = {
   output_failed: "Not set",
   output_note_fallback:
     "No new plan, so the device has the real outdoor temperature, {value}.",
-  output_note_unavailable:
-    "{entity} is unavailable. It is set again when it returns.",
+  output_note_unavailable: "{entity} is unavailable.",
   output_note_failed: "Could not set {entity}: {error}",
   fact_reported: "Heat pump reads",
   reported_note_differs:
@@ -24571,7 +24570,7 @@ var en_default = {
   sensor_none: "None",
   supply_temperature_sensor: "Supply water sensor",
   supply_temperature_sensor_help:
-    "Recommended. On the water going out to the radiators or floor. Kompromiss learns the heat pump's real curve from it.",
+    "Recommended. On the water out to the radiators or floor. Kompromiss learns the heat pump's real curve from it.",
   heating_setpoint_sensor: "Heat pump's heating setpoint",
   heating_setpoint_sensor_help:
     "Optional. The supply temperature the heat pump aims for, often called heating setpoint or calculated supply temperature. Tells a heat pump at its limit from one that ignores the sent temperature.",
@@ -24579,7 +24578,7 @@ var en_default = {
   heat_curve_axes: "Supply water against outdoor temperature, \xB0C.",
   heat_curve_range: "Shaded: the range Kompromiss can send.",
   heat_curve_supply_limit:
-    "Dashed: the warmest supply water. Nothing colder than {coldest} \xB0C is sent unless it really is colder outside.",
+    "Dashed: the warmest supply water. Nothing colder than {coldest} \xB0C is sent unless the real outdoor temperature is colder.",
   heat_curve_measured:
     "Dot: the measured supply water, {supply} \xB0C, at {sent} \xB0C sent.",
   heat_curve_slope: "Heat curve slope",
@@ -24595,7 +24594,7 @@ var en_default = {
     "Below the heat pump's summer mode limit, so the circulation pump keeps running.",
   floor_heating: "Floor heating",
   floor_heating_help:
-    "The floor warms the rooms over hours. Until it has learned the house, Kompromiss assumes a slower one.",
+    "Until it has learned the house, Kompromiss assumes a slower one.",
   prediction_horizon: "Steps to plan ahead",
   prediction_horizon_help: "64 steps of 15 minutes is 16 hours.",
   time_step: "Step length",
@@ -24770,8 +24769,7 @@ var sv_default = {
   output_failed: "Inte inst\xE4lld",
   output_note_fallback:
     "Ingen ny plan, s\xE5 enheten har den verkliga utetemperaturen, {value}.",
-  output_note_unavailable:
-    "{entity} \xE4r inte tillg\xE4nglig. Den st\xE4lls in igen n\xE4r den \xE4r tillbaka.",
+  output_note_unavailable: "{entity} \xE4r inte tillg\xE4nglig.",
   output_note_failed: "Kunde inte st\xE4lla in {entity}: {error}",
   fact_reported: "V\xE4rmepumpen l\xE4ser",
   reported_note_differs:
@@ -24920,7 +24918,7 @@ var sv_default = {
   sensor_none: "Ingen",
   supply_temperature_sensor: "Framledningsgivare",
   supply_temperature_sensor_help:
-    "Rekommenderas. P\xE5 vattnet som g\xE5r ut till radiatorerna eller golvet. Kompromiss l\xE4r sig v\xE4rmepumpens verkliga kurva fr\xE5n den.",
+    "Rekommenderas. P\xE5 vattnet ut till radiatorerna eller golvet. Kompromiss l\xE4r sig v\xE4rmepumpens verkliga kurva fr\xE5n den.",
   heating_setpoint_sensor: "V\xE4rmepumpens b\xF6rv\xE4rde f\xF6r v\xE4rme",
   heating_setpoint_sensor_help:
     "Valfri. Framledningstemperaturen som v\xE4rmepumpen siktar p\xE5, ofta kallad b\xF6rv\xE4rde eller ber\xE4knad framledning. Skiljer en v\xE4rmepump som g\xE5r p\xE5 max fr\xE5n en som struntar i den skickade temperaturen.",
@@ -24928,7 +24926,7 @@ var sv_default = {
   heat_curve_axes: "Framledning mot utetemperatur, \xB0C.",
   heat_curve_range: "Skuggat: intervallet Kompromiss kan skicka.",
   heat_curve_supply_limit:
-    "Streckat: den varmaste framledningen. Inget kallare \xE4n {coldest} \xB0C skickas, utom n\xE4r det verkligen \xE4r kallare ute.",
+    "Streckat: den varmaste framledningen. Inget kallare \xE4n {coldest} \xB0C skickas, utom n\xE4r den verkliga utetemperaturen \xE4r kallare.",
   heat_curve_measured:
     "Punkt: den uppm\xE4tta framledningen, {supply} \xB0C, vid {sent} \xB0C skickat.",
   heat_curve_slope: "V\xE4rmekurvans lutning",
@@ -24944,7 +24942,7 @@ var sv_default = {
     "Under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge, s\xE5 att cirkulationspumpen forts\xE4tter g\xE5.",
   floor_heating: "Golvv\xE4rme",
   floor_heating_help:
-    "Golvet v\xE4rmer rummen under flera timmar. Tills Kompromiss har l\xE4rt sig huset antar den ett tr\xF6gare.",
+    "Tills Kompromiss har l\xE4rt sig huset antar den ett tr\xF6gare.",
   prediction_horizon: "Steg att planera fram\xE5t",
   prediction_horizon_help: "64 steg p\xE5 15 minuter \xE4r 16 timmar.",
   time_step: "Stegl\xE4ngd",

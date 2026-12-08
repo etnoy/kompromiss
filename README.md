@@ -126,9 +126,9 @@ The panel is written in TypeScript and Svelte with Kumo components and Tailwind.
 Translations are checked in CI. The integration's `translations/sv.json` and the panel's `frontend/src/lib/i18n/sv.json` must have the same keys and placeholders as their English files, Home Assistant must load every catalog, and every entity needs a translated name. Add new keys to the English file first.
 
 # Technical notes
-The house is a two-state grey-box model driven by temperatures, not powers: the supply water warms the emitter, the emitter warms the rooms, the rooms lose to the outdoors, and a disturbance in K/h stands for everything else. Kompromiss fits its four rates by maximum a posteriori estimation: the Kalman filter's innovation likelihood over the history plus a log-normal prior around a typical house, searched with Nelder–Mead in log-rate space. Each plan is a convex quadratic program solved with IPOPT through CasADi. If you are an expert in this field, please give us your feedback.
+The house is a two-state grey-box model driven by temperatures, not powers: the supply water warms the emitter, the emitter warms the rooms, the rooms lose to the outdoors, and a disturbance in K/h stands for everything else. Kompromiss fits its four rates by maximum a posteriori estimation: the Kalman filter's innovation likelihood over the history plus a log-normal prior around a typical house, searched with Nelder–Mead in log-rate space. Each plan is a convex quadratic program solved with IPOPT through CasADi. Feedback from experts in this field is welcome.
 
-The default simulation time step is 15 minutes
+The default time step is 15 minutes.
 
 # Credits
 The inspiration from this tool comes from the Ngenic Tune commercial product as well as [PumpSteer](https://github.com/JohanAlvedal/PumpSteer) by Johan Älvedal.
