@@ -118,3 +118,5 @@ class TrackedEntities:
     reported: str | None
     # A new state may mean a new forecast, fetched on the next plan.
     weather: str | None = None
+    # The heat pump's reported heating setpoint; feeds the supply check.
+    setpoint: str | None = None

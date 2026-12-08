@@ -331,6 +331,9 @@ export interface TimelineStep extends PlanStep {
   // The measured supply water temperature; supply is what the heat curve
   // gives for what the heat pump was told.
   supply_measured: number | null;
+  // The supply temperature the heat pump reported it aimed for: its own heat
+  // curve for what it read.
+  supply_setpoint: number | null;
 }
 
 const HOUR = 3_600_000;
@@ -374,6 +377,7 @@ export function timeline(
         floor: null,
         supply: row.supply_expected ?? null,
         supply_measured: row.supply ?? null,
+        supply_setpoint: row.setpoint ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -390,6 +394,7 @@ export function timeline(
       price: null,
       paused: false,
       supply_measured: null,
+      supply_setpoint: null,
     });
   }
 

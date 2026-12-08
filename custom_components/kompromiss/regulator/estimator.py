@@ -10,9 +10,18 @@ removes the steady offset.
 Each window needs to know which heat the heat pump really delivered. With a
 supply water sensor the controller can tell: the heat for the temperature
 Kompromiss sent, the heat for the real outdoor temperature (the heat pump is
-not connected to Kompromiss), or neither, for example while it makes hot
-water. Windows where the heat pump followed neither are not learned from, so
-a heat pump that ignores its input is not mistaken for a house model error.
+not connected to Kompromiss), the heat the measured supply water stands for,
+or none of these, for example while it makes hot water.
+
+The measured heat covers a heat pump that heats but does not reach the heat
+curve: one at its limit falls a few degrees short when the plan asks for a lot,
+which is exactly when there is most to learn. Throwing those hours away left
+the model blind on cold nights. The supply monitor (see supply.py) only gives a
+measured heat while the supply stays near the heat curve, between the curves
+for the temperature sent and the real outdoor temperature, so hot water,
+defrosts and a heat curve setting that does not match still give none. Windows
+with any interval like that are not learned from, so a heat pump doing
+something else is not mistaken for a house model error.
 """
 
 from __future__ import annotations
@@ -40,6 +49,9 @@ class HeatSource(StrEnum):
 
     SENT = "sent"  # the heat for the temperature Kompromiss sent
     REAL = "real"  # the heat for the real outdoor temperature
+    # The heat the measured supply water stands for, when the heat pump heats
+    # but does not follow the heat curve exactly. Without one it is UNKNOWN.
+    MEASURED = "measured"
     UNKNOWN = "unknown"  # neither: do not learn from this interval
 
 
@@ -99,17 +111,20 @@ class DisturbanceEstimator:
         """Record the heat each source gives from now until the next update."""
         self._held = (heat_sent, heat_real)
 
-    def update(
+    def update(  # pylint: disable=too-many-arguments
         self,
         now: float,
         model: ThermalModel,
         indoor: float,
         outdoor: float,
         source: HeatSource,
+        *,
+        measured: float | None = None,
     ) -> np.ndarray:
         """Account for the time since the last update and return the state now.
 
-        `source` says which heat the heat pump delivered since the last update.
+        `source` says which heat the heat pump delivered since the last update,
+        and `measured` is that heat in W when the supply water shows it.
         The returned state has the measured indoor temperature and the
         estimated temperatures of anything unmeasured, such as a floor slab.
         """
@@ -127,8 +142,15 @@ class DisturbanceEstimator:
             return self._start(now, model, indoor, outdoor)
 
         if gap > 0:
+            if source is HeatSource.MEASURED and measured is None:
+                source = HeatSource.UNKNOWN
             heat_sent, heat_real = self._held
-            heat = heat_real if source is HeatSource.REAL else heat_sent
+            if source is HeatSource.REAL:
+                heat = heat_real
+            elif source is HeatSource.MEASURED:
+                heat = measured
+            else:
+                heat = heat_sent
             self._heat_integral += heat * gap
             self._outdoor_integral += self._held_outdoor * gap
             self._trusted &= source is not HeatSource.UNKNOWN

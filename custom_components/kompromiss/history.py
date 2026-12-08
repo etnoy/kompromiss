@@ -9,11 +9,12 @@ moment. The history therefore keeps two things:
   regulation saw: indoor and outdoor temperature, the temperature the heat
   pump was told, the heat the model says that gives, the price, the outdoor
   temperature the heat pump says it reads and the estimated floor slab
-  temperature. The supply water temperature is averaged over time instead,
-  since its sensor reports far more often than Kompromiss plans. Each bucket
-  also keeps the verdicts of the supply and reported checks, and how the
-  hourly learning of the unexplained heat went, so a learned value that does
-  not move can be explained.
+  temperature. The supply water temperature and the heat pump's reported
+  heating setpoint are averaged over time instead, since their sensors report
+  far more often, or far less often, than Kompromiss plans. Each bucket also
+  keeps the verdicts of the supply and reported checks, and how the hourly
+  learning of the unexplained heat went, so a learned value that does not
+  move can be explained.
 - The first carried-out plan of each bucket, with its projected indoor
   temperatures as far as the longest lead needs.
 
@@ -52,6 +53,8 @@ STORAGE_VERSION: Final = 1
 _MEANS: Final = ("indoor", "outdoor", "told", "power", "price", "reported", "floor")
 # Averaged over time: [sum of value times seconds, seconds].
 _SUPPLY: Final = "supply"
+_SETPOINT: Final = "setpoint"
+_HELD: Final = (_SUPPLY, _SETPOINT)
 # Check verdicts: every one seen in the bucket, in the order first seen.
 _STATUSES: Final = ("supply_status", "reported_status")
 
@@ -105,8 +108,9 @@ class PlanHistory:
         self._buckets: dict[int, dict[str, Any]] = {}
         # Carried-out plans, oldest first: (made_at, time_step, indoor).
         self._plans: list[tuple[float, float, list[float]]] = []
-        # The last supply water reading and since when it has held.
-        self._supply: tuple[float, float] | None = None
+        # The last reading of each quantity averaged over time, and since
+        # when it has held.
+        self._held: dict[str, tuple[float, float] | None] = dict.fromkeys(_HELD)
 
     async def async_load(self) -> None:
         """Read the history saved before the last restart.
@@ -138,9 +142,10 @@ class PlanHistory:
                 if name in values:
                     total, count = values[name]
                     bucket[name] = [float(total), int(count)]
-            if _SUPPLY in values:
-                total, seconds = values[_SUPPLY]
-                bucket[_SUPPLY] = [float(total), float(seconds)]
+            for name in _HELD:
+                if name in values:
+                    total, seconds = values[name]
+                    bucket[name] = [float(total), float(seconds)]
             for name in _STATUSES:
                 if name in values:
                     bucket[name] = [str(status) for status in values[name]]
@@ -244,28 +249,36 @@ class PlanHistory:
         None, for an unavailable sensor, holds nothing, so the chart breaks
         its line there.
         """
-        self._hold_supply(now)
-        if value is None or not math.isfinite(value):
-            self._supply = None
-        else:
-            self._supply = (now, float(value))
+        self._record_held(_SUPPLY, now, value)
 
-    def _hold_supply(self, now: float) -> None:
+    def record_setpoint(self, now: float, value: float | None) -> None:
+        """Note the heat pump's reported heating setpoint, like the supply."""
+        self._record_held(_SETPOINT, now, value)
+
+    def _record_held(self, name: str, now: float, value: float | None) -> None:
+        self._hold(name, now)
+        if value is None or not math.isfinite(value):
+            self._held[name] = None
+        else:
+            self._held[name] = (now, float(value))
+
+    def _hold(self, name: str, now: float) -> None:
         """Add the held reading to each bucket it held in, up to now."""
-        if self._supply is None:
+        held = self._held[name]
+        if held is None:
             return
-        since, value = self._supply
+        since, value = held
         # Never further back than the history reaches.
         since = max(since, _bucket(now - RETENTION))
         while since < now:
             start = _bucket(since)
             until = min(start + BUCKET, now)
             bucket = self._buckets.setdefault(start, {"paused": False})
-            pair = bucket.setdefault(_SUPPLY, [0.0, 0.0])
+            pair = bucket.setdefault(name, [0.0, 0.0])
             pair[0] += value * (until - since)
             pair[1] += until - since
             since = until
-        self._supply = (now, value)
+        self._held[name] = (now, value)
 
     def _prune(self, now: float) -> None:
         oldest = _bucket(now - RETENTION)
@@ -305,8 +318,9 @@ class PlanHistory:
         The current bucket ends at `now`. Buckets without readings, such as
         during a restart, have nulls so a chart breaks its lines there.
         """
-        # The reading held now counts up to now.
-        self._hold_supply(now)
+        # The readings held now count up to now.
+        for name in _HELD:
+            self._hold(name, now)
         current = _bucket(now)
         start = _bucket(now - min(hours * 3600, RETENTION))
         rows = []
@@ -318,7 +332,8 @@ class PlanHistory:
                 row: dict[str, Any] = {"start": _iso(start), "end": _iso(end)}
                 for name in _MEANS:
                     row[name] = _mean(bucket.get(name))
-                row[_SUPPLY] = _mean(bucket.get(_SUPPLY))
+                for name in _HELD:
+                    row[name] = _mean(bucket.get(name))
                 for name in _STATUSES:
                     row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))

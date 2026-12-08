@@ -19,6 +19,7 @@ from ..const import (
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
     HEAT_CURVE_INTERCEPT,
     HEAT_CURVE_SLOPE,
+    HEATING_SETPOINT_SENSOR,
     REPORTED_TEMPERATURE_SENSOR,
     SENSOR_GRACE_PERIOD,
     SUPPLY_TEMPERATURE_SENSOR,
@@ -108,6 +109,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # The temperature of the current plan, or None without one.
         self._planned: float | None = None
         self._supply_entity_id: str | None = None
+        self._setpoint_entity_id: str | None = None
         self._supply = SupplyMonitor()
         # Status and reading the panel last heard about.
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
@@ -179,6 +181,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         """Smoothed supply water readings and what the heat curve expects."""
         return self._supply
 
+    @property
+    def heating_setpoint_entity_id(self) -> str | None:
+        return self._setpoint_entity_id
+
+    @property
+    def heating_setpoint(self) -> float | None:
+        """The supply temperature the heat pump reports it aims for."""
+        return self._entities.value(self._setpoint_entity_id)
+
     def supply_status(self) -> SupplyStatus:
         """Whether the heat pump follows the temperature Kompromiss sends."""
         return self._supply.status(self._clock(), self._supply_entity_id is not None)
@@ -193,6 +204,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             supply=self._supply_entity_id,
             reported=self.reported.entity_id,
             weather=self.weather.entity_id,
+            setpoint=self._setpoint_entity_id,
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
@@ -297,14 +309,22 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._regulator.update_parameters_from_options(options)
 
         supply = options.get(SUPPLY_TEMPERATURE_SENSOR, self._supply_entity_id) or None
+        setpoint = (
+            options.get(HEATING_SETPOINT_SENSOR, self._setpoint_entity_id) or None
+        )
         heat_curve = (
             float(options.get(HEAT_CURVE_SLOPE, self._supply.curve[0])),
             float(options.get(HEAT_CURVE_INTERCEPT, self._supply.curve[1])),
         )
-        if (supply, heat_curve) != (self._supply_entity_id, self._supply.curve):
+        if (supply, setpoint, heat_curve) != (
+            self._supply_entity_id,
+            self._setpoint_entity_id,
+            self._supply.curve,
+        ):
             self._supply.reset()
             self._supply_notified = None
         self._supply_entity_id = supply
+        self._setpoint_entity_id = setpoint
         self._supply.curve = heat_curve
 
         reported = (
@@ -443,6 +463,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._entities.value(self._supply_entity_id),
             sent,
             self._state.actual_outdoor_temperature,
+            setpoint=self.heating_setpoint,
         )
         status = self._supply.status(now, self._supply_entity_id is not None)
         self._state.supply_status = status
@@ -488,6 +509,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # Judge the heat pump on the interval that just ended, before the
         # estimator learns from it.
         self._update_supply(now)
+        self._state.delivered_outdoor_temperature = self._supply.take_delivered()
         self._regulator.set_state(self._state)
         # The plan moves from what the heat pump was last told.
         self._regulator.set_told(self._told)

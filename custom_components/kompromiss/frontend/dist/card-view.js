@@ -13366,11 +13366,15 @@ var SupplyStatus = Literals([
 var Supply = Struct({
   entity_id: NullableString,
   status: SupplyStatus,
-  // Smoothed reading, and what the heat curve gives for the temperature sent
-  // and for the real outdoor temperature.
+  // Smoothed reading, what the heat pump aims for (its reported setpoint, or
+  // the heat curve for the temperature sent) and what the heat curve gives
+  // for the real outdoor temperature.
   measured: NullableNumber,
   expected: NullableNumber,
   expected_real: NullableNumber,
+  // The heat pump's reported heating setpoint sensor and its latest reading.
+  setpoint_entity_id: optional2(NullableString),
+  setpoint: optional2(NullableNumber),
 });
 var Reported = Struct({
   entity_id: NullableString,
@@ -13479,6 +13483,9 @@ var HistoryRow = Struct({
   // The measured supply water temperature, averaged over time. Null without
   // a supply sensor.
   supply: optional2(NullableNumber),
+  // The heat pump's reported heating setpoint, averaged over time. Null
+  // without a setpoint sensor.
+  setpoint: optional2(NullableNumber),
   // What the heat curve gives for `told`, only from kompromiss/history.
   supply_expected: optional2(NullableNumber),
   // Keyed by lead in hours, as a string.
@@ -14323,13 +14330,13 @@ var en_default = {
   supply_warmer: "Heats more than asked",
   supply_colder: "Heats less than asked",
   supply_note_catching_up:
-    "The supply water is {measured} and moving towards the {expected} the heat curve gives for the temperature Kompromiss sends. The water takes a while to warm or cool, so Kompromiss does not learn from this time.",
+    "The supply water is {measured} and moving towards the {expected} the heat curve gives for the temperature Kompromiss sends. The water takes a while to warm or cool. While it stays within a few degrees, Kompromiss learns from the heat the supply water shows; further off it does not.",
   supply_note_real_outdoor:
     "The supply water is {measured}. The heat curve gives {real} for the real outdoor temperature and {expected} for the temperature Kompromiss sends, so the heat pump is not using Kompromiss's temperature yet.",
   supply_note_warmer:
-    "The supply water is {measured}, warmer than the {expected} the heat curve gives. The heat pump may be making hot water, or its heat curve differs from the one in Settings. Kompromiss does not learn from this time.",
+    "The supply water is {measured}, warmer than the {expected} the heat curve gives. The heat pump may be making hot water, or its heat curve differs from the one in Settings. While it stays within a few degrees, Kompromiss learns from the heat the supply water shows; further off it does not.",
   supply_note_colder:
-    "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. Kompromiss does not learn from this time.",
+    "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. While it stays within a few degrees, Kompromiss learns from the heat the supply water shows; further off it does not.",
   model_paused:
     "Learning paused: the heat pump did not follow its input during the last hour.",
   prices_missing_plan:
@@ -14359,6 +14366,7 @@ var en_default = {
   series_heat_curve: "Heat curve",
   series_supply_measured: "Supply water, measured",
   series_supply_curve: "Supply water, heat curve",
+  series_heat_pump_setpoint: "Heat pump setpoint",
   chart_label_history:
     "The last {past} hours and the plan for the next {hours}",
   history_past: "Look back",
@@ -14483,6 +14491,9 @@ var en_default = {
   supply_temperature_sensor: "Supply water sensor",
   supply_temperature_sensor_help:
     "Optional. A sensor on the water going out to the radiators or floor. Kompromiss compares it with the heat curve to check that the heat pump follows what it is sent.",
+  heating_setpoint_sensor: "Heat pump's heating setpoint",
+  heating_setpoint_sensor_help:
+    "Optional. The supply temperature the heat pump says it aims for, often called heating setpoint or calculated supply temperature. Kompromiss then judges the supply water against it instead of the heat curve here, tells a heat pump at its limit from one that does not get the temperature sent, and the diagnostics fit the heat curve to it.",
   heat_curve: "Heat curve",
   heat_curve_axes:
     "Water temperature against outdoor temperature, both in \xB0C.",
@@ -14710,13 +14721,13 @@ var sv_default = {
   supply_warmer: "V\xE4rmer mer \xE4n beg\xE4rt",
   supply_colder: "V\xE4rmer mindre \xE4n beg\xE4rt",
   supply_note_catching_up:
-    "Framledningen \xE4r {measured} och n\xE4rmar sig de {expected} som v\xE4rmekurvan ger f\xF6r temperaturen Kompromiss skickar. Vattnet tar en stund att v\xE4rmas eller svalna, s\xE5 Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
+    "Framledningen \xE4r {measured} och n\xE4rmar sig de {expected} som v\xE4rmekurvan ger f\xF6r temperaturen Kompromiss skickar. Vattnet tar en stund att v\xE4rmas eller svalna. S\xE5 l\xE4nge den ligger inom n\xE5gra grader l\xE4r sig Kompromiss av v\xE4rmen som framledningen visar, l\xE4ngre ifr\xE5n inte.",
   supply_note_real_outdoor:
     "Framledningen \xE4r {measured}. V\xE4rmekurvan ger {real} f\xF6r den verkliga utetemperaturen och {expected} f\xF6r temperaturen Kompromiss skickar, s\xE5 v\xE4rmepumpen anv\xE4nder inte Kompromiss temperatur \xE4n.",
   supply_note_warmer:
-    "Framledningen \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske g\xF6r varmvatten, eller s\xE5 skiljer sig dess v\xE4rmekurva fr\xE5n den i Inst\xE4llningar. Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
+    "Framledningen \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske g\xF6r varmvatten, eller s\xE5 skiljer sig dess v\xE4rmekurva fr\xE5n den i Inst\xE4llningar. S\xE5 l\xE4nge den ligger inom n\xE5gra grader l\xE4r sig Kompromiss av v\xE4rmen som framledningen visar, l\xE4ngre ifr\xE5n inte.",
   supply_note_colder:
-    "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske avfrostar, g\xE5r p\xE5 max eller st\xE5r i sommarl\xE4ge. Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
+    "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske avfrostar, g\xE5r p\xE5 max eller st\xE5r i sommarl\xE4ge. S\xE5 l\xE4nge den ligger inom n\xE5gra grader l\xE4r sig Kompromiss av v\xE4rmen som framledningen visar, l\xE4ngre ifr\xE5n inte.",
   model_paused:
     "Inl\xE4rningen \xE4r pausad: v\xE4rmepumpen f\xF6ljde inte sin styrning den senaste timmen.",
   prices_missing_plan:
@@ -14747,6 +14758,7 @@ var sv_default = {
   series_heat_curve: "V\xE4rmekurva",
   series_supply_measured: "Framledning, uppm\xE4tt",
   series_supply_curve: "Framledning, v\xE4rmekurva",
+  series_heat_pump_setpoint: "V\xE4rmepumpens b\xF6rv\xE4rde",
   chart_label_history:
     "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
   history_past: "Bak\xE5t",
@@ -14874,6 +14886,9 @@ var sv_default = {
   supply_temperature_sensor: "Framledningsgivare",
   supply_temperature_sensor_help:
     "Valfri. En givare p\xE5 vattnet som g\xE5r ut till radiatorerna eller golvet. Kompromiss j\xE4mf\xF6r den med v\xE4rmekurvan f\xF6r att se att v\xE4rmepumpen f\xF6ljer det den f\xE5r.",
+  heating_setpoint_sensor: "V\xE4rmepumpens b\xF6rv\xE4rde f\xF6r v\xE4rme",
+  heating_setpoint_sensor_help:
+    "Valfri. Framledningstemperaturen som v\xE4rmepumpen s\xE4ger att den siktar p\xE5, ofta kallad b\xF6rv\xE4rde eller ber\xE4knad framledning. Kompromiss j\xE4mf\xF6r d\xE5 framledningen med den i st\xE4llet f\xF6r med v\xE4rmekurvan h\xE4r, skiljer en v\xE4rmepump som g\xE5r p\xE5 max fr\xE5n en som inte f\xE5r den skickade temperaturen, och diagnostiken anpassar v\xE4rmekurvan efter den.",
   heat_curve: "V\xE4rmekurva",
   heat_curve_axes: "Vattentemperatur mot utetemperatur, b\xE5da i \xB0C.",
   heat_curve_range:

@@ -195,6 +195,24 @@ void test("past steps carry the measured supply and what the heat curve gave", (
   );
 });
 
+void test("past steps carry the heat pump's reported setpoint", () => {
+  const steps = timeline(
+    [
+      { ...pastRow(0, 15, 20), supply: 36.5, setpoint: 39.6 },
+      // Without a setpoint sensor.
+      { ...pastRow(15, 30, 20), supply: 36.5 },
+    ],
+    [planStep(30, 45)],
+    3,
+    1,
+  );
+
+  assert.deepEqual(
+    steps.map((step) => step.supply_setpoint),
+    [39.6, null, null],
+  );
+});
+
 void test("without a past window the timeline is the plan", () => {
   const steps = timeline([pastRow(0, 15, 20)], [planStep(15, 30)], 1, 0);
 

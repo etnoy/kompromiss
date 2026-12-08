@@ -261,7 +261,7 @@ class TemperatureController:
 
     def _track_sensors(self) -> None:
         tracked = self.planning.tracked_entities()
-        for name in ("planning", "supply", "reported", "weather"):
+        for name in ("planning", "supply", "setpoint", "reported", "weather"):
             self._stop(name)
         if tracked.planning:
             self._listen(
@@ -277,6 +277,14 @@ class TemperatureController:
                 "supply",
                 async_track_state_change_event(
                     self._hass, [tracked.supply], self._handle_supply_change
+                ),
+            )
+        # The heat pump's setpoint is what the supply is judged against.
+        if tracked.setpoint:
+            self._listen(
+                "setpoint",
+                async_track_state_change_event(
+                    self._hass, [tracked.setpoint], self._handle_supply_change
                 ),
             )
         # A weather entity changes state when its integration updates, which
@@ -316,7 +324,9 @@ class TemperatureController:
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
         changed = self.planning.update_supply()
-        self.history.record_supply(time.time(), self.planning.supply.latest)
+        now = time.time()
+        self.history.record_supply(now, self.planning.supply.latest)
+        self.history.record_setpoint(now, self.planning.heating_setpoint)
         if changed:
             await self._notify_subscribers()
 
@@ -393,6 +403,7 @@ class TemperatureController:
         # Planning reads the supply sensor too, so the first reading after a
         # start counts before the sensor changes.
         self.history.record_supply(now, planning.supply.latest)
+        self.history.record_setpoint(now, planning.heating_setpoint)
 
     async def _async_send(self, command: OutputCommand) -> None:
         if command.value is None:

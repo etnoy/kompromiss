@@ -154,6 +154,11 @@
     segments(steps, (step) => (step.past ? step.supply_measured : null)),
   );
 
+  // What the heat pump reported it aimed for before now, with that sensor.
+  const setpointSupply = $derived(
+    segments(steps, (step) => (step.past ? step.supply_setpoint : null)),
+  );
+
   const price = $derived([
     ...segments(
       steps.filter((step) => step.past),
@@ -168,8 +173,10 @@
 
   const hasMeasuredSupply = $derived(definedValues(measuredSupply).length > 0);
 
+  const hasSetpoint = $derived(definedValues(setpointSupply).length > 0);
+
   const hasSupply = $derived(
-    definedValues(supply).length > 0 || hasMeasuredSupply,
+    definedValues(supply).length > 0 || hasMeasuredSupply || hasSetpoint,
   );
 
   function scale(values: number[], minSpan: number, height: number) {
@@ -258,7 +265,11 @@
 
   const supplyScale = $derived(
     scale(
-      [...definedValues(supply), ...definedValues(measuredSupply)],
+      [
+        ...definedValues(supply),
+        ...definedValues(measuredSupply),
+        ...definedValues(setpointSupply),
+      ],
       4,
       SHORT,
     ),
@@ -424,6 +435,11 @@
         ...(hasMeasuredSupply
           ? [
               `${t("series_supply_measured")} ${formatTemperature(selected.supply_measured, locale)}`,
+            ]
+          : []),
+        ...(hasSetpoint
+          ? [
+              `${t("series_heat_pump_setpoint")} ${formatTemperature(selected.supply_setpoint, locale)}`,
             ]
           : []),
         `${t("series_power_estimated")} ${formatPower(selected.power, locale)}`,
@@ -771,12 +787,20 @@
           <h3>
             {t(hasPast ? "panel_supply" : "panel_projected_supply")}, °C
           </h3>
-          {#if hasMeasuredSupply}
+          {#if hasMeasuredSupply || hasSetpoint}
             <ul class="kmp-legend">
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-measured)"
-                ></span>{t("series_measured")}
-              </li>
+              {#if hasMeasuredSupply}
+                <li>
+                  <span class="kmp-key" style:color="var(--kmp-measured)"
+                  ></span>{t("series_measured")}
+                </li>
+              {/if}
+              {#if hasSetpoint}
+                <li>
+                  <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
+                  ></span>{t("series_heat_pump_setpoint")}
+                </li>
+              {/if}
               <li>
                 <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
                   "series_heat_curve",
@@ -793,6 +817,14 @@
             fill="none"
             stroke="var(--kmp-supply)"
             stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d={linePath(setpointSupply, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-setpoint)"
+            stroke-width="2"
+            stroke-dasharray="5 3"
             stroke-linejoin="round"
           />
           <path
@@ -929,6 +961,13 @@
               <dd>
                 <span class="kmp-key" style:color="var(--kmp-measured)"
                 ></span>{t("series_supply_measured")}
+              </dd>
+            {/if}
+            {#if selected.supply_setpoint !== null}
+              <dt>{formatTemperature(selected.supply_setpoint, locale)}</dt>
+              <dd>
+                <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
+                ></span>{t("series_heat_pump_setpoint")}
               </dd>
             {/if}
             {#if hasSupply && selected.supply !== undefined && selected.supply !== null}

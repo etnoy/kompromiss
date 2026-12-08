@@ -137,11 +137,15 @@ export type SupplyStatus = typeof SupplyStatus.Type;
 export const Supply = Schema.Struct({
   entity_id: NullableString,
   status: SupplyStatus,
-  // Smoothed reading, and what the heat curve gives for the temperature sent
-  // and for the real outdoor temperature.
+  // Smoothed reading, what the heat pump aims for (its reported setpoint, or
+  // the heat curve for the temperature sent) and what the heat curve gives
+  // for the real outdoor temperature.
   measured: NullableNumber,
   expected: NullableNumber,
   expected_real: NullableNumber,
+  // The heat pump's reported heating setpoint sensor and its latest reading.
+  setpoint_entity_id: Schema.optional(NullableString),
+  setpoint: Schema.optional(NullableNumber),
 });
 
 export type Supply = typeof Supply.Type;
@@ -269,6 +273,9 @@ export const HistoryRow = Schema.Struct({
   // The measured supply water temperature, averaged over time. Null without
   // a supply sensor.
   supply: Schema.optional(NullableNumber),
+  // The heat pump's reported heating setpoint, averaged over time. Null
+  // without a setpoint sensor.
+  setpoint: Schema.optional(NullableNumber),
   // What the heat curve gives for `told`, only from kompromiss/history.
   supply_expected: Schema.optional(NullableNumber),
   // Keyed by lead in hours, as a string.

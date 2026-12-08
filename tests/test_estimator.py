@@ -20,17 +20,22 @@ TARGET = 21.0
 LIMIT = 10000.0
 
 
-def _run_estimator(true_unexplained, source=HeatSource.SENT, hours=24):
+def _run_estimator(
+    true_unexplained, source=HeatSource.SENT, hours=24, measured=None, delivered=None
+):
     """A house the model describes exactly, apart from some unexplained heat."""
     model = house_model(R, C)
     estimator = DisturbanceEstimator()
     estimator.limit = LIMIT
     heat_sent, heat_real = 4000.0, 2000.0
-    delivered = heat_real if source is HeatSource.REAL else heat_sent
+    if delivered is None:
+        delivered = heat_real if source is HeatSource.REAL else heat_sent
     state = np.array([20.0])
     ad, bd = model.discretize(900.0)
     for step in range(hours * 4):
-        estimator.update(step * 900.0, model, float(state[0]), OUTDOOR, source)
+        estimator.update(
+            step * 900.0, model, float(state[0]), OUTDOOR, source, measured=measured
+        )
         estimator.hold(heat_sent, heat_real)
         state = ad @ state + bd @ np.array([delivered, OUTDOOR, true_unexplained])
     return estimator
@@ -60,6 +65,23 @@ def test_does_not_learn_while_the_heat_pump_follows_neither():
     # The last window closed is the last whole hour.
     start, end = estimator.window
     assert end - start == pytest.approx(3600.0)
+
+
+def test_uses_the_measured_heat_when_the_heat_pump_falls_short():
+    """At its limit the heat pump gives less than the heat for what was sent."""
+    estimator = _run_estimator(
+        300.0, source=HeatSource.MEASURED, measured=3200.0, delivered=3200.0
+    )
+
+    assert estimator.disturbance == pytest.approx(300.0, abs=25)
+    assert estimator.learned
+
+
+def test_without_a_measured_heat_it_does_not_learn():
+    estimator = _run_estimator(300.0, source=HeatSource.MEASURED, delivered=3200.0)
+
+    assert estimator.disturbance == 0.0
+    assert not estimator.learned
 
 
 def test_restarts_after_a_long_gap_instead_of_learning_from_it():
@@ -207,3 +229,55 @@ async def test_summer_heat_that_is_never_delivered_is_not_learned():
 
     assert regulator.get_state().model_learning
     assert regulator.get_state().unexplained_heat == pytest.approx(0.0, abs=1)
+
+
+async def _short_of_the_curve(supply_status, delivered_for, sun=0.0, hours=24):
+    """A heat pump that falls short of what it is told, as its supply shows.
+
+    `delivered_for` turns what the heat pump was told into the outdoor
+    temperature whose heat it really gave, which the supply water shows.
+    """
+    clock = [0.0]
+    regulator = MPCRegulator(clock=lambda: clock[0])
+    regulator.update_parameters_from_options(
+        {"prediction_horizon": 16, "time_step": 1800.0}
+    )
+    state = ControllerState()
+    state.actual_outdoor_temperature = OUTDOOR
+    plant = house_model(R, C)
+    ad, bd = plant.discretize(1800.0)
+    house = plant.steady_state(np.array([(TARGET - OUTDOOR) / R - sun, OUTDOOR, sun]))
+    learned = []
+    for _ in range(hours * 2):
+        state.indoor_temperature = float(house[0])
+        state.supply_status = supply_status
+        regulator.set_state(state)
+        await regulator.async_regulate()
+        state = regulator.get_state()
+        learned.append(state.model_learning)
+        told = state.simulated_outdoor_temperatures[0]["temperature"]
+        delivered = delivered_for(told)
+        heat = regulator._clamped_heat(told if delivered is None else delivered)  # pylint: disable=protected-access
+        house = ad @ house + bd @ np.array([heat, OUTDOOR, sun])
+        state.delivered_outdoor_temperature = delivered
+        clock[0] += 1800.0
+    return regulator, learned
+
+
+async def test_hours_short_of_the_heat_curve_are_learned_from_the_measured_supply():
+    """The supply runs 3 °C under the heat curve; slope -0.7 makes that 4.3 °C."""
+    regulator, learned = await _short_of_the_curve(
+        "colder", lambda told: told + 3.0 / 0.7, sun=500.0
+    )
+
+    assert all(learned[2:])
+    # The shortfall is not mistaken for heat the house loses.
+    assert regulator.get_state().unexplained_heat == pytest.approx(500.0, rel=0.1)
+
+
+async def test_hours_with_hot_water_are_still_not_learned_from():
+    """Far from the heat curve the supply monitor gives no measured heat."""
+    regulator, learned = await _short_of_the_curve("colder", lambda _told: None)
+
+    assert not any(learned)
+    assert regulator.get_state().unexplained_heat == 0.0

@@ -268,13 +268,63 @@ def test_options_choose_which_entities_are_watched():
     service.apply_options(
         {
             const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.HEATING_SETPOINT_SENSOR: "sensor.setpoint",
             const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported",
         }
     )
 
     assert service.tracked_entities() == TrackedEntities(
-        planning=(OUTDOOR, INDOOR), supply="sensor.supply", reported="sensor.reported"
+        planning=(OUTDOOR, INDOOR),
+        supply="sensor.supply",
+        reported="sensor.reported",
+        setpoint="sensor.setpoint",
     )
+
+
+async def test_the_supply_water_between_plans_reaches_the_regulator():
+    """The heat it shows is what the estimator learns from, once per plan."""
+    clock = Clock()
+    # The heat pump heats as if it got the real outdoor temperature, which is
+    # between what was sent and its own heat curve, so it counts as heating.
+    slope, intercept = (
+        const.DEFAULT_HEAT_CURVE_SLOPE,
+        const.DEFAULT_HEAT_CURVE_INTERCEPT,
+    )
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=intercept + slope * -2.0)
+    service = _service(
+        entities, clock=clock, **{const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"}
+    )
+    await service.async_plan()
+    assert service.state.delivered_outdoor_temperature is None
+    for _ in range(15):
+        clock.now += 60.0
+        service.update_supply()
+
+    await service.async_plan()
+
+    assert service.state.delivered_outdoor_temperature == pytest.approx(-2.0)
+
+
+async def test_the_supply_is_judged_against_the_reported_setpoint():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=50.0, setpoint=51.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.HEATING_SETPOINT_SENSOR: "sensor.setpoint",
+        },
+    )
+    await service.async_plan()
+
+    assert service.heating_setpoint == 51.0
+    assert service.supply.expected == pytest.approx(51.0)
+
+    # Another setpoint sensor starts the check over.
+    service.apply_options({const.HEATING_SETPOINT_SENSOR: ""})
+    assert service.heating_setpoint is None
+    assert service.supply.expected is None
 
 
 def test_a_heat_pump_that_reports_another_temperature_is_noticed():

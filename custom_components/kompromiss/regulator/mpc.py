@@ -165,15 +165,16 @@ class MPCParameters:
         return f"MPCParameters({attrs})"
 
 
-# Which heat the heat pump delivered, judged from its supply water.
+# Which heat the heat pump delivered, judged from its supply water. Off the
+# heat curve (on its way to the temperature sent, or short of it at its limit)
+# it delivers the heat the measured supply stands for, when the supply stayed
+# close enough to count as space heating (see supply.py); otherwise unknown.
 _HEAT_SOURCE: Final = {
     SupplyStatus.FOLLOWING: HeatSource.SENT,
-    # On its way to the heat for the temperature sent, so it delivers neither
-    # that heat nor the heat for the real outdoor temperature.
-    SupplyStatus.CATCHING_UP: HeatSource.UNKNOWN,
+    SupplyStatus.CATCHING_UP: HeatSource.MEASURED,
     SupplyStatus.REAL_OUTDOOR: HeatSource.REAL,
-    SupplyStatus.WARMER: HeatSource.UNKNOWN,
-    SupplyStatus.COLDER: HeatSource.UNKNOWN,
+    SupplyStatus.WARMER: HeatSource.MEASURED,
+    SupplyStatus.COLDER: HeatSource.MEASURED,
 }
 
 
@@ -695,6 +696,7 @@ class MPCRegulator(Regulator):
         # Learn from how the house moved since the last run, then plan from
         # the measured indoor temperature and the estimated slab temperature.
         self._estimator.limit = self._parameters.heater_thermal_power
+        delivered = self._state.delivered_outdoor_temperature
         initial_state = self._estimator.update(
             self._clock(),
             model,
@@ -704,6 +706,7 @@ class MPCRegulator(Regulator):
             HeatSource.REAL
             if self._state.handed_back
             else _HEAT_SOURCE.get(self._state.supply_status, HeatSource.SENT),
+            measured=None if delivered is None else self._clamped_heat(delivered),
         )
         disturbance = self._estimator.disturbance
 
