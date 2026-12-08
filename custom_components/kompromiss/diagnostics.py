@@ -1,0 +1,356 @@
+"""The diagnostics file Home Assistant offers under the integration's menu.
+
+It holds what someone helping a user, person or AI agent, needs to tune the
+settings and find faults without access to the user's Home Assistant: the
+settings with their defaults, what the panel shows now, the last two days of
+history with the forecast accuracy, the entities Kompromiss reads and writes,
+and the Repairs issues. A guide at the top explains the model, each setting
+and how to read the rest, so the file can be handed over as it is.
+
+Entity IDs and names stay in: they are needed to make sense of the data.
+Home Assistant's location is left out; the time zone is enough to read prices.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import UTC, datetime
+from typing import Any, Final
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import __version__ as HA_VERSION
+from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.loader import async_get_integration
+
+from . import const
+from .controller import TemperatureController
+from .history import RETENTION, accuracy
+from .settings import SETTINGS, current_settings
+from .status import problems, report, summary
+from .websocket_api import history, snapshot
+
+# Longer lists and dicts in entity attributes, such as a price sensor's prices,
+# are replaced by their length. The plan and prices are already in the file.
+_MAX_ATTRIBUTE_ITEMS: Final = 24
+
+# pylint: disable=line-too-long
+GUIDE: Final[dict[str, Any]] = {
+    "purpose": (
+        "Kompromiss controls a heat pump by telling it a fake outdoor temperature. "
+        "A model predictive controller (MPC) plans that temperature for the hours "
+        "ahead, weighing indoor comfort against electricity prices. This file is "
+        "meant to be read by a person or an AI agent helping to tune the settings "
+        "and find faults."
+    ),
+    "model": [
+        "The house is one thermal mass: C dT/dt = (T_out - T) / R + Q + d. T is indoors, T_out the real outdoor temperature, R the thermal resistance (K/W), C the thermal mass (J/K), Q the heat from the heat pump and d the unexplained heat (sun, people, model error) that Kompromiss learns.",
+        "Told that it is u outside, the heat pump is assumed to deliver what the house loses at u: Q = (target_temperature - u) / R. So the heat pump's own heat curve is assumed to hold the target when it gets the real outdoor temperature.",
+        "A colder u than the real outdoor temperature gives more heat, a warmer u less. offset = u - expected real outdoor temperature; a positive offset holds back heat.",
+        "Because both the heat loss and the heat pump's heat scale with 1/R, R does not move where the house settles in the model; it sets how much heat one degree of offset gives and, with C, how fast the house responds (time constant R*C).",
+        "With floor_heating the heat warms a concrete slab first (floor_thermal_resistance, floor_thermal_capacitance), which warms the room over hours.",
+        "The unexplained heat d is learned once per hour from how far the measured indoor temperature was from the model's prediction. It removes a steady offset; it cannot fix wrong dynamics.",
+        "Each plan step costs: temperature_deviation_penalty * (indoor - target)^2, plus comfort_band_violation_penalty * (degrees outside the band + its square), plus simulated_outdoor_move_penalty * (change in u)^2, plus, with prices, energy_cost_penalty * (step price - mean price of the plan) * kWh. Only price differences count, so prices move heat in time rather than cut it.",
+        "The plan is remade every 15 minutes and whenever a temperature sensor changes. Only its first step is sent.",
+    ],
+    "settings": {
+        const.TARGET_TEMPERATURE: "Indoor temperature the plan aims for (°C).",
+        const.MINIMUM_INDOOR_TEMPERATURE: "Lower edge of the comfort band (°C). Falling below it is expensive in the plan.",
+        const.MAXIMUM_INDOOR_TEMPERATURE: "Upper edge of the comfort band (°C). With prices on, the band is the room the plan has to store heat in cheap hours.",
+        const.ELECTRICITY_PRICE_ENABLED: "Whether the plan follows electricity prices. Without enough prices (8 hours ahead) the plan aims for comfort alone.",
+        const.ELECTRICITY_PRICE_SOURCE: "Where prices come from: nordpool:<area>, tibber or a price sensor. Prices are converted to the currency per kWh.",
+        const.OUTPUT_ENTITY: "Number entity that stands in for the heat pump's outdoor sensor, such as an Ohmigo. Empty: Kompromiss only plans.",
+        const.REPORTED_TEMPERATURE_SENSOR: "Sensor with the outdoor temperature the heat pump says it reads, to check that what was sent arrived (within 1 °C, after 10 minutes).",
+        const.WEATHER_ENTITY: "Weather entity whose hourly forecast gives the real outdoor temperature through the plan. Empty: the plan holds today's reading.",
+        const.SUPPLY_TEMPERATURE_SENSOR: "Sensor on the supply water. Compared with the heat curve to tell whether the heat pump follows what was sent; hours where it follows neither are not learned from.",
+        const.HEAT_CURVE_SLOPE: "Slope of the heat pump's heat curve: supply = intercept + slope * outdoor. Only the supply check uses it, not the plan.",
+        const.HEAT_CURVE_INTERCEPT: "Intercept of the heat curve (°C). Only the supply check uses it.",
+        const.HEATER_THERMAL_POWER: "Most heat the heat pump can deliver (W). Caps the plan's heat and sets the coldest usable u: target - power * R.",
+        const.LOWEST_SIMULATED_TEMPERATURE: "Coldest temperature the plan may send (°C).",
+        const.HIGHEST_SIMULATED_TEMPERATURE: "Warmest temperature the plan may send (°C), below the heat pump's summer mode. When it is really warmer, the real temperature is sent.",
+        const.THERMAL_RESISTANCE: "R, between indoors and outdoors (K/W). 1/R is the heat loss in W per degree of difference, and the heat one degree of offset gives.",
+        const.THERMAL_CAPACITANCE: "C, the thermal mass of the house (J/K). R*C is how fast the house cools with the heat off.",
+        const.FLOOR_HEATING: "Whether the heat goes through a concrete slab (a second model state).",
+        const.FLOOR_THERMAL_RESISTANCE: "Between slab and room (K/W). Only with floor_heating.",
+        const.FLOOR_THERMAL_CAPACITANCE: "Thermal mass of the slab (J/K). Only with floor_heating.",
+        const.PREDICTION_HORIZON: "Number of plan steps. horizon * time_step is how far the plan looks ahead.",
+        const.TIME_STEP: "Length of a plan step (s).",
+        const.OUTDOOR_RAMP_LIMIT: "Most the sent temperature may change between steps (°C).",
+        const.TEMPERATURE_DEVIATION_PENALTY: "Weight on the squared distance from the target, also inside the band. Higher holds the target tighter and leaves less room for prices.",
+        const.COMFORT_BAND_VIOLATION_PENALTY: "Weight on leaving the comfort band. Should stay far above the others.",
+        const.ENERGY_COST_PENALTY: "Weight on price differences times energy. Higher moves more heat to cheap hours. The default suits prices of a few SEK or NOK per kWh; prices in EUR need about ten times more.",
+        const.SIMULATED_OUTDOOR_MOVE_PENALTY: "Weight on the squared change of the sent temperature between steps. Higher gives a smoother, slower plan.",
+    },
+    "reading_the_data": [
+        "Times are UTC ISO strings, or Unix seconds where the key ends in _at. Temperatures are °C, heat W and prices the source's currency per kWh.",
+        "settings lists every setting with its value, default and range; changed is true where the user moved it from the default.",
+        "derived holds figures computed from the settings and the state, such as the time constant and the heat one degree of offset gives.",
+        "panel is what the Kompromiss panel shows now. panel.plan has one row per step ahead: indoor (predicted), floor (slab, with floor heating), power (W), simulated_outdoor (what is sent), offset, outdoor (the forecast real temperature, only with a weather entity) and supply (the heat curve's supply water for what is sent).",
+        "panel.model: unexplained_heat is the learned d in W (positive: heat the model did not expect, such as sun); residual is measured minus predicted indoor temperature over the last hour; learning says whether that hour was learned from.",
+        "panel.supply.status: following (the heat pump follows what was sent), catching_up, real_outdoor (it heats for the real temperature: the output does not reach it), warmer or colder (it follows neither, for example hot water, defrost or a heat curve setting that does not match), waiting or no_sensor.",
+        "panel.reported.status: matching, differs (the heat pump reads something else than was sent), waiting, unavailable or no_sensor.",
+        "history.rows has one row per quarter hour over the last 48 hours: indoor and outdoor (measured means), told (what the heat pump was told), power (the heat the model expects for told, not a measurement), price, supply (measured supply water), supply_expected (the heat curve for told), paused, and predicted, what the plans made 1, 3 and 6 hours earlier expected indoors for that quarter.",
+        "history.accuracy and accuracy_24h compare those forecasts with the measurement. bias is the mean of measured minus predicted, so positive means the house ended up warmer than planned; mean_abs is the mean absolute error.",
+        "Plans made while paused are not in the forecasts, because the heat pump did not get them.",
+    ],
+    "tuning_hints": [
+        "Start with faults: status, problems and repairs. A plan that does not reach the heat pump makes every forecast look wrong.",
+        "With a supply sensor, check panel.supply.status and the history's supply against supply_expected. If they disagree steadily while the heat pump heats normally, heat_curve_slope and heat_curve_intercept do not match the heat pump; fix those before the house model, since mismatched hours are not learned from.",
+        "derived.unexplained_heat_degrees is how many degrees the learned heat moves the house in steady state. If it stays large in one direction for days, the heat pump's own heat curve holds the house warmer (positive) or colder (negative) than the target, or the house gets a lot of free heat. Adjusting the heat pump's curve is the fix; R and C cannot remove it.",
+        "If accuracy is good at 1 hour but the error grows at 3 and 6 hours, the dynamics are off. When the house cools or warms faster than predicted after the heat changes, the time constant R*C is too long: lower C. When slower, raise C. Look at periods where told moved away from outdoor and compare indoor with predicted.",
+        "If the forecasts react hours too early or too late to changes in told with floor heating, adjust floor_thermal_capacitance (slower slab: higher) or floor_thermal_resistance.",
+        "A mean_abs below about 0.2 to 0.3 °C at 3 hours with a small bias is good for a house model this simple.",
+        "If the sent temperature swings back and forth between plans, raise simulated_outdoor_move_penalty or lower outdoor_ramp_limit.",
+        "If prices barely move the heat, raise energy_cost_penalty or widen the comfort band. If the house strays too far from the target, raise temperature_deviation_penalty or narrow the band.",
+        "If heat often sits at heater_thermal_power or u at lowest_simulated_temperature in cold weather, the plan has no room to boost: check heater_thermal_power and thermal_resistance.",
+        "A panel.computation_ms in the thousands means the horizon is long for the hardware; fewer or longer steps help.",
+    ],
+}
+# pylint: enable=line-too-long
+
+
+def _iso(timestamp: float | None) -> str | None:
+    if timestamp is None:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=UTC).isoformat()
+
+
+def _settings(options: dict[str, Any]) -> list[dict[str, Any]]:
+    values = current_settings(options)
+    return [
+        {
+            "key": setting.key,
+            "group": setting.group,
+            "value": values[setting.key],
+            "default": setting.default,
+            "changed": setting.key in options
+            and options[setting.key] != setting.default,
+            "unit": setting.unit,
+            "minimum": setting.minimum,
+            "maximum": setting.maximum,
+        }
+        for setting in SETTINGS
+    ]
+
+
+def _derived(
+    settings: dict[str, Any], controller: TemperatureController | None
+) -> dict[str, Any]:
+    """Figures an agent would otherwise have to work out from the settings."""
+    resistance = float(settings[const.THERMAL_RESISTANCE])
+    capacitance = float(settings[const.THERMAL_CAPACITANCE])
+    target = float(settings[const.TARGET_TEMPERATURE])
+    power = float(settings[const.HEATER_THERMAL_POWER])
+    derived: dict[str, Any] = {
+        "heat_loss_w_per_k": 1 / resistance,
+        "heat_per_degree_offset_w": 1 / resistance,
+        "time_constant_hours": resistance * capacitance / 3600,
+        "plan_length_hours": int(settings[const.PREDICTION_HORIZON])
+        * float(settings[const.TIME_STEP])
+        / 3600,
+        # The range the plan really sends within: no colder than full power
+        # gives, and no warmer than zero heat.
+        "usable_simulated_range": [
+            max(
+                float(settings[const.LOWEST_SIMULATED_TEMPERATURE]),
+                target - power * resistance,
+            ),
+            min(float(settings[const.HIGHEST_SIMULATED_TEMPERATURE]), target),
+        ],
+        "floor_time_constant_hours": (
+            float(settings[const.FLOOR_THERMAL_RESISTANCE])
+            * float(settings[const.FLOOR_THERMAL_CAPACITANCE])
+            / 3600
+            if settings[const.FLOOR_HEATING]
+            else None
+        ),
+    }
+    if controller is not None:
+        state = controller.planning.state
+        unexplained = state.unexplained_heat
+        derived["unexplained_heat_degrees"] = (
+            None if unexplained is None else unexplained * resistance
+        )
+        outdoor = state.actual_outdoor_temperature
+        # What the heat pump would give on its own curve right now.
+        derived["heat_at_real_outdoor_w"] = (
+            None
+            if outdoor is None
+            else min(max((target - outdoor) / resistance, 0.0), power)
+        )
+    return derived
+
+
+def _attribute(value: Any) -> Any:
+    if isinstance(value, (list, tuple, dict)) and len(value) > _MAX_ATTRIBUTE_ITEMS:
+        return f"<{type(value).__name__} of {len(value)} items>"
+    return value
+
+
+def _entity(state: State | None) -> dict[str, Any] | None:
+    if state is None:
+        return None
+    return {
+        "state": state.state,
+        "attributes": {
+            key: _attribute(value) for key, value in state.attributes.items()
+        },
+        "last_changed": state.last_changed.isoformat(),
+        "last_updated": state.last_updated.isoformat(),
+    }
+
+
+def _entities(
+    hass: HomeAssistant, entry: ConfigEntry, controller: TemperatureController | None
+) -> dict[str, Any]:
+    """The entities Kompromiss reads and sets, and its own."""
+    settings = current_settings(dict(entry.options))
+    if controller is not None:
+        outdoor = controller.planning.outdoor_temperature_entity_id
+        indoor = controller.planning.indoor_temperature_entity_ids
+    else:
+        outdoor = entry.data.get(const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
+        indoor = list(entry.data.get(const.INDOOR_TEMPERATURE_SENSOR) or [])
+    price_source = str(settings[const.ELECTRICITY_PRICE_SOURCE] or "")
+    used = {
+        "outdoor": [outdoor] if outdoor else [],
+        "indoor": indoor,
+        "supply": [settings[const.SUPPLY_TEMPERATURE_SENSOR]],
+        "reported": [settings[const.REPORTED_TEMPERATURE_SENSOR]],
+        "output": [settings[const.OUTPUT_ENTITY]],
+        "weather": [settings[const.WEATHER_ENTITY]],
+        # Nord Pool and Tibber are read through their services, not an entity.
+        "price": [price_source] if price_source.startswith("sensor.") else [],
+    }
+    own = sorted(
+        entity.entity_id
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    )
+    return {
+        "used": {
+            role: {
+                entity_id: _entity(hass.states.get(entity_id))
+                for entity_id in entity_ids
+                if entity_id
+            }
+            for role, entity_ids in used.items()
+        },
+        "kompromiss": {
+            entity_id: _entity(hass.states.get(entity_id)) for entity_id in own
+        },
+    }
+
+
+def _repairs(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
+    """This entry's issues in Home Assistant's Repairs."""
+    return [
+        {
+            "issue_id": issue.issue_id,
+            "severity": str(issue.severity) if issue.severity else None,
+            "translation_key": issue.translation_key,
+            "placeholders": issue.translation_placeholders,
+            "active": issue.active,
+            "created": issue.created.isoformat() if issue.created else None,
+        }
+        for issue in ir.async_get(hass).issues.values()
+        if issue.domain == const.DOMAIN
+        and issue.issue_id.endswith(f"_{entry.entry_id}")
+    ]
+
+
+def _status(controller: TemperatureController) -> dict[str, Any]:
+    described = report(controller)
+    return {
+        "status": str(described.status),
+        "reason": described.reason,
+        "detail": described.detail,
+        "note": described.note,
+        "summary": summary(described, "en"),
+    }
+
+
+def _panel(
+    hass: HomeAssistant, entry: ConfigEntry, controller: TemperatureController
+) -> dict[str, Any]:
+    panel = snapshot(
+        entry, controller, hass.data.get(const.DOMAIN, {}).get("panel_version")
+    )
+    # The settings have their own section, with defaults.
+    panel.pop("settings", None)
+    panel.pop("definitions", None)
+    panel["solved_at_iso"] = _iso(panel["solved_at"])
+    panel["next_plan_at_iso"] = _iso(panel["next_plan_at"])
+    panel["outdoor_forecast"] = [
+        {"time": _iso(point.time), "temperature": point.temperature}
+        for point in controller.planning.state.outdoor_forecast
+    ]
+    return panel
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> dict[str, Any]:
+    """Everything needed to tune Kompromiss and find what is wrong."""
+    now = time.time()
+    integration = await async_get_integration(hass, const.DOMAIN)
+    options = dict(entry.options)
+    settings = current_settings(options)
+    controller = hass.data.get(const.DOMAIN, {}).get(entry.entry_id)
+    if not isinstance(controller, TemperatureController):
+        controller = None
+
+    result: dict[str, Any] = {
+        "guide": GUIDE,
+        "generated_at": now,
+        "generated_at_iso": _iso(now),
+        "versions": {
+            "kompromiss": str(integration.version),
+            "home_assistant": HA_VERSION,
+        },
+        "system": {
+            "time_zone": hass.config.time_zone,
+            "language": hass.config.language,
+            "temperature_unit": hass.config.units.temperature_unit,
+        },
+        "entry": {
+            "title": entry.title,
+            "version": entry.version,
+            "minor_version": entry.minor_version,
+            "state": str(entry.state),
+            "data": dict(entry.data),
+            "options": options,
+        },
+        "loaded": controller is not None,
+        "settings": _settings(options),
+        "derived": _derived(settings, controller),
+        "repairs": _repairs(hass, entry),
+        "entities": _entities(hass, entry, controller),
+    }
+    if controller is None:
+        return result
+
+    recent = history(controller, RETENTION / 3600)
+    last_day = [
+        row
+        for row in recent["rows"]
+        if datetime.fromisoformat(row["end"]).timestamp() > now - 24 * 3600
+    ]
+    result |= {
+        "status": _status(controller),
+        "problems": [
+            {
+                "status": str(problem.status),
+                "reason": problem.reason,
+                "values": problem.values,
+                "detail": problem.detail,
+            }
+            for problem in problems(controller, now)
+        ],
+        "panel": _panel(hass, entry, controller),
+        "learned_heat": controller.planning.learned_heat(),
+        "history": recent | {"accuracy_24h": accuracy(last_day)},
+    }
+    return result

@@ -331,6 +331,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if self._stored is not None:
             self._regulator.restore_learned_heat(self._stored)
 
+    def learned_heat(self) -> dict[str, Any] | None:
+        """The learned heat and the model it belongs to, as kept over a
+        restart; None before the first plan."""
+        return self._regulator.learned_heat()
+
     async def async_clear_learned_heat(self) -> None:
         """Forget the learned heat, also in storage."""
         self._regulator.clear_learned_heat()

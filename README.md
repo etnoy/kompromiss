@@ -83,6 +83,17 @@ cards:
     name: Control the heat pump
 ```
 
+# Diagnostics
+To get help tuning Kompromiss or finding a fault, download its diagnostics: open Kompromiss under Settings, Devices & services, open the menu (⋮) and choose Download diagnostics. The JSON file holds what someone without access to your Home Assistant needs:
+
+* every setting with its default and range, and figures worked out from them, such as the house's time constant and the heat one degree of offset gives
+* the status, current faults and Repairs issues
+* what the panel shows now: the plan, the readings, the supply water and reported temperature checks, and the heat the model has learned
+* the last 48 hours of history, with the forecasts made 1, 3 and 6 hours ahead and how far off they were
+* the state of every entity Kompromiss reads or sets, and of its own
+
+The file starts with a guide that explains the model, each setting and how to read the rest, so you can hand it as it is to an AI assistant and ask it to suggest better settings or to explain what goes wrong. It contains your entity IDs and names, but not your location or any password or token.
+
 # Compatibility
 Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.
 
