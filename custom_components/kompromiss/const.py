@@ -12,35 +12,10 @@ DEFAULT_MINIMUM_INDOOR_TEMPERATURE = 19.5
 MAXIMUM_INDOOR_TEMPERATURE = "maximum_indoor_temperature"
 DEFAULT_MAXIMUM_INDOOR_TEMPERATURE = 22.0
 
-TEMPERATURE_DEVIATION_PENALTY = "temperature_deviation_penalty"
-# Inside the comfort band only a weak pull draws the house toward the target, so
-# small deviations do not make the plan cut or boost the heat
-DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 10.0
-# The default before the comfort band had an upper edge, when this weight alone
-# held the house at the target
-PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY = 100.0
-
-COMFORT_BAND_VIOLATION_PENALTY = "comfort_band_violation_penalty"
-DEFAULT_COMFORT_BAND_VIOLATION_PENALTY = 10000.0
-
-# A detached house losing 200 W per degree between indoors and outdoors
-THERMAL_RESISTANCE = "thermal_resistance"
-DEFAULT_THERMAL_RESISTANCE = 0.005
-# About 5.6 kWh per degree, so the house cools with a time constant of about
-# 28 hours (R * C) when the heat is off
-THERMAL_CAPACITANCE = "thermal_capacitance"
-DEFAULT_THERMAL_CAPACITANCE = 2.0e7
-
-# Floor heating in a concrete slab: the heat pump warms the slab, the slab
-# warms the room. About 1600 W per degree between slab and room (150 m² at
-# roughly 11 W/m²K) and about 4 kWh per degree in the slab, so the slab takes
-# around 2.5 hours (R * C) to follow a change.
+# Radiators or floor heating: which prior the house model starts from (see
+# regulator/house.py). Everything else about the house is learned.
 FLOOR_HEATING = "floor_heating"
 DEFAULT_FLOOR_HEATING = False
-FLOOR_THERMAL_RESISTANCE = "floor_thermal_resistance"
-DEFAULT_FLOOR_THERMAL_RESISTANCE = 0.0006
-FLOOR_THERMAL_CAPACITANCE = "floor_thermal_capacitance"
-DEFAULT_FLOOR_THERMAL_CAPACITANCE = 1.5e7
 
 ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
@@ -57,9 +32,6 @@ ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE = 8
 
 ELECTRICITY_PRICE_UPDATE_INTERVAL = 60 * 60  # 1 hour in seconds
 ELECTRICITY_PRICE_TIME_STEP = 900  # 15 minutes in seconds
-
-HEATER_THERMAL_POWER = "heater_thermal_power"
-DEFAULT_HEATER_THERMAL_POWER = 10000.0
 
 # Optional sensor on the supply water, used to check that the heat pump
 # follows the temperature Kompromiss sends
@@ -81,8 +53,9 @@ DEFAULT_REPORTED_TEMPERATURE_SENSOR = ""
 # The heat pump's heat curve: supply water temperature = intercept + slope *
 # outdoor temperature. The supply check uses it, with the maximum supply
 # temperature it sets the coldest temperature the plan sends, and with prices
-# the plan uses it to count how much electricity each kWh of heat takes. The
-# plan's heat model assumes the curve is tuned to hold the target temperature.
+# the plan uses it to count how much electricity each kWh of heat takes. With a
+# supply or setpoint sensor the plan learns the curve the heat pump really
+# follows, and these only stand in until it has.
 HEAT_CURVE_SLOPE = "heat_curve_slope"
 DEFAULT_HEAT_CURVE_SLOPE = -0.7
 HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
@@ -124,29 +97,32 @@ DEFAULT_TIME_STEP = 900.0
 OUTDOOR_RAMP_LIMIT = "outdoor_ramp_limit"
 DEFAULT_OUTDOOR_RAMP_LIMIT = 4.0
 
-ENERGY_COST_PENALTY = "energy_cost_penalty"
-# Scaled for prices per kWh in a currency like SEK or NOK, where an evening peak
-# is a few kronor above the night. With EUR prices, about ten times higher.
-DEFAULT_ENERGY_COST_PENALTY = 500.0
-# The default while prices were read per MWh, so it acted a thousand times
-# stronger than its value
-PREVIOUS_DEFAULT_ENERGY_COST_PENALTY = 5.0
-
 LOWEST_SIMULATED_TEMPERATURE = "lowest_simulated_temperature"
 DEFAULT_LOWEST_SIMULATED_TEMPERATURE = -30.0
 HIGHEST_SIMULATED_TEMPERATURE = "highest_simulated_temperature"
 # 20 degrees is often where summer mode kicks in, so let's put 19 as the max
 DEFAULT_HIGHEST_SIMULATED_TEMPERATURE = 19.0
-SIMULATED_OUTDOOR_MOVE_PENALTY = "simulated_outdoor_move_penalty"
-# Scaled with the weak target weight; larger values make the plan ramp down so
-# slowly after heating a cold house that it overshoots the target
-DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY = 10.0
-PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY = 50.0
 
-# Signals for MPC parameter changes
-SIGNAL_MPC_WEIGHT_TEMP_DEVIATION_CHANGED = (
-    "kompromiss_mpc_weight_temp_deviation_changed"
-)
-SIGNAL_MPC_WEIGHT_COMFORT_VIOLATION_CHANGED = (
-    "kompromiss_mpc_weight_comfort_violation_changed"
+# One slider from comfort (0) to savings (100): how much distance from the
+# target the plan accepts to move heat to cheaper hours. Replaces the four
+# optimizer weights of options version 5.
+SAVINGS = "savings"
+DEFAULT_SAVINGS = 50.0
+# Let the plan move the heat pump only as far as its forecasts have earned.
+# Off gives the plan the full range from the start.
+LEARNING_GATE = "learning_gate"
+DEFAULT_LEARNING_GATE = True
+
+# Options that options version 6 replaced with the learned house model and the
+# savings slider. Kept by name for the migrations that remove them.
+REMOVED_OPTIONS = (
+    "thermal_resistance",
+    "thermal_capacitance",
+    "floor_thermal_resistance",
+    "floor_thermal_capacitance",
+    "heater_thermal_power",
+    "temperature_deviation_penalty",
+    "comfort_band_violation_penalty",
+    "energy_cost_penalty",
+    "simulated_outdoor_move_penalty",
 )

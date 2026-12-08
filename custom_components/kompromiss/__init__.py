@@ -8,13 +8,8 @@ from .const import (
     ELECTRICITY_PRICE_AREA,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
-    ENERGY_COST_PENALTY,
     INDOOR_TEMPERATURE_SENSOR,
-    PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
-    PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
-    PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
-    SIMULATED_OUTDOOR_MOVE_PENALTY,
-    TEMPERATURE_DEVIATION_PENALTY,
+    REMOVED_OPTIONS,
 )
 from .controller import TemperatureController
 from .history import PlanHistory, history_store
@@ -22,7 +17,7 @@ from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
 from .repositories import (
     IssueRepository,
-    LearnedHeatRepository,
+    LearnedModelRepository,
     NotificationRepository,
     Repositories,
 )
@@ -42,37 +37,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     if config_entry.version > 1:
         return False
 
-    # An entry still holding an old default gets the new one; a weight the
-    # user chose is kept.
-    steps = {
-        # The comfort band gained an upper edge and the target weight a lower
-        # default.
-        2: {
-            TEMPERATURE_DEVIATION_PENALTY: (
-                PREVIOUS_DEFAULT_TEMPERATURE_DEVIATION_PENALTY
-            ),
-        },
-        # Prices are read per kWh instead of per MWh, so the energy weight
-        # needs a larger default to mean the same, and the steady output
-        # weight a smaller one to match the weaker target weight.
-        3: {
-            ENERGY_COST_PENALTY: PREVIOUS_DEFAULT_ENERGY_COST_PENALTY,
-            SIMULATED_OUTDOOR_MOVE_PENALTY: (
-                PREVIOUS_DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY
-            ),
-        },
-    }
-    for minor_version, old_defaults in steps.items():
-        if config_entry.minor_version >= minor_version:
-            continue
-        options = dict(config_entry.options)
-        for key, old_default in old_defaults.items():
-            if options.get(key) == old_default:
-                del options[key]
-        hass.config_entries.async_update_entry(
-            config_entry, options=options, minor_version=minor_version
-        )
-
     # The indoor sensor became a list of sensors.
     if config_entry.minor_version < 4:
         data = dict(config_entry.data)
@@ -89,6 +53,20 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             config_entry,
             options=_price_source_options(hass, dict(config_entry.options)),
             minor_version=5,
+        )
+
+    # The house model is learned and one savings slider replaces the
+    # optimizer's weights, so the thermal settings, the heat pump's power and
+    # the weights go. Whatever older versions changed about them goes too.
+    if config_entry.minor_version < 6:
+        hass.config_entries.async_update_entry(
+            config_entry,
+            options={
+                key: value
+                for key, value in config_entry.options.items()
+                if key not in REMOVED_OPTIONS
+            },
+            minor_version=6,
         )
 
     return True
@@ -189,6 +167,6 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
     async_remove_panel(hass, config_entry.entry_id, removing=True)
     await history_store(hass, config_entry.entry_id).async_remove()
-    await LearnedHeatRepository(hass, config_entry.entry_id).async_remove()
+    await LearnedModelRepository(hass, config_entry.entry_id).async_remove()
     IssueRepository(hass, config_entry.entry_id).clear()
     NotificationRepository(hass, config_entry.entry_id).dismiss()

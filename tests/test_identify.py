@@ -1,0 +1,119 @@
+"""Fitting the house to its history, against a prior, judged by forecasts.
+
+The history comes from a simulated house with a heat pump that lags, sun by
+day and a thermometer that reads tenths: things the model leaves out.
+"""
+
+import pytest
+
+from custom_components.kompromiss.regulator.house import (
+    HouseModel,
+    HouseParameters,
+    prior,
+)
+from custom_components.kompromiss.regulator.identify import (
+    SupplyCurve,
+    better_than_prior,
+    fit_supply_curve,
+    identify,
+)
+from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
+
+SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
+# A floor a little slower and leakier than the prior.
+FLOOR = HouseParameters(
+    water=0.06, emitter_room=0.15, room_emitter=0.45, room_outdoor=0.06
+)
+
+
+def _history(parameters, days=4.0, amplitude=4.0, pump=None, **options):
+    house = SimulatedHouse(
+        parameters,
+        pump=pump or HeatPump(slope=-0.7, intercept=35.0),
+        outdoor_mean=-2.0,
+        sun=0.05,
+    )
+    house.settle(house.outdoor(), 72)
+    return run(house, stepped(amplitude, 6.0), int(days * 96), **options)
+
+
+@pytest.fixture(scope="module")
+def floor_fit():
+    rows = _history(FLOOR)
+    return identify(rows, prior(True), SETTINGS, budget=200)
+
+
+def test_the_supply_curve_is_read_from_the_supply_sensor():
+    rows = _history(FLOOR, days=2.0, pump=HeatPump(slope=-0.9, intercept=40.0))
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "measured"
+    assert curve.slope == pytest.approx(-0.9, abs=0.1)
+    assert curve.intercept == pytest.approx(40.0, abs=1.5)
+
+
+def test_without_a_supply_sensor_the_setpoint_will_do():
+    rows = _history(
+        FLOOR,
+        days=2.0,
+        pump=HeatPump(slope=-0.9, intercept=40.0),
+        supply_sensor=False,
+        setpoint_sensor=True,
+    )
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "setpoint"
+    assert curve.slope == pytest.approx(-0.9, abs=0.05)
+
+
+def test_without_either_the_settings_stand():
+    rows = _history(FLOOR, days=1.0, supply_sensor=False)
+
+    assert fit_supply_curve(rows, SETTINGS) is SETTINGS
+
+
+def test_a_day_is_not_enough():
+    rows = _history(FLOOR, days=0.5)
+
+    result = identify(rows, prior(True), SETTINGS, budget=20)
+
+    assert result["status"] == "not_enough_data"
+
+
+def test_the_fit_finds_the_house(floor_fit):
+    assert floor_fit["status"] == "ok"
+    fitted = HouseModel(HouseParameters.from_dict(floor_fit["parameters"]))
+    truth = HouseModel(FLOOR)
+
+    assert fitted.supply_gain() == pytest.approx(truth.supply_gain(), rel=0.15)
+    assert floor_fit["confidence"] == "high"
+
+
+def test_the_fit_forecasts_better_than_the_prior_and_than_no_change(floor_fit):
+    six_hours = floor_fit["skill"][-1]
+
+    assert better_than_prior(floor_fit)
+    assert six_hours["mean_abs"] < 0.5 * six_hours["no_change_mean_abs"]
+
+
+def test_with_no_variation_the_fit_is_not_trusted():
+    house = SimulatedHouse(FLOOR, outdoor_mean=-2.0, outdoor_swing=0.5)
+    house.settle(house.outdoor(), 72)
+    rows = run(house, lambda h: h.outdoor(), 2 * 96)
+
+    result = identify(rows, prior(True), SETTINGS, budget=60)
+
+    assert result["confidence"] == "low"
+
+
+def test_a_fit_no_better_than_the_prior_is_not_used():
+    result = {
+        "status": "ok",
+        "skill": [{"mean_abs": 0.5}],
+        "prior_skill": [{"mean_abs": 0.4}],
+    }
+
+    assert not better_than_prior(result)
+    assert not better_than_prior({"status": "not_enough_data"})

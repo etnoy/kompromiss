@@ -22,7 +22,7 @@
   import {
     formatClock,
     formatNumber,
-    formatPower,
+    formatHeat,
     formatSigned,
     formatTemperature,
   } from "../format.js";
@@ -145,7 +145,7 @@
 
   // What the heat pump was told before now, and what the plan sends after.
   const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
-  const power = $derived(segments(steps, (step) => step.power));
+  const heat = $derived(segments(steps, (step) => step.heat));
 
   // What the heat curve gave for what the heat pump was told before now, and
   // what the supply sensor measured.
@@ -283,10 +283,9 @@
     ),
   );
 
-  const powerScale = $derived.by(() => {
-    const kilowatts = definedValues(power).map((value) => value / 1000);
-
-    return scale([0, ...kilowatts], 1, SHORT);
+  const heatScale = $derived.by(() => {
+    // Percent of what holds the target; 100 % is always in view.
+    return scale([0, 100, ...definedValues(heat)], 10, SHORT);
   });
 
   const priceScale = $derived(scale(definedValues(price), 0.1, SHORT));
@@ -471,7 +470,7 @@
               `${t("series_heat_pump_setpoint")} ${formatTemperature(selected.supply_setpoint, locale)}`,
             ]
           : []),
-        `${t("series_power_estimated")} ${formatPower(selected.power, locale)}`,
+        `${t("series_heat_estimated")} ${formatHeat(selected.heat, locale)}`,
       ].join(", ");
     }
 
@@ -486,7 +485,7 @@
         : []),
       `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
       `${t("series_supply")} ${formatTemperature(selected.supply ?? null, locale)}`,
-      `${t("series_power")} ${formatPower(selected.power, locale)}`,
+      `${t("series_heat")} ${formatHeat(selected.heat, locale)}`,
     ].join(", ");
   });
 
@@ -833,14 +832,14 @@
 
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
-        <h3>{t("panel_power")}, kW</h3>
+        <h3>{t("panel_heat")}, %</h3>
       </figcaption>
       <svg {width} height={SHORT} aria-hidden="true">
-        {@render grid(powerScale.ticks, powerScale.y, SHORT)}
+        {@render grid(heatScale.ticks, heatScale.y, SHORT)}
         {@render past(SHORT)}
-        {#each power as item, index (item.start)}
+        {#each heat as item, index (item.start)}
           {#if item.value !== null && item.value > 0}
-            {@const rect = bar(item, powerScale.y, SHORT)}
+            {@const rect = bar(item, heatScale.y, SHORT)}
             <rect
               x={rect.x}
               y={rect.y}
@@ -1026,10 +1025,10 @@
                 )}
               </dd>
             {/if}
-            <dt>{formatPower(selected.power, locale)}</dt>
+            <dt>{formatHeat(selected.heat, locale)}</dt>
             <dd>
               <span class="kmp-key block" style:color="var(--kmp-heat)"
-              ></span>{t("series_power_estimated")}
+              ></span>{t("series_heat_estimated")}
             </dd>
             {#if selectedPrice !== undefined && selectedPrice !== null}
               <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
@@ -1079,10 +1078,10 @@
                 )}
               </dd>
             {/if}
-            <dt>{formatPower(selected.power, locale)}</dt>
+            <dt>{formatHeat(selected.heat, locale)}</dt>
             <dd>
               <span class="kmp-key block" style:color="var(--kmp-heat)"
-              ></span>{t("series_power")}
+              ></span>{t("series_heat")}
             </dd>
             {#if selectedPrice !== undefined && selectedPrice !== null}
               <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>

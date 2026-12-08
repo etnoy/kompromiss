@@ -15,53 +15,10 @@
       "init": {
         "title": "Kompromiss-inställningar",
         "menu_options": {
-          "mpc": "MPC-styrparametrar",
-          "heater": "Värmepump-inställningar",
+          "comfort": "Komfort och besparing",
           "output": "Inställningar för simulerad utetemperatur",
           "pricing": "Elprisinställningar",
-          "thermal": "Termiska modellparametrar"
-        }
-      },
-      "thermal": {
-        "title": "Termiska modellparametrar",
-        "description": "Konfigurera de termiska egenskaperna för din byggnad och värmesystem.",
-        "data": {
-          "thermal_resistance": "Termiskt motstånd rum (rum  ute)",
-          "thermal_capacitance": "Termisk kapacitans rum"
-        },
-        "data_description": {
-          "thermal_resistance": "Termiskt motstånd mellan rum och utomhusmiljö (K/W).",
-          "thermal_capacitance": "Termisk massa hos rummet/byggnaden (J/K)."
-        }
-      },
-      "mpc": {
-        "title": "MPC-styrparametrar",
-        "description": "Konfigurera parametrar och kostnadsvikter för modellprediktiv styrning.",
-        "data": {
-          "prediction_horizon": "Prediktionshorisont",
-          "time_step": "Tidssteg",
-          "temperature_deviation_penalty": "Vikt för straff vid temperaturavvikelse",
-          "comfort_band_violation_penalty": "Vikt för straff vid komfortgränsöverträdelse",
-          "energy_cost_penalty": "Vikt för straff vid energikostnad",
-          "simulated_outdoor_move_penalty": "Vikt för straff vid simulerad uteförändring"
-        },
-        "data_description": {
-          "prediction_horizon": "Antal tidssteg att förutsäga framåt i MPC-optimering.",
-          "time_step": "Varaktighet för varje MPC-prediktionssteg (sekunder).",
-          "temperature_deviation_penalty": "Svag dragning mot målet inom komfortintervallet. Högre = reagerar på mindre avvikelser.",
-          "comfort_band_violation_penalty": "Stort straff för att bryta mot min/max-gränser. Bör vara mycket högre än avvikelsestraffet.",
-          "energy_cost_penalty": "Vikt på elkostnad. Högre = mer aggressiv energibesparing.",
-          "simulated_outdoor_move_penalty": "Straffar snabba förändringar i styrningen. Högre = jämnare drift."
-        }
-      },
-      "heater": {
-        "title": "Värmepump-inställningar",
-        "description": "Konfigurera värmepumpsparametrar.",
-        "data": {
-          "heater_thermal_power": "Värmepumpens maximala termiska effekt"
-        },
-        "data_description": {
-          "heater_thermal_power": "Maximal värmeavgivning från värmepumpen (W)."
+          "advanced": "Avancerat"
         }
       },
       "output": {
@@ -69,13 +26,11 @@
         "description": "Konfigurera utdataområde och beteende för simulerad utetemperatur.",
         "data": {
           "lowest_simulated_temperature": "Lägsta simulerade temperatur",
-          "highest_simulated_temperature": "Högsta simulerade temperatur",
-          "simulated_outdoor_move_penalty": "Vikt för straff vid simulerad uteförändring"
+          "highest_simulated_temperature": "Högsta simulerade temperatur"
         },
         "data_description": {
           "lowest_simulated_temperature": "Minimivärde för simulerad utetemperatur (°C).",
-          "highest_simulated_temperature": "Maximivärde för simulerad utetemperatur (°C).",
-          "simulated_outdoor_move_penalty": "Straffar snabba förändringar i styrningen. Högre = jämnare drift."
+          "highest_simulated_temperature": "Maximivärde för simulerad utetemperatur (°C)."
         }
       },
       "pricing": {
@@ -88,6 +43,34 @@
         "data_description": {
           "electricity_price_enabled": "Aktivera elprisstyrning.",
           "electricity_price_source": "Var priserna kommer från: ett elområde i den officiella Nord Pool-integrationen, den officiella Tibber-integrationen eller en sensor med dagens och morgondagens priser, som Nordpool från HACS eller Energi Data Service."
+        }
+      },
+      "comfort": {
+        "title": "Komfort och besparing",
+        "description": "Hur mycket komfort planen får byta mot billigare el, och hur huset värms. Allt annat om huset lärs in från dess historik.",
+        "data": {
+          "savings": "Besparing",
+          "floor_heating": "Golvvärme"
+        },
+        "data_description": {
+          "savings": "0 håller måltemperaturen vad elen än kostar; 100 använder hela komfortintervallet för att flytta värme till billigare timmar.",
+          "floor_heating": "På när värmen går till en betongplatta, av för radiatorer. Husmodellen börjar från vad som är typiskt för vardera och lär sig resten."
+        }
+      },
+      "advanced": {
+        "title": "Avancerat",
+        "description": "Hur långt fram och hur fint planen tittar.",
+        "data": {
+          "prediction_horizon": "Planeringshorisont",
+          "time_step": "Tidssteg",
+          "outdoor_ramp_limit": "Ändringsgräns",
+          "learning_gate": "Förtjäna inflytande"
+        },
+        "data_description": {
+          "prediction_horizon": "Antal tidssteg som planen tittar framåt.",
+          "time_step": "Längden på varje tidssteg (sekunder).",
+          "outdoor_ramp_limit": "Det mesta den skickade temperaturen får ändras mellan två steg (°C).",
+          "learning_gate": "Låt planen styra värmepumpen bara så långt som dess prognoser har förtjänat. Av ger den hela intervallet från början."
         }
       }
     }
@@ -109,9 +92,6 @@
       "electricity_price": {
         "name": "Elpris"
       },
-      "projected_thermal_power": {
-        "name": "Prognostiserad värmeeffekt"
-      },
       "projected_indoor_temperature": {
         "name": "Prognostiserad inomhustemperatur"
       },
@@ -131,6 +111,9 @@
       },
       "summary": {
         "name": "Sammanfattning"
+      },
+      "projected_heat": {
+        "name": "Planerad värme"
       }
     },
     "number": {

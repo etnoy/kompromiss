@@ -65,6 +65,14 @@
     return isMessageKey(key) ? t(key) : "";
   });
 
+  // The named ends of a slider, such as comfort and savings.
+  const ends = $derived.by(() => {
+    const low = `${definition.key}_low`;
+    const high = `${definition.key}_high`;
+
+    return [isMessageKey(low) ? t(low) : "", isMessageKey(high) ? t(high) : ""];
+  });
+
   const fallback = $derived.by(() => {
     // Only numbers have a default worth showing.
     if (definition.kind !== "number" && definition.kind !== "integer") {
@@ -110,6 +118,36 @@
         <small id="{id}-help" class="hint">{help}</small>
       </span>
     </label>
+  </div>
+{:else if definition.kind === "slider"}
+  <!-- One trade-off with two ends, so the ends are named and the number is
+       secondary. -->
+  <div
+    class="kmp-field wide kmp-slider"
+    class:changed
+    class:invalid={error !== null}
+  >
+    <label for={id}>{label}</label>
+    <input
+      {id}
+      type="range"
+      min={definition.minimum ?? 0}
+      max={definition.maximum ?? 100}
+      step={definition.step ?? 1}
+      value={Number(value)}
+      aria-describedby="{id}-help"
+      aria-valuetext={formatNumber(Number(value), locale, 0)}
+      oninput={(event) => onchange(event.currentTarget.value)}
+    />
+    <div class="kmp-slider-ends" aria-hidden="true">
+      <span>{ends[0]}</span>
+      <output for={id}>{formatNumber(Number(value), locale, 0)}</output>
+      <span>{ends[1]}</span>
+    </div>
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+    <small id="{id}-help" class="hint">{help}</small>
   </div>
 {:else if definition.kind === "sensors"}
   <IndoorSensorsField

@@ -304,8 +304,9 @@ export class PanelSession {
       }),
     );
   }
-  // The subscription sends a snapshot with the cleared value.
-  clearLearnedHeat() {
+  // Forget what was learned about the house. The subscription then sends a
+  // snapshot planned from the prior.
+  clearLearned() {
     const connection = this.connection;
     const entryId = get(this.state).selected;
     return Effect.runPromise(
@@ -313,7 +314,7 @@ export class PanelSession {
         return connection && entryId
           ? yield* request(
               connection,
-              { type: "kompromiss/clear_learned_heat", entry_id: entryId },
+              { type: "kompromiss/clear_learned", entry_id: entryId },
               Schema.Null,
             )
           : yield* new NotConnected({ message: "Not connected" });

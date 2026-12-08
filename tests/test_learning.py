@@ -1,0 +1,98 @@
+"""Trust is earned by forecasts; the fit runs now and then off the loop."""
+
+import pytest
+
+from custom_components.kompromiss.history import PlanHistory, Sample
+from custom_components.kompromiss.learning import (
+    FULL_TRUST_COUNT,
+    HouseLearning,
+    offset_swing,
+    trust_from,
+)
+from custom_components.kompromiss.regulator.mpc import MPCRegulator, authority
+
+START = 1_800_000_000.0
+
+
+def _judged(skill, count):
+    return [{"lead": 6, "count": count, "skill": skill}]
+
+
+def test_no_forecasts_earn_no_trust():
+    assert trust_from(_judged(None, 0)) == 0.0
+
+
+def test_trust_grows_with_skill_and_with_how_many_forecasts_show_it():
+    assert trust_from(_judged(0.15, FULL_TRUST_COUNT)) == pytest.approx(0.5)
+    assert trust_from(_judged(0.3, FULL_TRUST_COUNT // 2)) == pytest.approx(0.5)
+    assert trust_from(_judged(0.6, 10 * FULL_TRUST_COUNT)) == 1.0
+    # Worse than assuming nothing changes earns nothing.
+    assert trust_from(_judged(-0.2, FULL_TRUST_COUNT)) == 0.0
+
+
+def test_authority_grows_from_a_few_degrees_to_unlimited():
+    assert authority(0.0) == pytest.approx(3.0)
+    assert authority(0.5) == pytest.approx(3.0 * 10**0.5)
+    assert authority(1.0) == float("inf")
+
+
+def test_the_swing_is_the_spread_of_what_was_sent_around_the_outdoors():
+    rows = [{"told": -2.0 + (index % 2) * 4.0, "outdoor": -2.0} for index in range(40)]
+
+    assert offset_swing(rows) == pytest.approx(4.0)
+    assert offset_swing([]) == 0.0
+
+
+class FakePlanning:
+    def __init__(self) -> None:
+        self.regulator = MPCRegulator()
+        self.trust = None
+        self.applied = []
+
+    def set_trust(self, trust, probe):
+        self.trust = (trust, probe)
+
+    async def async_apply_fit(self, result):
+        self.applied.append(result)
+        return True
+
+
+def _steady_history(hours):
+    history = PlanHistory()
+    for quarter in range(int(hours * 4)):
+        history.record(
+            START + quarter * 900,
+            Sample(
+                indoor=21.0,
+                outdoor=-2.0,
+                told=-2.0,
+                heat=100.0,
+                price=None,
+                paused=False,
+            ),
+            plan=None,
+            time_step=900,
+        )
+    return history
+
+
+def test_a_house_told_the_same_all_along_is_probed():
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(12), planning)
+
+    judged = learning.update_trust(START + 12 * 3600)
+
+    assert judged["swing"] == 0.0
+    assert planning.trust == (0.0, True)
+
+
+async def test_too_little_history_is_not_fitted(hass, monkeypatch):
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(12), planning)
+
+    result = await learning.async_refresh(hass)
+
+    assert result["status"] == "not_enough_data"
+    assert planning.applied == []
+    assert learning.result is result

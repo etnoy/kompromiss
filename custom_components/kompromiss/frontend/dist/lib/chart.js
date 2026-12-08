@@ -247,14 +247,14 @@ export function timeline(history, plan, lead, pastHours) {
         start: iso(start),
         end: iso(end),
         indoor: row.indoor,
-        power: row.power,
+        heat: row.heat,
         simulated_outdoor: row.told,
         offset:
           row.told === null || row.outdoor === null
             ? null
             : row.told - row.outdoor,
         outdoor: row.outdoor,
-        floor: null,
+        emitter: null,
         supply: row.supply_expected ?? null,
         supply_measured: row.supply ?? null,
         supply_setpoint: row.setpoint ?? null,

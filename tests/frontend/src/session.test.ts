@@ -30,7 +30,7 @@ function snapshot(entryId: string) {
       outdoor: -3,
       simulated_outdoor: null,
       offset: null,
-      power: null,
+      heat: null,
     },
     plan: [],
     reported: {
@@ -46,7 +46,18 @@ function snapshot(entryId: string) {
       expected: null,
       expected_real: null,
     },
-    model: { unexplained_heat: null, residual: null, learning: null },
+    savings: 50,
+    learning: {
+      fitted: false,
+      model: { supply_gain: 0.5, fast_hours: 0.3, slow_hours: 14 },
+      supply_curve: { slope: -0.7, intercept: 35, source: "settings" },
+      trust: 0,
+      authority: 3,
+      probing: false,
+      filter: { emitter: 30, disturbance: 0 },
+      fit: null,
+      accuracy: null,
+    },
     readiness: [],
     prices: [],
     price: {
@@ -430,8 +441,8 @@ void test("clearing the learned heat is sent for the selected entry", async () =
   const { connection, session } = connected();
   await subscribed(connection, "a");
 
-  await session.clearLearnedHeat();
+  await session.clearLearned();
 
-  assert.ok(connection.log.includes("kompromiss/clear_learned_heat"));
+  assert.ok(connection.log.includes("kompromiss/clear_learned"));
   await session.dispose();
 });

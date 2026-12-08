@@ -33,13 +33,13 @@ from homeassistant.helpers.start import async_at_started
 from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
 from .history import PlanHistory, Sample
 from .issues import IssueTracker, active
+from .learning import HouseLearning
 from .models import ElectricityPriceData, OutputCommand
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
 from .state import ControllerState
 from .status import cold_room_notice, problems
-from .suggestions import SettingsSuggestions
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,11 +65,6 @@ def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
     return None
 
 
-def _first(steps: list[dict[str, Any]] | None) -> float | None:
-    """The value of a plan's first step, which is the model's state now."""
-    return float(steps[0]["temperature"]) if steps else None
-
-
 class TemperatureController:
     """Runs the planning service on Home Assistant's events and timers."""
 
@@ -88,7 +83,7 @@ class TemperatureController:
             repositories.weather,
             actual_temperature_entity_id,
             indoor_temperature_entity_ids,
-            learned_heat=repositories.learned_heat,
+            learned_model=repositories.learned_model,
         )
         self._output = HeatPumpOutput(hass, repositories.heat_pump)
         self._output.on_error_change = self._notify_subscribers
@@ -113,8 +108,8 @@ class TemperatureController:
         self._next_plan_at: float | None = None
         # What was measured and planned, for looking back.
         self.history = history or PlanHistory()
-        # Thermal settings fitted to that history, for the user to consider.
-        self.suggestions = SettingsSuggestions(self.history)
+        # The house learned from that history, and the plan's trust.
+        self.learning = HouseLearning(self.history, self.planning)
 
     @property
     def output(self) -> HeatPumpOutput:
@@ -212,7 +207,7 @@ class TemperatureController:
                 cancel_on_shutdown=True,
             ),
         )
-        self._listen("suggestions", self.suggestions.start(self._hass))
+        self._listen("learning", self.learning.start(self._hass))
         await self._plan_now()
 
     def async_unsubscribe(self) -> None:
@@ -256,10 +251,10 @@ class TemperatureController:
             else:
                 await self._notify_subscribers()
 
-    async def async_clear_learned_heat(self) -> None:
-        """Forget the learned heat and plan without it."""
+    async def async_clear_learned(self) -> None:
+        """Forget what was learned about the house and plan from the prior."""
         async with self._regulation_lock:
-            await self.planning.async_clear_learned_heat()
+            await self.planning.async_clear_learned()
             if self._started:
                 await self._regulate()
             else:
@@ -278,7 +273,6 @@ class TemperatureController:
                     self._output.start()
             tracked = self.planning.tracked_entities()
             self.planning.apply_options(options)
-            self.suggestions.set_options(options)
             if self._started:
                 if self.planning.tracked_entities() != tracked:
                     self._track_sensors()
@@ -399,32 +393,28 @@ class TemperatureController:
         plan = (
             state.projected_indoor_temperature if planning.planned is not None else None
         )
+        learned = state.learning or {}
+        estimate = learned.get("filter") or {}
         self.history.record(
             now,
             Sample(
                 indoor=state.indoor_temperature,
                 outdoor=outdoor,
                 told=told,
-                power=None if told is None else planning.heat_for(told),
+                heat=None if told is None else planning.heat_for(told),
                 price=_price_at(state.electricity_price, now)
                 if planning.price_control_enabled
                 else None,
                 paused=not planning.enabled,
                 reported=planning.reported.value,
-                floor=_first(state.projected_floor_temperature) if fresh else None,
+                emitter=estimate.get("emitter") if fresh else None,
+                disturbance=estimate.get("disturbance") if fresh else None,
                 supply_status=str(planning.supply_status()),
                 reported_status=str(planning.reported.status(now)),
             ),
             plan=[float(step["temperature"]) for step in plan] if plan else None,
             time_step=planning.time_step,
         )
-        if fresh and state.learning_window is not None:
-            self.history.record_learning(
-                *state.learning_window,
-                learned=bool(state.model_learning),
-                residual=state.prediction_residual,
-                unexplained_heat=state.unexplained_heat,
-            )
         # Planning reads the supply sensor too, so the first reading after a
         # start counts before the sensor changes.
         self.history.record_supply(now, planning.supply.latest)

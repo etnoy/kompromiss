@@ -9,7 +9,7 @@
     formatClock,
     formatCountdown,
     formatNumber,
-    formatPower,
+    formatHeat,
     formatSigned,
     formatTemperature,
   } from "../format.js";
@@ -145,11 +145,22 @@
       return t("accuracy_collecting", { lead });
     }
 
-    const sentence = t("accuracy", {
+    const measured = t("accuracy", {
       hours: HISTORY_HOURS,
       lead,
       error: formatTemperature(accuracy.mean_abs, locale),
     });
+
+    // Against assuming the temperature stays where it was, which is hard to
+    // beat in a slow house.
+    const still = accuracy.no_change_mean_abs;
+
+    const sentence =
+      still === null || still === undefined
+        ? measured
+        : `${measured} ${t("accuracy_no_change", {
+            error: formatTemperature(still, locale),
+          })}`;
 
     // A lean smaller than a sensor's resolution is not worth a sentence.
     if (Math.abs(accuracy.bias) < 0.05) {
@@ -213,7 +224,9 @@
   });
 
   const supply = $derived(snapshot.supply);
-  const unexplained = $derived(snapshot.model.unexplained_heat);
+
+  // K/h the room warms from what the model does not explain.
+  const disturbance = $derived(snapshot.learning.filter.disturbance);
 
   // Statuses that need explaining: the heat pump is not, or not yet, doing
   // what it is sent.
@@ -380,8 +393,8 @@
       <dd>{formatSigned(adjustment(now.offset), locale)}&nbsp;°C</dd>
     </div>
     <div>
-      <dt>{t("fact_power")}</dt>
-      <dd>{formatPower(now.power, locale)}</dd>
+      <dt>{t("fact_heat")}</dt>
+      <dd>{formatHeat(now.heat, locale)}</dd>
     </div>
     <div>
       <dt>{t("fact_output")}</dt>
@@ -405,10 +418,14 @@
         <dd>{t(`supply_${supply.status}`)}</dd>
       </div>
     {/if}
-    {#if unexplained !== null}
+    <div>
+      <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
+      <dd>{formatSigned(disturbance, locale)}&nbsp;°C/h</dd>
+    </div>
+    {#if snapshot.savings !== null && snapshot.savings !== undefined}
       <div>
-        <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
-        <dd>{formatSigned(unexplained / 1000, locale)}&nbsp;kW</dd>
+        <dt title={t("fact_savings_help")}>{t("fact_savings")}</dt>
+        <dd>{formatNumber(snapshot.savings * 100, locale, 0)}&nbsp;%</dd>
       </div>
     {/if}
     <p class="kmp-solved">
@@ -435,8 +452,8 @@
   {#if supplyNote}
     <p class="kmp-check" role="status">{supplyNote}</p>
   {/if}
-  {#if snapshot.model.learning === false && !supplyNote}
-    <p class="kmp-check" role="status">{t("model_paused")}</p>
+  {#if snapshot.learning.probing}
+    <p class="kmp-check" role="status">{t("learning_probing")}</p>
   {/if}
   {#if snapshot.price.enabled && snapshot.price.followed === false}
     <p class="kmp-check" role="status">{t("prices_missing_plan")}</p>

@@ -1,7 +1,6 @@
 """The diagnostics file someone helping the user tunes Kompromiss from."""
 
 import json
-import time
 
 import pytest
 from homeassistant.helpers import issue_registry as ir
@@ -41,42 +40,33 @@ def test_the_guide_describes_every_setting():
 
 
 async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
-    entry = await setup(hass, **{const.THERMAL_RESISTANCE: 0.004})
+    entry = await setup(hass, **{const.SAVINGS: 70.0})
     result = await diagnostics(hass, entry)
 
     assert result["loaded"] is True
     assert result["guide"] == json.loads(json.dumps(GUIDE))
     assert result["versions"]["kompromiss"]
-    assert result["entry"]["options"][const.THERMAL_RESISTANCE] == 0.004
+    assert result["entry"]["options"][const.SAVINGS] == 70.0
 
     settings = {setting["key"]: setting for setting in result["settings"]}
-    assert settings[const.THERMAL_RESISTANCE] == {
-        "key": const.THERMAL_RESISTANCE,
-        "group": "building",
-        "value": 0.004,
-        "default": const.DEFAULT_THERMAL_RESISTANCE,
+    assert settings[const.SAVINGS] == {
+        "key": const.SAVINGS,
+        "group": "comfort",
+        "value": 70.0,
+        "default": const.DEFAULT_SAVINGS,
         "changed": True,
-        "unit": "K/W",
-        "minimum": 0.001,
-        "maximum": 0.1,
+        "unit": "%",
+        "minimum": 0,
+        "maximum": 100,
     }
     assert settings[const.TARGET_TEMPERATURE]["changed"] is False
     # The horizon is set, but to a value other than the default.
     assert settings[const.PREDICTION_HORIZON]["changed"] is True
 
     derived = result["derived"]
-    assert derived["heat_loss_w_per_k"] == pytest.approx(250)
-    assert derived["time_constant_hours"] == pytest.approx(
-        0.004 * const.DEFAULT_THERMAL_CAPACITANCE / 3600
-    )
     assert derived["plan_length_hours"] == pytest.approx(2)
-    assert derived["floor_time_constant_hours"] is None
-    # The heat pump's own curve at -2 °C: (21 - -2) / 0.004.
-    assert derived["heat_at_real_outdoor_w"] == pytest.approx(5750)
-    assert derived["unexplained_heat_degrees"] == pytest.approx(0)
-    # The default curve reaches 55 °C at -28.6 °C, but full power at -19 °C.
+    # The default curve reaches 55 °C at -28.6 °C.
     assert derived["coldest_for_supply"] == pytest.approx((55 - 35) / -0.7)
-    assert derived["usable_simulated_range"] == pytest.approx([-19, 19])
 
     assert result["status"]["status"] == "planning_only"
     assert result["status"]["summary"]
@@ -90,24 +80,30 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert "definitions" not in panel
     assert panel["solved_at_iso"]
 
-    assert result["learned_heat"]["disturbance"] == 0
+    # What was learned, and how far the plan may act on it.
+    learning = result["learning"]
+    assert learning["fitted"] is False
+    assert learning["model"]["fast_hours"] > 0
+    assert learning["authority"] == pytest.approx(3.0)
+    assert len(learning["accuracy"]) == 3
     # Without a setpoint sensor there is nothing to fit.
     assert result["heat_curve_fit"]["count"] == 0
     assert result["heat_curve_fit"]["slope"] is None
-    assert {"rows", "accuracy", "accuracy_24h", "leads", "learning"} <= set(
+    assert {"rows", "accuracy", "accuracy_24h", "leads", "columns"} <= set(
         result["history"]
     )
     last = result["history"]["rows"][-1]
     assert last["indoor"] == 20.5
     assert last["setpoint"] is None
-    # Why the model learned or not, per quarter hour.
     assert last["supply_status"] == ["no_sensor"]
     assert last["reported_status"] == ["no_sensor"]
     assert last["reported"] is None
-    assert last["floor"] is None
-    assert last["learned"] is None
-    # No hour has closed yet.
-    assert result["history"]["learning"] == []
+    assert last["emitter"] is not None
+    # A month as columns, for replaying the learning elsewhere.
+    columns = result["history"]["columns"]
+    assert columns["step"] == 900
+    assert columns["indoor"][-1] == 20.5
+    assert len(columns["indoor"]) == len(columns["told"]) == len(columns["paused"])
 
     used = result["entities"]["used"]
     assert used["outdoor"][OUTDOOR]["state"] == "-2.0"
@@ -128,7 +124,6 @@ async def test_the_supply_limit_narrows_the_usable_range(hass):
     derived = (await diagnostics(hass, entry))["derived"]
 
     assert derived["coldest_for_supply"] == pytest.approx(-10)
-    assert derived["usable_simulated_range"] == pytest.approx([-10, 19])
 
 
 async def test_long_attribute_lists_are_shortened(hass):
@@ -193,23 +188,4 @@ async def test_an_entry_that_is_not_loaded_still_has_its_settings(hass):
     assert "history" not in result
     assert len(result["settings"]) == len(SETTINGS)
     assert result["entities"]["used"]["outdoor"] == {OUTDOOR: None}
-    assert "unexplained_heat_degrees" not in result["derived"]
-
-
-async def test_the_learning_trail_is_exported(hass):
-    entry = await setup(hass)
-    controller = hass.data[DOMAIN][entry.entry_id]
-    now = time.time()
-    controller.history.record_learning(
-        now - 3600, now, learned=False, residual=0.5, unexplained_heat=0.0
-    )
-
-    result = await diagnostics(hass, entry)
-
-    (hour,) = result["history"]["learning"]
-    assert hour["learned"] is False
-    assert hour["residual"] == 0.5
-    assert hour["supply_status"] == ["no_sensor"]
-    assert result["history"]["rows"][-1]["residual"] == 0.5
-    assert result["history"]["rows"][-1]["unexplained_heat"] == 0.0
-    assert result["history"]["rows"][-2]["learned"] is False
+    assert "learning" not in result

@@ -23,10 +23,12 @@ export function formatSigned(value, locale, digits = 1) {
 export function formatTemperature(value, locale) {
   return `${formatNumber(value, locale, 1)}\u{A0}°C`;
 }
-export function formatPower(value, locale) {
+// Heat is in percent of what holds the target at today's outdoor temperature:
+// the house model has no watts.
+export function formatHeat(value, locale) {
   return value === null || value === undefined
     ? "–"
-    : `${formatNumber(value / 1000, locale, 1)}\u{A0}kW`;
+    : `${formatNumber(value, locale, 0)}\u{A0}%`;
 }
 export function formatClock(time, locale, hour12, seconds = false) {
   const options = {

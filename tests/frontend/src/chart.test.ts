@@ -127,7 +127,7 @@ function pastRow(
     indoor,
     outdoor: indoor === null ? null : -2,
     told: indoor === null ? null : 5,
-    power: 1000,
+    heat: 1000,
     price: null,
     paused: false,
     predicted: { "1": 20.5, "3": 20.8, "6": null },
@@ -139,7 +139,7 @@ function planStep(start: number, end: number): PlanStep {
     start: at(start),
     end: at(end),
     indoor: 21,
-    power: 2000,
+    heat: 2000,
     simulated_outdoor: 4,
     offset: 6,
   };

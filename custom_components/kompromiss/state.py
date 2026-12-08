@@ -15,25 +15,29 @@ class ControllerState:
         # indoor.ColdRooms). While there are any, the plan holds back no heat.
         self.cold_rooms: tuple[str, ...] = ()
         self.projected_indoor_temperature: list[dict[str, Any]] | None = None
-        self.projected_thermal_power: list[dict[str, Any]] | None = None
+        # The heat the plan expects from the heat pump in each step, in
+        # percent of what holds the target at today's outdoor temperature.
+        self.projected_heat: list[dict[str, Any]] | None = None
         self.outdoor_temperature_offsets: list[dict[str, Any]] | None = None
         self.computation_time: float | None = None
-        # Floor slab temperatures, only with floor heating.
-        self.projected_floor_temperature: list[dict[str, Any]] | None = None
+        # The emitter's temperature in each step: the radiators, or the floor
+        # slab with floor heating. No sensor measures it; the filter does.
+        self.projected_emitter_temperature: list[dict[str, Any]] | None = None
+        # The supply water the plan expects in each step.
+        self.projected_supply_temperature: list[dict[str, Any]] | None = None
         # Whether the heat pump follows its input, from the supply water.
         self.supply_status: str | None = None
-        # The outdoor temperature whose heat the measured supply water stood
-        # for since the last plan, while it plausibly all went to heating the
-        # house. None without a supply sensor or when it did something else.
-        self.delivered_outdoor_temperature: float | None = None
-        # Heat the model does not explain (W), learned from the indoor sensor.
-        self.unexplained_heat: float | None = None
-        # Measured minus predicted indoor temperature over the last window.
-        self.prediction_residual: float | None = None
-        # Whether the last window was learned from; None before the first.
-        self.model_learning: bool | None = None
-        # Start and end of the last window the estimator closed.
-        self.learning_window: tuple[float, float] | None = None
+        # The mean measured supply water since the last plan, and whether it
+        # looked like space heating throughout. None without a supply sensor
+        # or readings.
+        self.delivered_supply: float | None = None
+        self.supply_trusted: bool = True
+        # What the filter and the fit know about the house now; see
+        # MPCRegulator.learning.
+        self.learning: dict[str, Any] | None = None
+        # How much cheaper the plan is than one for comfort alone, as a share
+        # of that plan's electricity cost; None without prices.
+        self.plan_savings: float | None = None
         self.electricity_price: list[ElectricityPriceData] = []
         # Whether the last plan followed electricity prices. False when price
         # control is off or prices were missing; None before the first plan.

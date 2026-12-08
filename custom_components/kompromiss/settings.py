@@ -22,8 +22,9 @@ class Setting:
     key: str
     group: str
     # "number", "integer", "boolean", "text", "sensor", "price_source" (a
-    # Nord Pool area, Tibber or a price sensor), "output" (a number entity)
-    # or "weather" (a weather entity with an hourly forecast)
+    # Nord Pool area, Tibber or a price sensor), "output" (a number entity),
+    # "weather" (a weather entity with an hourly forecast) or "slider" (a
+    # number the panel shows as a slider between its bounds)
     kind: str
     default: Any
     minimum: float | None = None
@@ -85,6 +86,16 @@ SETTINGS: tuple[Setting, ...] = (
         30.0,
         0.1,
         "°C",
+    ),
+    Setting(
+        const.SAVINGS,
+        "comfort",
+        "slider",
+        const.DEFAULT_SAVINGS,
+        0.0,
+        100.0,
+        5.0,
+        "%",
     ),
     # Electricity price
     Setting(
@@ -163,16 +174,6 @@ SETTINGS: tuple[Setting, ...] = (
         "°C",
     ),
     Setting(
-        const.HEATER_THERMAL_POWER,
-        "heat_pump",
-        "number",
-        const.DEFAULT_HEATER_THERMAL_POWER,
-        0.0,
-        100000.0,
-        100.0,
-        "W",
-    ),
-    Setting(
         const.LOWEST_SIMULATED_TEMPERATURE,
         "heat_pump",
         "number",
@@ -192,52 +193,12 @@ SETTINGS: tuple[Setting, ...] = (
         1.0,
         "°C",
     ),
-    # Building model
-    Setting(
-        const.THERMAL_RESISTANCE,
-        "building",
-        "number",
-        const.DEFAULT_THERMAL_RESISTANCE,
-        0.001,
-        0.1,
-        0.001,
-        "K/W",
-    ),
-    Setting(
-        const.THERMAL_CAPACITANCE,
-        "building",
-        "number",
-        const.DEFAULT_THERMAL_CAPACITANCE,
-        1e6,
-        5e8,
-        1e5,
-        "J/K",
-    ),
+    # The house: which kind of emitter the learning starts from.
     Setting(
         const.FLOOR_HEATING,
         "building",
         "boolean",
         const.DEFAULT_FLOOR_HEATING,
-    ),
-    Setting(
-        const.FLOOR_THERMAL_RESISTANCE,
-        "building",
-        "number",
-        const.DEFAULT_FLOOR_THERMAL_RESISTANCE,
-        0.00005,
-        0.01,
-        0.00005,
-        "K/W",
-    ),
-    Setting(
-        const.FLOOR_THERMAL_CAPACITANCE,
-        "building",
-        "number",
-        const.DEFAULT_FLOOR_THERMAL_CAPACITANCE,
-        1e6,
-        1e8,
-        1e5,
-        "J/K",
     ),
     # Optimizer
     Setting(
@@ -270,40 +231,10 @@ SETTINGS: tuple[Setting, ...] = (
         "°C",
     ),
     Setting(
-        const.TEMPERATURE_DEVIATION_PENALTY,
+        const.LEARNING_GATE,
         "optimizer",
-        "number",
-        const.DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
-        0.0,
-        1e6,
-        1.0,
-    ),
-    Setting(
-        const.COMFORT_BAND_VIOLATION_PENALTY,
-        "optimizer",
-        "number",
-        const.DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
-        0.0,
-        1e6,
-        1.0,
-    ),
-    Setting(
-        const.ENERGY_COST_PENALTY,
-        "optimizer",
-        "number",
-        const.DEFAULT_ENERGY_COST_PENALTY,
-        0.0,
-        100000.0,
-        1.0,
-    ),
-    Setting(
-        const.SIMULATED_OUTDOOR_MOVE_PENALTY,
-        "optimizer",
-        "number",
-        const.DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
-        0.0,
-        1000.0,
-        1.0,
+        "boolean",
+        const.DEFAULT_LEARNING_GATE,
     ),
 )
 

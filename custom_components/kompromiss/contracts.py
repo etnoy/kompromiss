@@ -45,7 +45,7 @@ class WeatherReader(Protocol):
         ...
 
 
-class LearnedHeatStore(Protocol):
+class LearnedModelStore(Protocol):
     async def async_load(self) -> dict[str, Any] | None:
         """What was saved, or None."""
         ...

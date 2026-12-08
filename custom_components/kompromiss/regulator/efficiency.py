@@ -17,11 +17,8 @@ with those figures. It is the Carnot limit with the supply temperature in its
 denominator held fixed, which makes it fall a little faster with the supply
 temperature than Carnot, as real heat pumps do.
 
-The plan counts electricity relative to 35 °C supply, so at moderate supply a
-kWh of heat costs what it did before, and only its shape, not the scale of
-energy_cost_penalty, changes. The heat curve makes the supply temperature
-linear in the temperature sent, u, so electricity per heat is linear in u too
-and electricity, heat times that, is a convex quadratic: the plan stays a
+The plan counts electricity relative to 35 °C supply. It linearizes
+electricity around the comfort plan (see mpc.py), so the priced plan stays a
 convex quadratic program.
 
 The model leaves out the source temperature, which moves with the outdoor
@@ -32,7 +29,6 @@ maximum supply temperature keeps the plan out of that range instead.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Final
 
 import numpy as np
@@ -48,50 +44,7 @@ LOWEST_SUPPLY: Final = 15.0
 HIGHEST_SUPPLY: Final = 65.0
 
 
-@dataclass(frozen=True)
-class Efficiency:
-    """Electricity per heat relative to 35 °C supply, as a line in u.
-
-    electricity / heat = offset + per_degree * u, with per_degree <= 0: a
-    colder u gives warmer supply water and costs more per kWh of heat.
-    """
-
-    offset: float
-    per_degree: float
-
-    def __call__(self, simulated_outdoor):
-        return self.offset + self.per_degree * simulated_outdoor
-
-    def marginal(self, simulated_outdoor, heat, thermal_resistance: float):
-        """Electricity for one more W of heat, relative to 35 °C supply.
-
-        More than the electricity per heat: one more W also needs a colder u,
-        R degrees per W, which makes all of the heat at warmer supply.
-        """
-        return self(simulated_outdoor) - heat * self.per_degree * thermal_resistance
-
-
-def efficiency(
-    slope: float, intercept: float, lowest: float, highest: float
-) -> Efficiency:
-    """Electricity per heat for the heat curve, over the range u may take.
-
-    The heat curve gives supply = intercept + slope * u. The line runs
-    through the clamped values at both ends of the range, so it matches the
-    model exactly while the curve stays within the supported supply
-    temperatures.
-    """
-
-    def relative(simulated_outdoor: float) -> float:
-        supply = np.clip(
-            intercept + slope * simulated_outdoor, LOWEST_SUPPLY, HIGHEST_SUPPLY
-        )
-        return float((supply - COLD_SIDE) / (REFERENCE_SUPPLY - COLD_SIDE))
-
-    cold = relative(lowest)
-    # A colder u never costs less per heat, or the cost would not be convex.
-    warm = min(relative(highest), cold)
-    if highest <= lowest:
-        return Efficiency(cold, 0.0)
-    per_degree = (warm - cold) / (highest - lowest)
-    return Efficiency(cold - per_degree * lowest, per_degree)
+def electricity_per_heat(supply):
+    """Electricity per heat at this supply water, relative to 35 °C supply."""
+    clipped = np.clip(supply, LOWEST_SUPPLY, HIGHEST_SUPPLY)
+    return (clipped - COLD_SIDE) / (REFERENCE_SUPPLY - COLD_SIDE)

@@ -85,7 +85,7 @@ var en_default = {
     "Check the settings, or the Home Assistant log for details.",
   simulation_note:
     "Kompromiss is experimental. If you let it control your heat pump, you do so at your own risk. Check the indoor temperature now and then, especially when it is cold outside.",
-  fact_power: "Heat output",
+  fact_heat: "Heat",
   fact_change: "Heating adjustment",
   fact_solved: "Planned at {time} in {ms} ms",
   fact_not_solved: "Not planned yet",
@@ -105,9 +105,9 @@ var en_default = {
   fact_reported: "Heat pump reads",
   reported_note_differs:
     "The heat pump reads {value}, but it should read {expected}. They have been apart for over 10 minutes. Check the wiring between the device and the heat pump.",
-  fact_unexplained: "Unexplained heat",
+  fact_unexplained: "Unexplained warming",
   fact_unexplained_help:
-    "Heat the house model does not account for, such as sun, people or a model that is a little off. Learned from the indoor temperature over the last hours and included in the plan.",
+    "How fast the house warms or cools from things the model does not see, such as sun, people, cooking or an open window. Estimated from the indoor temperature and included in the plan.",
   supply_no_sensor: "No supply water sensor",
   supply_waiting: "Checking\u2026",
   supply_following: "Follows Kompromiss",
@@ -123,8 +123,6 @@ var en_default = {
     "The supply water is {measured}, warmer than the {expected} the heat curve gives. The heat pump may be making hot water, or its heat curve differs from the one in Settings. While it stays within a few degrees, Kompromiss learns from the heat the supply water shows; further off it does not.",
   supply_note_colder:
     "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. While it stays within a few degrees, Kompromiss learns from the heat the supply water shows; further off it does not.",
-  model_paused:
-    "Learning paused: the heat pump did not follow its input during the last hour.",
   prices_missing_plan:
     "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
   chart_label: "Plan for the next {hours} hours",
@@ -133,7 +131,7 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_power: "Heat output",
+  panel_heat: "Heat",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
   series_planned: "Planned",
@@ -144,12 +142,12 @@ var en_default = {
   series_more: "Heats more",
   series_less: "Holds back",
   series_none: "No change",
-  series_power: "Heat output",
+  series_heat: "Heat",
   series_price: "Price",
   series_price_dear: "Dearer than average",
   series_price_average: "Average {value}",
   series_price_cheap: "Cheaper than average",
-  series_floor: "Floor",
+  series_emitter: "Radiators or floor",
   series_supply: "Supply water",
   panel_supply: "Supply water temperature",
   series_heat_curve: "Heat curve",
@@ -172,7 +170,7 @@ var en_default = {
   series_assumed: "Assumed by the plan",
   series_told: "Told the heat pump",
   series_told_paused: "Told the heat pump while paused",
-  series_power_estimated: "Estimated heat output",
+  series_heat_estimated: "Estimated heat",
   accuracy:
     "Over the last {hours} hours, the forecasts made {lead} h earlier were off by {error} on average.",
   accuracy_warmer: "The house ended up {bias} warmer than they said.",
@@ -194,12 +192,6 @@ var en_default = {
   unsaved: "{count} unsaved changes",
   unsaved_one: "1 unsaved change",
   save_failed: "Could not save: {error}",
-  learned_heat: "Learned heat",
-  learned_heat_help:
-    "The unexplained heat Kompromiss has learned and plans with. It is kept over restarts. Clear it if it was learned from something unusual, such as a window left open or a fire in the stove.",
-  learned_heat_now: "Now {value} kW",
-  learned_heat_clear: "Clear learned heat",
-  learned_heat_failed: "Could not clear: {error}",
   default_value: "Default {value}",
   error_required: "Enter a value.",
   error_not_a_number: "Enter a number.",
@@ -242,7 +234,8 @@ var en_default = {
   error_same_sensor:
     "The outdoor sensor is in this list. Remove it or choose another outdoor sensor.",
   group_comfort: "Comfort",
-  group_comfort_help: "How warm the house should be.",
+  group_comfort_help:
+    "How warm the house should be, and how much comfort may give way to a lower bill.",
   group_price: "Electricity price",
   group_price_help:
     "Uses prices from the official Nord Pool or Tibber integration, or from a price sensor.",
@@ -250,10 +243,10 @@ var en_default = {
   group_heat_pump_help: "Copy these from your heat pump's own settings.",
   group_building: "House model",
   group_building_help:
-    "How the house stores and loses heat. The defaults are a starting point for a typical house.",
+    "Kompromiss learns how the house warms and cools from its history. Only the kind of heating needs saying.",
   group_optimizer: "Planner",
   group_optimizer_help:
-    "How far ahead to plan, and how to trade comfort against cost.",
+    "How far ahead to plan, and how much to trust what was learned.",
   target_temperature: "Target",
   target_temperature_help:
     "Where the indoor temperature settles when nothing else matters. Small deviations are left alone.",
@@ -274,8 +267,6 @@ var en_default = {
   price_source_choose: "Choose a price source",
   price_source_missing:
     "Set up the official Nord Pool or Tibber integration, or a price sensor such as Nordpool from HACS or Energi Data Service, to plan around prices.",
-  heater_thermal_power: "Maximum heat output",
-  heater_thermal_power_help: "The most heat the heat pump can deliver.",
   sensor_none: "None",
   supply_temperature_sensor: "Supply water sensor",
   supply_temperature_sensor_help:
@@ -306,20 +297,9 @@ var en_default = {
   highest_simulated_temperature: "Warmest temperature to send",
   highest_simulated_temperature_help:
     "Keep this below the heat pump's summer mode limit so the circulation pump keeps running.",
-  thermal_resistance: "House to outdoors",
-  thermal_resistance_help:
-    "Thermal resistance of the walls and roof. Higher means the house loses heat more slowly.",
-  thermal_capacitance: "Thermal mass of the house",
-  thermal_capacitance_help: "Energy needed to warm the house by one degree.",
   floor_heating: "Floor heating",
   floor_heating_help:
-    "The heat pump warms a concrete floor, which warms the rooms over hours. The plan then starts heating earlier.",
-  floor_thermal_resistance: "Floor to rooms",
-  floor_thermal_resistance_help:
-    "Thermal resistance between the floor and the rooms. Lower means the floor gives off heat faster. Only used with floor heating.",
-  floor_thermal_capacitance: "Thermal mass of the floor",
-  floor_thermal_capacitance_help:
-    "Energy needed to warm the floor by one degree. Only used with floor heating.",
+    "The heat pump warms a floor that warms the rooms over hours. Kompromiss starts from a slower house until it has learned the real one.",
   prediction_horizon: "Steps to plan ahead",
   prediction_horizon_help:
     "64 steps of 15 minutes plan 16 hours ahead. More steps take longer to solve.",
@@ -328,18 +308,6 @@ var en_default = {
   outdoor_ramp_limit: "Largest change per step",
   outdoor_ramp_limit_help:
     "How far the temperature sent to the heat pump may move from one step to the next.",
-  temperature_deviation_penalty: "Weight: target",
-  temperature_deviation_penalty_help:
-    "How hard the plan pulls toward the target inside the allowed range. Higher reacts to small deviations; lower leaves them alone.",
-  comfort_band_violation_penalty: "Weight: allowed range",
-  comfort_band_violation_penalty_help:
-    "Keep this far above the target weight so the house stays between the lowest and highest allowed.",
-  energy_cost_penalty: "Weight: energy cost",
-  energy_cost_penalty_help:
-    "Higher moves more heat from dear hours to cheap ones, using more of the allowed range. With EUR prices, use about ten times more.",
-  simulated_outdoor_move_penalty: "Weight: steady output",
-  simulated_outdoor_move_penalty_help:
-    "Higher gives fewer and smaller changes to the temperature sent to the heat pump.",
   card_description:
     "What Kompromiss tells the heat pump, and its plan for the next hours.",
   card_less: "Holding back heating by {offset}",
@@ -388,6 +356,45 @@ var en_default = {
   forecast_steady:
     "The forecast stays near {forecast} for the next {hours} hours.",
   panel_outdoor_and_sent: "Outdoor and sent temperature",
+  accuracy_no_change:
+    "Assuming the temperature would stay put was off by {still}.",
+  fact_savings: "Expected saving",
+  fact_savings_help:
+    "How much less the plan's electricity costs than the plan that only keeps the target, over the same hours.",
+  learning_probing:
+    "Learning: the plan nudges the heating up and down a little to see how the house answers.",
+  savings: "Comfort or savings",
+  savings_help:
+    "At comfort, the plan holds the target and ignores the price. Toward savings it lets the house drift within the allowed range to heat when electricity is cheap.",
+  savings_low: "Comfort",
+  savings_high: "Savings",
+  learning_gate: "Grow into control",
+  learning_gate_help:
+    "Start close to the heat pump's own curve and give the plan more room as its forecasts prove right. Turn off to give the plan full control at once.",
+  learned_model: "What Kompromiss has learned",
+  learned_fitted: "Fitted to this house's history.",
+  learned_prior:
+    "Still a typical house; not enough history to fit this one yet.",
+  learned_gain:
+    "Each degree warmer supply water holds the rooms {gain} \xB0C warmer.",
+  learned_times:
+    "The radiators or floor settle in about {fast} h and the rooms in about {slow} h.",
+  learned_curve_measured:
+    "Supply water \u2248 {intercept} {slope} \xD7 sent temperature, from the supply sensor.",
+  learned_curve_setpoint:
+    "Supply water \u2248 {intercept} {slope} \xD7 sent temperature, from the heat pump's setpoint.",
+  learned_curve_settings:
+    "Supply water \u2248 {intercept} {slope} \xD7 sent temperature, from the heat curve settings.",
+  learned_waiting:
+    "{hours} hours of history so far. The first fit needs a day or more with the heating changing.",
+  learned_authority:
+    "Trust {trust} %: the plan may send up to {authority} \xB0C from the real outdoor temperature.",
+  learned_authority_full:
+    "Full trust: the plan may send any temperature in the allowed range.",
+  learned_skill:
+    "Six hours ahead its forecasts are off by {error} \xB0C, against {still} \xB0C for assuming no change.",
+  learned_clear: "Forget and start over",
+  learned_failed: "Could not clear: {error}",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -475,7 +482,7 @@ var sv_default = {
     "Kontrollera inst\xE4llningarna, eller l\xE4s Home Assistants logg f\xF6r detaljer.",
   simulation_note:
     "Kompromiss \xE4r experimentell. Om du l\xE5ter den styra din v\xE4rmepump g\xF6r du det p\xE5 egen risk. H\xE5ll koll p\xE5 innetemperaturen, s\xE4rskilt n\xE4r det \xE4r kallt ute.",
-  fact_power: "V\xE4rmeeffekt",
+  fact_heat: "V\xE4rme",
   fact_change: "V\xE4rmejustering",
   fact_solved: "Planerat {time} p\xE5 {ms} ms",
   fact_not_solved: "Inte planerat \xE4n",
@@ -495,9 +502,9 @@ var sv_default = {
   fact_reported: "V\xE4rmepumpen l\xE4ser",
   reported_note_differs:
     "V\xE4rmepumpen l\xE4ser {value}, men borde l\xE4sa {expected}. De har skilt sig i mer \xE4n 10 minuter. Kontrollera kablarna mellan enheten och v\xE4rmepumpen.",
-  fact_unexplained: "Of\xF6rklarad v\xE4rme",
+  fact_unexplained: "Of\xF6rklarad uppv\xE4rmning",
   fact_unexplained_help:
-    "V\xE4rme som husmodellen inte r\xE4knar med, till exempel sol, m\xE4nniskor eller en modell som inte st\xE4mmer helt. L\xE4rs in fr\xE5n innetemperaturen de senaste timmarna och ing\xE5r i planen.",
+    "Hur fort huset v\xE4rms eller svalnar av s\xE5dant modellen inte ser, till exempel sol, m\xE4nniskor, matlagning eller ett \xF6ppet f\xF6nster. Uppskattas fr\xE5n innetemperaturen och ing\xE5r i planen.",
   supply_no_sensor: "Ingen framledningsgivare",
   supply_waiting: "Kontrollerar\u2026",
   supply_following: "F\xF6ljer Kompromiss",
@@ -513,8 +520,6 @@ var sv_default = {
     "Framledningen \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske g\xF6r varmvatten, eller s\xE5 skiljer sig dess v\xE4rmekurva fr\xE5n den i Inst\xE4llningar. S\xE5 l\xE4nge den ligger inom n\xE5gra grader l\xE4r sig Kompromiss av v\xE4rmen som framledningen visar, l\xE4ngre ifr\xE5n inte.",
   supply_note_colder:
     "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske avfrostar, g\xE5r p\xE5 max eller st\xE5r i sommarl\xE4ge. S\xE5 l\xE4nge den ligger inom n\xE5gra grader l\xE4r sig Kompromiss av v\xE4rmen som framledningen visar, l\xE4ngre ifr\xE5n inte.",
-  model_paused:
-    "Inl\xE4rningen \xE4r pausad: v\xE4rmepumpen f\xF6ljde inte sin styrning den senaste timmen.",
   prices_missing_plan:
     "Elpriserna saknas, s\xE5 planen siktar bara p\xE5 komfort tills de finns igen.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
@@ -524,7 +529,7 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_power: "V\xE4rmeeffekt",
+  panel_heat: "V\xE4rme",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
   series_planned: "Planerad",
@@ -535,12 +540,12 @@ var sv_default = {
   series_more: "V\xE4rmer mer",
   series_less: "H\xE5ller igen",
   series_none: "Ingen \xE4ndring",
-  series_power: "V\xE4rmeeffekt",
+  series_heat: "V\xE4rme",
   series_price: "Pris",
   series_price_dear: "Dyrare \xE4n snittet",
   series_price_average: "Snitt {value}",
   series_price_cheap: "Billigare \xE4n snittet",
-  series_floor: "Golv",
+  series_emitter: "Element eller golv",
   series_supply: "Framledning",
   panel_supply: "Framledningstemperatur",
   series_heat_curve: "V\xE4rmekurva",
@@ -563,7 +568,7 @@ var sv_default = {
   series_assumed: "Planen r\xE4knar med",
   series_told: "Skickat till v\xE4rmepumpen",
   series_told_paused: "Skickat till v\xE4rmepumpen under paus",
-  series_power_estimated: "Uppskattad v\xE4rmeeffekt",
+  series_heat_estimated: "Uppskattad v\xE4rme",
   accuracy:
     "De senaste {hours} timmarna l\xE5g prognoserna fr\xE5n {lead} h tidigare i snitt {error} fel.",
   accuracy_warmer: "Huset blev {bias} varmare \xE4n de sa.",
@@ -586,12 +591,6 @@ var sv_default = {
   unsaved: "{count} osparade \xE4ndringar",
   unsaved_one: "1 osparad \xE4ndring",
   save_failed: "Kunde inte spara: {error}",
-  learned_heat: "Inl\xE4rd v\xE4rme",
-  learned_heat_help:
-    "Den of\xF6rklarade v\xE4rme som Kompromiss har l\xE4rt sig och planerar med. Den sparas \xF6ver omstarter. Nollst\xE4ll den om den har l\xE4rts in av n\xE5got ovanligt, till exempel ett \xF6ppet f\xF6nster eller en brasa.",
-  learned_heat_now: "Nu {value} kW",
-  learned_heat_clear: "Nollst\xE4ll inl\xE4rd v\xE4rme",
-  learned_heat_failed: "Kunde inte nollst\xE4lla: {error}",
   default_value: "Standard {value}",
   error_required: "Ange ett v\xE4rde.",
   error_not_a_number: "Ange ett tal.",
@@ -634,7 +633,8 @@ var sv_default = {
   error_same_sensor:
     "Utegivaren finns i listan. Ta bort den eller v\xE4lj en annan utegivare.",
   group_comfort: "Komfort",
-  group_comfort_help: "Hur varmt huset ska vara.",
+  group_comfort_help:
+    "Hur varmt huset ska vara och hur mycket komforten f\xE5r ge efter f\xF6r en l\xE4gre elr\xE4kning.",
   group_price: "Elpris",
   group_price_help:
     "Anv\xE4nder priser fr\xE5n den officiella Nord Pool- eller Tibber-integrationen, eller fr\xE5n en prissensor.",
@@ -643,10 +643,10 @@ var sv_default = {
     "H\xE4mta v\xE4rdena fr\xE5n v\xE4rmepumpens egna inst\xE4llningar.",
   group_building: "Husmodell",
   group_building_help:
-    "Hur huset lagrar och f\xF6rlorar v\xE4rme. Standardv\xE4rdena passar ett typiskt hus som utg\xE5ngspunkt.",
+    "Kompromiss l\xE4r sig hur huset v\xE4rms och svalnar fr\xE5n historiken. Bara typen av v\xE4rme beh\xF6ver anges.",
   group_optimizer: "Planerare",
   group_optimizer_help:
-    "Hur l\xE5ngt fram planen str\xE4cker sig och hur komfort v\xE4gs mot kostnad.",
+    "Hur l\xE5ngt fram planen str\xE4cker sig och hur mycket den litar p\xE5 det inl\xE4rda.",
   target_temperature: "M\xE5l",
   target_temperature_help:
     "Hit drar sig innetemperaturen n\xE4r inget annat spelar roll. Sm\xE5 avvikelser f\xE5r vara.",
@@ -667,9 +667,6 @@ var sv_default = {
   price_source_choose: "V\xE4lj en prisk\xE4lla",
   price_source_missing:
     "L\xE4gg till den officiella Nord Pool- eller Tibber-integrationen, eller en prissensor som Nordpool fr\xE5n HACS eller Energi Data Service, f\xF6r att planera efter elpris.",
-  heater_thermal_power: "St\xF6rsta v\xE4rmeeffekt",
-  heater_thermal_power_help:
-    "Den st\xF6rsta v\xE4rmeeffekt v\xE4rmepumpen kan leverera.",
   sensor_none: "Ingen",
   supply_temperature_sensor: "Framledningsgivare",
   supply_temperature_sensor_help:
@@ -700,21 +697,9 @@ var sv_default = {
   highest_simulated_temperature: "Varmaste temperatur att skicka",
   highest_simulated_temperature_help:
     "H\xE5ll den under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge s\xE5 att cirkulationspumpen forts\xE4tter g\xE5.",
-  thermal_resistance: "Hus till ute",
-  thermal_resistance_help:
-    "V\xE4rmemotst\xE5ndet i v\xE4ggar och tak. H\xF6gre betyder att huset tappar v\xE4rme l\xE5ngsammare.",
-  thermal_capacitance: "Husets v\xE4rmetr\xF6ghet",
-  thermal_capacitance_help:
-    "Energin som kr\xE4vs f\xF6r att v\xE4rma huset en grad.",
   floor_heating: "Golvv\xE4rme",
   floor_heating_help:
-    "V\xE4rmepumpen v\xE4rmer ett betonggolv, som v\xE4rmer rummen under flera timmar. Planen b\xF6rjar d\xE5 v\xE4rma tidigare.",
-  floor_thermal_resistance: "Golv till rum",
-  floor_thermal_resistance_help:
-    "V\xE4rmemotst\xE5ndet mellan golvet och rummen. L\xE4gre betyder att golvet avger v\xE4rme snabbare. Anv\xE4nds bara med golvv\xE4rme.",
-  floor_thermal_capacitance: "Golvets v\xE4rmetr\xF6ghet",
-  floor_thermal_capacitance_help:
-    "Energin som kr\xE4vs f\xF6r att v\xE4rma golvet en grad. Anv\xE4nds bara med golvv\xE4rme.",
+    "V\xE4rmepumpen v\xE4rmer ett golv som v\xE4rmer rummen under flera timmar. Kompromiss utg\xE5r fr\xE5n ett tr\xF6gare hus tills den har l\xE4rt sig det riktiga.",
   prediction_horizon: "Steg att planera fram\xE5t",
   prediction_horizon_help:
     "64 steg p\xE5 15 minuter planerar 16 timmar fram\xE5t. Fler steg tar l\xE4ngre tid att l\xF6sa.",
@@ -723,18 +708,6 @@ var sv_default = {
   outdoor_ramp_limit: "St\xF6rsta \xE4ndring per steg",
   outdoor_ramp_limit_help:
     "Hur mycket temperaturen som skickas till v\xE4rmepumpen f\xE5r \xE4ndras fr\xE5n ett steg till n\xE4sta.",
-  temperature_deviation_penalty: "Vikt: m\xE5l",
-  temperature_deviation_penalty_help:
-    "Hur h\xE5rt planen drar mot m\xE5let inom det till\xE5tna intervallet. H\xF6gre reagerar p\xE5 sm\xE5 avvikelser, l\xE4gre l\xE5ter dem vara.",
-  comfort_band_violation_penalty: "Vikt: till\xE5tet intervall",
-  comfort_band_violation_penalty_help:
-    "H\xE5ll den l\xE5ngt \xF6ver vikten f\xF6r m\xE5let s\xE5 att huset h\xE5ller sig mellan l\xE4gsta och h\xF6gsta till\xE5tna.",
-  energy_cost_penalty: "Vikt: energikostnad",
-  energy_cost_penalty_help:
-    "H\xF6gre flyttar mer v\xE4rme fr\xE5n dyra timmar till billiga och anv\xE4nder mer av det till\xE5tna intervallet. Med priser i EUR, anv\xE4nd ungef\xE4r tio g\xE5nger mer.",
-  simulated_outdoor_move_penalty: "Vikt: j\xE4mn styrning",
-  simulated_outdoor_move_penalty_help:
-    "H\xF6gre ger f\xE4rre och mindre \xE4ndringar av temperaturen som skickas till v\xE4rmepumpen.",
   card_description:
     "Vad Kompromiss s\xE4ger till v\xE4rmepumpen, och planen f\xF6r de n\xE4rmaste timmarna.",
   card_less: "H\xE5ller igen v\xE4rmen med {offset}",
@@ -784,6 +757,44 @@ var sv_default = {
   forecast_steady:
     "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
   panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
+  accuracy_no_change: "Att anta att temperaturen l\xE5g kvar gav {still} fel.",
+  fact_savings: "F\xF6rv\xE4ntad besparing",
+  fact_savings_help:
+    "Hur mycket mindre elen i planen kostar \xE4n i en plan som bara h\xE5ller m\xE5let, under samma timmar.",
+  learning_probing:
+    "L\xE4r sig: planen h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
+  savings: "Komfort eller besparing",
+  savings_help:
+    "Vid komfort h\xE5ller planen m\xE5let och bryr sig inte om priset. Mot besparing l\xE5ter den huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
+  savings_low: "Komfort",
+  savings_high: "Besparing",
+  learning_gate: "V\xE4x in i styrningen",
+  learning_gate_help:
+    "B\xF6rja n\xE4ra v\xE4rmepumpens egen kurva och ge planen mer utrymme n\xE4r dess prognoser visar sig st\xE4mma. St\xE4ng av f\xF6r att ge planen full styrning direkt.",
+  learned_model: "Vad Kompromiss har l\xE4rt sig",
+  learned_fitted: "Anpassad till husets historik.",
+  learned_prior:
+    "Fortfarande ett typiskt hus; f\xF6r lite historik f\xF6r att anpassa till det h\xE4r \xE4n.",
+  learned_gain:
+    "Varje grad varmare framledning h\xE5ller rummen {gain} \xB0C varmare.",
+  learned_times:
+    "Elementen eller golvet st\xE4ller in sig p\xE5 ungef\xE4r {fast} h och rummen p\xE5 ungef\xE4r {slow} h.",
+  learned_curve_measured:
+    "Framledning \u2248 {intercept} {slope} \xD7 skickad temperatur, fr\xE5n framledningsgivaren.",
+  learned_curve_setpoint:
+    "Framledning \u2248 {intercept} {slope} \xD7 skickad temperatur, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
+  learned_curve_settings:
+    "Framledning \u2248 {intercept} {slope} \xD7 skickad temperatur, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
+  learned_waiting:
+    "{hours} timmars historik hittills. F\xF6rsta anpassningen beh\xF6ver ett dygn eller mer d\xE4r v\xE4rmen \xE4ndras.",
+  learned_authority:
+    "F\xF6rtroende {trust} %: planen f\xE5r skicka upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
+  learned_authority_full:
+    "Fullt f\xF6rtroende: planen f\xE5r skicka vilken temperatur som helst inom det till\xE5tna.",
+  learned_skill:
+    "Sex timmar fram sl\xE5r prognoserna fel med {error} \xB0C, mot {still} \xB0C om man antar att inget \xE4ndras.",
+  learned_clear: "Gl\xF6m och b\xF6rja om",
+  learned_failed: "Kunde inte nollst\xE4lla: {error}",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
