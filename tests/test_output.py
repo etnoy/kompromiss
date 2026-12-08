@@ -108,10 +108,19 @@ async def test_an_unchanged_value_is_repeated_for_the_safety_timer(hass, device)
     assert device == [*sent, sent[-1]]
 
 
-async def test_nothing_is_repeated_without_a_current_temperature(hass, device):
+async def test_nothing_is_repeated_without_a_current_temperature(
+    hass, device, monkeypatch
+):
     _, controller = await setup(hass)
 
     hass.states.async_set(OUTDOOR, STATE_UNAVAILABLE)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # A short dropout plans on with the last reading.
+    assert controller.output.source is OutputSource.PLAN
+
+    later = time.time() + const.SENSOR_GRACE_PERIOD + 1
+    monkeypatch.setattr(time, "time", lambda: later)
+    hass.states.async_set(INDOOR, "20.6")
     await hass.async_block_till_done(wait_background_tasks=True)
     sent = len(device)
     await repeat_due(hass)

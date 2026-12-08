@@ -1,6 +1,9 @@
 """PlanningService, tested with fake repositories instead of Home Assistant."""
 
 from datetime import UTC, datetime
+from itertools import pairwise
+
+import pytest
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.error import PriceError, WeatherError
@@ -350,3 +353,110 @@ async def test_prices_for_quarters_that_are_over_are_dropped_before_planning():
     await service.async_plan()
     assert prices.calls == 1
     assert service.state.electricity_price[0].price == 3.0
+
+
+async def test_a_short_outdoor_dropout_plans_on_with_the_last_reading():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    service = _service(entities, clock=clock)
+    await service.async_plan()
+
+    entities.values[OUTDOOR] = None
+    clock.now += const.SENSOR_GRACE_PERIOD / 2
+
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert service.state.actual_outdoor_temperature == -2.0
+    assert service.fallback() == OutputCommand(-2.0, OutputSource.FALLBACK)
+
+
+async def test_a_short_dropout_of_a_lone_indoor_sensor_plans_on():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    service = _service(entities, clock=clock)
+    await service.async_plan()
+
+    entities.values[INDOOR] = None
+    clock.now += const.SENSOR_GRACE_PERIOD / 2
+
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert service.state.indoor_temperature == 20.5
+
+
+async def _plan_every_quarter(service: PlanningService, clock: Clock, quarters: int):
+    commands = []
+    for _ in range(quarters):
+        clock.now += 900
+        commands.append(await service.async_plan())
+    return commands
+
+
+async def test_a_long_indoor_outage_hands_back_within_the_ramp_limit():
+    clock = Clock()
+    # A warm house on a cold day, so the plan is far above the real outdoor.
+    entities = FakeEntities(outdoor=-15.0, indoor=23.0)
+    service = _service(entities, clock=clock)
+    # The plan, too, starts at the real outdoor and moves away within the limit.
+    await service.async_plan()
+    planned = (await _plan_every_quarter(service, clock, 4))[-1].value
+    assert planned - -15.0 > 2 * const.DEFAULT_OUTDOOR_RAMP_LIMIT
+
+    entities.values[INDOOR] = None
+    commands = await _plan_every_quarter(service, clock, 12)
+
+    held = const.SENSOR_GRACE_PERIOD // 900
+    assert all(c.source is OutputSource.PLAN for c in commands[:held])
+    assert all(c.source is OutputSource.FALLBACK for c in commands[held:])
+    told = [planned, *(c.value for c in commands)]
+    moves = [later - earlier for earlier, later in pairwise(told)]
+    assert all(abs(move) <= const.DEFAULT_OUTDOOR_RAMP_LIMIT + 1e-6 for move in moves)
+    # The first fallback steps one ramp limit away from the last plan.
+    assert commands[held].value == pytest.approx(
+        told[held] - const.DEFAULT_OUTDOOR_RAMP_LIMIT
+    )
+    assert commands[-1] == OutputCommand(-15.0, OutputSource.FALLBACK)
+    assert service.told == -15.0
+
+
+async def test_a_long_outdoor_outage_leaves_the_device_to_its_safety_timer():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    service = _service(entities, clock=clock)
+    await service.async_plan()
+
+    entities.values[OUTDOOR] = None
+    clock.now += const.SENSOR_GRACE_PERIOD + 1
+
+    assert await service.async_plan() == OutputCommand(None, OutputSource.FALLBACK)
+    assert service.fallback() == OutputCommand(None, OutputSource.FALLBACK)
+    assert service.told is None
+
+
+async def test_pausing_hands_the_heat_pump_back_at_once():
+    entities = FakeEntities(outdoor=-15.0, indoor=23.0)
+    service = _service(entities)
+    await service.async_plan()
+
+    service.set_enabled(False)
+
+    assert await service.async_plan() == OutputCommand(-15.0, OutputSource.FALLBACK)
+
+
+async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, hall=20.0, kitchen=21.0, sauna=25.0)
+    service = _service(
+        entities, indoor=["sensor.hall", "sensor.kitchen", "sensor.sauna"], clock=clock
+    )
+    await service.async_plan()
+    assert service.state.indoor_temperature == 21.0
+
+    # The median of the others, as before: no reading is held for one sensor.
+    entities.values["sensor.kitchen"] = None
+    clock.now += 60
+    await service.async_plan()
+    assert service.state.indoor_temperature == 22.5
+    assert {s["entity_id"]: s["value"] for s in service.indoor_sensors()} == {
+        "sensor.hall": 20.0,
+        "sensor.kitchen": None,
+        "sensor.sauna": 25.0,
+    }
