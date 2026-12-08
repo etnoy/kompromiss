@@ -450,6 +450,7 @@
     prices={snapshot.prices}
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
+    supplyNow={supply.measured}
     {target}
     {minimum}
     {maximum}

@@ -31,6 +31,10 @@
   --kmp-indoor: #8a56e8;
   --kmp-heat: #f47230;
   --kmp-price: #00b894;
+  /* Prices below and above their average: the price teal, and a gold that
+     stays apart from it with any colour vision. */
+  --kmp-cheap: var(--kmp-price);
+  --kmp-dear: #9c8a00;
   --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
   --kmp-outdoor: var(--kmp-ink-muted);
@@ -361,6 +365,7 @@
   --kmp-indoor: #a586ec;
   --kmp-heat: #e76624;
   --kmp-price: #00a888;
+  --kmp-dear: #b39a10;
   --kmp-supply: #e8609f;
 }
 
@@ -371,6 +376,8 @@
     --kmp-indoor: CanvasText;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
+    --kmp-cheap: CanvasText;
+    --kmp-dear: Highlight;
     --kmp-supply: CanvasText;
     --kmp-measured: CanvasText;
     --kmp-past: transparent;

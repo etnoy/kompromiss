@@ -87,6 +87,21 @@ export function priceSegments(prices, windowStart, windowEnd) {
 export function adjustment(offset) {
   return offset === null ? null : 0 - offset;
 }
+// The mean of the segments' values, each weighted by how long it lasts, or
+// null without any. Prices may come per hour or per quarter, so a plain
+// mean would count an hour as much as a quarter.
+export function timeWeightedMean(items) {
+  let total = 0;
+  let duration = 0;
+  for (const item of items) {
+    if (item.value === null || item.end <= item.start) {
+      continue;
+    }
+    total += item.value * (item.end - item.start);
+    duration += item.end - item.start;
+  }
+  return duration > 0 ? total / duration : null;
+}
 export function definedValues(items) {
   const values = [];
   for (const item of items) {

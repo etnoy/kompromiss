@@ -15,6 +15,7 @@
     stepPath,
     tickDigits,
     timeline,
+    timeWeightedMean,
     type Segment,
     type TimelineStep,
   } from "../chart.js";
@@ -36,6 +37,7 @@
     prices,
     priceEnabled,
     currency,
+    supplyNow = null,
     target,
     minimum,
     maximum,
@@ -55,6 +57,8 @@
     prices: readonly PricePoint[];
     priceEnabled: boolean;
     currency: string | null;
+    // The supply water measured now, where the planned supply starts.
+    supplyNow?: number | null;
     target: number;
     minimum: number;
     maximum: number;
@@ -98,9 +102,6 @@
       (tick) => !hasPast || Math.abs(x(tick) - nowX) > 28,
     ),
   );
-
-  // Up means the heat pump is told it is colder outside, so it heats more.
-  const change = $derived(segments(steps, (step) => adjustment(step.offset)));
 
   const measured = $derived(
     segments(steps, (step) => (step.past ? step.indoor : null)),
@@ -146,9 +147,22 @@
   const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
   const power = $derived(segments(steps, (step) => step.power));
 
-  // What the heat curve gives for what the heat pump is told, before and
-  // after now, and what the supply sensor measured before now.
-  const supply = $derived(segments(steps, (step) => step.supply ?? null));
+  // What the heat curve gave for what the heat pump was told before now, and
+  // what the supply sensor measured.
+  const supply = $derived(
+    segments(steps, (step) => (step.past ? (step.supply ?? null) : null)),
+  );
+
+  // The supply water ahead: from what is measured now toward what the heat
+  // curve gives for each planned step, drawn like the planned indoor
+  // temperature, which starts from the indoor reading.
+  const plannedSupply = $derived([
+    ...(supplyNow === null ? [] : [{ start: now, end: now, value: supplyNow }]),
+    ...segments(
+      steps.filter((step) => !step.past),
+      (step) => step.supply ?? null,
+    ),
+  ]);
 
   const measuredSupply = $derived(
     segments(steps, (step) => (step.past ? step.supply_measured : null)),
@@ -176,7 +190,10 @@
   const hasSetpoint = $derived(definedValues(setpointSupply).length > 0);
 
   const hasSupply = $derived(
-    definedValues(supply).length > 0 || hasMeasuredSupply || hasSetpoint,
+    definedValues(supply).length > 0 ||
+      definedValues(plannedSupply).length > 0 ||
+      hasMeasuredSupply ||
+      hasSetpoint,
   );
 
   function scale(values: number[], minSpan: number, height: number) {
@@ -184,16 +201,6 @@
 
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
   }
-
-  // Symmetric around zero, so heating more and holding back get equal room.
-  const changeScale = $derived.by(() => {
-    const largest = Math.max(
-      ...definedValues(change).map((value) => Math.abs(value)),
-      1,
-    );
-
-    return scale([-largest, largest], 2, TALL);
-  });
 
   const indoorScale = $derived(
     scale(
@@ -267,6 +274,7 @@
     scale(
       [
         ...definedValues(supply),
+        ...definedValues(plannedSupply),
         ...definedValues(measuredSupply),
         ...definedValues(setpointSupply),
       ],
@@ -283,7 +291,13 @@
 
   const priceScale = $derived(scale(definedValues(price), 0.1, SHORT));
 
-  const zero = $derived(changeScale.y(0));
+  // Hours dearer than the average of those shown are shaded gold above it,
+  // cheaper ones teal below it, so the plan's cheap and dear hours stand out.
+  const averagePrice = $derived(timeWeightedMean(price));
+
+  const averageY = $derived(
+    averagePrice === null ? SHORT : priceScale.y(averagePrice),
+  );
 
   const selected = $derived(hovered === null ? undefined : steps[hovered]);
 
@@ -302,6 +316,21 @@
     }
 
     return segmentAt(price, Date.parse(selected.start))?.value ?? undefined;
+  });
+
+  // The tooltip's price key wears the colour of its side of the average.
+  const selectedPriceColor = $derived.by(() => {
+    if (
+      selectedPrice === undefined ||
+      selectedPrice === null ||
+      averagePrice === null
+    ) {
+      return "var(--kmp-price)";
+    }
+
+    return selectedPrice > averagePrice
+      ? "var(--kmp-dear)"
+      : "var(--kmp-cheap)";
   });
 
   const priceDigits = $derived(
@@ -563,60 +592,6 @@
     onpointermove={track}
     onpointerleave={() => (hovered = null)}
   >
-    <figure class="kmp-panel">
-      <figcaption class="kmp-panel-head">
-        <h3>{t("panel_change")}, °C</h3>
-        <ul class="kmp-legend">
-          <li>
-            <span class="kmp-key area" style:color="var(--kmp-more)"></span>{t(
-              "series_more",
-            )}
-          </li>
-          <li>
-            <span class="kmp-key area" style:color="var(--kmp-less)"></span>{t(
-              "series_less",
-            )}
-          </li>
-        </ul>
-      </figcaption>
-      <svg {width} height={TALL} aria-hidden="true">
-        <defs>
-          <clipPath id="{uid}-above">
-            <rect x="0" y="0" {width} height={zero} />
-          </clipPath>
-          <clipPath id="{uid}-below">
-            <rect x="0" y={zero} {width} height={Math.max(TALL - zero, 0)} />
-          </clipPath>
-        </defs>
-        {@render grid(changeScale.ticks, changeScale.y, TALL, true)}
-        {@render past(TALL)}
-        {#each [{ side: "above", color: "var(--kmp-more)" }, { side: "below", color: "var(--kmp-less)" }] as half (half.side)}
-          <g clip-path="url(#{uid}-{half.side})">
-            <path
-              d={stepArea(change, x, changeScale.y, 0)}
-              fill={half.color}
-              opacity="0.2"
-            />
-            <path
-              d={stepPath(change, x, changeScale.y)}
-              fill="none"
-              stroke={half.color}
-              stroke-width="2"
-              stroke-linejoin="round"
-            />
-          </g>
-        {/each}
-        <line
-          x1={GUTTER}
-          x2={GUTTER + plotWidth}
-          y1={zero}
-          y2={zero}
-          stroke="var(--kmp-axis)"
-        />
-        {@render cursor(TALL)}
-      </svg>
-    </figure>
-
     {#if hasForecast}
       <figure class="kmp-panel">
         <figcaption class="kmp-panel-head">
@@ -642,6 +617,14 @@
               <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
                 "series_sent",
               )}
+            </li>
+            <li>
+              <span class="kmp-key area" style:color="var(--kmp-more)"
+              ></span>{t("series_more")}
+            </li>
+            <li>
+              <span class="kmp-key area" style:color="var(--kmp-less)"
+              ></span>{t("series_less")}
             </li>
           </ul>
         </figcaption>
@@ -820,6 +803,14 @@
             stroke-linejoin="round"
           />
           <path
+            d={linePath(plannedSupply, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-supply)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <path
             d={linePath(setpointSupply, x, supplyScale.y)}
             fill="none"
             stroke="var(--kmp-setpoint)"
@@ -877,6 +868,23 @@
         <h3>
           {currency ? t("panel_price_unit", { currency }) : t("panel_price")}
         </h3>
+        {#if priceEnabled && averagePrice !== null}
+          <ul class="kmp-legend">
+            <li>
+              <span class="kmp-key area" style:color="var(--kmp-dear)"
+              ></span>{t("series_price_dear")}
+            </li>
+            <li>
+              <span class="kmp-key dashed"></span>{t("series_price_average", {
+                value: formatNumber(averagePrice, locale, priceDigits),
+              })}
+            </li>
+            <li>
+              <span class="kmp-key area" style:color="var(--kmp-cheap)"
+              ></span>{t("series_price_cheap")}
+            </li>
+          </ul>
+        {/if}
       </figcaption>
       {#if !priceEnabled}
         <p class="kmp-note">{t("price_off")}</p>
@@ -884,15 +892,55 @@
         <p class="kmp-note">{t("price_missing")}</p>
       {:else}
         <svg {width} height={SHORT} aria-hidden="true">
+          <defs>
+            <clipPath id="{uid}-dear">
+              <rect x="0" y="0" {width} height={averageY} />
+            </clipPath>
+            <clipPath id="{uid}-cheap">
+              <rect
+                x="0"
+                y={averageY}
+                {width}
+                height={Math.max(SHORT - averageY, 0)}
+              />
+            </clipPath>
+          </defs>
           {@render grid(priceScale.ticks, priceScale.y, SHORT)}
           {@render past(SHORT)}
-          <path
-            d={stepPath(price, x, priceScale.y)}
-            fill="none"
-            stroke="var(--kmp-price)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
+          {#if averagePrice === null}
+            <path
+              d={stepPath(price, x, priceScale.y)}
+              fill="none"
+              stroke="var(--kmp-price)"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          {:else}
+            {#each [{ side: "dear", color: "var(--kmp-dear)" }, { side: "cheap", color: "var(--kmp-cheap)" }] as half (half.side)}
+              <g clip-path="url(#{uid}-{half.side})">
+                <path
+                  d={stepArea(price, x, priceScale.y, averagePrice)}
+                  fill={half.color}
+                  opacity="0.22"
+                />
+                <path
+                  d={stepPath(price, x, priceScale.y)}
+                  fill="none"
+                  stroke={half.color}
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+              </g>
+            {/each}
+            <line
+              x1={GUTTER}
+              x2={GUTTER + plotWidth}
+              y1={averageY}
+              y2={averageY}
+              stroke="var(--kmp-ink-muted)"
+              stroke-dasharray="6 4"
+            />
+          {/if}
           {@render cursor(SHORT)}
         </svg>
       {/if}
@@ -986,9 +1034,8 @@
             {#if selectedPrice !== undefined && selectedPrice !== null}
               <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
               <dd>
-                <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
-                  "series_price",
-                )}
+                <span class="kmp-key" style:color={selectedPriceColor}
+                ></span>{t("series_price")}
               </dd>
             {/if}
           </dl>
@@ -1040,9 +1087,8 @@
             {#if selectedPrice !== undefined && selectedPrice !== null}
               <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
               <dd>
-                <span class="kmp-key" style:color="var(--kmp-price)"></span>{t(
-                  "series_price",
-                )}
+                <span class="kmp-key" style:color={selectedPriceColor}
+                ></span>{t("series_price")}
               </dd>
             {/if}
           </dl>
