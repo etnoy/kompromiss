@@ -243,6 +243,7 @@ async def test_overview_is_open_to_users_who_are_not_admins(
         "indoor",
         "power",
         "simulated_outdoor",
+        "offset",
         # The forecast outdoor temperature, null without a weather entity.
         "outdoor",
     }
@@ -287,7 +288,14 @@ async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
     assert (await receive(client))["success"]
     overview = (await receive(client))["event"]
     assert overview["history"][-1]["indoor"] == 20.5
-    assert set(overview["history"][-1]) == {"start", "end", "indoor", "predicted"}
+    assert overview["history"][-1]["offset"] is not None
+    assert set(overview["history"][-1]) == {
+        "start",
+        "end",
+        "indoor",
+        "predicted",
+        "offset",
+    }
 
     await client.send_json(
         {"id": 3, "type": "kompromiss/history", "entry_id": "missing"}

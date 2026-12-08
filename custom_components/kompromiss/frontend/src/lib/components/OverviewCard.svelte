@@ -4,9 +4,7 @@
   import PlanStrip from "./PlanStrip.svelte";
   import {
     direction,
-    enabledSwitch,
     followOverview,
-    peak,
     recent,
     series,
     upcoming,
@@ -14,16 +12,13 @@
     type Overview,
     type PlanPoint,
   } from "../card.js";
-  import { priceSegments } from "../chart.js";
+  import { adjustment, priceSegments } from "../chart.js";
   import {
-    formatClock,
     formatNumber,
-    formatPower,
     formatTemperature,
     hour12Preference,
   } from "../format.js";
   import { translator } from "../i18n/translations.js";
-  import { forecastTrend } from "../weather.js";
 
   let {
     hass,
@@ -48,7 +43,6 @@
   const t = $derived(translator(language));
   const hour12 = $derived(hour12Preference(current?.locale?.time_format));
   const dark = $derived(current?.themes?.darkMode === true);
-  const switchId = $derived(enabledSwitch(current?.entities));
   const connection = $derived(current?.connection);
 
   // Undefined until the first reply; null when there is none to show.
@@ -160,24 +154,23 @@
 
   const plan = $derived(overview?.plan ?? []);
 
-  const indoorPlan = $derived(
+  const adjustmentPlan = $derived(
     upcoming(
-      series(plan, (step) => step.indoor),
+      series(plan, (step) => adjustment(step.offset ?? null)),
       now,
       hours,
     ),
   );
 
-  const powerPlan = $derived(
-    upcoming(
-      series(plan, (step) => step.power),
-      now,
-      hours,
-    ),
-  );
-
-  const strongest = $derived(peak(powerPlan));
   const history = $derived(overview?.history ?? []);
+
+  const pastAdjustment = $derived(
+    recent(
+      series(history, (step) => adjustment(step.offset ?? null)),
+      now,
+      historyHours,
+    ),
+  );
 
   const pastIndoor = $derived(
     recent(
@@ -195,13 +188,13 @@
     ),
   );
 
-  // Prices over the same hours as the plan.
+  // Prices over the same hours as the strip.
   const prices = $derived.by(() => {
     const points: PlanPoint[] = [];
 
     for (const segment of priceSegments(
       overview?.prices ?? [],
-      now,
+      now - historyHours * 3_600_000,
       now + hours * 3_600_000,
     )) {
       if (segment.value !== null) {
@@ -211,8 +204,6 @@
 
     return points;
   });
-
-  const cheapest = $derived(peak(prices, true));
 
   // The furthest the measured temperature strayed from the forecast made
   // three hours before, over the hours shown before now.
@@ -234,60 +225,10 @@
     return misses.length >= 2 ? Math.max(...misses) : null;
   });
 
-  // Where the weather is heading over the hours shown.
-  const trend = $derived(
-    forecastTrend(
-      plan.filter((step) => {
-        const start = Date.parse(step.start);
-
-        return Date.parse(step.end) > now && start < now + hours * 3_600_000;
-      }),
-    ),
-  );
-
-  const heatNote = $derived.by(() => {
-    if (!strongest || strongest.value <= 0) {
-      return null;
-    }
-
-    return {
-      time: formatClock(strongest.start, locale, hour12),
-      power: formatPower(strongest.value, locale),
-    };
-  });
-
   // Splits a translated sentence around its placeholders so values can carry
   // the colour of the chart series they belong to, as in the panel.
   function parts(template: string) {
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
-  }
-
-  // Waits for Home Assistant to report the switch's new position.
-  let pending = $state<boolean | null>(null);
-
-  $effect(() => {
-    if (pending !== null && overview?.enabled === pending) {
-      pending = null;
-    }
-  });
-
-  const enabled = $derived(pending ?? overview?.enabled ?? null);
-
-  async function toggle() {
-    if (!current || enabled === null) {
-      return;
-    }
-
-    const next = !enabled;
-    pending = next;
-
-    try {
-      await current.callService("switch", next ? "turn_on" : "turn_off", {
-        entity_id: switchId,
-      });
-    } catch {
-      pending = null;
-    }
   }
 
   // The panel has no sidebar entry. Navigate the way Home Assistant's own
@@ -329,18 +270,6 @@
   <div class="kc-root" data-mode={dark ? "dark" : "light"}>
     <header class="kc-header">
       <h2>{title}</h2>
-      {#if enabled !== null}
-        <button
-          type="button"
-          class="kc-switch"
-          role="switch"
-          aria-checked={enabled}
-          aria-label={t("card_control")}
-          title={t("card_control")}
-          disabled={pending !== null}
-          onclick={toggle}><span></span></button
-        >
-      {/if}
     </header>
 
     <p
@@ -366,7 +295,7 @@
         {@render sentence(t("hero_indoor"), {
           "{indoor}": {
             text: formatTemperature(overview.now.indoor, locale),
-            series: "indoor",
+            series: "",
           },
           "{target}": {
             text: formatTemperature(overview.comfort.target, locale),
@@ -376,71 +305,27 @@
       </p>
     {/if}
 
-    {#if overview && indoorPlan.length > 1}
+    {#if overview && adjustmentPlan.length > 1}
       <PlanStrip
-        indoor={indoorPlan}
-        power={powerPlan}
+        adjustment={adjustmentPlan}
         {prices}
-        past={pastIndoor}
-        forecast={pastForecast}
+        past={pastAdjustment}
         pastHours={historyHours}
         {now}
         {hours}
-        minimum={overview.comfort.minimum}
-        maximum={overview.comfort.maximum}
-        target={overview.comfort.target}
         {t}
         {locale}
         {hour12}
       />
+    {/if}
+    {#if forecastMiss !== null}
       <p class="kc-line">
-        {#if forecastMiss !== null}
-          <span class="kc-sentence">
-            {@render sentence(
-              t("card_history_close", { hours: historyHours }),
-              {
-                "{error}": {
-                  text: formatTemperature(forecastMiss, locale),
-                  series: "miss",
-                },
-              },
-            )}
-          </span>
-        {/if}
-        <span class="kc-sentence">
-          {#if heatNote}
-            {@render sentence(t("card_heat_peak"), {
-              "{time}": { text: heatNote.time, series: "" },
-              "{power}": { text: heatNote.power, series: "heat" },
-            })}
-          {:else}
-            {t("card_heat_none")}
-          {/if}
-        </span>
-        {#if trend && trend.kind !== "steady"}
-          <span class="kc-sentence">
-            {@render sentence(t(`card_forecast_${trend.kind}`), {
-              "{forecast}": {
-                text: formatTemperature(trend.value, locale),
-                series: "outdoor",
-              },
-              "{time}": {
-                text: formatClock(trend.start, locale, hour12),
-                series: "",
-              },
-            })}
-          </span>
-        {/if}
-        {#if cheapest}
-          <span class="kc-sentence">
-            {@render sentence(t("card_price_low"), {
-              "{time}": {
-                text: formatClock(cheapest.start, locale, hour12),
-                series: "price",
-              },
-            })}
-          </span>
-        {/if}
+        {@render sentence(t("card_history_close", { hours: historyHours }), {
+          "{error}": {
+            text: formatTemperature(forecastMiss, locale),
+            series: "",
+          },
+        })}
       </p>
     {/if}
 

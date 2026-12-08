@@ -100,6 +100,13 @@ def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, 
     return rows
 
 
+def _offset(row: dict[str, Any]) -> float | None:
+    """How much warmer the heat pump was told it is than it was."""
+    if row["told"] is None or row["outdoor"] is None:
+        return None
+    return row["told"] - row["outdoor"]
+
+
 def _first(values: list[dict[str, Any]] | None) -> float | None:
     return float(values[0]["temperature"]) if values else None
 
@@ -302,6 +309,8 @@ def overview(
                 "indoor": row["indoor"],
                 "power": row["power"],
                 "simulated_outdoor": row["simulated_outdoor"],
+                # Positive when the heat pump is told it is warmer than it is.
+                "offset": row["offset"],
                 # Only when the plan followed a weather forecast.
                 "outdoor": row["outdoor"],
             }
@@ -314,14 +323,16 @@ def overview(
         if controller.planning.price_control_enabled
         else [],
         "currency": source.currency if source else None,
-        # The measured indoor temperature and the forecast made three hours
-        # earlier, for the hours before now.
+        # For the hours before now: the measured indoor temperature, the
+        # forecast made three hours earlier and how far the temperature told
+        # the heat pump was from the real one.
         "history": [
             {
                 "start": row["start"],
                 "end": row["end"],
                 "indoor": row["indoor"],
                 "predicted": row["predicted"][_CARD_LEAD],
+                "offset": _offset(row),
             }
             for row in controller.history.rows(time.time(), history_hours)
         ]

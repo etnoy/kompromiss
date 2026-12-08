@@ -1,56 +1,49 @@
 <script lang="ts">
   import type { PlanPoint } from "../card.js";
+  import { timeWeightedMean } from "../chart.js";
   import { formatClock } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
 
   let {
-    indoor,
-    power,
+    adjustment,
     prices,
     past = [],
-    forecast = [],
     pastHours = 0,
     now,
     hours,
-    minimum,
-    maximum,
-    target,
     t,
     locale,
     hour12,
   }: {
-    indoor: PlanPoint[];
-    power: PlanPoint[];
+    // How much more the heat pump heats than it would on its own, in degrees
+    // of outdoor temperature; negative when it holds back.
+    adjustment: PlanPoint[];
     // Empty unless prices steer the plan.
     prices: PlanPoint[];
-    // Measured indoor temperature before now, and what the plan made three
-    // hours earlier expected.
+    // The adjustment sent before now.
     past?: PlanPoint[];
-    forecast?: PlanPoint[];
     pastHours?: number;
     now: number;
     hours: number;
-    minimum: number | null;
-    maximum: number | null;
-    target: number | null;
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
   } = $props();
 
-  // The drawing is 100 units wide. Indoor temperature takes the top, heat the
-  // strip below it and the electricity price, when there is one, the bottom.
-  const INDOOR_TOP = 3;
-  const INDOOR_BOTTOM = 37;
-  const HEAT_TOP = 42;
-  const HEAT_BOTTOM = 58;
-  const PRICE_TOP = 64;
-  const PRICE_BOTTOM = 76;
+  const uid = $props.id();
+
+  // The drawing is 100 units wide. The adjustment takes the top, with heating
+  // more above its zero line, and the electricity price, when there is one,
+  // the bottom.
+  const ADJUSTMENT_TOP = 2;
+  const ADJUSTMENT_BOTTOM = 30;
+  const PRICE_TOP = 38;
+  const PRICE_BOTTOM = 56;
 
   const end = $derived(
     Math.min(
       now + hours * 3_600_000,
-      Math.max(...indoor.map((point) => point.end), now + 3_600_000),
+      Math.max(...adjustment.map((point) => point.end), now + 3_600_000),
     ),
   );
 
@@ -67,146 +60,128 @@
 
   const nowAt = $derived(x(now));
 
-  const range = $derived.by(() => {
-    const values = [...indoor, ...past, ...forecast].map(
-      (point) => point.value,
-    );
+  // What was sent up to now, then the plan from now.
+  const steps = $derived([
+    ...past
+      .filter((point) => point.start < now)
+      .map((point) => ({ ...point, end: Math.min(point.end, now) })),
+    ...adjustment
+      .filter((point) => point.end > now)
+      .map((point) => ({ ...point, start: Math.max(point.start, now) })),
+  ]);
 
-    for (const value of [minimum, maximum, target]) {
-      if (value !== null) {
-        values.push(value);
-      }
-    }
+  // The same distance either side of zero, so holding back and heating more
+  // look alike in size.
+  const reach = $derived(
+    Math.max(2, ...steps.map((point) => Math.abs(point.value))) * 1.1,
+  );
 
-    return { low: Math.min(...values) - 0.4, high: Math.max(...values) + 0.4 };
-  });
+  const zero = (ADJUSTMENT_TOP + ADJUSTMENT_BOTTOM) / 2;
 
-  function y(value: number) {
-    const share = (value - range.low) / (range.high - range.low);
-
-    return INDOOR_BOTTOM - share * (INDOOR_BOTTOM - INDOOR_TOP);
+  function adjustmentY(value: number) {
+    return zero - (value / reach) * (zero - ADJUSTMENT_TOP);
   }
 
-  // A point at the middle of each step, and the first value held from now.
-  const line = $derived.by(() => {
-    if (indoor.length === 0) {
-      return "";
-    }
-
-    const points = [
-      `${nowAt} ${y(indoor[0].value)}`,
-      ...indoor.map(
-        (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
-      ),
-    ];
-
-    return `M${points.join(" L")}`;
-  });
-
-  // A line through the middle of each step, broken where steps are missing.
-  function trace(points: readonly PlanPoint[]) {
-    let path = "";
+  // A step line through the points, broken where steps are missing, and the
+  // area between it and the base.
+  function trace(
+    points: readonly PlanPoint[],
+    level: (value: number) => number,
+    base: number,
+  ) {
+    let line = "";
+    let area = "";
     let previous: number | undefined;
 
     for (const point of points) {
-      const command = previous === point.start ? "L" : "M";
-      path += `${command}${x((point.start + point.end) / 2)} ${y(point.value)}`;
+      const left = x(point.start);
+      const right = x(point.end);
+      const top = level(point.value);
+
+      if (previous === point.start) {
+        line += `V${top}H${right}`;
+        area += `V${top}H${right}`;
+      } else {
+        if (area) {
+          area += `V${base}Z`;
+        }
+
+        line += `M${left} ${top}H${right}`;
+        area += `M${left} ${base}V${top}H${right}`;
+      }
+
       previous = point.end;
     }
 
-    return path;
+    return { line, area: area ? `${area}V${base}Z` : "" };
   }
 
-  const pastLine = $derived(trace(past));
+  const adjustmentTrace = $derived(trace(steps, adjustmentY, zero));
 
-  // Between the measured and the forecast temperature, where both exist.
-  const miss = $derived.by(() => {
-    const forecastAt = new Map(forecast.map((point) => [point.start, point]));
-    let path = "";
-    let run: PlanPoint[] = [];
-
-    const close = () => {
-      if (run.length > 1) {
-        const top = run.map(
-          (point) => `${x((point.start + point.end) / 2)} ${y(point.value)}`,
-        );
-
-        const bottom = run
-          .toReversed()
-          .map(
-            (point) =>
-              `${x((point.start + point.end) / 2)} ${y(forecastAt.get(point.start)?.value ?? point.value)}`,
-          );
-
-        path += `M${[...top, ...bottom].join(" L")}Z`;
-      }
-
-      run = [];
-    };
-
-    for (const point of past) {
-      const previous = run.at(-1);
-
-      if (
-        !forecastAt.has(point.start) ||
-        (previous && previous.end !== point.start)
-      ) {
-        close();
-      }
-
-      if (forecastAt.has(point.start)) {
-        run.push(point);
-      }
-    }
-
-    close();
-
-    return path;
-  });
-
-  const forecastLine = $derived(trace(forecast));
-
-  const most = $derived(Math.max(...power.map((point) => point.value), 1));
-
-  const bars = $derived(
-    power
-      .filter((point) => point.value > 0)
-      .map((point) => {
-        const left = x(point.start);
-        const width = x(point.end) - left;
-        const height = (point.value / most) * (HEAT_BOTTOM - HEAT_TOP);
-
-        return {
-          x: left + width * 0.1,
-          width: width * 0.8,
-          y: HEAT_BOTTOM - height,
-          height,
-        };
-      }),
+  const priceShown = $derived(
+    prices
+      .filter((point) => point.end > begin && point.start < end)
+      .map((point) => ({
+        ...point,
+        start: Math.max(point.start, begin),
+        end: Math.min(point.end, end),
+      })),
   );
 
-  // A step line from cheapest to dearest over the hours shown.
-  const priceLine = $derived.by(() => {
-    if (prices.length === 0) {
-      return "";
-    }
+  const average = $derived(timeWeightedMean(priceShown));
 
-    const values = prices.map((point) => point.value);
+  const priceLevel = $derived.by(() => {
+    const values = priceShown.map((point) => point.value);
     const low = Math.min(...values);
     const spread = Math.max(...values) - low || 1;
 
-    const level = (value: number) =>
+    return (value: number) =>
       PRICE_BOTTOM - ((value - low) / spread) * (PRICE_BOTTOM - PRICE_TOP);
-
-    return prices
-      .map(
-        (point, index) =>
-          `${index === 0 ? "M" : "L"}${x(point.start)} ${level(point.value)} H${x(point.end)}`,
-      )
-      .join(" ");
   });
 
-  const height = $derived(prices.length > 0 ? PRICE_BOTTOM + 2 : HEAT_BOTTOM);
+  const averageY = $derived(average === null ? null : priceLevel(average));
+
+  const priceTrace = $derived.by(() => {
+    return averageY === null ? null : trace(priceShown, priceLevel, averageY);
+  });
+
+  const hasPrices = $derived(priceTrace !== null);
+  const height = $derived((hasPrices ? PRICE_BOTTOM : ADJUSTMENT_BOTTOM) + 2);
+
+  // Above the line is clipped to one colour, below it to the other.
+  const halves = $derived([
+    {
+      id: `${uid}-more`,
+      class: "kc-plan-more",
+      y: 0,
+      height: zero,
+    },
+    {
+      id: `${uid}-less`,
+      class: "kc-plan-less",
+      y: zero,
+      height: ADJUSTMENT_BOTTOM + 2 - zero,
+    },
+  ]);
+
+  const priceHalves = $derived(
+    averageY === null
+      ? []
+      : [
+          {
+            id: `${uid}-dear`,
+            class: "kc-plan-dear",
+            y: PRICE_TOP - 2,
+            height: averageY - PRICE_TOP + 2,
+          },
+          {
+            id: `${uid}-cheap`,
+            class: "kc-plan-cheap",
+            y: averageY,
+            height: PRICE_BOTTOM + 2 - averageY,
+          },
+        ],
+  );
 
   const ticks = $derived.by(() => {
     const last = {
@@ -238,9 +213,20 @@
       : ticks;
   });
 
+  const legend = $derived([
+    { kind: "more", text: t("series_more") },
+    { kind: "less", text: t("series_less") },
+    ...(hasPrices
+      ? [
+          { kind: "dear", text: t("series_price_dear") },
+          { kind: "cheap", text: t("series_price_cheap") },
+        ]
+      : []),
+  ]);
+
   const label = $derived(
     [
-      t(prices.length > 0 ? "card_chart_label_prices" : "card_chart_label", {
+      t(hasPrices ? "card_chart_label_prices" : "card_chart_label", {
         hours,
       }),
       begin === now ? "" : t("card_chart_past", { past: pastHours }),
@@ -253,67 +239,48 @@
 <figure class="kc-plan">
   <svg
     viewBox={`0 0 100 ${height}`}
-    data-prices={prices.length > 0}
+    data-prices={hasPrices}
     preserveAspectRatio="none"
     role="img"
     aria-label={label}
   >
+    <defs>
+      {#each [...halves, ...priceHalves] as half (half.id)}
+        <clipPath id={half.id}>
+          <rect
+            x="0"
+            y={half.y}
+            width="100"
+            height={Math.max(half.height, 0)}
+          />
+        </clipPath>
+      {/each}
+    </defs>
     {#if begin !== now}
-      <rect
-        class="kc-plan-past"
-        x="0"
-        y={INDOOR_TOP - 3}
-        width={nowAt}
-        height={INDOOR_BOTTOM - INDOOR_TOP + 6}
-      />
+      <rect class="kc-plan-past" x="0" y="0" width={nowAt} {height} />
       <line class="kc-plan-now" x1={nowAt} x2={nowAt} y1="0" y2={height} />
     {/if}
-    {#if minimum !== null && maximum !== null}
-      <rect
-        class="kc-plan-band"
-        x="0"
-        width="100"
-        y={y(maximum)}
-        height={y(minimum) - y(maximum)}
-      />
-    {/if}
-    {#if target !== null}
+    <line class="kc-plan-zero" x1="0" x2="100" y1={zero} y2={zero} />
+    {#each halves as half (half.id)}
+      <g class={half.class} clip-path={`url(#${half.id})`}>
+        <path class="kc-plan-area" d={adjustmentTrace.area} />
+        <path class="kc-plan-step" d={adjustmentTrace.line} />
+      </g>
+    {/each}
+    {#if priceTrace && averageY !== null}
+      {#each priceHalves as half (half.id)}
+        <g class={half.class} clip-path={`url(#${half.id})`}>
+          <path class="kc-plan-area" d={priceTrace.area} />
+          <path class="kc-plan-step" d={priceTrace.line} />
+        </g>
+      {/each}
       <line
-        class="kc-plan-target"
+        class="kc-plan-average"
         x1="0"
         x2="100"
-        y1={y(target)}
-        y2={y(target)}
+        y1={averageY}
+        y2={averageY}
       />
-    {/if}
-    <line
-      class="kc-plan-floor"
-      x1="0"
-      x2="100"
-      y1={HEAT_BOTTOM}
-      y2={HEAT_BOTTOM}
-    />
-    {#each bars as bar, index (index)}
-      <rect
-        class="kc-plan-heat"
-        x={bar.x}
-        y={bar.y}
-        width={bar.width}
-        height={bar.height}
-      />
-    {/each}
-    {#if miss}
-      <path class="kc-plan-miss" d={miss} />
-    {/if}
-    {#if forecastLine}
-      <path class="kc-plan-forecast" d={forecastLine} />
-    {/if}
-    {#if pastLine}
-      <path class="kc-plan-measured" d={pastLine} />
-    {/if}
-    <path class="kc-plan-indoor" d={line} />
-    {#if priceLine}
-      <path class="kc-plan-price" d={priceLine} />
     {/if}
   </svg>
   <div class="kc-plan-ticks" aria-hidden="true">
@@ -323,4 +290,9 @@
       >
     {/each}
   </div>
+  <ul class="kc-plan-legend" aria-hidden="true">
+    {#each legend as item (item.kind)}
+      <li data-kind={item.kind}><span></span>{item.text}</li>
+    {/each}
+  </ul>
 </figure>

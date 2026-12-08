@@ -5,10 +5,8 @@ import * as Schema from "effect/Schema";
 import {
   decodeOverview,
   direction,
-  enabledSwitch,
   followOverview,
   gapScale,
-  peak,
   recent,
   series,
   upcoming,
@@ -51,25 +49,6 @@ const OVERVIEW = {
 function decoded(): Overview {
   return Option.getOrThrow(decodeOverview(OVERVIEW));
 }
-
-void test("the pause switch is found by translation key, or by its default ID", () => {
-  assert.equal(
-    enabledSwitch({
-      "switch.heating": {
-        entity_id: "switch.heating",
-        platform: "kompromiss",
-        translation_key: "enabled",
-      },
-      "switch.other": {
-        entity_id: "switch.other",
-        platform: "other",
-        translation_key: "enabled",
-      },
-    }),
-    "switch.heating",
-  );
-  assert.equal(enabledSwitch(undefined), "switch.kompromiss_enabled");
-});
 
 void test("the overview decodes, and a reply it cannot read does not", () => {
   assert.equal(decoded().status, "active");
@@ -198,19 +177,6 @@ void test("the gap scale leaves room on both sides and grows with the gap", () =
   assert.ok(large.sent - large.outdoor > small.sent - small.outdoor);
 });
 
-void test("peak finds the first highest step, or the first lowest", () => {
-  const points = [
-    { start: 0, end: 1, value: 1 },
-    { start: 1, end: 2, value: 3 },
-    { start: 2, end: 3, value: 3 },
-    { start: 3, end: 4, value: 1 },
-  ];
-
-  assert.equal(peak([]), null);
-  assert.equal(peak(points)?.start, 1);
-  assert.equal(peak(points, true)?.start, 0);
-});
-
 void test("the history before now decodes, and older versions without it do", () => {
   const withHistory = Option.getOrThrow(
     decodeOverview({
@@ -227,6 +193,7 @@ void test("the history before now decodes, and older versions without it do", ()
           end: "2026-12-07T09:30:00+00:00",
           indoor: 21.1,
           predicted: 20.9,
+          offset: 3,
         },
       ],
     }),
@@ -238,6 +205,10 @@ void test("the history before now decodes, and older versions without it do", ()
   assert.deepEqual(
     series(history, (step) => step.predicted).map((point) => point.value),
     [20.9],
+  );
+  assert.deepEqual(
+    series(history, (step) => step.offset ?? null).map((point) => point.value),
+    [3],
   );
   assert.deepEqual(
     recent(
