@@ -13,6 +13,7 @@ import {
   stepPath,
   tickDigits,
   timeline,
+  timeWeightedMean,
   type Segment,
 } from "@kompromiss/lib/chart.js";
 import type { HistoryRow, PlanStep } from "@kompromiss/lib/types.js";
@@ -244,4 +245,22 @@ void test("the gap between two lines is one shape per run where both exist", () 
     gapArea(upper, lower, identity, identity),
     "M1.0,3.0L3.0,4.0L3.0,2.0L1.0,1.0Z",
   );
+});
+
+void test("the average price weighs each price by how long it lasts", () => {
+  const hour = 3_600_000;
+
+  // An hour at 1 and a quarter at 5: a plain mean would say 3.
+  const average = timeWeightedMean([
+    { start: 0, end: hour, value: 1 },
+    { start: hour, end: 1.25 * hour, value: 5 },
+    { start: 1.25 * hour, end: 2 * hour, value: null },
+  ]);
+
+  assert.equal(average, 1.8);
+});
+
+void test("without prices there is no average", () => {
+  assert.equal(timeWeightedMean([]), null);
+  assert.equal(timeWeightedMean([{ start: 0, end: 1, value: null }]), null);
 });
