@@ -16,7 +16,7 @@ from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.models import NumberState
 from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
 from custom_components.kompromiss.reported import PERSIST, ReportedCheck, ReportedStatus
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, end_sensor_cooldown, mock_entry
 
 if find_spec("pytest_homeassistant"):
     from pytest_homeassistant.common import async_fire_time_changed
@@ -121,7 +121,7 @@ async def test_nothing_is_repeated_without_a_current_temperature(
     later = time.time() + const.SENSOR_GRACE_PERIOD + 1
     monkeypatch.setattr(time, "time", lambda: later)
     hass.states.async_set(INDOOR, "20.6")
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await end_sensor_cooldown(hass, later)
     sent = len(device)
     await repeat_due(hass)
 
