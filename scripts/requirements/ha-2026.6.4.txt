@@ -1485,9 +1485,9 @@ home-assistant-frontend==20260527.7 \
     #   -c scripts/requirements/ha-2026.6.4.constraints
     #   --override scripts/requirements/ha-2026.6.4.overrides
     #   kompromiss (pyproject.toml:dev)
-homeassistant==2026.6.4 \
-    --hash=sha256:4e8d1fdf20beac16bea6131d097774d31549fe7e18775618ac71506ddf6e4721 \
-    --hash=sha256:ed8dbabcdd28b242418228ed9bd45972f1f0ff10441f722c23c85ece0b0e56bd
+homeassistant==2026.7.0 \
+    --hash=sha256:1e096b5c4282904322ccc348de97e19420e11efbb4f630438f98427f817c3e5e \
+    --hash=sha256:299cffe315c30bd47570c45b63d7564df166992fb1de58a4b9ffe0f832d50a50
     # via
     #   --override scripts/requirements/ha-2026.6.4.overrides
     #   kompromiss (pyproject.toml:dev)
@@ -3099,9 +3099,9 @@ regex==2026.12.2 \
     --hash=sha256:f814f955236aa5520afb48e98d87133c8f234738f0b57cd44c1a4e1aba4795bd \
     --hash=sha256:fc7bc643df9b65325e38c797d3e19a8bf70e88318f0bfb5490dda4fb3d50dd5e
     # via sentence-stream
-requests==2.34.2 \
-    --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0 \
-    --hash=sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed
+requests==2.33.0 \
+    --hash=sha256:3324635456fa185245e24865e810cecec7b4caf933d7eb133dcde67d48cee69b \
+    --hash=sha256:c7ebc5e8b0f21837386ad0e1c8fe8b829fa5f544d8df3b2253bff14ef29d7652
     # via
     #   -c scripts/requirements/ha-2026.6.4.constraints
     #   acme
