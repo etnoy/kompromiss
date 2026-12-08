@@ -126,6 +126,7 @@ async def _closed_loop(plant, options, learn, hours=36, indoor=None, sun=0.0):
         await regulator.async_regulate()
         state = regulator.get_state()
         sent = state.simulated_outdoor_temperatures[0]["temperature"]
+        regulator.set_told((clock[0], sent))
         heat = regulator._clamped_heat(sent)  # pylint: disable=protected-access
         ad, bd = plant.discretize(1800.0)
         house = ad @ house + bd @ np.array([heat, OUTDOOR, sun])

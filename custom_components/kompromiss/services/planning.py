@@ -392,11 +392,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if command.value is None or self._told is None:
             return command
         told_at, told = self._told
-        reach = (
-            self._regulator.ramp_limit
-            * max(self._clock() - told_at, 0.0)
-            / self.time_step
-        )
+        reach = self._regulator.reach(self._clock() - told_at)
         value = min(told + reach, max(told - reach, command.value))
         return OutputCommand(value, command.source)
 
@@ -493,6 +489,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # estimator learns from it.
         self._update_supply(now)
         self._regulator.set_state(self._state)
+        # The plan moves from what the heat pump was last told.
+        self._regulator.set_told(self._told)
         try:
             await self._regulator.async_regulate()
         except (ArithmeticError, RuntimeError, TypeError, ValueError) as err:

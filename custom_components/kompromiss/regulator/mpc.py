@@ -171,6 +171,8 @@ class MPCRegulator(Regulator):
         self._parameters: MPCParameters = MPCParameters()
         self._estimator = DisturbanceEstimator()
         self._clock = clock
+        # When the heat pump was last told a temperature, and which.
+        self._told: tuple[float, float] | None = None
         # Building the optimization problem takes longer than solving it, so
         # keep the last one and only rebuild when the settings change.
         self._planner: tuple[tuple, ca.Function] | None = None
@@ -191,6 +193,13 @@ class MPCRegulator(Regulator):
     def set_state(self, state: ControllerState) -> None:
         """Set the current state including outdoor and indoor temperatures."""
         self._state = state
+
+    def set_told(self, told: tuple[float, float] | None) -> None:
+        """When the heat pump was last told a temperature, and which.
+
+        The next plan's first step moves from there (see _ramp_start).
+        """
+        self._told = told
 
     def get_state(self) -> ControllerState:
         """Return the current controller state."""
@@ -247,6 +256,14 @@ class MPCRegulator(Regulator):
     def ramp_limit(self) -> float:
         """How far the sent temperature may move in one plan step, in °C."""
         return float(self._parameters.outdoor_ramp_limit)
+
+    def reach(self, elapsed: float) -> float:
+        """How far the sent temperature may move in `elapsed` seconds, in °C.
+
+        The ramp limit is a rate: one limit per plan step of time, and never
+        more than one limit at once.
+        """
+        return self.ramp_limit * min(max(elapsed, 0.0) / self.time_step, 1.0)
 
     def heat_for(self, told: float) -> float:
         """Heat the model expects when the heat pump is told this temperature."""
@@ -320,7 +337,7 @@ class MPCRegulator(Regulator):
         initial_state: np.ndarray,
         outdoor_temperatures: np.ndarray,
         real_steps: tuple[np.ndarray, np.ndarray],
-        previous_simulated_outdoor: float,
+        ramp_start: tuple[float, float],
         prices: np.ndarray | None,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Plan the simulated outdoor temperature for each step.
@@ -328,7 +345,8 @@ class MPCRegulator(Regulator):
         The plan includes the unexplained heat the estimator has learned, the
         real outdoor temperature expected in each step and, unless they are
         None, the prices from _prices. Steps marked in `real_steps` (see
-        _real_steps) send the real temperature.
+        _real_steps) send the real temperature. The first step moves from
+        `ramp_start` (see _ramp_start).
         Returns the temperatures to send (horizon values), the heat each
         gives, and the model states they lead to (states x horizon + 1,
         starting now; row 0 is the indoor temperature).
@@ -364,7 +382,7 @@ class MPCRegulator(Regulator):
             disturbance,
             sends_real.astype(float),
             real_heat,
-            previous_simulated_outdoor,
+            *ramp_start,
             hand_back,
             model.steady_state(settle_inputs),
         ]
@@ -427,6 +445,9 @@ class MPCRegulator(Regulator):
         sends_real = opti.parameter(horizon)
         real_heat = opti.parameter(horizon)
         previous_simulated_outdoor = opti.parameter()
+        # How far the first step may move from it; later steps move up to
+        # the ramp limit from the step before.
+        first_reach = opti.parameter()
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
         prices = opti.parameter(horizon) if priced else None
@@ -460,9 +481,8 @@ class MPCRegulator(Regulator):
             )
 
             move = simulated[step] - previous
-            opti.subject_to(
-                opti.bounded(-p.outdoor_ramp_limit, move, p.outdoor_ramp_limit)
-            )
+            reach = first_reach if step == 0 else p.outdoor_ramp_limit
+            opti.subject_to(opti.bounded(-reach, move, reach))
             previous = simulated[step]
 
             objective += (
@@ -505,6 +525,7 @@ class MPCRegulator(Regulator):
             sends_real,
             real_heat,
             previous_simulated_outdoor,
+            first_reach,
             hand_back,
             hand_back_settles_at,
         ]
@@ -553,6 +574,28 @@ class MPCRegulator(Regulator):
         )
         return truncated, True
 
+    def _ramp_start(self, now: float, outdoor: float) -> tuple[float, float]:
+        """Where the plan's first step moves from, and how far it may move.
+
+        The heat pump keeps what it was last told, so the first step moves
+        from that by at most the ramp limit per plan step of time since.
+        Sensor changes make a new plan at any moment, so moving a whole step
+        from each plan would let the sent temperature jump on every reading.
+
+        Without anything told (the first plan, or after a long outage left the
+        device alone) the plan starts from the real outdoor temperature,
+        which is what the heat pump goes back to, and may move one step. A
+        told temperature outside the range the plan may send starts from the
+        nearest one it may, so the plan can always keep to the limit.
+        """
+        lowest, highest = self._simulated_outdoor_bounds()
+        if self._told is None:
+            start, reach = outdoor, self.ramp_limit
+        else:
+            told_at, start = self._told
+            reach = self.reach(now - told_at)
+        return min(highest, max(lowest, start)), reach
+
     def _outdoor_temperatures(
         self, now: float, horizon: int, measured: float
     ) -> tuple[np.ndarray, bool]:
@@ -585,7 +628,8 @@ class MPCRegulator(Regulator):
 
         horizon, priced = self._horizon()
         outdoor_temperature = self._state.actual_outdoor_temperature
-        lowest, highest = self._simulated_outdoor_bounds()
+        # Settings that leave nothing to send fail before the estimator learns.
+        self._simulated_outdoor_bounds()
         model = self.model()
 
         # Learn from how the house moved since the last run, then plan from
@@ -603,17 +647,6 @@ class MPCRegulator(Regulator):
         )
         disturbance = self._estimator.disturbance
 
-        # Continue from what the heat pump was last told so the plan does not
-        # jump between runs. Without an earlier plan, start from the real
-        # outdoor temperature, which is what the heat pump would see anyway.
-        previous_plan = self._state.simulated_outdoor_temperatures
-        previous_simulated_outdoor = (
-            previous_plan[0]["temperature"] if previous_plan else outdoor_temperature
-        )
-        previous_simulated_outdoor = min(
-            highest, max(lowest, previous_simulated_outdoor)
-        )
-
         now = self._clock()
         outdoor_temperatures, forecast_used = self._outdoor_temperatures(
             now, horizon, outdoor_temperature
@@ -627,7 +660,7 @@ class MPCRegulator(Regulator):
             initial_state,
             outdoor_temperatures,
             real_steps,
-            previous_simulated_outdoor,
+            self._ramp_start(now, outdoor_temperature),
             self._prices(horizon) if priced else None,
         )
         self._state.priced = priced

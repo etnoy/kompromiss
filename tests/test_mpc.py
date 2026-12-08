@@ -12,8 +12,8 @@ TARGET = 21.0
 OUTDOOR = -2.0
 
 
-def _regulator(**options) -> MPCRegulator:
-    regulator = MPCRegulator()
+def _regulator(clock=None, **options) -> MPCRegulator:
+    regulator = MPCRegulator() if clock is None else MPCRegulator(clock=clock)
     regulator.update_parameters_from_options(
         {"prediction_horizon": 32, "target_temperature": TARGET} | options
     )
@@ -103,6 +103,45 @@ async def test_plan_stays_within_limits(indoor):
     assert np.all(np.abs(moves) <= 2.0 + 1e-6)
 
 
+@pytest.mark.parametrize("elapsed", [0.0, 60.0, 450.0])
+async def test_the_first_step_moves_from_what_was_told_by_the_time_since(elapsed):
+    """A replan soon after the last one may only move a little."""
+    now = 10_000.0
+    regulator = _regulator(clock=lambda: now)
+    told = OUTDOOR + 3
+    regulator.set_told((now - elapsed, told))
+
+    # Cold enough that the plan would rather move a whole step at once.
+    simulated, _, _ = await _plan(regulator, TARGET - 4)
+
+    reach = 4.0 * elapsed / 900.0
+    assert simulated[0] == pytest.approx(told - reach, abs=1e-4)
+    assert np.all(np.abs(np.diff(simulated)) <= 4.0 + 1e-6)
+    assert simulated[1] < simulated[0] - 1
+
+
+async def test_a_long_wait_moves_the_first_step_no_more_than_one_step():
+    now = 10_000.0
+    regulator = _regulator(clock=lambda: now)
+    regulator.set_told((now - 3 * 900.0, OUTDOOR))
+
+    simulated, _, _ = await _plan(regulator, TARGET - 4)
+
+    assert simulated[0] == pytest.approx(OUTDOOR - 4.0, abs=1e-4)
+
+
+async def test_a_told_temperature_above_the_range_starts_from_the_top_of_it():
+    """After a summer day the heat pump was told the real, warmer temperature."""
+    now = 10_000.0
+    regulator = _regulator(clock=lambda: now, highest_simulated_temperature=15.0)
+    regulator.set_told((now - 60.0, 24.0))
+
+    simulated, _, _ = await _plan(regulator, TARGET - 2, 10.0)
+
+    assert simulated[0] == pytest.approx(15.0 - 4.0 * 60 / 900, abs=1e-4)
+    assert np.all(simulated <= 15.0 + 1e-6)
+
+
 async def test_plan_does_not_zigzag():
     """The old two-state model oscillated every other step (eigenvalue < -1)."""
     _, indoor, power = await _plan(_regulator(), TARGET - 2)
@@ -118,7 +157,8 @@ async def test_plan_does_not_zigzag():
 
 async def test_closed_loop_settles_at_target():
     """Feed each plan's first step to a simulated house and plan again."""
-    regulator = _regulator()
+    clock = [0.0]
+    regulator = _regulator(clock=lambda: clock[0])
     parameters = regulator._parameters  # pylint: disable=protected-access
     decay = math.exp(
         -parameters.time_step
@@ -128,6 +168,8 @@ async def test_closed_loop_settles_at_target():
     history = []
     for _ in range(48):
         simulated, _, power = await _plan(regulator, indoor)
+        regulator.set_told((clock[0], float(simulated[0])))
+        clock[0] += parameters.time_step
         settles_at = OUTDOOR + parameters.thermal_resistance * power[0]
         indoor = decay * indoor + (1 - decay) * settles_at
         history.append(indoor)
