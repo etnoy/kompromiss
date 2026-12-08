@@ -12,6 +12,7 @@ from typing import Any
 import voluptuous as vol
 
 from . import const
+from .supply import coldest_for_supply
 
 
 @dataclass(frozen=True)
@@ -143,6 +144,16 @@ SETTINGS: tuple[Setting, ...] = (
         15.0,
         70.0,
         0.5,
+        "°C",
+    ),
+    Setting(
+        const.MAXIMUM_SUPPLY_TEMPERATURE,
+        "heat_pump",
+        "number",
+        const.DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE,
+        25.0,
+        80.0,
+        1.0,
         "°C",
     ),
     Setting(
@@ -334,6 +345,17 @@ def validate_settings(
     ):
         raise vol.Invalid(
             "lowest_above_highest", path=[const.LOWEST_SIMULATED_TEMPERATURE]
+        )
+    coldest = coldest_for_supply(
+        resolved[const.HEAT_CURVE_SLOPE],
+        resolved[const.HEAT_CURVE_INTERCEPT],
+        resolved[const.MAXIMUM_SUPPLY_TEMPERATURE],
+    )
+    if coldest is not None and coldest >= resolved[const.HIGHEST_SIMULATED_TEMPERATURE]:
+        # The curve asks for more than the heat pump makes even at the warmest
+        # temperature the plan may send, so no temperature is left to send.
+        raise vol.Invalid(
+            "supply_limit_above_highest", path=[const.MAXIMUM_SUPPLY_TEMPERATURE]
         )
 
     return merged

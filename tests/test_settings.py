@@ -59,6 +59,20 @@ def test_partial_update_merges_and_coerces():
             const.LOWEST_SIMULATED_TEMPERATURE,
             "lowest_above_highest",
         ),
+        (
+            # The curve asks for more than 25 °C even at the warmest 19 °C.
+            {
+                const.HEAT_CURVE_INTERCEPT: 70,
+                const.MAXIMUM_SUPPLY_TEMPERATURE: 25,
+            },
+            const.MAXIMUM_SUPPLY_TEMPERATURE,
+            "supply_limit_above_highest",
+        ),
+        (
+            {const.MAXIMUM_SUPPLY_TEMPERATURE: 90},
+            const.MAXIMUM_SUPPLY_TEMPERATURE,
+            None,
+        ),
         ({const.WEATHER_ENTITY: "sensor.outdoor"}, const.WEATHER_ENTITY, None),
         ({"unknown": 1}, "unknown", None),
     ],
@@ -69,3 +83,22 @@ def test_rejects_unusable_values(changes, field, message):
     assert str(failure.value.path[0]) == field
     if message:
         assert failure.value.error_message == message
+
+
+def test_existing_installs_get_the_default_supply_limit():
+    """Options saved before the setting existed need no migration."""
+    options = {const.HEAT_CURVE_SLOPE: -0.5, const.LOWEST_SIMULATED_TEMPERATURE: -25}
+
+    resolved = current_settings(options)
+
+    assert resolved[const.MAXIMUM_SUPPLY_TEMPERATURE] == (
+        const.DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE
+    )
+    assert validate_settings({}, options) == options
+
+
+def test_a_flat_heat_curve_has_no_supply_limit():
+    merged = validate_settings(
+        {const.HEAT_CURVE_SLOPE: 0, const.MAXIMUM_SUPPLY_TEMPERATURE: 25}, {}
+    )
+    assert merged[const.MAXIMUM_SUPPLY_TEMPERATURE] == 25

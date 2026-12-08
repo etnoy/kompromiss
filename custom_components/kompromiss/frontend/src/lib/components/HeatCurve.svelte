@@ -2,14 +2,18 @@
   import { linear, niceDomain } from "../chart.js";
   import { formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
+  import { coldestForSupply } from "../settings.js";
 
   // Water temperature the heat pump aims for at each outdoor temperature,
   // redrawn as the slope and intercept fields change. With a supply water
   // sensor, a dot shows the measured supply at the temperature Kompromiss
-  // sent: on the curve when the heat pump follows it.
+  // sent: on the curve when the heat pump follows it. Where the curve passes
+  // the warmest supply water, a dashed line marks it and the shaded range of
+  // temperatures Kompromiss can send starts there.
   let {
     slope,
     intercept,
+    maximumSupply,
     lowest,
     highest,
     sent = null,
@@ -19,6 +23,7 @@
   }: {
     slope: number;
     intercept: number;
+    maximumSupply: number;
     lowest: number;
     highest: number;
     sent?: number | null;
@@ -39,6 +44,18 @@
   );
 
   const outdoor = $derived(niceDomain([lowest, highest], 10, 5));
+
+  // Where the supply water limit moves the cold end of what is sent, or null
+  // when it does not.
+  const supplyLimit = $derived.by(() => {
+    const coldest = coldestForSupply(slope, intercept, maximumSupply);
+
+    return coldest !== null && coldest > lowest && coldest < highest
+      ? coldest
+      : null;
+  });
+
+  const usableLowest = $derived(supplyLimit ?? lowest);
 
   const reading = $derived(
     sent !== null &&
@@ -98,8 +115,8 @@
         >
       {/each}
       <rect
-        x={x(lowest)}
-        width={x(highest) - x(lowest)}
+        x={x(usableLowest)}
+        width={x(highest) - x(usableLowest)}
         y="6"
         height={HEIGHT - BOTTOM - 6}
         fill="var(--kmp-sent)"
@@ -114,6 +131,17 @@
         stroke-width="2"
         stroke-linecap="round"
       />
+      {#if supplyLimit !== null}
+        <line
+          x1={LEFT}
+          x2={WIDTH - 8}
+          y1={y(maximumSupply)}
+          y2={y(maximumSupply)}
+          stroke="var(--kmp-heat)"
+          stroke-dasharray="4 3"
+          opacity="0.7"
+        />
+      {/if}
       {#if reading}
         <circle
           cx={x(
@@ -138,6 +166,11 @@
     <small class="hint"
       >{t("heat_curve_axes")}
       {t("heat_curve_range")}
+      {#if supplyLimit !== null}
+        {t("heat_curve_supply_limit", {
+          coldest: formatNumber(supplyLimit, locale, 1),
+        })}
+      {/if}
       {#if reading}
         {t("heat_curve_measured", {
           supply: formatNumber(reading.measured, locale),

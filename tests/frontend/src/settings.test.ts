@@ -5,6 +5,7 @@ import {
   INDOOR_SENSOR,
   OUTDOOR_SENSOR,
   SENSOR_DEFINITIONS,
+  coldestForSupply,
   crossFieldErrors,
   parseField,
   reviewDraft,
@@ -94,6 +95,35 @@ void test("the highest allowed temperature cannot be below the target", () => {
       maximum_indoor_temperature: 20.5,
     }),
     { maximum_indoor_temperature: "maximum_below_target" },
+  );
+});
+
+void test("the warmest supply water sets the coldest temperature to send", () => {
+  assert.equal(coldestForSupply(-1, 40, 52), -12);
+  // A flat curve never asks for warmer water.
+  assert.equal(coldestForSupply(0, 40, 30), null);
+  assert.equal(coldestForSupply(-0.7, NaN, 55), null);
+});
+
+void test("the heat curve must stay below the warmest supply somewhere", () => {
+  const values = {
+    heat_curve_slope: -0.7,
+    heat_curve_intercept: 35,
+    lowest_simulated_temperature: -30,
+    highest_simulated_temperature: 19,
+  };
+
+  assert.deepEqual(
+    crossFieldErrors({ ...values, maximum_supply_temperature: 55 }),
+    {},
+  );
+  assert.deepEqual(
+    crossFieldErrors({
+      ...values,
+      heat_curve_intercept: 70,
+      maximum_supply_temperature: 25,
+    }),
+    { maximum_supply_temperature: "supply_limit_above_highest" },
   );
 });
 

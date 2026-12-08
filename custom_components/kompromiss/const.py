@@ -75,12 +75,22 @@ DEFAULT_OUTPUT_ENTITY = ""
 REPORTED_TEMPERATURE_SENSOR = "reported_temperature_sensor"
 DEFAULT_REPORTED_TEMPERATURE_SENSOR = ""
 # The heat pump's heat curve: supply water temperature = intercept + slope *
-# outdoor temperature. Only the supply check uses it; the plan assumes the
-# curve is tuned to hold the target temperature.
+# outdoor temperature. The supply check uses it, and with the maximum supply
+# temperature it sets the coldest temperature the plan sends. The plan
+# otherwise assumes the curve is tuned to hold the target temperature.
 HEAT_CURVE_SLOPE = "heat_curve_slope"
 DEFAULT_HEAT_CURVE_SLOPE = -0.7
 HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
 DEFAULT_HEAT_CURVE_INTERCEPT = 35.0
+# The warmest supply water the heat pump's compressor makes. Above it the
+# electric add-on heater takes over or the heat is never delivered, so the plan
+# sends nothing colder than where the heat curve reaches it, unless it is
+# really colder outside: then it may send the real temperature, and never gives
+# less heat than the heat pump would on its own. 55 °C is about where common
+# air-to-water compressors stop; with the default curve it moves the coldest
+# temperature sent in milder weather from -29 to about -28.6 °C.
+MAXIMUM_SUPPLY_TEMPERATURE = "maximum_supply_temperature"
+DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE = 55.0
 
 # Optional weather entity whose hourly forecast tells the plan how the outdoor
 # temperature will change. Empty plans as if it stays at today's reading.

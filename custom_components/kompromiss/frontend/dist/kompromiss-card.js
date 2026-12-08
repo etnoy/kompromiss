@@ -205,6 +205,8 @@ var en_default = {
     "The highest allowed temperature must be at or above the target.",
   error_lowest_above_highest:
     "The coldest temperature to send must be below the warmest.",
+  error_supply_limit_above_highest:
+    "The heat curve asks for warmer water than this even at the warmest temperature to send. Raise it or check the heat curve.",
   error_not_a_sensor:
     "That sensor does not report a temperature. Choose another one.",
   error_no_such_entity: "Home Assistant has no entity with that ID.",
@@ -275,14 +277,19 @@ var en_default = {
   heat_curve_axes:
     "Water temperature against outdoor temperature, both in \xB0C.",
   heat_curve_range: "The shaded band is the range Kompromiss can send.",
+  heat_curve_supply_limit:
+    "The dashed line is the warmest supply water. Kompromiss sends nothing colder than where the curve crosses it, {coldest} \xB0C, unless it is colder outside.",
   heat_curve_measured:
     "The dot is the measured supply water, {supply} \xB0C, at the {sent} \xB0C Kompromiss sends.",
   heat_curve_slope: "Heat curve slope",
   heat_curve_slope_help:
-    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Only used to check the heat pump against the supply water sensor.",
+    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor and to find where the water reaches its warmest.",
   heat_curve_intercept: "Heat curve at 0 \xB0C",
   heat_curve_intercept_help:
     "The water temperature the heat curve asks for when it is 0 \xB0C outside.",
+  maximum_supply_temperature: "Warmest supply water",
+  maximum_supply_temperature_help:
+    "The warmest water the heat pump makes without its electric add-on heater. Kompromiss sends nothing colder than where the heat curve reaches it, unless it is colder outside: then it may send the real temperature, so it never gives less heat than the heat pump would on its own.",
   lowest_simulated_temperature: "Coldest temperature to send",
   lowest_simulated_temperature_help:
     "The temperature sent to the heat pump never goes below this.",
@@ -587,6 +594,8 @@ var sv_default = {
     "H\xF6gsta till\xE5tna temperatur f\xE5r inte vara l\xE4gre \xE4n m\xE5let.",
   error_lowest_above_highest:
     "Kallaste temperaturen att skicka m\xE5ste vara l\xE4gre \xE4n den varmaste.",
+  error_supply_limit_above_highest:
+    "V\xE4rmekurvan vill ha varmare vatten \xE4n s\xE5 h\xE4r \xE4ven vid den varmaste temperaturen att skicka. H\xF6j v\xE4rdet eller kontrollera v\xE4rmekurvan.",
   error_not_a_sensor:
     "Den givaren rapporterar ingen temperatur. V\xE4lj en annan.",
   error_no_such_entity: "Home Assistant har ingen entitet med det id:t.",
@@ -659,14 +668,19 @@ var sv_default = {
   heat_curve_axes: "Vattentemperatur mot utetemperatur, b\xE5da i \xB0C.",
   heat_curve_range:
     "Det skuggade bandet \xE4r intervallet Kompromiss kan skicka.",
+  heat_curve_supply_limit:
+    "Den streckade linjen \xE4r den varmaste framledningen. Kompromiss skickar inget kallare \xE4n d\xE4r kurvan korsar den, {coldest} \xB0C, utom n\xE4r det \xE4r kallare ute.",
   heat_curve_measured:
     "Punkten \xE4r den uppm\xE4tta framledningen, {supply} \xB0C, vid de {sent} \xB0C som Kompromiss skickar.",
   heat_curve_slope: "V\xE4rmekurvans lutning",
   heat_curve_slope_help:
-    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds bara f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren.",
+    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren och f\xF6r att hitta var vattnet n\xE5r sin h\xF6gsta temperatur.",
   heat_curve_intercept: "V\xE4rmekurvan vid 0 \xB0C",
   heat_curve_intercept_help:
     "Vattentemperaturen som v\xE4rmekurvan ger n\xE4r det \xE4r 0 \xB0C ute.",
+  maximum_supply_temperature: "Varmaste framledning",
+  maximum_supply_temperature_help:
+    "Det varmaste vatten v\xE4rmepumpen g\xF6r utan sin elpatron. Kompromiss skickar inget kallare \xE4n d\xE4r v\xE4rmekurvan n\xE5r den, utom n\xE4r det \xE4r kallare ute: d\xE5 kan den skicka den riktiga temperaturen, s\xE5 att den aldrig ger mindre v\xE4rme \xE4n v\xE4rmepumpen skulle ge sj\xE4lv.",
   lowest_simulated_temperature: "Kallaste temperatur att skicka",
   lowest_simulated_temperature_help:
     "Temperaturen som skickas till v\xE4rmepumpen blir aldrig l\xE4gre \xE4n s\xE5 h\xE4r.",
