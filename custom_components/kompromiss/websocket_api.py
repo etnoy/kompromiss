@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
+    HEATING_SETPOINT_SENSOR,
     INDOOR_TEMPERATURE_SENSOR,
     MAXIMUM_INDOOR_TEMPERATURE,
     MINIMUM_INDOOR_TEMPERATURE,
@@ -140,6 +141,9 @@ def snapshot(
             "measured": controller.planning.supply.measured,
             "expected": controller.planning.supply.expected,
             "expected_real": controller.planning.supply.expected_real,
+            # The supply temperature the heat pump reports it aims for.
+            "setpoint_entity_id": controller.planning.heating_setpoint_entity_id,
+            "setpoint": controller.planning.heating_setpoint,
         },
         "model": {
             "unexplained_heat": state.unexplained_heat,
@@ -417,7 +421,11 @@ async def _ws_save_settings(
         options = validate_settings(msg["settings"], dict(entry.options))
         entities = EntityRepository(hass)
         temperatures = {sensor.entity_id for sensor in entities.temperature_sensors()}
-        for key in (SUPPLY_TEMPERATURE_SENSOR, REPORTED_TEMPERATURE_SENSOR):
+        for key in (
+            SUPPLY_TEMPERATURE_SENSOR,
+            HEATING_SETPOINT_SENSOR,
+            REPORTED_TEMPERATURE_SENSOR,
+        ):
             chosen = msg["settings"].get(key)
             if chosen and chosen not in temperatures:
                 raise vol.Invalid("not_a_sensor", path=[key])

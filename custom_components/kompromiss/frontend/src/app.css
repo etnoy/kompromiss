@@ -36,6 +36,9 @@
   --kmp-outdoor: var(--kmp-ink-muted);
   /* What was measured, drawn in the text colour so it reads as fact. */
   --kmp-measured: var(--primary-text-color, #212121);
+  /* What the heat pump reports it aims for: a reading too, dashed in the
+     same ink so it stays apart from the measured supply. */
+  --kmp-setpoint: var(--kmp-measured);
   /* Tint behind the hours before now. */
   --kmp-past: color-mix(
     in srgb,

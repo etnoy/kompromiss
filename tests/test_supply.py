@@ -8,6 +8,7 @@ from custom_components.kompromiss.supply import (
     TOLERANCE,
     SupplyMonitor,
     SupplyStatus,
+    fit_heat_curve,
     heat_curve,
 )
 
@@ -16,13 +17,15 @@ OUTDOOR = -5.0
 SENT = 5.0  # Kompromiss tells the heat pump it is warmer, so it heats less
 
 
-def _watch(supply_for, minutes=60, sent=SENT, step=60.0, outdoor_for=None):
+def _watch(  # pylint: disable=too-many-arguments
+    supply_for, minutes=60, sent=SENT, step=60.0, outdoor_for=None, setpoint=None
+):
     monitor = SupplyMonitor()
     monitor.curve = (SLOPE, INTERCEPT)
     now = 0.0
     while now <= minutes * 60:
         outdoor = OUTDOOR if outdoor_for is None else outdoor_for(now)
-        monitor.update(now, supply_for(now), sent, outdoor)
+        monitor.update(now, supply_for(now), sent, outdoor, setpoint=setpoint)
         if now == 0.0:
             # A plan right at the start: the delivered heat is measured from here.
             monitor.take_delivered()
@@ -260,3 +263,108 @@ def test_a_flat_heat_curve_cannot_be_read_back():
         monitor.update(minute * 60.0, INTERCEPT, BOOST, OUTDOOR)
 
     assert monitor.take_delivered() is None
+
+
+# The heat pump's reported setpoint: its own heat curve, 2 °C above the heat
+# curve setting, for the temperature it reads.
+OFFSET = 2.0
+
+
+def _setpoint(told):
+    return heat_curve(SLOPE, INTERCEPT, told) + OFFSET
+
+
+def test_with_a_setpoint_the_supply_is_judged_against_it():
+    """A heat curve setting that is off does not matter while the setpoint is known."""
+    monitor, now = _watch(lambda _now: _setpoint(SENT), setpoint=_setpoint(SENT))
+
+    assert monitor.status(now, configured=True) is SupplyStatus.FOLLOWING
+    assert monitor.expected == pytest.approx(_setpoint(SENT))
+    assert monitor.take_delivered() == pytest.approx(SENT)
+
+
+def test_a_setpoint_short_of_its_target_is_learned_from():
+    """The heat pump asks for the heat curve for what was sent but cannot reach it."""
+    short = _setpoint(BOOST) - 3.5
+    monitor, now = _watch(lambda _now: short, sent=BOOST, setpoint=_setpoint(BOOST))
+
+    assert monitor.status(now, configured=True) is SupplyStatus.COLDER
+    # 3.5 °C short with a slope of -0.7: the heat for 5 °C warmer.
+    assert monitor.take_delivered() == pytest.approx(BOOST + 5.0)
+
+
+def test_a_setpoint_tells_a_heat_pump_at_its_limit_from_one_not_connected():
+    """Without a setpoint, a supply at the real outdoor heat curve looks unconnected."""
+    sent = OUTDOOR - 5.0
+    supply = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
+
+    unknown, now = _watch(lambda _now: supply, sent=sent)
+    known, _ = _watch(
+        lambda _now: supply, sent=sent, setpoint=heat_curve(SLOPE, INTERCEPT, sent)
+    )
+
+    assert unknown.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+    assert known.status(now, configured=True) is SupplyStatus.COLDER
+    assert known.take_delivered() == pytest.approx(OUTDOOR)
+
+
+def test_a_setpoint_for_the_real_outdoor_temperature_means_not_connected():
+    real = _setpoint(OUTDOOR)
+    monitor, now = _watch(lambda _now: real, setpoint=real)
+
+    assert monitor.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+    # Its heat is the heat for the real outdoor temperature, not a measured one.
+    assert monitor.take_delivered() is None
+
+
+def test_supply_that_drops_while_the_setpoint_holds_is_hot_water():
+    target = _setpoint(BOOST)
+
+    def supply(now):
+        return 38.0 if 20 * 60 <= now < 50 * 60 else target - 2.0
+
+    monitor, _now = _watch(supply, sent=BOOST, setpoint=target)
+
+    assert monitor.take_delivered() is None
+
+
+def test_the_heat_curve_is_fitted_to_the_reported_setpoint():
+    rows = [
+        {"told": told, "setpoint": 37.0 - 0.65 * told}
+        for told in (-30.0, -20.0, -10.0, -3.9, 0.0, 5.0, 8.0, 10.0)
+    ]
+    rows.append({"told": 1.0, "setpoint": None})
+
+    fit = fit_heat_curve(rows)
+
+    assert fit["count"] == 8
+    assert fit["told_range"] == [-30.0, 10.0]
+    assert fit["slope"] == pytest.approx(-0.65)
+    assert fit["intercept"] == pytest.approx(37.0)
+    assert fit["residual"] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_the_residual_is_the_rms_distance_from_the_fit():
+    rows = [
+        {"told": told, "setpoint": 35.0 - 0.7 * told + (1.0 if index % 2 else -1.0)}
+        for index, told in enumerate([-10.0, -10.0, 0.0, 0.0, 5.0, 5.0, 10.0, 10.0])
+    ]
+
+    assert fit_heat_curve(rows)["residual"] == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        # Too few quarter hours.
+        [{"told": float(told), "setpoint": 35.0} for told in range(4)],
+        # What was told barely moved, so the slope says nothing.
+        [{"told": 1.0 + told / 10, "setpoint": 35.0} for told in range(10)],
+    ],
+)
+def test_no_fit_without_enough_to_go_on(rows):
+    fit = fit_heat_curve(rows)
+
+    assert fit["slope"] is None
+    assert fit["intercept"] is None
+    assert fit["count"] == len(rows)

@@ -91,11 +91,15 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert panel["solved_at_iso"]
 
     assert result["learned_heat"]["disturbance"] == 0
+    # Without a setpoint sensor there is nothing to fit.
+    assert result["heat_curve_fit"]["count"] == 0
+    assert result["heat_curve_fit"]["slope"] is None
     assert {"rows", "accuracy", "accuracy_24h", "leads", "learning"} <= set(
         result["history"]
     )
     last = result["history"]["rows"][-1]
     assert last["indoor"] == 20.5
+    assert last["setpoint"] is None
     # Why the model learned or not, per quarter hour.
     assert last["supply_status"] == ["no_sensor"]
     assert last["reported_status"] == ["no_sensor"]

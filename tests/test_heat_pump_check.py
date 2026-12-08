@@ -17,6 +17,7 @@ else:
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 SUPPLY = "sensor.supply"
+SETPOINT = "sensor.heating_setpoint"
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 
 
@@ -143,6 +144,38 @@ async def test_history_has_the_measured_and_expected_supply(hass, freezer):
             assert row["supply_expected"] == pytest.approx(
                 intercept + slope * row["told"]
             )
+
+
+SETPOINT_OPTIONS = {
+    const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY,
+    const.HEATING_SETPOINT_SENSOR: SETPOINT,
+}
+
+
+async def test_the_panel_shows_the_heating_setpoint(hass, hass_ws_client):
+    hass.states.async_set(SETPOINT, "39.6", {"device_class": "temperature"})
+    entry = await setup(hass, **SETPOINT_OPTIONS)
+
+    result = await snapshot(hass, hass_ws_client, entry)
+
+    assert result["supply"]["setpoint_entity_id"] == SETPOINT
+    assert result["supply"]["setpoint"] == 39.6
+    # The supply is judged against what the heat pump aims for.
+    assert result["supply"]["expected"] == pytest.approx(39.6)
+
+
+async def test_history_keeps_the_heating_setpoint(hass, freezer):
+    freezer.move_to("2027-01-15T08:00:00+00:00")
+    hass.states.async_set(SETPOINT, "39.6", {"device_class": "temperature"})
+    entry = await setup(hass, **SETPOINT_OPTIONS)
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set(SETPOINT, "42.6", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=5))
+
+    # 39.6 °C for five minutes, then 42.6 °C for five.
+    assert history(controller, 1)["rows"][-1]["setpoint"] == pytest.approx(41.1)
 
 
 async def test_plan_is_refreshed_on_a_schedule(hass, freezer):

@@ -155,6 +155,19 @@ def test_supply_is_averaged_over_the_time_each_reading_held():
     assert current["supply"] == pytest.approx(40.0)
 
 
+def test_the_heating_setpoint_is_averaged_like_the_supply():
+    history = PlanHistory()
+    history.record_setpoint(START, 40.0)
+    history.record_supply(START, 38.0)
+    history.record_setpoint(START + 300, 46.0)
+
+    first, current = history.rows(START + BUCKET + 300, 0.25)
+
+    assert first["setpoint"] == pytest.approx((40 * 300 + 46 * 600) / 900)
+    assert first["supply"] == pytest.approx(38.0)
+    assert current["setpoint"] == pytest.approx(46.0)
+
+
 def test_an_unavailable_supply_sensor_breaks_the_line():
     history = PlanHistory()
     history.record_supply(START, 30.0)
