@@ -2,7 +2,7 @@
 
 Each repository wraps one kind of input or output (entity states, electricity
 prices, weather forecasts, the device that feeds the heat pump, the stored
-learned heat, the issues shown in Repairs) and returns plain data, mostly the
+learned heat, the issues shown in Repairs, the notification of a cold room) and returns plain data, mostly the
 types in models.py. Home Assistant errors are turned into the errors in
 error.py.
 
@@ -23,6 +23,7 @@ from .entities import EntityRepository
 from .heat_pump import HeatPumpRepository
 from .issues import IssueRepository
 from .learned_heat import LearnedHeatRepository
+from .notifications import NotificationRepository
 from .prices import PriceRepository
 from .weather import WeatherRepository
 
@@ -37,6 +38,7 @@ class Repositories:
     learned_heat: LearnedHeatRepository
     weather: WeatherRepository
     issues: IssueRepository
+    notifications: NotificationRepository
 
     @classmethod
     def create(cls, hass: HomeAssistant, entry_id: str) -> Repositories:
@@ -47,6 +49,7 @@ class Repositories:
             learned_heat=LearnedHeatRepository(hass, entry_id),
             weather=WeatherRepository(hass),
             issues=IssueRepository(hass, entry_id),
+            notifications=NotificationRepository(hass, entry_id),
         )
 
 
@@ -55,6 +58,7 @@ __all__ = [
     "HeatPumpRepository",
     "IssueRepository",
     "LearnedHeatRepository",
+    "NotificationRepository",
     "PriceRepository",
     "Repositories",
     "WeatherRepository",

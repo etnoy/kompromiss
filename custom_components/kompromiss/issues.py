@@ -41,6 +41,8 @@ RULES: Final[dict[str, Rule]] = {
     "reported_differs": Rule(Severity.ERROR, 0),
     "not_following": Rule(Severity.ERROR, 0),
     "sensor_missing": Rule(Severity.ERROR, 10 * 60),
+    # Battery sensors often drop out for a few minutes.
+    "indoor_sensor_silent": Rule(Severity.WARNING, 30 * 60),
     # Price outages at Nord Pool or Tibber are usually short.
     "prices_failed": Rule(Severity.WARNING, 2 * 60 * 60),
     "plan_failed": Rule(Severity.ERROR, 30 * 60),
@@ -55,6 +57,8 @@ _REASONS: Final[dict[str, str]] = {
     "error_outdoor_sensor": "sensor_missing",
     "error_indoor_sensor": "sensor_missing",
     "error_indoor_sensors": "sensor_missing",
+    # Only status.problems reports this, like error_prices.
+    "error_indoor_silent": "indoor_sensor_silent",
     # Only status.problems reports this; the status itself just adds a note.
     "error_prices": "prices_failed",
     "error_plan": "plan_failed",

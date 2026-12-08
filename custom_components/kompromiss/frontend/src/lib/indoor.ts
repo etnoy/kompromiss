@@ -1,17 +1,21 @@
 // Several indoor sensors, and the middle reading Kompromiss plans from. The
 // same rules as indoor.py, so the setup preview matches what the plan uses.
 
-// A sensor this far from the middle reading is shown as warmer or colder than
-// the rest. Matches OUTLIER_DISTANCE in indoor.py.
-export const OUTLIER_DISTANCE = 1.5;
+// A room this close to the lowest allowed draws the line at it, so the limit
+// shows before a room crosses it.
+export const NEAR_MINIMUM = 1;
 
-export type Outlier = "warmer" | "colder" | null;
+// A room that was too cold counts as warm again this far above the lowest
+// allowed. Matches COLD_ROOM_RECOVERY in indoor.py.
+export const COLD_ROOM_RECOVERY = 0.3;
 
 export interface IndoorReading {
   entity_id: string;
   name: string | null;
   value: number | null;
-  outlier: Outlier;
+  // Stayed below the lowest allowed for so long that the plan holds back no
+  // heat. Only the backend knows; the setup preview leaves it out.
+  too_cold?: boolean;
 }
 
 export function median(values: readonly number[]) {
@@ -27,36 +31,27 @@ export function median(values: readonly number[]) {
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
 
-export function outlier(value: number | null, middle: number | null): Outlier {
-  if (value === null || middle === null) {
-    return null;
-  }
-
-  if (value - middle > OUTLIER_DISTANCE) {
-    return "warmer";
-  }
-
-  return middle - value > OUTLIER_DISTANCE ? "colder" : null;
+// The middle reading of sensors the panel only has readings for, such as
+// while choosing them.
+export function vote(sensors: readonly IndoorReading[]) {
+  return {
+    middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
+    readings: sensors,
+  };
 }
 
-// Readings with their outliers marked, for sensors the panel only has
-// readings for, such as while choosing them.
-export function vote(
-  sensors: readonly {
-    entity_id: string;
-    name: string | null;
-    value: number | null;
-  }[],
+// Whether any room is close enough to the lowest allowed to show it.
+export function nearMinimum(
+  readings: readonly IndoorReading[],
+  minimum: number | null,
 ) {
-  const middle = median(sensors.flatMap((sensor) => sensor.value ?? []));
-
-  return {
-    middle,
-    readings: sensors.map((sensor) => ({
-      ...sensor,
-      outlier: outlier(sensor.value, middle),
-    })),
-  };
+  return (
+    minimum !== null &&
+    readings.some(
+      (reading) =>
+        reading.value !== null && reading.value <= minimum + NEAR_MINIMUM,
+    )
+  );
 }
 
 export interface Scale {
@@ -66,19 +61,21 @@ export interface Scale {
   at: (value: number) => number;
 }
 
-// One axis for every row, wide enough for each reading and for the band of
-// readings close to the middle, with some room at the ends.
+// One axis for every row, wide enough for each reading, the middle and any
+// limits drawn on it, with some room at the ends.
 export function scale(
   readings: readonly IndoorReading[],
   middle: number,
+  limits: readonly number[] = [],
 ): Scale {
-  const values = readings.flatMap((reading) => reading.value ?? []);
+  const values = [
+    ...readings.flatMap((reading) => reading.value ?? []),
+    middle,
+    ...limits,
+  ];
 
-  const low =
-    Math.floor(Math.min(...values, middle - OUTLIER_DISTANCE) * 2 - 1) / 2;
-
-  const high =
-    Math.ceil(Math.max(...values, middle + OUTLIER_DISTANCE) * 2 + 1) / 2;
+  const low = Math.floor(Math.min(...values) * 2 - 1) / 2;
+  const high = Math.ceil(Math.max(...values) * 2 + 1) / 2;
 
   return {
     low,

@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   joinSensors,
   median,
-  outlier,
+  nearMinimum,
   scale,
   splitSensors,
   vote,
@@ -16,13 +16,6 @@ void test("the median ignores how far one room strays", () => {
   assert.equal(median([]), null);
 });
 
-void test("readings far from the median are outliers", () => {
-  assert.equal(outlier(25.5, 21), "warmer");
-  assert.equal(outlier(18, 21), "colder");
-  assert.equal(outlier(22, 21), null);
-  assert.equal(outlier(null, 21), null);
-});
-
 void test("a vote leaves sensors without a reading out of the median", () => {
   const result = vote([
     { entity_id: "sensor.a", name: "A", value: 21 },
@@ -32,23 +25,36 @@ void test("a vote leaves sensors without a reading out of the median", () => {
   ]);
 
   assert.equal(result.middle, 21);
-  assert.deepEqual(
-    result.readings.map((reading) => reading.outlier),
-    [null, null, "warmer", null],
-  );
+  assert.equal(result.readings.length, 4);
 });
 
-void test("the axis covers every reading and the band around the median", () => {
+function rooms(value: number | null) {
+  return [
+    { entity_id: "a", name: null, value: 23 },
+    { entity_id: "b", name: null, value },
+  ];
+}
+
+void test("the lowest allowed shows once a room comes within a degree", () => {
+  assert.equal(nearMinimum(rooms(21.7), 20), false);
+  assert.equal(nearMinimum(rooms(21), 20), true);
+  assert.equal(nearMinimum(rooms(19.4), 20), true);
+  assert.equal(nearMinimum(rooms(null), 20), false);
+  assert.equal(nearMinimum(rooms(19.4), null), false);
+});
+
+void test("the axis covers every reading and each limit drawn on it", () => {
   const axis = scale(
     [
-      { entity_id: "a", name: null, value: 25.5, outlier: "warmer" },
-      { entity_id: "b", name: null, value: 21, outlier: null },
+      { entity_id: "a", name: null, value: 25.5 },
+      { entity_id: "b", name: null, value: 21 },
     ],
     21,
+    [19.5, 26.2],
   );
 
-  assert.ok(axis.low <= 21 - 1.5);
-  assert.ok(axis.high >= 25.5);
+  assert.ok(axis.low <= 19.5);
+  assert.ok(axis.high >= 26.2);
   assert.equal(axis.at(axis.low), 0);
   assert.equal(axis.at(axis.high), 100);
 });

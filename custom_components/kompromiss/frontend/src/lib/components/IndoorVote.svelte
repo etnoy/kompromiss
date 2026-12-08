@@ -1,20 +1,32 @@
 <script lang="ts">
   import { formatTemperature } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import { OUTLIER_DISTANCE, scale, type IndoorReading } from "../indoor.js";
+  import {
+    COLD_ROOM_RECOVERY,
+    nearMinimum,
+    scale,
+    type IndoorReading,
+  } from "../indoor.js";
 
   // Each indoor sensor on one shared axis, with a line through the middle
   // reading the plan follows. Sorted warmest first, so the middle reading is
-  // also the middle row.
+  // also the middle row. The highest allowed is a quiet line; the lowest
+  // allowed shows, in red, once a room comes close to it, since every room is
+  // kept above it on its own.
 
   let {
     readings,
     middle,
+    minimum = null,
+    maximum = null,
     t,
     locale,
   }: {
     readings: readonly IndoorReading[];
     middle: number;
+    // The comfort band. The setup preview has none yet.
+    minimum?: number | null;
+    maximum?: number | null;
     t: Translate;
     locale: string;
   } = $props();
@@ -25,18 +37,35 @@
     ),
   );
 
-  const axis = $derived(scale(readings, middle));
+  const showMinimum = $derived(nearMinimum(readings, minimum));
+
+  const axis = $derived(
+    scale(readings, middle, [
+      ...(maximum === null ? [] : [maximum]),
+      ...(showMinimum && minimum !== null ? [minimum] : []),
+    ]),
+  );
+
   const reporting = $derived(readings.filter((r) => r.value !== null).length);
 
-  const bandFrom = $derived(axis.at(middle - OUTLIER_DISTANCE));
-  const bandTo = $derived(axis.at(middle + OUTLIER_DISTANCE));
+  const coldRooms = $derived(
+    readings
+      .filter((reading) => reading.too_cold)
+      .map((reading) => reading.name ?? reading.entity_id),
+  );
+
+  function below(reading: IndoorReading) {
+    return (
+      minimum !== null && reading.value !== null && reading.value < minimum
+    );
+  }
 
   function note(reading: IndoorReading) {
     if (reading.value === null) {
       return t("vote_missing");
     }
 
-    return reading.outlier ? t(`vote_${reading.outlier}`) : null;
+    return below(reading) || reading.too_cold ? t("vote_below") : null;
   }
 </script>
 
@@ -46,21 +75,53 @@
     {t("vote_middle", { value: formatTemperature(middle, locale) })}
     {t(reporting === 2 ? "vote_two" : "vote_many")}
   </p>
+  {#if coldRooms.length > 0 && minimum !== null}
+    <p class="kmp-vote-alert" role="alert">
+      {t("vote_cold_rooms", {
+        rooms: coldRooms.join(", "),
+        recovered: formatTemperature(minimum + COLD_ROOM_RECOVERY, locale),
+      })}
+    </p>
+  {/if}
 
   <div class="kmp-vote-plot" style:--rows={rows.length + 1}>
     <span
       class="kmp-vote-guide"
       aria-hidden="true"
-      style:--band-from="{bandFrom}%"
-      style:--band-to="{bandTo}%"
       style:--middle="{axis.at(middle)}%"
-    ></span>
+    >
+      {#if showMinimum && minimum !== null}
+        <span class="kmp-vote-cold" style:--at="{axis.at(minimum)}%"></span>
+      {/if}
+      {#if maximum !== null}
+        <span class="kmp-vote-maximum" style:--at="{axis.at(maximum)}%"></span>
+      {/if}
+    </span>
+
+    {#if maximum !== null || showMinimum}
+      <p class="kmp-vote-limits">
+        {#if showMinimum && minimum !== null}
+          <span data-limit="minimum" style:--at="{axis.at(minimum)}%"
+            >{t("vote_minimum")} {formatTemperature(minimum, locale)}</span
+          >
+        {/if}
+        {#if maximum !== null}
+          <!-- On the side away from the middle line, so it does not cross it. -->
+          <span
+            data-limit="maximum"
+            data-side={middle > maximum ? "left" : "right"}
+            style:--at="{axis.at(maximum)}%"
+            >{t("vote_maximum")} {formatTemperature(maximum, locale)}</span
+          >
+        {/if}
+      </p>
+    {/if}
 
     <ul>
       {#each rows as reading (reading.entity_id)}
         {@const text = note(reading)}
         <li
-          data-outlier={reading.outlier}
+          data-below={below(reading) || reading.too_cold ? "" : undefined}
           data-missing={reading.value === null ? "" : undefined}
           data-middle={reading.value === middle ? "" : undefined}
         >

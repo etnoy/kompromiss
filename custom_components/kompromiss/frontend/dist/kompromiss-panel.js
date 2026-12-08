@@ -12427,7 +12427,8 @@ function ForecastTable($$anchor, $$props) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/indoor.ts
-var OUTLIER_DISTANCE = 1.5;
+var NEAR_MINIMUM = 1;
+var COLD_ROOM_RECOVERY = 0.3;
 function median(values) {
   if (values.length === 0) {
     return null;
@@ -12438,31 +12439,29 @@ function median(values) {
     ? (sorted[half] ?? null)
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
-function outlier(value, middle) {
-  if (value === null || middle === null) {
-    return null;
-  }
-  if (value - middle > OUTLIER_DISTANCE) {
-    return "warmer";
-  }
-  return middle - value > OUTLIER_DISTANCE ? "colder" : null;
-}
 function vote(sensors) {
-  const middle = median(sensors.flatMap((sensor) => sensor.value ?? []));
   return {
-    middle,
-    readings: sensors.map((sensor) => ({
-      ...sensor,
-      outlier: outlier(sensor.value, middle),
-    })),
+    middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
+    readings: sensors,
   };
 }
-function scale(readings, middle) {
-  const values = readings.flatMap((reading2) => reading2.value ?? []);
-  const low =
-    Math.floor(Math.min(...values, middle - OUTLIER_DISTANCE) * 2 - 1) / 2;
-  const high =
-    Math.ceil(Math.max(...values, middle + OUTLIER_DISTANCE) * 2 + 1) / 2;
+function nearMinimum(readings, minimum) {
+  return (
+    minimum !== null &&
+    readings.some(
+      (reading2) =>
+        reading2.value !== null && reading2.value <= minimum + NEAR_MINIMUM,
+    )
+  );
+}
+function scale(readings, middle, limits = []) {
+  const values = [
+    ...readings.flatMap((reading2) => reading2.value ?? []),
+    middle,
+    ...limits,
+  ];
+  const low = Math.floor(Math.min(...values) * 2 - 1) / 2;
+  const high = Math.ceil(Math.max(...values) * 2 + 1) / 2;
   return {
     low,
     high,
@@ -12486,47 +12485,188 @@ function splitSensors(text2) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/components/IndoorVote.svelte
-var root6 = from_html(`<span class="kmp-vote-dot"></span>`);
-var root_111 = from_html(`<small> </small>`);
-var root_27 = from_html(
+var root6 = from_html(`<p class="kmp-vote-alert" role="alert"> </p>`);
+var root_111 = from_html(`<span class="kmp-vote-cold"></span>`);
+var root_27 = from_html(`<span class="kmp-vote-maximum"></span>`);
+var root_35 = from_html(`<span data-limit="minimum"> </span>`);
+var root_43 = from_html(`<span data-limit="maximum"> </span>`);
+var root_53 = from_html(`<p class="kmp-vote-limits"><!> <!></p>`);
+var root_63 = from_html(`<span class="kmp-vote-dot"></span>`);
+var root_73 = from_html(`<small> </small>`);
+var root_83 = from_html(
   `<li><span class="kmp-vote-name"> </span> <span class="kmp-vote-track" aria-hidden="true"><!></span> <span class="kmp-vote-value"><!> <!></span></li>`,
 );
-var root_35 = from_html(
-  `<section class="kmp-vote" aria-labelledby="kmp-vote-title"><h3 id="kmp-vote-title"> </h3> <p class="kmp-vote-intro"> </p> <div class="kmp-vote-plot"><span class="kmp-vote-guide" aria-hidden="true"></span> <ul></ul> <p class="kmp-vote-axis"><span class="kmp-value mark" data-series="indoor"> </span></p></div></section>`,
+var root_93 = from_html(
+  `<section class="kmp-vote" aria-labelledby="kmp-vote-title"><h3 id="kmp-vote-title"> </h3> <p class="kmp-vote-intro"> </p> <!> <div class="kmp-vote-plot"><span class="kmp-vote-guide" aria-hidden="true"><!> <!></span> <!> <ul></ul> <p class="kmp-vote-axis"><span class="kmp-value mark" data-series="indoor"> </span></p></div></section>`,
 );
 function IndoorVote($$anchor, $$props) {
   push($$props, true);
+  let minimum = prop($$props, "minimum", 3, null),
+    maximum = prop($$props, "maximum", 3, null);
   const rows = user_derived(() =>
     $$props.readings.toSorted(
       (a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity),
     ),
   );
-  const axis = user_derived(() => scale($$props.readings, $$props.middle));
+  const showMinimum = user_derived(() =>
+    nearMinimum($$props.readings, minimum()),
+  );
+  const axis = user_derived(() =>
+    scale($$props.readings, $$props.middle, [
+      ...(maximum() === null ? [] : [maximum()]),
+      ...(get(showMinimum) && minimum() !== null ? [minimum()] : []),
+    ]),
+  );
   const reporting = user_derived(
     () => $$props.readings.filter((r2) => r2.value !== null).length,
   );
-  const bandFrom = user_derived(() =>
-    get(axis).at($$props.middle - OUTLIER_DISTANCE),
+  const coldRooms = user_derived(() =>
+    $$props.readings
+      .filter((reading2) => reading2.too_cold)
+      .map((reading2) => reading2.name ?? reading2.entity_id),
   );
-  const bandTo = user_derived(() =>
-    get(axis).at($$props.middle + OUTLIER_DISTANCE),
-  );
+  function below(reading2) {
+    return (
+      minimum() !== null &&
+      reading2.value !== null &&
+      reading2.value < minimum()
+    );
+  }
   function note(reading2) {
     if (reading2.value === null) {
       return $$props.t("vote_missing");
     }
-    return reading2.outlier ? $$props.t(`vote_${reading2.outlier}`) : null;
+    return below(reading2) || reading2.too_cold
+      ? $$props.t("vote_below")
+      : null;
   }
-  var section = root_35();
+  var section = root_93();
   var h3 = child(section);
   var text_1 = only_child(h3, true);
   var p = sibling(h3, 2);
   var text_2 = only_child(p);
-  var div = sibling(p, 2);
+  var node = sibling(p, 2);
+  {
+    var consequent = ($$anchor2) => {
+      var p_1 = root6();
+      var text_3 = only_child(p_1, true);
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [
+          () =>
+            $$props.t("vote_cold_rooms", {
+              rooms: get(coldRooms).join(", "),
+              recovered: formatTemperature(
+                minimum() + COLD_ROOM_RECOVERY,
+                $$props.locale,
+              ),
+            }),
+        ],
+      );
+      append($$anchor2, p_1);
+    };
+    if_block(node, ($$render) => {
+      if (get(coldRooms).length > 0 && minimum() !== null) $$render(consequent);
+    });
+  }
+  var div = sibling(node, 2);
   let styles;
   var span = child(div);
   let styles_1;
-  var ul = sibling(span, 2);
+  var node_1 = child(span);
+  {
+    var consequent_1 = ($$anchor2) => {
+      var span_1 = root_111();
+      let styles_2;
+      template_effect(
+        ($0) => (styles_2 = set_style(span_1, "", styles_2, { "--at": $0 })),
+        [() => `${get(axis).at(minimum()) ?? ""}%`],
+      );
+      append($$anchor2, span_1);
+    };
+    if_block(node_1, ($$render) => {
+      if (get(showMinimum) && minimum() !== null) $$render(consequent_1);
+    });
+  }
+  var node_2 = sibling(node_1, 2);
+  {
+    var consequent_2 = ($$anchor2) => {
+      var span_2 = root_27();
+      let styles_3;
+      template_effect(
+        ($0) => (styles_3 = set_style(span_2, "", styles_3, { "--at": $0 })),
+        [() => `${get(axis).at(maximum()) ?? ""}%`],
+      );
+      append($$anchor2, span_2);
+    };
+    if_block(node_2, ($$render) => {
+      if (maximum() !== null) $$render(consequent_2);
+    });
+  }
+  reset(span);
+  var node_3 = sibling(span, 2);
+  {
+    var consequent_5 = ($$anchor2) => {
+      var p_2 = root_53();
+      var node_4 = child(p_2);
+      {
+        var consequent_3 = ($$anchor3) => {
+          var span_3 = root_35();
+          let styles_4;
+          var text_4 = only_child(span_3);
+          template_effect(
+            ($0, $1, $2) => {
+              styles_4 = set_style(span_3, "", styles_4, { "--at": $0 });
+              set_text(text_4, `${$1 ?? ""} ${$2 ?? ""}`);
+            },
+            [
+              () => `${get(axis).at(minimum()) ?? ""}%`,
+              () => $$props.t("vote_minimum"),
+              () => formatTemperature(minimum(), $$props.locale),
+            ],
+          );
+          append($$anchor3, span_3);
+        };
+        if_block(node_4, ($$render) => {
+          if (get(showMinimum) && minimum() !== null) $$render(consequent_3);
+        });
+      }
+      var node_5 = sibling(node_4, 2);
+      {
+        var consequent_4 = ($$anchor3) => {
+          var span_4 = root_43();
+          let styles_5;
+          var text_5 = only_child(span_4);
+          template_effect(
+            ($0, $1, $2) => {
+              set_attribute2(
+                span_4,
+                "data-side",
+                $$props.middle > maximum() ? "left" : "right",
+              );
+              styles_5 = set_style(span_4, "", styles_5, { "--at": $0 });
+              set_text(text_5, `${$1 ?? ""} ${$2 ?? ""}`);
+            },
+            [
+              () => `${get(axis).at(maximum()) ?? ""}%`,
+              () => $$props.t("vote_maximum"),
+              () => formatTemperature(maximum(), $$props.locale),
+            ],
+          );
+          append($$anchor3, span_4);
+        };
+        if_block(node_5, ($$render) => {
+          if (maximum() !== null) $$render(consequent_4);
+        });
+      }
+      reset(p_2);
+      append($$anchor2, p_2);
+    };
+    if_block(node_3, ($$render) => {
+      if (maximum() !== null || get(showMinimum)) $$render(consequent_5);
+    });
+  }
+  var ul = sibling(node_3, 2);
   each(
     ul,
     21,
@@ -12534,80 +12674,83 @@ function IndoorVote($$anchor, $$props) {
     (reading2) => reading2.entity_id,
     ($$anchor2, reading2) => {
       const text2 = user_derived(() => note(get(reading2)));
-      var li = root_27();
-      var span_1 = child(li);
-      var text_3 = only_child(span_1, true);
-      var span_2 = sibling(span_1, 2);
-      var node = child(span_2);
+      var li = root_83();
+      var span_5 = child(li);
+      var text_6 = only_child(span_5, true);
+      var span_6 = sibling(span_5, 2);
+      var node_6 = child(span_6);
       {
-        var consequent = ($$anchor3) => {
-          var span_3 = root6();
-          let styles_2;
+        var consequent_6 = ($$anchor3) => {
+          var span_7 = root_63();
+          let styles_6;
           template_effect(
             ($0) =>
-              (styles_2 = set_style(span_3, "", styles_2, { "--at": $0 })),
+              (styles_6 = set_style(span_7, "", styles_6, { "--at": $0 })),
             [() => `${get(axis).at(get(reading2).value) ?? ""}%`],
           );
-          append($$anchor3, span_3);
+          append($$anchor3, span_7);
         };
-        if_block(node, ($$render) => {
-          if (get(reading2).value !== null) $$render(consequent);
+        if_block(node_6, ($$render) => {
+          if (get(reading2).value !== null) $$render(consequent_6);
         });
       }
-      reset(span_2);
-      var span_4 = sibling(span_2, 2);
-      var node_1 = child(span_4);
+      reset(span_6);
+      var span_8 = sibling(span_6, 2);
+      var node_7 = child(span_8);
       {
-        var consequent_1 = ($$anchor3) => {
-          var text_4 = text();
+        var consequent_7 = ($$anchor3) => {
+          var text_7 = text();
           template_effect(
-            ($0) => set_text(text_4, $0),
+            ($0) => set_text(text_7, $0),
             [() => formatTemperature(get(reading2).value, $$props.locale)],
           );
-          append($$anchor3, text_4);
+          append($$anchor3, text_7);
         };
-        if_block(node_1, ($$render) => {
-          if (get(reading2).value !== null) $$render(consequent_1);
+        if_block(node_7, ($$render) => {
+          if (get(reading2).value !== null) $$render(consequent_7);
         });
       }
-      var node_2 = sibling(node_1, 2);
+      var node_8 = sibling(node_7, 2);
       {
-        var consequent_2 = ($$anchor3) => {
-          var small = root_111();
-          var text_5 = only_child(small, true);
-          template_effect(() => set_text(text_5, get(text2)));
+        var consequent_8 = ($$anchor3) => {
+          var small = root_73();
+          var text_8 = only_child(small, true);
+          template_effect(() => set_text(text_8, get(text2)));
           append($$anchor3, small);
         };
-        if_block(node_2, ($$render) => {
-          if (get(text2)) $$render(consequent_2);
+        if_block(node_8, ($$render) => {
+          if (get(text2)) $$render(consequent_8);
         });
       }
-      reset(span_4);
+      reset(span_8);
       reset(li);
-      template_effect(() => {
-        set_attribute2(li, "data-outlier", get(reading2).outlier);
-        set_attribute2(
-          li,
-          "data-missing",
-          get(reading2).value === null ? "" : void 0,
-        );
-        set_attribute2(
-          li,
-          "data-middle",
-          get(reading2).value === $$props.middle ? "" : void 0,
-        );
-        set_attribute2(span_1, "title", get(reading2).entity_id);
-        set_text(text_3, get(reading2).name ?? get(reading2).entity_id);
-      });
+      template_effect(
+        ($0) => {
+          set_attribute2(li, "data-below", $0);
+          set_attribute2(
+            li,
+            "data-missing",
+            get(reading2).value === null ? "" : void 0,
+          );
+          set_attribute2(
+            li,
+            "data-middle",
+            get(reading2).value === $$props.middle ? "" : void 0,
+          );
+          set_attribute2(span_5, "title", get(reading2).entity_id);
+          set_text(text_6, get(reading2).name ?? get(reading2).entity_id);
+        },
+        [() => (below(get(reading2)) || get(reading2).too_cold ? "" : void 0)],
+      );
       append($$anchor2, li);
     },
   );
   reset(ul);
-  var p_1 = sibling(ul, 2);
-  let styles_3;
-  var span_5 = child(p_1);
-  var text_6 = only_child(span_5, true);
-  reset(p_1);
+  var p_3 = sibling(ul, 2);
+  let styles_7;
+  var span_9 = child(p_3);
+  var text_9 = only_child(span_9, true);
+  reset(p_3);
   reset(div);
   reset(section);
   template_effect(
@@ -12619,13 +12762,9 @@ function IndoorVote($$anchor, $$props) {
     ${$2 ?? ""}`,
       );
       styles = set_style(div, "", styles, { "--rows": get(rows).length + 1 });
-      styles_1 = set_style(span, "", styles_1, {
-        "--band-from": `${get(bandFrom) ?? ""}%`,
-        "--band-to": `${get(bandTo) ?? ""}%`,
-        "--middle": $3,
-      });
-      styles_3 = set_style(p_1, "", styles_3, { "--middle": $4 });
-      set_text(text_6, $5);
+      styles_1 = set_style(span, "", styles_1, { "--middle": $3 });
+      styles_7 = set_style(p_3, "", styles_7, { "--middle": $4 });
+      set_text(text_9, $5);
     },
     [
       () => $$props.t("vote_title"),
@@ -12721,11 +12860,11 @@ var root_113 = from_svg(
 );
 var root_28 = from_html(`<span class="kmp-value mark"> </span>`);
 var root_36 = from_html(`<p class="kmp-step-sensor"> </p>`);
-var root_43 = from_html(`<p> </p>`);
-var root_53 = from_html(
+var root_44 = from_html(`<p> </p>`);
+var root_54 = from_html(
   `<li><span class="kmp-marker" aria-hidden="true"><!></span> <div class="kmp-step"><p class="kmp-step-label"><span> </span> <span class="sr-only"> </span> <!></p> <!> <!></div></li>`,
 );
-var root_63 = from_html(
+var root_64 = from_html(
   `<section class="kmp-checklist" aria-labelledby="kmp-checklist-title"><h2 id="kmp-checklist-title"> </h2> <p class="kmp-checklist-intro"> </p> <ol aria-live="polite"></ol></section>`,
 );
 function StartupChecklist($$anchor, $$props) {
@@ -12787,7 +12926,7 @@ function StartupChecklist($$anchor, $$props) {
       ? `${step.name}, ${step.entity_id}`
       : step.entity_id;
   }
-  var section = root_63();
+  var section = root_64();
   var h2 = child(section);
   var text2 = only_child(h2, true);
   var p = sibling(h2, 2);
@@ -12804,7 +12943,7 @@ function StartupChecklist($$anchor, $$props) {
       );
       const lines = user_derived(() => details(get(item)));
       const sensor = user_derived(() => sensorName(get(item)));
-      var li = root_53();
+      var li = root_54();
       var span = child(li);
       var node = child(span);
       {
@@ -12864,7 +13003,7 @@ function StartupChecklist($$anchor, $$props) {
         () => get(lines),
         index,
         ($$anchor3, line, index2) => {
-          var p_3 = root_43();
+          var p_3 = root_44();
           set_class(
             p_3,
             1,
@@ -12951,17 +13090,17 @@ var root8 = from_html(`<span> </span>`);
 var root_114 = from_html(`<p><!></p>`);
 var root_29 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
 var root_37 = from_html(`<span class="kmp-next"> </span>`);
-var root_44 = from_html(`<p class="kmp-check" role="status"> </p>`);
-var root_54 = from_html(`<button type="button"> </button>`);
-var root_64 = from_html(
+var root_45 = from_html(`<p class="kmp-check" role="status"> </p>`);
+var root_55 = from_html(`<button type="button"> </button>`);
+var root_65 = from_html(
   `<div class="kmp-history"><div class="kmp-history-choice"><span id="kmp-past-label"> </span> <div class="kmp-segmented" role="group" aria-labelledby="kmp-past-label"></div></div> <div class="kmp-history-choice"><span aria-hidden="true"> </span> <div class="kmp-segmented" role="group"></div> <span aria-hidden="true"> </span></div></div>`,
 );
-var root_73 = from_html(`<p class="kmp-accuracy"> <small> </small></p>`);
-var root_83 = from_html(
+var root_74 = from_html(`<p class="kmp-accuracy"> <small> </small></p>`);
+var root_84 = from_html(
   `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p> <!></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!> <!>`,
   1,
 );
-var root_93 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
+var root_94 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
 function ForecastView($$anchor, $$props) {
   push($$props, true);
   const sentence = ($$anchor2, items = noop) => {
@@ -13252,11 +13391,11 @@ function ForecastView($$anchor, $$props) {
     },
     "{hours}": { text: String(get(planHours)), mark: "" },
   }));
-  var fragment_3 = root_93();
+  var fragment_3 = root_94();
   var node_2 = first_child(fragment_3);
   {
     var consequent_15 = ($$anchor2) => {
-      var fragment_4 = root_83();
+      var fragment_4 = root_84();
       var section = first_child(fragment_4);
       var p = child(section);
       var node_3 = child(p);
@@ -13446,7 +13585,7 @@ function ForecastView($$anchor, $$props) {
       var node_12 = sibling(dl, 2);
       {
         var consequent_7 = ($$anchor3) => {
-          var p_4 = root_44();
+          var p_4 = root_45();
           var text_17 = only_child(p_4, true);
           template_effect(() => set_text(text_17, get(outputNote)));
           append($$anchor3, p_4);
@@ -13458,7 +13597,7 @@ function ForecastView($$anchor, $$props) {
       var node_13 = sibling(node_12, 2);
       {
         var consequent_8 = ($$anchor3) => {
-          var p_5 = root_44();
+          var p_5 = root_45();
           var text_18 = only_child(p_5, true);
           template_effect(() => set_text(text_18, get(reportedNote)));
           append($$anchor3, p_5);
@@ -13470,7 +13609,7 @@ function ForecastView($$anchor, $$props) {
       var node_14 = sibling(node_13, 2);
       {
         var consequent_9 = ($$anchor3) => {
-          var p_6 = root_44();
+          var p_6 = root_45();
           var text_19 = only_child(p_6, true);
           template_effect(() => set_text(text_19, get(supplyNote)));
           append($$anchor3, p_6);
@@ -13482,7 +13621,7 @@ function ForecastView($$anchor, $$props) {
       var node_15 = sibling(node_14, 2);
       {
         var consequent_10 = ($$anchor3) => {
-          var p_7 = root_44();
+          var p_7 = root_45();
           var text_20 = only_child(p_7, true);
           template_effect(
             ($0) => set_text(text_20, $0),
@@ -13498,7 +13637,7 @@ function ForecastView($$anchor, $$props) {
       var node_16 = sibling(node_15, 2);
       {
         var consequent_11 = ($$anchor3) => {
-          var p_8 = root_44();
+          var p_8 = root_45();
           var text_21 = only_child(p_8, true);
           template_effect(
             ($0) => set_text(text_21, $0),
@@ -13517,7 +13656,7 @@ function ForecastView($$anchor, $$props) {
       var node_17 = sibling(node_16, 2);
       {
         const tools = ($$anchor3) => {
-          var div_6 = root_64();
+          var div_6 = root_65();
           var div_7 = child(div_6);
           var span_2 = child(div_7);
           var text_22 = only_child(span_2, true);
@@ -13528,7 +13667,7 @@ function ForecastView($$anchor, $$props) {
             () => PAST_CHOICES,
             (hours) => hours,
             ($$anchor4, hours) => {
-              var button = root_54();
+              var button = root_55();
               var text_23 = only_child(button, true);
               template_effect(
                 ($02) => {
@@ -13562,7 +13701,7 @@ function ForecastView($$anchor, $$props) {
             () => LEAD_CHOICES,
             (hours) => hours,
             ($$anchor4, hours) => {
-              var button_1 = root_54();
+              var button_1 = root_55();
               var text_25 = only_child(button_1, true);
               template_effect(
                 ($02) => {
@@ -13601,7 +13740,7 @@ function ForecastView($$anchor, $$props) {
           var node_18 = first_child(fragment_7);
           {
             var consequent_12 = ($$anchor4) => {
-              var p_9 = root_44();
+              var p_9 = root_45();
               var text_27 = only_child(p_9, true);
               template_effect(
                 ($02) => set_text(text_27, $02),
@@ -13613,7 +13752,7 @@ function ForecastView($$anchor, $$props) {
               append($$anchor4, p_9);
             };
             var consequent_13 = ($$anchor4) => {
-              var p_10 = root_73();
+              var p_10 = root_74();
               var text_28 = child(p_10);
               var small = sibling(text_28);
               var text_29 = only_child(small, true);
@@ -13686,20 +13825,34 @@ function ForecastView($$anchor, $$props) {
       var node_19 = sibling(node_17, 2);
       {
         var consequent_14 = ($$anchor3) => {
-          IndoorVote($$anchor3, {
-            get readings() {
-              return $$props.snapshot.indoor_sensors;
-            },
-            get middle() {
-              return get(now).indoor;
-            },
-            get t() {
-              return $$props.t;
-            },
-            get locale() {
-              return $$props.locale;
-            },
-          });
+          {
+            let $0 = user_derived(() =>
+              Number.isFinite(get(minimum)) ? get(minimum) : null,
+            );
+            let $1 = user_derived(() =>
+              Number.isFinite(get(maximum)) ? get(maximum) : null,
+            );
+            IndoorVote($$anchor3, {
+              get readings() {
+                return $$props.snapshot.indoor_sensors;
+              },
+              get middle() {
+                return get(now).indoor;
+              },
+              get minimum() {
+                return get($0);
+              },
+              get maximum() {
+                return get($1);
+              },
+              get t() {
+                return $$props.t;
+              },
+              get locale() {
+                return $$props.locale;
+              },
+            });
+          }
         };
         if_block(node_19, ($$render) => {
           if (
@@ -15616,11 +15769,11 @@ var root_210 = from_svg(
 var root_38 = from_svg(
   `<circle r="4" fill="var(--kmp-sent)"><title> </title></circle>`,
 );
-var root_45 = from_html(
+var root_46 = from_html(
   `<svg width="100%" role="img"><!><!><rect y="6" fill="var(--kmp-sent)" opacity="0.08"></rect><line stroke="var(--kmp-heat)" stroke-width="2" stroke-linecap="round"></line><!><!></svg> <small class="hint"> <!> <!></small>`,
   1,
 );
-var root_55 = from_html(`<figure class="kmp-curve"><h3> </h3> <!></figure>`);
+var root_56 = from_html(`<figure class="kmp-curve"><h3> </h3> <!></figure>`);
 function HeatCurve($$anchor, $$props) {
   push($$props, true);
   let sent = prop($$props, "sent", 3, null),
@@ -15672,13 +15825,13 @@ function HeatCurve($$anchor, $$props) {
   );
   const x = user_derived(() => linear(get(outdoor).domain, [LEFT, WIDTH - 8]));
   const y = user_derived(() => linear(get(water).domain, [HEIGHT - BOTTOM, 6]));
-  var figure = root_55();
+  var figure = root_56();
   var h3 = child(figure);
   var text2 = only_child(h3, true);
   var node = sibling(h3, 2);
   {
     var consequent_4 = ($$anchor2) => {
-      var fragment = root_45();
+      var fragment = root_46();
       var svg = first_child(fragment);
       set_attribute2(svg, "viewBox", "0 0 440 160");
       var node_1 = child(svg);
@@ -23754,8 +23907,8 @@ var root_212 = from_html(`<option> </option>`);
 var root_39 = from_html(
   `<select class="kmp-indoor-add"><option> </option><!></select>`,
 );
-var root_46 = from_html(`<small class="error"> </small>`);
-var root_56 = from_html(
+var root_47 = from_html(`<small class="error"> </small>`);
+var root_57 = from_html(
   `<div role="group"><span class="kmp-indoor-label"> </span> <!> <!> <!> <small class="hint"> </small></div>`,
 );
 function IndoorSensorsField($$anchor, $$props) {
@@ -23790,7 +23943,7 @@ function IndoorSensorsField($$anchor, $$props) {
       joinSensors(get(chosen).filter((item) => item !== entityId)),
     );
   }
-  var div = root_56();
+  var div = root_57();
   let classes;
   var span = child(div);
   var text2 = only_child(span, true);
@@ -23958,7 +24111,7 @@ function IndoorSensorsField($$anchor, $$props) {
   var node_5 = sibling(node_2, 2);
   {
     var consequent_2 = ($$anchor2) => {
-      var small_1 = root_46();
+      var small_1 = root_47();
       var text_7 = only_child(small_1, true);
       template_effect(() => {
         set_attribute2(small_1, "id", `${$$props.id ?? ""}-error`);
@@ -24026,10 +24179,13 @@ var en_default = {
   vote_middle: "Kompromiss plans from the middle reading, {value}.",
   vote_many:
     "A room with a fire going counts no more than one that is a little warm.",
+  vote_minimum: "Lowest allowed",
+  vote_maximum: "Highest allowed",
+  vote_below: "Below the lowest allowed",
+  vote_cold_rooms:
+    "Below the lowest allowed for over 30 minutes: {rooms}. Kompromiss stops holding back heat until every room is above {recovered}.",
   vote_two:
     "With two sensors, the middle reading is their average. Add a third so one warm room cannot pull it up.",
-  vote_warmer: "Warmer than the rest",
-  vote_colder: "Colder than the rest",
   vote_missing: "No reading",
   setup_title: "Choose your temperature sensors",
   setup_intro:
@@ -24252,7 +24408,7 @@ var en_default = {
     "Where the indoor temperature settles when nothing else matters. Small deviations are left alone.",
   minimum_indoor_temperature: "Lowest allowed",
   minimum_indoor_temperature_help:
-    "The plan can let the house cool to this temperature when heat is expensive, but no further.",
+    "Kompromiss tries to keep every room with an indoor sensor at or above this. When heat is expensive, the plan may let the house cool to it, but no further. If a room stays below it for 30 minutes, Kompromiss stops holding back heat until the room is warm again.",
   maximum_indoor_temperature: "Highest allowed",
   maximum_indoor_temperature_help:
     "The plan can warm the house to this temperature when heat is cheap. Above it, the plan holds back hard.",
@@ -24417,10 +24573,13 @@ var sv_default = {
   vote_middle: "Kompromiss planerar efter mittv\xE4rdet, {value}.",
   vote_many:
     "Ett rum med en brasa r\xE4knas inte mer \xE4n ett som \xE4r lite varmt.",
+  vote_minimum: "L\xE4gsta till\xE5tna",
+  vote_maximum: "H\xF6gsta till\xE5tna",
+  vote_below: "Under l\xE4gsta till\xE5tna",
+  vote_cold_rooms:
+    "Under l\xE4gsta till\xE5tna i mer \xE4n 30 minuter: {rooms}. Kompromiss slutar h\xE5lla igen v\xE4rmen tills alla rum \xE4r \xF6ver {recovered}.",
   vote_two:
     "Med tv\xE5 givare blir mittv\xE4rdet deras medelv\xE4rde. L\xE4gg till en tredje s\xE5 kan inte ett varmt rum dra upp det.",
-  vote_warmer: "Varmare \xE4n de andra",
-  vote_colder: "Kallare \xE4n de andra",
   vote_missing: "Inget v\xE4rde",
   setup_title: "V\xE4lj dina temperaturgivare",
   setup_intro:
@@ -24646,7 +24805,7 @@ var sv_default = {
     "Hit drar sig innetemperaturen n\xE4r inget annat spelar roll. Sm\xE5 avvikelser f\xE5r vara.",
   minimum_indoor_temperature: "L\xE4gsta till\xE5tna",
   minimum_indoor_temperature_help:
-    "Planen kan l\xE5ta huset svalna till den h\xE4r temperaturen n\xE4r v\xE4rmen \xE4r dyr, men inte mer.",
+    "Kompromiss f\xF6rs\xF6ker h\xE5lla varje rum med en innegivare p\xE5 minst den h\xE4r temperaturen. N\xE4r v\xE4rmen \xE4r dyr f\xE5r planen l\xE5ta huset svalna hit, men inte mer. Ligger ett rum under den i 30 minuter slutar Kompromiss h\xE5lla igen v\xE4rmen tills rummet \xE4r varmt igen.",
   maximum_indoor_temperature: "H\xF6gsta till\xE5tna",
   maximum_indoor_temperature_help:
     "Planen kan v\xE4rma huset till den h\xE4r temperaturen n\xE4r v\xE4rmen \xE4r billig. \xD6ver den h\xE5ller planen igen ordentligt.",
@@ -24810,17 +24969,17 @@ var root13 = from_html(
 var root_118 = from_html(`<small class="error"> </small>`);
 var root_213 = from_html(`<div><!> <!></div>`);
 var root_310 = from_html(`<option> </option>`);
-var root_47 = from_html(`<optgroup></optgroup>`);
-var root_57 = from_html(
+var root_48 = from_html(`<optgroup></optgroup>`);
+var root_58 = from_html(
   `<label> </label> <select><option> </option><!><!></select> <!> <small class="hint"> </small>`,
   1,
 );
-var root_65 = from_html(`<p class="hint"> </p>`);
-var root_74 = from_html(`<div><!></div>`);
-var root_84 = from_html(
+var root_66 = from_html(`<p class="hint"> </p>`);
+var root_75 = from_html(`<div><!></div>`);
+var root_85 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <small class="hint"> </small></div>`,
 );
-var root_94 = from_html(`<span> </span>`);
+var root_95 = from_html(`<span> </span>`);
 var root_103 = from_html(
   `<div><label> </label> <div class="kmp-input"><input type="text" autocomplete="off" spellcheck="false"/> <!></div> <!> <small class="hint"> <!></small></div>`,
 );
@@ -25113,12 +25272,12 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     var consequent_12 = ($$anchor2) => {
-      var div_4 = root_74();
+      var div_4 = root_75();
       let classes_4;
       var node_7 = child(div_4);
       {
         var consequent_11 = ($$anchor3) => {
-          var fragment_2 = root_57();
+          var fragment_2 = root_58();
           var label_2 = first_child(fragment_2);
           var text_5 = only_child(label_2, true);
           var select = sibling(label_2, 2);
@@ -25162,7 +25321,7 @@ function SettingField($$anchor, $$props) {
               var node_10 = first_child(fragment_3);
               {
                 var consequent_9 = ($$anchor5) => {
-                  var optgroup = root_47();
+                  var optgroup = root_48();
                   each(
                     optgroup,
                     21,
@@ -25263,7 +25422,7 @@ function SettingField($$anchor, $$props) {
           () => (price()?.sources.length ?? 0) > 0 || String($$props.value),
         );
         var alternate = ($$anchor3) => {
-          var p = root_65();
+          var p = root_66();
           var text_11 = only_child(p, true);
           template_effect(
             ($0) => set_text(text_11, $0),
@@ -25287,7 +25446,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_4);
     };
     var consequent_16 = ($$anchor2) => {
-      var div_5 = root_84();
+      var div_5 = root_85();
       let classes_5;
       var label_3 = child(div_5);
       var text_12 = only_child(label_3, true);
@@ -25416,7 +25575,7 @@ function SettingField($$anchor, $$props) {
       var node_16 = sibling(input_1, 2);
       {
         var consequent_17 = ($$anchor3) => {
-          var span_1 = root_94();
+          var span_1 = root_95();
           var text_19 = only_child(span_1, true);
           template_effect(() => set_text(text_19, $$props.definition.unit));
           append($$anchor3, span_1);
@@ -25520,9 +25679,9 @@ var root_214 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <p> </p></header> <div class="kmp-fields"><!> <!> <!> <!></div></section>`,
 );
 var root_311 = from_html(`<p> </p> <!> <!>`, 1);
-var root_48 = from_html(`<p class="error"> </p>`);
-var root_58 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
-var root_66 = from_html(
+var root_49 = from_html(`<p class="error"> </p>`);
+var root_59 = from_html(`<div class="kmp-savebar" role="status"><!> <!></div>`);
+var root_67 = from_html(
   `<div class="kmp-settings"><ul class="kmp-toc"></ul> <form novalidate=""><!> <!></form></div>`,
 );
 function SettingsView($$anchor, $$props) {
@@ -25723,7 +25882,7 @@ function SettingsView($$anchor, $$props) {
     const key2 = `group_${group}_help`;
     return isMessageKey(key2) ? $$props.t(key2) : "";
   }
-  var div = root_66();
+  var div = root_67();
   var ul = child(div);
   each(
     ul,
@@ -25927,7 +26086,7 @@ function SettingsView($$anchor, $$props) {
   var node_6 = sibling(node, 2);
   {
     var consequent_7 = ($$anchor2) => {
-      var div_2 = root_58();
+      var div_2 = root_59();
       var node_7 = child(div_2);
       {
         var consequent_4 = ($$anchor3) => {
@@ -26010,7 +26169,7 @@ function SettingsView($$anchor, $$props) {
       var node_10 = sibling(node_7, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var p_4 = root_48();
+          var p_4 = root_49();
           var text_9 = only_child(p_4, true);
           template_effect(() => set_text(text_9, get(saveError)));
           append($$anchor3, p_4);
@@ -26072,14 +26231,14 @@ var root_312 = from_html(
   `<span class="kmp-option-text"><span> </span> <small> </small></span> <span> </span>`,
   1,
 );
-var root_49 = from_html(`<p class="error"> </p>`);
-var root_59 = from_html(`<div class="kmp-setup-loading"><!></div>`);
-var root_67 = from_html(`<p> </p>`);
-var root_75 = from_html(`<div class="kmp-choice"><!> <!></div>`);
-var root_85 = from_html(
+var root_410 = from_html(`<p class="error"> </p>`);
+var root_510 = from_html(`<div class="kmp-setup-loading"><!></div>`);
+var root_68 = from_html(`<p> </p>`);
+var root_76 = from_html(`<div class="kmp-choice"><!> <!></div>`);
+var root_86 = from_html(
   `<label class="kmp-option"><input type="radio" name="kmp-outdoor"/> <!></label>`,
 );
-var root_95 = from_html(`<p class="kmp-picker-empty"> </p>`);
+var root_96 = from_html(`<p class="kmp-picker-empty"> </p>`);
 var root_104 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div>`,
   1,
@@ -26288,7 +26447,7 @@ function SetupView($$anchor, $$props) {
   var node_2 = sibling(p, 2);
   {
     var consequent_2 = ($$anchor2) => {
-      var p_1 = root_49();
+      var p_1 = root_410();
       var text_5 = only_child(p_1, true);
       template_effect(
         ($0) => set_text(text_5, $0),
@@ -26297,14 +26456,14 @@ function SetupView($$anchor, $$props) {
       append($$anchor2, p_1);
     };
     var consequent_3 = ($$anchor2) => {
-      var div = root_59();
+      var div = root_510();
       var node_3 = child(div);
       Loader(node_3, {});
       reset(div);
       append($$anchor2, div);
     };
     var consequent_4 = ($$anchor2) => {
-      var p_2 = root_67();
+      var p_2 = root_68();
       var text_6 = only_child(p_2, true);
       template_effect(
         ($0) => set_text(text_6, $0),
@@ -26329,7 +26488,7 @@ function SetupView($$anchor, $$props) {
           var node_6 = first_child(fragment_2);
           {
             var consequent_5 = ($$anchor4) => {
-              var div_1 = root_75();
+              var div_1 = root_76();
               var node_7 = child(div_1);
               optionText(
                 node_7,
@@ -26378,7 +26537,7 @@ function SetupView($$anchor, $$props) {
               const selected = user_derived(
                 () => get(outdoor) === get(sensor).entity_id,
               );
-              var label = root_85();
+              var label = root_86();
               var input_1 = child(label);
               remove_input_defaults(input_1);
               var node_10 = sibling(input_1, 2);
@@ -26399,7 +26558,7 @@ function SetupView($$anchor, $$props) {
               append($$anchor4, label);
             },
             ($$anchor4) => {
-              var p_4 = root_95();
+              var p_4 = root_96();
               var text_10 = only_child(p_4, true);
               template_effect(
                 ($0) => set_text(text_10, $0),
@@ -26471,7 +26630,7 @@ function SetupView($$anchor, $$props) {
               append($$anchor4, label_1);
             },
             ($$anchor4) => {
-              var p_6 = root_95();
+              var p_6 = root_96();
               var text_13 = only_child(p_6, true);
               template_effect(
                 ($0) => set_text(text_13, $0),
@@ -26613,12 +26772,12 @@ var root16 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
 var root_121 = from_html(`<div class="kmp-state"><p> </p></div>`);
 var root_216 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_313 = from_html(`<option> </option>`);
-var root_410 = from_html(`<label class="kmp-entry"> <select></select></label>`);
-var root_510 = from_html(
+var root_411 = from_html(`<label class="kmp-entry"> <select></select></label>`);
+var root_511 = from_html(
   `<div class="kmp-bar"><nav><button type="button"> </button> <button type="button"> </button></nav> <!></div> <!>`,
   1,
 );
-var root_68 = from_html(
+var root_69 = from_html(
   `<div class="kmp-root"><div class="kmp-app"><header class="kmp-toolbar"><button type="button" class="kmp-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"></path></svg></button> <h1> </h1></header> <main><!></main></div></div>`,
 );
 function App($$anchor, $$props) {
@@ -26672,7 +26831,7 @@ function App($$anchor, $$props) {
   function selectEntry(event2) {
     void $$props.session.select(event2.currentTarget.value);
   }
-  var div = root_68();
+  var div = root_69();
   var div_1 = child(div);
   var header = child(div_1);
   var button = child(header);
@@ -26766,7 +26925,7 @@ function App($$anchor, $$props) {
       append($$anchor2, fragment_2);
     };
     var alternate_1 = ($$anchor2) => {
-      var fragment_4 = root_510();
+      var fragment_4 = root_511();
       var div_5 = first_child(fragment_4);
       var nav = child(div_5);
       var button_1 = child(nav);
@@ -26777,7 +26936,7 @@ function App($$anchor, $$props) {
       var node_4 = sibling(nav, 2);
       {
         var consequent_5 = ($$anchor3) => {
-          var label = root_410();
+          var label = root_411();
           var text_7 = child(label);
           var select = sibling(text_7);
           each(
@@ -29552,6 +29711,16 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: .875rem;
 }
 
+.kmp-vote-alert {
+  border-left: 3px solid var(--color-kumo-danger);
+  background: var(--color-kumo-danger-tint);
+  max-width: 38rem;
+  color: var(--text-color-kumo-danger);
+  margin: 0 0 1rem;
+  padding: .5rem .75rem;
+  font-size: .875rem;
+}
+
 .kmp-vote-plot {
   --kmp-vote-name: 10rem;
   --kmp-vote-value: 9rem;
@@ -29565,14 +29734,69 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   right: calc(var(--kmp-vote-value) + var(--kmp-vote-gap));
   bottom: var(--kmp-vote-axis);
   left: calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
-  background: linear-gradient(to right, transparent var(--band-from), var(--kmp-indoor) var(--band-from) var(--band-to), transparent var(--band-to));
   position: absolute;
 }
 
+.kmp-vote-cold {
+  width: var(--at);
+  border-right: 2px solid var(--color-kumo-danger);
+  background: linear-gradient(to right, color-mix(in srgb, light-dark(var(--color-red-500, oklch(63.7% .237 25.331)), var(--color-red-600, oklch(57.7% .245 27.325))) 28%, transparent), color-mix(in srgb, light-dark(var(--color-red-500, oklch(63.7% .237 25.331)), var(--color-red-600, oklch(57.7% .245 27.325))) 8%, transparent));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
 @supports (color: color-mix(in lab, red, red)) {
-  .kmp-vote-guide {
-    background: linear-gradient(to right, transparent var(--band-from), color-mix(in srgb, var(--kmp-indoor) 7%, transparent) var(--band-from) var(--band-to), transparent var(--band-to));
+  .kmp-vote-cold {
+    background: linear-gradient(to right, color-mix(in srgb, var(--color-kumo-danger) 28%, transparent), color-mix(in srgb, var(--color-kumo-danger) 8%, transparent));
   }
+}
+
+.kmp-vote-cold {
+  translate: 1px;
+}
+
+.kmp-vote-maximum {
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  border-left: 2px dotted var(--kmp-ink-muted);
+  margin-left: -1px;
+  position: absolute;
+}
+
+.kmp-vote-limits {
+  height: 1.5rem;
+  margin: 0 calc(var(--kmp-vote-value) + var(--kmp-vote-gap)) 0 calc(var(--kmp-vote-name) + var(--kmp-vote-gap));
+  white-space: nowrap;
+  font-size: .75rem;
+  line-height: 1.5rem;
+  position: relative;
+}
+
+.kmp-vote-limits span {
+  position: absolute;
+  top: 0;
+}
+
+.kmp-vote-limits [data-side="right"] {
+  left: var(--at);
+  padding-left: .375rem;
+}
+
+.kmp-vote-limits [data-limit="minimum"], .kmp-vote-limits [data-side="left"] {
+  right: calc(100% - var(--at));
+  padding-right: .375rem;
+}
+
+.kmp-vote-limits [data-limit="maximum"] {
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-vote-limits [data-limit="minimum"] {
+  color: var(--text-color-kumo-danger);
+  font-weight: 500;
 }
 
 .kmp-vote-guide:after {
@@ -29641,12 +29865,11 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   background: var(--kmp-indoor);
 }
 
-.kmp-vote li[data-outlier] .kmp-vote-dot {
-  border: 2px solid var(--kmp-ink-muted);
-  background: var(--color-kumo-canvas);
+.kmp-vote li[data-below] .kmp-vote-dot {
+  background: var(--color-kumo-danger);
 }
 
-.kmp-vote li[data-outlier] .kmp-vote-name, .kmp-vote li[data-missing] .kmp-vote-name {
+.kmp-vote li[data-missing] .kmp-vote-name {
   color: var(--text-color-kumo-subtle);
 }
 
@@ -29664,6 +29887,10 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: .75rem;
   font-weight: 400;
   line-height: 1.25;
+}
+
+.kmp-vote li[data-below] .kmp-vote-value, .kmp-vote li[data-below] .kmp-vote-value small {
+  color: var(--text-color-kumo-danger);
 }
 
 .kmp-vote-axis {
@@ -29696,17 +29923,25 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 @media (forced-colors: active) {
-  .kmp-vote-guide {
-    background: none;
-  }
-
   .kmp-vote-guide:after, .kmp-vote-dot, .kmp-vote li[data-middle] .kmp-vote-dot {
     background: canvastext;
   }
 
-  .kmp-vote li[data-outlier] .kmp-vote-dot {
-    background: canvas;
+  .kmp-vote-cold {
+    background: none;
+    border-color: mark;
+  }
+
+  .kmp-vote-maximum {
     border-color: canvastext;
+  }
+
+  .kmp-vote li[data-below] .kmp-vote-dot {
+    background: mark;
+  }
+
+  .kmp-vote-alert {
+    border-color: mark;
   }
 }
 
@@ -31498,8 +31733,9 @@ var IndoorSensor = Struct({
   // Null when Home Assistant has no such entity.
   name: NullableString,
   value: NullableNumber,
-  // Far above or below the median, such as a room with a fire going.
-  outlier: NullOr(Literals(["warmer", "colder"])),
+  // Stayed below the lowest allowed long enough that the plan holds back no
+  // heat. Older backends leave it out.
+  too_cold: optional2(Boolean3),
 });
 var Snapshot = Struct({
   // Hash of the panel bundle Home Assistant serves.

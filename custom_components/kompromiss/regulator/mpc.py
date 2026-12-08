@@ -58,6 +58,13 @@ would come from the add-on heater, or not at all, while the model counts on it.
 The limit never holds back heat the heat pump would give on its own, though:
 in a step whose real outdoor temperature is colder than the limit, the plan may
 still send the real temperature (see _lowest_per_step).
+
+The plan keeps the median of the indoor sensors in the band, so a room well
+below the others can fall below the lowest allowed while the median looks
+fine. While any room has stayed there (state.cold_rooms), the plan holds back
+no heat: it sends nothing warmer than the real outdoor temperature, so the
+heat pump gives at least what its own curve does, and may still boost (see
+_highest_per_step).
 """
 
 from __future__ import annotations
@@ -361,6 +368,33 @@ class MPCRegulator(Regulator):
             reachable = bounds[step] + self.ramp_limit
         return bounds
 
+    def _highest_per_step(
+        self, real: np.ndarray, ramp_start: tuple[float, float], lowest: np.ndarray
+    ) -> np.ndarray:
+        """The warmest temperature each step may send.
+
+        Normally the top of the range. While a room is too cold
+        (state.cold_rooms), each step sends nothing warmer than its real
+        outdoor temperature (`real`, see _real_steps), so the heat pump gives
+        at least the heat of its own curve. Never below `lowest`, the coldest
+        each step may send (see _lowest_per_step).
+
+        A plan that was holding back may have told the heat pump something
+        much warmer, so the limit falls no faster than the ramp allows from
+        `ramp_start`, as _lowest_per_step does at the other end.
+        """
+        _, highest = self._simulated_outdoor_bounds()
+        if not self._state.cold_rooms:
+            return np.full(len(real), highest)
+        bounds = np.maximum(lowest, np.minimum(real, highest))
+
+        start, reach = ramp_start
+        reachable = start - reach
+        for step, bound in enumerate(bounds):
+            bounds[step] = max(bound, reachable)
+            reachable = bounds[step] - self.ramp_limit
+        return bounds
+
     def _efficiency(self) -> Efficiency:
         """Electricity per heat for each simulated outdoor temperature."""
         p = self._parameters
@@ -422,9 +456,9 @@ class MPCRegulator(Regulator):
         starting now; row 0 is the indoor temperature).
         """
         horizon = len(outdoor_temperatures)
-        _, highest = self._simulated_outdoor_bounds()
         sends_real, real = real_steps
         lowest = self._lowest_per_step(real, ramp_start)
+        highest = self._highest_per_step(real, ramp_start, lowest)
         disturbance = self._estimator.disturbance
 
         # Where the plan hands back after the horizon: the steady input that
@@ -435,7 +469,7 @@ class MPCRegulator(Regulator):
         # nearest allowed input takes it.
         final_outdoor = float(outdoor_temperatures[-1])
         hand_back = min(
-            highest, max(lowest[-1], self._steady_input(final_outdoor, disturbance))
+            highest[-1], max(lowest[-1], self._steady_input(final_outdoor, disturbance))
         )
         real_heat = np.array([self._clamped_heat(value) for value in real])
         settle_inputs = np.zeros(3)
@@ -454,6 +488,7 @@ class MPCRegulator(Regulator):
             real_heat,
             *ramp_start,
             lowest,
+            highest,
             hand_back,
             model.steady_state(settle_inputs),
         ]
@@ -523,7 +558,6 @@ class MPCRegulator(Regulator):
         if cached is not None and cached[0] == key:
             return cached[1]
 
-        _, highest = self._simulated_outdoor_bounds()
         electricity_per_heat = self._efficiency()
         ad, bd = model.discretize(float(p.time_step))
         # Exact discretization keeps a stable model stable, so this only trips
@@ -545,8 +579,10 @@ class MPCRegulator(Regulator):
         # How far the first step may move from it; later steps move up to
         # the ramp limit from the step before.
         first_reach = opti.parameter()
-        # The coldest each step may send (see _lowest_per_step).
+        # The coldest and warmest each step may send (see _lowest_per_step
+        # and _highest_per_step).
         lowest = opti.parameter(horizon)
+        highest = opti.parameter(horizon)
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
         prices = opti.parameter(horizon) if priced else None
@@ -640,6 +676,7 @@ class MPCRegulator(Regulator):
             previous_simulated_outdoor,
             first_reach,
             lowest,
+            highest,
             hand_back,
             hand_back_settles_at,
         ]

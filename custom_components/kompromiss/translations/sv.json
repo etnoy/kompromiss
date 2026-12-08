@@ -148,6 +148,11 @@
       "enabled": {
         "name": "Aktiverad"
       }
+    },
+    "binary_sensor": {
+      "cold_room": {
+        "name": "Rum under lägsta tillåtna"
+      }
     }
   },
   "issues": {
@@ -170,6 +175,10 @@
     "sensor_missing": {
       "title": "En temperaturgivare för Kompromiss saknas",
       "description": "{entity} finns inte, så Kompromiss kan inte planera och värmepumpen går på sin egen värmekurva.\n\nVälj en annan givare i [Kompromiss-panelen](/kompromiss), eller återställ integrationen som gav den."
+    },
+    "indoor_sensor_silent": {
+      "title": "En innegivare för Kompromiss rapporterar inte",
+      "description": "Ingen temperatur har kommit från {entity} på mer än 30 minuter. Kompromiss jämför varje innegivare med den lägsta tillåtna temperaturen, så det går inte att se om ett rum utan värde är för kallt.\n\nPlanen följer de innegivare som rapporterar. Finns ingen kvar går värmepumpen på sin egen värmekurva.\n\nKontrollera givarens batteri och anslutning, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när den rapporterar igen."
     },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",

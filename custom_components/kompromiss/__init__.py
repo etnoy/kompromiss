@@ -20,11 +20,21 @@ from .controller import TemperatureController
 from .history import PlanHistory, history_store
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
-from .repositories import IssueRepository, LearnedHeatRepository, Repositories
+from .repositories import (
+    IssueRepository,
+    LearnedHeatRepository,
+    NotificationRepository,
+    Repositories,
+)
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
 from .websocket_api import async_register_websocket_commands
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.NUMBER, Platform.SWITCH]
+PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SWITCH,
+]
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
@@ -181,3 +191,4 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
     await history_store(hass, config_entry.entry_id).async_remove()
     await LearnedHeatRepository(hass, config_entry.entry_id).async_remove()
     IssueRepository(hass, config_entry.entry_id).clear()
+    NotificationRepository(hass, config_entry.entry_id).dismiss()

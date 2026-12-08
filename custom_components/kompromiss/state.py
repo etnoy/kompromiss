@@ -11,6 +11,9 @@ class ControllerState:
         self.simulated_outdoor_temperatures: list[dict[str, Any]] | None = None
         self.actual_outdoor_temperature: float | None = None
         self.indoor_temperature: float | None = None
+        # Indoor sensors that have stayed below the lowest allowed (see
+        # indoor.ColdRooms). While there are any, the plan holds back no heat.
+        self.cold_rooms: tuple[str, ...] = ()
         self.projected_indoor_temperature: list[dict[str, Any]] | None = None
         self.projected_thermal_power: list[dict[str, Any]] | None = None
         self.outdoor_temperature_offsets: list[dict[str, Any]] | None = None

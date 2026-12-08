@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from .indoor import COLD_ROOM_RECOVERY
 from .reported import ReportedStatus
 from .supply import SupplyStatus
 
@@ -80,6 +81,8 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "planning_only_same": "The plan uses the real outdoor temperature, {actual}. No device is chosen to send it to.",
         "no_prices": "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
         "degrees": "{value} degrees",
+        "cold_room_title": "A room is below the lowest allowed",
+        "cold_room": "Below the lowest allowed, {minimum}, for over 30 minutes: {rooms}.\n\nKompromiss stops holding back heat until every room is above {recovered}, so the heat pump heats at least as much as its own heat curve gives. If the room stays cold, check for an open window or door, or a radiator that is turned off.",
     },
     "sv": {
         "setup": "Välj en utegivare och minst en innegivare i Kompromiss-panelen för att börja.",
@@ -104,12 +107,14 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "planning_only_same": "Planen använder den verkliga utetemperaturen, {actual}. Ingen enhet är vald att skicka den till.",
         "no_prices": "Elpriserna saknas, så planen siktar bara på komfort tills de finns igen.",
         "degrees": "{value} grader",
+        "cold_room_title": "Ett rum är under lägsta tillåtna",
+        "cold_room": "Under lägsta tillåtna, {minimum}, i mer än 30 minuter: {rooms}.\n\nKompromiss slutar hålla igen värmen tills alla rum är över {recovered}, så värmepumpen värmer minst så mycket som dess egen värmekurva ger. Förblir rummet kallt, kontrollera om ett fönster eller en dörr står öppen eller om ett element är avstängt.",
     },
 }
 # pylint: enable=line-too-long
 
 # Placeholders that hold a temperature, and the one that holds a difference.
-_TEMPERATURES: Final = ("sent", "actual", "value", "expected")
+_TEMPERATURES: Final = ("sent", "actual", "value", "expected", "minimum", "recovered")
 _DIFFERENCES: Final = ("offset",)
 
 
@@ -170,6 +175,16 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR
     ]
+    # Each room is checked against the lowest allowed on its own, so a sensor
+    # that stops reporting leaves its room unwatched, even while the others
+    # keep the plan going. Sensors that do not exist at all are reported above.
+    silent = controller.planning.silent_indoor_sensors()
+    if silent and not any(
+        report.reason.startswith("error_indoor_sensor") for report in found
+    ):
+        found.append(
+            Report(Status.ERROR, "error_indoor_silent", {"entity": ", ".join(silent)})
+        )
     # Without prices the plan aims for comfort alone, so the status only adds a
     # note. A price source that stays broken still needs fixing.
     found += [
@@ -262,6 +277,20 @@ def summary(described: Report, language: str | None) -> str:
     if described.note:
         text = f"{text} {messages[described.note]}"
     return text[:MAX_STATE_LENGTH]
+
+
+def cold_room_notice(
+    rooms: list[str], minimum: float, language: str | None
+) -> tuple[str, str]:
+    """The title and text of the notification that rooms are too cold."""
+    code = (language or "en").split("-")[0].lower()
+    messages = MESSAGES.get(code, MESSAGES["en"])
+    text = messages["cold_room"].format(
+        rooms=", ".join(rooms),
+        minimum=_format("minimum", minimum, code, messages),
+        recovered=_format("recovered", minimum + COLD_ROOM_RECOVERY, code, messages),
+    )
+    return messages["cold_room_title"], text
 
 
 def _format(

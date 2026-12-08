@@ -581,3 +581,56 @@ async def test_a_warm_afternoon_sends_the_real_temperature_only_while_warm():
         power[warm], np.maximum(0, (TARGET - expected[warm]) / 0.005), atol=10
     )
     assert np.all(simulated[~warm] <= 19.0 + 1e-6)
+
+
+async def test_a_cold_room_stops_the_plan_holding_back_heat():
+    """The median is warm, so the plan would hold back, but one room is not."""
+    regulator = _regulator(outdoor_ramp_limit=50.0)
+    held_back, _, _ = await _plan(regulator, TARGET + 1.5)
+    assert held_back[0] > OUTDOOR + 1
+
+    regulator = _regulator(outdoor_ramp_limit=50.0)
+    regulator.get_state().cold_rooms = ("sensor.laundry",)
+    simulated, _, _ = await _plan(regulator, TARGET + 1.5)
+
+    assert simulated.max() <= OUTDOOR + 1e-6
+
+
+async def test_a_cold_room_still_lets_the_plan_boost():
+    regulator = _regulator(outdoor_ramp_limit=50.0, heater_thermal_power=1e5)
+    regulator.get_state().cold_rooms = ("sensor.laundry",)
+
+    simulated, _, _ = await _plan(regulator, TARGET - 2)
+
+    assert simulated[0] < OUTDOOR - 1
+
+
+def test_the_cold_room_limit_falls_no_faster_than_the_ramp():
+    """A plan holding back hard steps down to the real temperature."""
+    regulator = _regulator(outdoor_ramp_limit=4.0)
+    regulator.get_state().cold_rooms = ("sensor.laundry",)
+    real = np.full(6, 2.0)
+    lowest = regulator._lowest_per_step(  # pylint: disable=protected-access
+        real, (20.0, 4.0)
+    )
+
+    highest = regulator._highest_per_step(  # pylint: disable=protected-access
+        real, (20.0, 4.0), lowest
+    )
+
+    np.testing.assert_allclose(highest, [16.0, 12.0, 8.0, 4.0, 2.0, 2.0])
+
+
+def test_without_a_cold_room_the_plan_may_send_up_to_the_top_of_the_range():
+    regulator = _regulator()
+    real = np.full(4, 2.0)
+    lowest = regulator._lowest_per_step(  # pylint: disable=protected-access
+        real, (2.0, 4.0)
+    )
+
+    highest = regulator._highest_per_step(  # pylint: disable=protected-access
+        real, (2.0, 4.0), lowest
+    )
+
+    _, top = regulator._simulated_outdoor_bounds()  # pylint: disable=protected-access
+    np.testing.assert_allclose(highest, top)

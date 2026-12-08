@@ -38,7 +38,7 @@ from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
 from .state import ControllerState
-from .status import problems
+from .status import cold_room_notice, problems
 from .suggestions import SettingsSuggestions
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,6 +94,9 @@ class TemperatureController:
         self._output.on_error_change = self._notify_subscribers
         self._issues = repositories.issues
         self._issue_tracker = IssueTracker()
+        self._notifications = repositories.notifications
+        # The rooms the notification names, empty while there is none.
+        self._noticed: tuple[str, ...] = ()
         self._regulation_lock = asyncio.Lock()
         self._started = False
         self._sensor_debouncer = Debouncer(
@@ -144,6 +147,7 @@ class TemperatureController:
         for callback in self._subscribers:
             callback(self.planning.state)
         self._update_issues()
+        self._update_cold_notice()
 
     def _update_issues(self) -> None:
         """Show the faults that have lasted in Home Assistant's Repairs."""
@@ -151,12 +155,33 @@ class TemperatureController:
         found = active(problems(self, now))
         self._issues.sync(self._issue_tracker.update(found, now))
 
+    def _update_cold_notice(self) -> None:
+        """Say when a room has stayed below the lowest allowed, and take it
+        back when no room has."""
+        rooms = self.planning.state.cold_rooms
+        if rooms == self._noticed:
+            return
+        self._noticed = rooms
+        if not rooms:
+            self._notifications.dismiss()
+            return
+        self._notifications.show(
+            *cold_room_notice(
+                self.planning.cold_room_names(),
+                self.planning.minimum_indoor_temperature,
+                self._notifications.language,
+            )
+        )
+
     async def _handle_issue_timer(self, _now: datetime) -> None:
         self._update_issues()
 
     def async_clear_issues(self) -> None:
-        """Remove this entry's Repairs issues, which nothing can resolve now."""
+        """Remove this entry's Repairs issues and notification, which nothing
+        can resolve now."""
         self._issues.clear()
+        self._notifications.dismiss()
+        self._noticed = ()
 
     async def async_subscribe(self) -> None:
         """Track sensor changes and plan from readings already available in HA."""

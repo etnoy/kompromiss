@@ -60,7 +60,7 @@ GUIDE: Final[dict[str, Any]] = {
     ],
     "settings": {
         const.TARGET_TEMPERATURE: "Indoor temperature the plan aims for (°C).",
-        const.MINIMUM_INDOOR_TEMPERATURE: "Lower edge of the comfort band (°C). Falling below it is expensive in the plan.",
+        const.MINIMUM_INDOOR_TEMPERATURE: "Lower edge of the comfort band (°C). Falling below it is expensive in the plan. It also applies to each indoor sensor on its own: once one has stayed below it for 30 minutes (panel.indoor_sensors[].too_cold), the plan sends no u warmer than the real outdoor temperature, so it holds back no heat, until that sensor is 0.3 °C above it.",
         const.MAXIMUM_INDOOR_TEMPERATURE: "Upper edge of the comfort band (°C). With prices on, the band is the room the plan has to store heat in cheap hours.",
         const.ELECTRICITY_PRICE_ENABLED: "Whether the plan follows electricity prices. Without enough prices (8 hours ahead) the plan aims for comfort alone.",
         const.ELECTRICITY_PRICE_SOURCE: "Where prices come from: nordpool:<area>, tibber or a price sensor. Prices are converted to the currency per kWh.",
