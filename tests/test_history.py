@@ -138,6 +138,29 @@ def test_accuracy_compares_measured_with_forecast():
     assert by_lead[6] == {"lead": 6, "count": 0, "bias": None, "mean_abs": None}
 
 
+def test_supply_is_averaged_over_the_time_each_reading_held():
+    history = PlanHistory()
+    history.record_supply(START, 30.0)
+    history.record_supply(START + 600, 40.0)
+
+    first, current = history.rows(START + BUCKET + 300, 0.25)
+
+    # 30 °C for ten minutes, then 40 °C for five, however often it reported.
+    assert first["supply"] == pytest.approx((30 * 600 + 40 * 300) / 900)
+    # The reading held now counts up to now.
+    assert current["supply"] == pytest.approx(40.0)
+
+
+def test_an_unavailable_supply_sensor_breaks_the_line():
+    history = PlanHistory()
+    history.record_supply(START, 30.0)
+    history.record_supply(START + 300, None)
+
+    rows = history.rows(START + 2 * BUCKET + 60, 0.5)
+
+    assert [row["supply"] for row in rows] == [pytest.approx(30.0), None, None]
+
+
 def test_old_history_is_dropped():
     history = PlanHistory()
     sample(history, START, plan=rising())
@@ -154,12 +177,15 @@ def test_old_history_is_dropped():
 async def test_history_survives_a_restart(hass):
     history = PlanHistory(history_store(hass, "entry"))
     sample(history, START, plan=rising(), price=1.5)
+    history.record_supply(START, 35.0)
+    history.record_supply(START + 30, None)
     await history.async_save()
 
     restored = PlanHistory(history_store(hass, "entry"))
     await restored.async_load()
 
     assert restored.rows(START + 60, 0.1) == history.rows(START + 60, 0.1)
+    assert restored.rows(START + 60, 0.1)[-1]["supply"] == pytest.approx(35.0)
     assert restored.predicted(START + HOUR, HOUR) == pytest.approx(20.4)
 
 

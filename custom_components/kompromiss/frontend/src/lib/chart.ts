@@ -328,6 +328,9 @@ export interface TimelineStep extends PlanStep {
   // The price at the time; the plan's prices come from the price list.
   price: number | null;
   paused: boolean;
+  // The measured supply water temperature; supply is what the heat curve
+  // gives for what the heat pump was told.
+  supply_measured: number | null;
 }
 
 const HOUR = 3_600_000;
@@ -369,7 +372,8 @@ export function timeline(
             : row.told - row.outdoor,
         outdoor: row.outdoor,
         floor: null,
-        supply: null,
+        supply: row.supply_expected ?? null,
+        supply_measured: row.supply ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -385,6 +389,7 @@ export function timeline(
       predicted: null,
       price: null,
       paused: false,
+      supply_measured: null,
     });
   }
 

@@ -173,6 +173,28 @@ void test("the timeline puts history before the plan and clips it at now", () =>
   assert.equal(steps[3]?.predicted, null);
 });
 
+void test("past steps carry the measured supply and what the heat curve gave", () => {
+  const steps = timeline(
+    [
+      { ...pastRow(0, 15, 20), supply: 36.5, supply_expected: 35 },
+      // Rows from before the supply was kept, or without a sensor.
+      pastRow(15, 30, 20),
+    ],
+    [{ ...planStep(30, 45), supply: 34 }],
+    3,
+    1,
+  );
+
+  assert.deepEqual(
+    steps.map((step) => [step.supply_measured, step.supply]),
+    [
+      [36.5, 35],
+      [null, null],
+      [null, 34],
+    ],
+  );
+});
+
 void test("without a past window the timeline is the plan", () => {
   const steps = timeline([pastRow(0, 15, 20)], [planStep(15, 30)], 1, 0);
 

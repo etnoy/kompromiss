@@ -13473,6 +13473,11 @@ var HistoryRow = Struct({
   // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Boolean3,
+  // The measured supply water temperature, averaged over time. Null without
+  // a supply sensor.
+  supply: optional2(NullableNumber),
+  // What the heat curve gives for `told`, only from kompromiss/history.
+  supply_expected: optional2(NullableNumber),
   // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });
@@ -14345,6 +14350,10 @@ var en_default = {
   series_price: "Price",
   series_floor: "Floor",
   series_supply: "Supply water",
+  panel_supply: "Supply water temperature",
+  series_heat_curve: "Heat curve",
+  series_supply_measured: "Supply water, measured",
+  series_supply_curve: "Supply water, heat curve",
   chart_label_history:
     "The last {past} hours and the plan for the next {hours}",
   history_past: "Look back",
@@ -14720,6 +14729,10 @@ var sv_default = {
   series_price: "Pris",
   series_floor: "Golv",
   series_supply: "Framledning",
+  panel_supply: "Framledningstemperatur",
+  series_heat_curve: "V\xE4rmekurva",
+  series_supply_measured: "Framledning, uppm\xE4tt",
+  series_supply_curve: "Framledning, v\xE4rmekurva",
   chart_label_history:
     "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
   history_past: "Bak\xE5t",

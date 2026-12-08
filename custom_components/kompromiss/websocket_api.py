@@ -364,6 +364,12 @@ async def _async_forward(forward) -> None:
 def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
     """What was measured, told the heat pump and forecast over the last hours."""
     rows = controller.history.rows(time.time(), hours)
+    curve = controller.planning.supply.curve
+    for row in rows:
+        # What the heat curve gives for what the heat pump was told, to set
+        # the measured supply water against.
+        told = row["told"]
+        row["supply_expected"] = None if told is None else heat_curve(*curve, told)
     return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
 
 
