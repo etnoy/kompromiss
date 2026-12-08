@@ -187,6 +187,69 @@ async def test_a_price_peak_never_pushes_the_house_out_of_the_band():
     assert power[8:24].mean() < power[:8].mean()
 
 
+# Cheap for two hours, dear for two, then cheap again.
+PEAK = [0.5] * 8 + [5.0] * 8 + [0.5] * 16
+
+
+async def test_prices_that_are_there_are_followed():
+    regulator = _priced(PEAK)
+
+    _, _, power = await _plan(regulator, TARGET)
+    _, _, comfort = await _plan(_regulator(), TARGET)
+
+    assert regulator.get_state().priced is True
+    assert power[8:16].mean() < comfort[8:16].mean()
+
+
+async def test_without_prices_the_plan_aims_for_comfort_alone():
+    """Price control on but no prices plans as with price control off."""
+    regulator = _priced([])
+
+    simulated, indoor, _ = await _plan(regulator, 20.0)
+    plain, plain_indoor, _ = await _plan(_regulator(), 20.0)
+
+    assert regulator.get_state().priced is False
+    assert len(simulated) == 32
+    np.testing.assert_allclose(simulated, plain, atol=0.01)
+    np.testing.assert_allclose(indoor, plain_indoor, atol=0.01)
+
+
+async def test_prices_for_too_few_hours_plan_for_comfort_over_the_whole_horizon():
+    # Four hours, fewer than the eight a priced plan needs.
+    regulator = _priced(PEAK[:16])
+
+    simulated, _, _ = await _plan(regulator, 20.0)
+    plain, _, _ = await _plan(_regulator(), 20.0)
+
+    assert regulator.get_state().priced is False
+    assert len(simulated) == 32
+    np.testing.assert_allclose(simulated, plain, atol=0.01)
+
+
+async def test_prices_for_part_of_the_horizon_shorten_it():
+    # Eight hours of prices for a twelve-hour horizon.
+    regulator = _priced(PEAK, prediction_horizon=48)
+
+    simulated, _, _ = await _plan(regulator, TARGET)
+
+    assert regulator.get_state().priced is True
+    assert len(simulated) == 32
+
+
+async def test_prices_are_followed_again_once_they_return():
+    regulator = _priced([])
+    _, _, comfort = await _plan(regulator, TARGET)
+    assert regulator.get_state().priced is False
+
+    regulator.get_state().electricity_price = [
+        ElectricityPriceData("", "", price) for price in PEAK
+    ]
+    _, _, power = await _plan(regulator, TARGET)
+
+    assert regulator.get_state().priced is True
+    assert power[8:16].mean() < comfort[8:16].mean()
+
+
 async def test_options_from_older_versions_are_ignored():
     regulator = _regulator(heat_curve_slope=-0.7, medium_thermal_capacity=2.5e5)
 

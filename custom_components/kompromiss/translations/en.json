@@ -173,7 +173,7 @@
     },
     "prices_failed": {
       "title": "Kompromiss cannot fetch electricity prices",
-      "description": "Could not fetch electricity prices for over 2 hours, so the heat pump runs on its own heat curve.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."
+      "description": "Could not fetch electricity prices for over 2 hours, so the plan aims for comfort alone and does not move heat to cheaper hours.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."
     },
     "plan_failed": {
       "title": "Kompromiss cannot make a plan",

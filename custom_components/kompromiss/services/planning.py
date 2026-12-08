@@ -477,8 +477,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             point for point in self._state.electricity_price if not ended(point, moment)
         ]
 
-        if self._price_control_enabled and not self._state.electricity_price:
-            return False
+        # Without prices the regulator plans for comfort alone, and the fetch
+        # above is tried again on the next run.
 
         if self.weather.due(now):
             await self.weather.async_refresh(now)

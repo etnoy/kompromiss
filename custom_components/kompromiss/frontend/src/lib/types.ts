@@ -224,6 +224,9 @@ export const Snapshot = Schema.Struct({
     source: Schema.NullOr(PriceSource),
     // Every source there is to choose from.
     sources: Schema.Array(PriceSource),
+    // Whether the last plan followed the prices: false when they were
+    // missing, null before the first plan.
+    followed: Schema.NullOr(Schema.Boolean),
   }),
   // The weather entity whose hourly forecast the plan follows.
   weather: Schema.Struct({

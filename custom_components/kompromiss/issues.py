@@ -55,6 +55,7 @@ _REASONS: Final[dict[str, str]] = {
     "error_outdoor_sensor": "sensor_missing",
     "error_indoor_sensor": "sensor_missing",
     "error_indoor_sensors": "sensor_missing",
+    # Only status.problems reports this; the status itself just adds a note.
     "error_prices": "prices_failed",
     "error_plan": "plan_failed",
 }

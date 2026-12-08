@@ -13439,6 +13439,9 @@ var Snapshot = Struct({
     source: NullOr(PriceSource),
     // Every source there is to choose from.
     sources: ArraySchema(PriceSource),
+    // Whether the last plan followed the prices: false when they were
+    // missing, null before the first plan.
+    followed: NullOr(Boolean3),
   }),
   // The weather entity whose hourly forecast the plan follows.
   weather: Struct({
@@ -14329,6 +14332,8 @@ var en_default = {
     "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. Kompromiss does not learn from this time.",
   model_paused:
     "Learning paused: the heat pump did not follow its input during the last hour.",
+  prices_missing_plan:
+    "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
   chart_label: "Plan for the next {hours} hours",
   chart_hint: "Hover or use the arrow keys to read values.",
   panel_indoor: "Indoor temperature",
@@ -14707,6 +14712,8 @@ var sv_default = {
     "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske avfrostar, g\xE5r p\xE5 max eller st\xE5r i sommarl\xE4ge. Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
   model_paused:
     "Inl\xE4rningen \xE4r pausad: v\xE4rmepumpen f\xF6ljde inte sin styrning den senaste timmen.",
+  prices_missing_plan:
+    "Elpriserna saknas, s\xE5 planen siktar bara p\xE5 komfort tills de finns igen.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
   chart_hint:
     "H\xE5ll muspekaren \xF6ver eller anv\xE4nd piltangenterna f\xF6r att l\xE4sa v\xE4rden.",

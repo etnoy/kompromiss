@@ -23,7 +23,8 @@ Comfort is a band between the lowest and highest allowed indoor temperature.
 Leaving the band costs a lot; inside it only a weak pull draws the house toward
 the target. Small deviations are therefore left to settle on their own, and
 with price planning on, the band is the room the plan has for moving heat to
-cheaper hours.
+cheaper hours. When prices are missing, the plan aims for comfort alone, as with
+price planning off, until they come back.
 
 With floor heating the heat goes into a concrete slab first, which warms the
 room over hours, so the model gains a second state for the slab (see
@@ -293,8 +294,8 @@ class MPCRegulator(Regulator):
         real[0] = measured
         return real > highest, real
 
-    def _prices(self, horizon: int) -> np.ndarray | None:
-        """How much dearer than average each step is, or None when price control is off.
+    def _prices(self, horizon: int) -> np.ndarray:
+        """How much dearer than average each step is.
 
         Only the difference matters: heat moved from a dear hour to a cheap one
         saves money, but cooling the house to save energy at any price is a
@@ -302,8 +303,6 @@ class MPCRegulator(Regulator):
         prices the plan would settle below the target whenever heat costs
         anything.
         """
-        if not self._parameters.electricity_price_enabled:
-            return None
         prices = self._state.electricity_price
         indices = [
             min(
@@ -315,26 +314,27 @@ class MPCRegulator(Regulator):
         step_prices = np.array([prices[index].price for index in indices], dtype=float)
         return step_prices - step_prices.mean()
 
-    def _solve(
+    def _solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         model: ThermalModel,
         initial_state: np.ndarray,
         outdoor_temperatures: np.ndarray,
         real_steps: tuple[np.ndarray, np.ndarray],
         previous_simulated_outdoor: float,
+        prices: np.ndarray | None,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Plan the simulated outdoor temperature for each step.
 
-        The plan includes the unexplained heat the estimator has learned and
-        the real outdoor temperature expected in each step. Steps marked in
-        `real_steps` (see _real_steps) send the real temperature.
+        The plan includes the unexplained heat the estimator has learned, the
+        real outdoor temperature expected in each step and, unless they are
+        None, the prices from _prices. Steps marked in `real_steps` (see
+        _real_steps) send the real temperature.
         Returns the temperatures to send (horizon values), the heat each
         gives, and the model states they lead to (states x horizon + 1,
         starting now; row 0 is the indoor temperature).
         """
         horizon = len(outdoor_temperatures)
         lowest, highest = self._simulated_outdoor_bounds()
-        prices = self._prices(horizon)
         disturbance = self._estimator.disturbance
 
         # Where the plan hands back after the horizon: the steady input that
@@ -517,27 +517,32 @@ class MPCRegulator(Regulator):
         self._planner = (key, planner)
         return planner
 
-    def _horizon(self) -> int:
-        """Steps to plan, shortened when prices do not cover the full horizon."""
+    def _horizon(self) -> tuple[int, bool]:
+        """Steps to plan, and whether the plan follows electricity prices.
+
+        Without enough prices the plan aims for comfort alone, as with price
+        control off, until prices come back. When they cover enough hours but
+        not the whole horizon, the horizon is shortened to the hours they
+        cover.
+        """
         horizon = int(self._parameters.prediction_horizon)
         if not self._parameters.electricity_price_enabled:
-            return horizon
+            return horizon, False
 
         prices = self._state.electricity_price
-        if not prices:
-            raise RuntimeError("No electricity price data available for MPC regulation")
-
         covered = len(prices) * ELECTRICITY_PRICE_TIME_STEP
         if covered >= horizon * self._parameters.time_step:
-            return horizon
+            return horizon, True
 
         # Nord Pool publishes the next day's prices around 13:00. Until then,
         # plan over the prices we have if they cover enough hours.
         if covered < 3600 * ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE:
-            raise RuntimeError(
-                "Insufficient electricity price data for MPC regulation. "
-                f"Only {len(prices)} points available."
+            _LOGGER.warning(
+                "Electricity prices cover only %.1f hours. "
+                "Planning for comfort alone until more prices are available.",
+                covered / 3600,
             )
+            return horizon, False
         truncated = int(covered // self._parameters.time_step)
         _LOGGER.warning(
             "Electricity prices cover only %.1f hours. "
@@ -546,7 +551,7 @@ class MPCRegulator(Regulator):
             horizon,
             truncated,
         )
-        return truncated
+        return truncated, True
 
     def _outdoor_temperatures(
         self, now: float, horizon: int, measured: float
@@ -578,7 +583,7 @@ class MPCRegulator(Regulator):
         if self._state is None or not self._state.is_valid():
             raise RuntimeError("Invalid controller state for MPC regulation")
 
-        horizon = self._horizon()
+        horizon, priced = self._horizon()
         outdoor_temperature = self._state.actual_outdoor_temperature
         lowest, highest = self._simulated_outdoor_bounds()
         model = self.model()
@@ -623,7 +628,9 @@ class MPCRegulator(Regulator):
             outdoor_temperatures,
             real_steps,
             previous_simulated_outdoor,
+            self._prices(horizon) if priced else None,
         )
+        self._state.priced = priced
         indoor_temperatures = planned_states[ROOM]
         # Until the next run the heat pump gets the first step. Which of these
         # it really delivers is only known from the supply water afterwards.

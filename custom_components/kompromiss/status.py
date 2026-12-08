@@ -49,6 +49,8 @@ class Report:
     values: dict[str, float | str | None] = field(default_factory=dict)
     # The error text behind an error status, when there is one.
     detail: str | None = None
+    # Which message adds to the summary, such as that prices are missing.
+    note: str | None = None
 
 
 # One sentence per line reads better than wrapped strings when comparing the
@@ -61,12 +63,10 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "waiting_outdoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensors": "Waiting for the indoor sensors to report a temperature. Until then the heat pump runs on its own heat curve.",
-        "waiting_prices": "Fetching electricity prices. Until then the heat pump runs on its own heat curve.",
         "waiting_plan": "Making the first plan.",
         "error_outdoor_sensor": "{entity} does not exist. Choose another outdoor sensor in the Kompromiss panel.",
         "error_indoor_sensor": "{entity} does not exist. Choose another indoor sensor in the Kompromiss panel.",
         "error_indoor_sensors": "None of the indoor sensors exist. Choose others in the Kompromiss panel.",
-        "error_prices": "Could not fetch electricity prices, so the heat pump runs on its own heat curve. Check the price source in the Kompromiss panel.",
         "error_plan": "Could not make a plan, so the heat pump runs on its own heat curve. The Home Assistant log has the details.",
         "error_output_unavailable": "{entity} is unavailable, so the heat pump does not get the plan.",
         "error_output_failed": "Could not set {entity}, so the heat pump does not get the plan.",
@@ -78,6 +78,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "planning_only_less": "The plan holds back heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
         "planning_only_more": "The plan boosts heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
         "planning_only_same": "The plan uses the real outdoor temperature, {actual}. No device is chosen to send it to.",
+        "no_prices": "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
         "degrees": "{value} degrees",
     },
     "sv": {
@@ -86,12 +87,10 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "waiting_outdoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensors": "Väntar på att innegivarna ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
-        "waiting_prices": "Hämtar elpriser. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_plan": "Gör den första planen.",
         "error_outdoor_sensor": "{entity} finns inte. Välj en annan utegivare i Kompromiss-panelen.",
         "error_indoor_sensor": "{entity} finns inte. Välj en annan innegivare i Kompromiss-panelen.",
         "error_indoor_sensors": "Ingen av innegivarna finns. Välj andra i Kompromiss-panelen.",
-        "error_prices": "Kunde inte hämta elpriser, så värmepumpen går på sin egen värmekurva. Kontrollera priskällan i Kompromiss-panelen.",
         "error_plan": "Kunde inte göra en plan, så värmepumpen går på sin egen värmekurva. Home Assistants logg har detaljerna.",
         "error_output_unavailable": "{entity} är inte tillgänglig, så värmepumpen får inte planen.",
         "error_output_failed": "Kunde inte ställa in {entity}, så värmepumpen får inte planen.",
@@ -103,6 +102,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "planning_only_less": "Planen håller igen värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
         "planning_only_more": "Planen ökar värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
         "planning_only_same": "Planen använder den verkliga utetemperaturen, {actual}. Ingen enhet är vald att skicka den till.",
+        "no_prices": "Elpriserna saknas, så planen siktar bara på komfort tills de finns igen.",
         "degrees": "{value} grader",
     },
 }
@@ -141,10 +141,22 @@ def report(controller: TemperatureController) -> Report:
         "offset": abs(offset),
     }
 
+    # Price control is on but the plan had no prices to follow.
+    note = (
+        "no_prices"
+        if controller.planning.price_control_enabled and state.priced is False
+        else None
+    )
+
     if not controller.output.entity_id:
-        return Report(Status.PLANNING_ONLY, f"planning_only_{direction}", values)
+        return Report(
+            Status.PLANNING_ONLY, f"planning_only_{direction}", values, note=note
+        )
     delivery = _delivery_problems(controller, time.time())
-    return next(iter(delivery), Report(Status.ACTIVE, f"active_{direction}", values))
+    return next(
+        iter(delivery),
+        Report(Status.ACTIVE, f"active_{direction}", values, note=note),
+    )
 
 
 def problems(controller: TemperatureController, now: float) -> list[Report]:
@@ -157,6 +169,13 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
         return []
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR
+    ]
+    # Without prices the plan aims for comfort alone, so the status only adds a
+    # note. A price source that stays broken still needs fixing.
+    found += [
+        Report(Status.ERROR, "error_prices", {}, step["error"])
+        for step in controller.readiness()
+        if step["step"] == "prices" and step["status"] == "failed"
     ]
     # A paused heat pump is meant to follow the real outdoor temperature.
     if controller.planning.enabled and controller.output.entity_id:
@@ -175,7 +194,8 @@ def _unready(controller: TemperatureController) -> list[Report]:
     """What the plan is still waiting for or failed to get, in planning order."""
     found = []
     for step in controller.readiness():
-        if step["status"] == "done":
+        # Without prices the plan aims for comfort alone; the note says so.
+        if step["status"] == "done" or step["step"] == "prices":
             continue
         status = Status.ERROR if step["status"] == "failed" else Status.WAITING
         reason = f"{status}_{step['step']}"
@@ -239,6 +259,8 @@ def summary(described: Report, language: str | None) -> str:
         for name, value in described.values.items()
     }
     text = messages[described.reason].format(**placeholders)
+    if described.note:
+        text = f"{text} {messages[described.note]}"
     return text[:MAX_STATE_LENGTH]
 
 
