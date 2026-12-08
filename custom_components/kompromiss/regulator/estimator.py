@@ -54,6 +54,8 @@ class DisturbanceEstimator:
         self.residual: float | None = None
         # Whether the last window was learned from; None before the first.
         self.learned: bool | None = None
+        # Start and end of the last window that closed, learned from or not.
+        self.window: tuple[float, float] | None = None
         # The most unexplained heat to believe in either direction, in W.
         self.limit = float("inf")
         self._restart()
@@ -75,6 +77,7 @@ class DisturbanceEstimator:
         self.disturbance = 0.0
         self.residual = None
         self.learned = None
+        self.window = None
         self._restart()
 
     def saved(self) -> dict[str, Any] | None:
@@ -141,6 +144,7 @@ class DisturbanceEstimator:
         residual = indoor - predicted[ROOM]
         self.residual = float(residual)
         self.learned = self._trusted
+        self.window = (self._start_time, now)
         if self._trusted:
             _, bd = model.discretize(elapsed)
             sensitivity = bd[ROOM, DISTURBANCE]

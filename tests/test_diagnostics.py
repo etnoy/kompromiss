@@ -1,6 +1,7 @@
 """The diagnostics file someone helping the user tunes Kompromiss from."""
 
 import json
+import time
 
 import pytest
 from homeassistant.helpers import issue_registry as ir
@@ -87,8 +88,19 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert panel["solved_at_iso"]
 
     assert result["learned_heat"]["disturbance"] == 0
-    assert {"rows", "accuracy", "accuracy_24h", "leads"} <= set(result["history"])
-    assert result["history"]["rows"][-1]["indoor"] == 20.5
+    assert {"rows", "accuracy", "accuracy_24h", "leads", "learning"} <= set(
+        result["history"]
+    )
+    last = result["history"]["rows"][-1]
+    assert last["indoor"] == 20.5
+    # Why the model learned or not, per quarter hour.
+    assert last["supply_status"] == ["no_sensor"]
+    assert last["reported_status"] == ["no_sensor"]
+    assert last["reported"] is None
+    assert last["floor"] is None
+    assert last["learned"] is None
+    # No hour has closed yet.
+    assert result["history"]["learning"] == []
 
     used = result["entities"]["used"]
     assert used["outdoor"][OUTDOOR]["state"] == "-2.0"
@@ -160,3 +172,22 @@ async def test_an_entry_that_is_not_loaded_still_has_its_settings(hass):
     assert len(result["settings"]) == len(SETTINGS)
     assert result["entities"]["used"]["outdoor"] == {OUTDOOR: None}
     assert "unexplained_heat_degrees" not in result["derived"]
+
+
+async def test_the_learning_trail_is_exported(hass):
+    entry = await setup(hass)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    now = time.time()
+    controller.history.record_learning(
+        now - 3600, now, learned=False, residual=0.5, unexplained_heat=0.0
+    )
+
+    result = await diagnostics(hass, entry)
+
+    (hour,) = result["history"]["learning"]
+    assert hour["learned"] is False
+    assert hour["residual"] == 0.5
+    assert hour["supply_status"] == ["no_sensor"]
+    assert result["history"]["rows"][-1]["residual"] == 0.5
+    assert result["history"]["rows"][-1]["unexplained_heat"] == 0.0
+    assert result["history"]["rows"][-2]["learned"] is False

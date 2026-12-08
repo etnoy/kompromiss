@@ -64,6 +64,11 @@ def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
     return None
 
 
+def _first(steps: list[dict[str, Any]] | None) -> float | None:
+    """The value of a plan's first step, which is the model's state now."""
+    return float(steps[0]["temperature"]) if steps else None
+
+
 class TemperatureController:
     """Runs the planning service on Home Assistant's events and timers."""
 
@@ -331,14 +336,19 @@ class TemperatureController:
 
     async def _regulate(self) -> None:
         """Plan, send the result, then tell subscribers."""
+        solved_before = self.planning.solved_at
         await self._async_send(await self.planning.async_plan())
         self.planning.update_reported(self._expected_report())
-        self._record_history()
+        self._record_history(fresh=self.planning.solved_at != solved_before)
         self._schedule_next_plan()
         await self._notify_subscribers()
 
-    def _record_history(self) -> None:
-        """Note what the heat pump was told now, and the plan if it got one."""
+    def _record_history(self, fresh: bool) -> None:
+        """Note what the heat pump was told now, and the plan if it got one.
+
+        `fresh` says whether a plan was made now, so the model's estimates
+        are this run's and not left over from an earlier one.
+        """
         now = time.time()
         planning = self.planning
         state = planning.state
@@ -360,10 +370,21 @@ class TemperatureController:
                 if planning.price_control_enabled
                 else None,
                 paused=not planning.enabled,
+                reported=planning.reported.value,
+                floor=_first(state.projected_floor_temperature) if fresh else None,
+                supply_status=str(planning.supply_status()),
+                reported_status=str(planning.reported.status(now)),
             ),
             plan=[float(step["temperature"]) for step in plan] if plan else None,
             time_step=planning.time_step,
         )
+        if fresh and state.learning_window is not None:
+            self.history.record_learning(
+                *state.learning_window,
+                learned=bool(state.model_learning),
+                residual=state.prediction_residual,
+                unexplained_heat=state.unexplained_heat,
+            )
         # Planning reads the supply sensor too, so the first reading after a
         # start counts before the sensor changes.
         self.history.record_supply(now, planning.supply.latest)

@@ -218,6 +218,7 @@ class MPCRegulator(Regulator):
         self._state.unexplained_heat = self._estimator.disturbance
         self._state.prediction_residual = self._estimator.residual
         self._state.model_learning = self._estimator.learned
+        self._state.learning_window = self._estimator.window
 
     def update_parameters_from_options(self, options: dict) -> None:
         """Update MPC parameters from config entry options.
@@ -672,6 +673,7 @@ class MPCRegulator(Regulator):
         self._state.unexplained_heat = disturbance
         self._state.prediction_residual = self._estimator.residual
         self._state.model_learning = self._estimator.learned
+        self._state.learning_window = self._estimator.window
         floor_temperatures = planned_states[1] if model.states > 1 else None
 
         self._state.projected_indoor_temperature = []
