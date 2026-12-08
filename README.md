@@ -90,6 +90,7 @@ To get help tuning Kompromiss or finding a fault, download its diagnostics: open
 * the status, current faults and Repairs issues
 * what the panel shows now: the plan, the readings, the supply water and reported temperature checks, and the heat the model has learned
 * the last 48 hours of history, with the forecasts made 1, 3 and 6 hours ahead and how far off they were
+* thermal masses fitted to that history: the house's (and the floor slab's, with floor heating) that replay the measured indoor temperature best, with the error before and after and whether there was enough data. Kompromiss only suggests them; you decide whether to change the settings
 * the state of every entity Kompromiss reads or sets, and of its own
 
 The file starts with a guide that explains the model, each setting and how to read the rest, so you can hand it as it is to an AI assistant and ask it to suggest better settings or to explain what goes wrong. It contains your entity IDs and names, but not your location or any password or token.

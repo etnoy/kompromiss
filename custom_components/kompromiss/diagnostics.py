@@ -95,6 +95,7 @@ GUIDE: Final[dict[str, Any]] = {
         "history.learning lists each hourly update of d over the last 48 hours: from and to, learned, residual, unexplained_heat (d after it) and the supply_status and reported_status verdicts seen while the hour was open. An hour is learned from only if the supply check said following or real_outdoor (or no_sensor or waiting) the whole hour; catching_up, warmer or colder skip it. While paused, the heat pump gets the real outdoor temperature and the hour still counts.",
         "history.accuracy and accuracy_24h compare those forecasts with the measurement. bias is the mean of measured minus predicted, so positive means the house ended up warmer than planned; mean_abs is the mean absolute error.",
         "Plans made while paused are not in the forecasts, because the heat pump did not get them.",
+        "suggested_settings replays the history's told and outdoor through the model, as the plan would, and searches for the thermal_capacitance (and with floor_heating the floor_thermal_capacitance) that follows the measured indoor temperature best, fitting one constant unexplained heat along with it. current_error and suggested_error are the RMS indoor error (°C) of the replay with the current and the suggested values; hours_used counts the unpaused, unbroken quarters used; offset_swing is the spread of told minus outdoor (5th to 95th percentile). status not_enough_data means too little history or too little variation in told (see required); confidence high needs a day of data, a swing of 4 °C, a suggested_error below 0.3 °C and no value at the search limit. thermal_resistance and floor_thermal_resistance are held: the history only fixes time constants, since R up and capacitances down by the same factor replay the same temperatures. outside_settings_range lists suggested values the settings do not accept.",
     ],
     "tuning_hints": [
         "Start with faults: status, problems and repairs. A plan that does not reach the heat pump makes every forecast look wrong.",
@@ -104,6 +105,7 @@ GUIDE: Final[dict[str, Any]] = {
         "Where reported differs from told by more than 1 °C, or reported_status says differs, the heat pump did not get what was sent, so its hours say nothing about the model: fix the output device first.",
         "If accuracy is good at 1 hour but the error grows at 3 and 6 hours, the dynamics are off. When the house cools or warms faster than predicted after the heat changes, the time constant R*C is too long: lower C. When slower, raise C. Look at periods where told moved away from outdoor and compare indoor with predicted.",
         "If the forecasts react hours too early or too late to changes in told with floor heating, adjust floor_thermal_capacitance (slower slab: higher) or floor_thermal_resistance.",
+        "suggested_settings gives capacitances fitted to the stored history. With status ok and worth_changing true, try them, the high-confidence ones first, then watch history.accuracy over the next day; a lower error at 3 and 6 hours confirms them. The fit holds R, so if R is changed for another reason, scale the capacitances by the old R over the new R to keep the time constants.",
         "A mean_abs below about 0.2 to 0.3 °C at 3 hours with a small bias is good for a house model this simple.",
         "If the sent temperature swings back and forth between plans, raise simulated_outdoor_move_penalty or lower outdoor_ramp_limit.",
         "If prices barely move the heat, raise energy_cost_penalty or widen the comfort band. If the house strays too far from the target, raise temperature_deviation_penalty or narrow the band.",
@@ -285,6 +287,8 @@ def _panel(
     # The settings have their own section, with defaults.
     panel.pop("settings", None)
     panel.pop("definitions", None)
+    # Fitted fresh into its own section.
+    panel.pop("suggested_settings", None)
     panel["solved_at_iso"] = _iso(panel["solved_at"])
     panel["next_plan_at_iso"] = _iso(panel["next_plan_at"])
     panel["outdoor_forecast"] = [
@@ -361,5 +365,6 @@ async def async_get_config_entry_diagnostics(
             "accuracy_24h": accuracy(last_day),
             "learning": controller.history.learning(now, hours),
         },
+        "suggested_settings": await controller.suggestions.async_refresh(hass),
     }
     return result

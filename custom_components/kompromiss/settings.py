@@ -192,7 +192,7 @@ SETTINGS: tuple[Setting, ...] = (
         "number",
         const.DEFAULT_THERMAL_CAPACITANCE,
         1e6,
-        5e7,
+        5e8,
         1e5,
         "J/K",
     ),

@@ -355,7 +355,7 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=1e6,
-                        max=5e7,
+                        max=5e8,
                         step=1e5,
                         mode=selector.NumberSelectorMode.BOX,
                     )
