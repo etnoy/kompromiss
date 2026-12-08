@@ -8,6 +8,7 @@ in services/planning.py, which the entities and the panel read from through
 """
 
 import asyncio
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -21,6 +22,7 @@ from homeassistant.core import (
     HassJob,
     HomeAssistant,
 )
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -38,8 +40,15 @@ from .services.planning import PlanningService
 from .state import ControllerState
 from .status import problems
 
+_LOGGER = logging.getLogger(__name__)
+
 # How often to check whether a fault has lasted long enough for Repairs.
 ISSUE_CHECK_INTERVAL = timedelta(seconds=60)
+
+# Seconds between plans started by sensor changes. Indoor sensors tend to
+# report in bursts, several rooms within seconds of each other. The first
+# change plans at once; the rest wait and share one plan at the end.
+SENSOR_COOLDOWN = 60
 
 
 def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
@@ -81,6 +90,13 @@ class TemperatureController:
         self._issue_tracker = IssueTracker()
         self._regulation_lock = asyncio.Lock()
         self._started = False
+        self._sensor_debouncer = Debouncer(
+            hass,
+            _LOGGER,
+            cooldown=SENSOR_COOLDOWN,
+            immediate=True,
+            function=self._plan_now,
+        )
         self._subscribers: list[Callable[[ControllerState], Any]] = []
         # What to call to stop each listener, timer or hook, by name.
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
@@ -163,14 +179,13 @@ class TemperatureController:
                 cancel_on_shutdown=True,
             ),
         )
-        await self._handle_state_change()
+        await self._plan_now()
 
     def async_unsubscribe(self) -> None:
-        self._started = False
+        self._stop_planning()
         self._output.stop()
         for name in list(self._unsubs):
             self._stop(name)
-        self._next_plan_at = None
 
     async def async_release(self) -> None:
         """Send the real outdoor temperature before Kompromiss stops.
@@ -179,7 +194,16 @@ class TemperatureController:
         would hold Kompromiss's last temperature while nothing updates it.
         """
         async with self._regulation_lock:
+            # Otherwise a plan waiting on a sensor or the timer would send
+            # Kompromiss's temperature again after this.
+            self._stop_planning()
             await self._async_send(self.planning.fallback())
+
+    def _stop_planning(self) -> None:
+        self._started = False
+        self._sensor_debouncer.async_cancel()
+        self._stop("timer")
+        self._next_plan_at = None
 
     async def async_set_sensors(self, outdoor: str, indoor: list[str]) -> None:
         """Switch to other temperature sensors and plan from their readings."""
@@ -233,7 +257,7 @@ class TemperatureController:
             self._listen(
                 "planning",
                 async_track_state_change_event(
-                    self._hass, list(tracked.planning), self._handle_state_change
+                    self._hass, list(tracked.planning), self._handle_sensor_change
                 ),
             )
         # The supply water changes every few seconds. It only feeds the check
@@ -263,11 +287,20 @@ class TemperatureController:
                 ),
             )
 
-    async def _handle_state_change(
-        self, _event: Event[EventStateChangedData] | None = None
-    ) -> None:
+    async def _handle_sensor_change(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        # Planning reads only the state, so a change to the attributes alone,
+        # such as a battery level, gives the same plan.
+        if old is not None and new is not None and old.state == new.state:
+            return
+        await self._sensor_debouncer.async_call()
+
+    async def _plan_now(self) -> None:
         async with self._regulation_lock:
-            await self._regulate()
+            # Unloading or shutdown may have handed the heat pump back while
+            # this waited for the lock.
+            if self._started:
+                await self._regulate()
 
     async def _handle_supply_change(
         self, _event: Event[EventStateChangedData] | None = None
@@ -290,11 +323,11 @@ class TemperatureController:
 
     async def _handle_timer(self, _now: datetime) -> None:
         self._unsubs.pop("timer", None)
-        await self._handle_state_change()
+        await self._plan_now()
 
     async def _async_started(self, _hass: HomeAssistant) -> None:
         self._unsubs.pop("started", None)
-        await self._handle_state_change()
+        await self._plan_now()
 
     async def _regulate(self) -> None:
         """Plan, send the result, then tell subscribers."""

@@ -13,7 +13,13 @@ from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.error import PriceError
 from custom_components.kompromiss.models import ElectricityPriceData
 from custom_components.kompromiss.repositories import PriceRepository
-from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry, mock_entry
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    MockConfigEntry,
+    end_sensor_cooldown,
+    mock_entry,
+)
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
 OPTIONS = {const.PREDICTION_HORIZON: 8}
@@ -334,6 +340,7 @@ async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):
     assert snapshot["readiness"][1]["state"] == "unknown"
 
     hass.states.async_set(INDOOR, "20.8")
+    await end_sensor_cooldown(hass)
     snapshot = (await receive(client))["event"]
     assert snapshot["now"]["indoor"] == 20.8
     assert len(snapshot["plan"]) == 8
