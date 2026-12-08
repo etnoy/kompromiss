@@ -39,6 +39,7 @@ from .repositories import Repositories
 from .services.planning import PlanningService
 from .state import ControllerState
 from .status import problems
+from .suggestions import SettingsSuggestions
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,6 +110,8 @@ class TemperatureController:
         self._next_plan_at: float | None = None
         # What was measured and planned, for looking back.
         self.history = history or PlanHistory()
+        # Thermal settings fitted to that history, for the user to consider.
+        self.suggestions = SettingsSuggestions(self.history)
 
     @property
     def output(self) -> HeatPumpOutput:
@@ -184,6 +187,7 @@ class TemperatureController:
                 cancel_on_shutdown=True,
             ),
         )
+        self._listen("suggestions", self.suggestions.start(self._hass))
         await self._plan_now()
 
     def async_unsubscribe(self) -> None:
@@ -249,6 +253,7 @@ class TemperatureController:
                     self._output.start()
             tracked = self.planning.tracked_entities()
             self.planning.apply_options(options)
+            self.suggestions.set_options(options)
             if self._started:
                 if self.planning.tracked_entities() != tracked:
                     self._track_sensors()

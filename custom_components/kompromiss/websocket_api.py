@@ -146,6 +146,8 @@ def snapshot(
             "residual": state.prediction_residual,
             "learning": state.model_learning,
         },
+        # Thermal settings fitted to the history; see suggestions.py.
+        "suggested_settings": controller.suggestions.result,
         "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
