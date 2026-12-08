@@ -10,40 +10,13 @@ import { PricePoint, type Connection } from "./types.js";
 // panel and status.py.
 export const THRESHOLD = 0.2;
 
-export const DOMAIN = "kompromiss";
-
-export interface RegistryEntry {
-  entity_id: string;
-  platform?: string;
-  translation_key?: string | null;
-}
-
 // The parts of Home Assistant's hass object the card uses.
 export interface CardHass {
   connection?: Connection;
-  entities?: Record<string, RegistryEntry | undefined>;
   user?: { is_admin?: boolean };
   language?: string;
   locale?: { language?: string; time_format?: string };
   themes?: { darkMode?: boolean };
-  callService(
-    domain: string,
-    service: string,
-    data: { entity_id: string },
-  ): Promise<void>;
-}
-
-// The pause switch, found by its translation key so a renamed entity ID still
-// works. Without the registry, the ID Home Assistant gives it on a fresh
-// install.
-export function enabledSwitch(entities: CardHass["entities"]) {
-  for (const entry of Object.values(entities ?? {})) {
-    if (entry?.platform === DOMAIN && entry.translation_key === "enabled") {
-      return entry.entity_id;
-    }
-  }
-
-  return `switch.${DOMAIN}_enabled`;
 }
 
 const NullableNumber = Schema.NullOr(Schema.Number);
@@ -87,6 +60,9 @@ export const Overview = Schema.Struct({
       indoor: NullableNumber,
       power: NullableNumber,
       simulated_outdoor: NullableNumber,
+      // Positive when the heat pump is told it is warmer than it is. Absent
+      // from older versions.
+      offset: Schema.optional(NullableNumber),
       // Forecast outdoor temperature; absent without a weather forecast.
       outdoor: Schema.optional(NullableNumber),
     }),
@@ -94,9 +70,9 @@ export const Overview = Schema.Struct({
   // Empty unless prices steer the plan.
   prices: Schema.Array(PricePoint),
   currency: Schema.NullOr(Schema.String),
-  // The quarter hours before now: the measured indoor temperature and what
-  // the plan made three hours earlier expected. Empty unless asked for, and
-  // absent from older versions.
+  // The quarter hours before now: the measured indoor temperature, what the
+  // plan made three hours earlier expected and the offset the heat pump got.
+  // Empty unless asked for, and absent from older versions.
   history: Schema.optional(
     Schema.Array(
       Schema.Struct({
@@ -104,6 +80,7 @@ export const Overview = Schema.Struct({
         end: Schema.String,
         indoor: NullableNumber,
         predicted: NullableNumber,
+        offset: Schema.optional(NullableNumber),
       }),
     ),
   ),
@@ -226,20 +203,4 @@ export function gapScale(outdoor: number, sent: number) {
   const position = (value: number) => ((value - from) / span) * 100;
 
   return { outdoor: position(outdoor), sent: position(sent) };
-}
-
-// The first step with the highest value, or the lowest with lowest set.
-export function peak(points: readonly PlanPoint[], lowest = false) {
-  let best: PlanPoint | null = null;
-
-  for (const point of points) {
-    if (
-      !best ||
-      (lowest ? point.value < best.value : point.value > best.value)
-    ) {
-      best = point;
-    }
-  }
-
-  return best;
 }

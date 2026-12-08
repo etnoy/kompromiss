@@ -360,18 +360,13 @@ var en_default = {
   card_sent: "sent to the heat pump",
   card_planning_only:
     "No device is chosen, so the heat pump does not get this plan.",
-  card_heat_peak: "Heats most around {time}, at {power}.",
-  card_heat_none: "No heating planned in the hours shown.",
   card_now: "Now",
-  card_control: "Control the heat pump",
   card_open: "Open Kompromiss",
-  card_chart_label:
-    "Planned indoor temperature and heat output for the next {hours} hours",
-  card_price_low: "Electricity is cheapest around {time}.",
+  card_chart_label: "Planned heating adjustment for the next {hours} hours",
   card_chart_label_prices:
-    "Planned indoor temperature, heat output and electricity price for the next {hours} hours",
+    "Planned heating adjustment and electricity price for the next {hours} hours",
   card_chart_past:
-    "Before now: the measured indoor temperature for the last {past} hours, and the forecast made three hours earlier.",
+    "Before now: the adjustment sent to the heat pump over the last {past} hours.",
   card_history_close:
     "Over the last {hours} hours, indoors stayed within {error} of the forecast made three hours earlier.",
   group_weather: "Weather forecast",
@@ -392,8 +387,6 @@ var en_default = {
   forecast_rising: "The forecast rises to {forecast} around {time}.",
   forecast_steady:
     "The forecast stays near {forecast} for the next {hours} hours.",
-  card_forecast_falling: "Coldest outside around {time}, at {forecast}.",
-  card_forecast_rising: "Warmest outside around {time}, at {forecast}.",
   panel_outdoor_and_sent: "Outdoor and sent temperature",
 };
 
@@ -762,18 +755,14 @@ var sv_default = {
   card_sent: "till v\xE4rmepumpen",
   card_planning_only:
     "Ingen enhet \xE4r vald, s\xE5 v\xE4rmepumpen f\xE5r inte planen.",
-  card_heat_peak: "V\xE4rmer mest kring {time}, med {power}.",
-  card_heat_none: "Ingen v\xE4rme planerad under timmarna som visas.",
   card_now: "Nu",
-  card_control: "Styr v\xE4rmepumpen",
   card_open: "\xD6ppna Kompromiss",
   card_chart_label:
-    "Planerad innetemperatur och v\xE4rmeeffekt de n\xE4rmaste {hours} timmarna",
-  card_price_low: "Elen \xE4r billigast kring {time}.",
+    "Planerad v\xE4rmejustering de n\xE4rmaste {hours} timmarna",
   card_chart_label_prices:
-    "Planerad innetemperatur, v\xE4rmeeffekt och elpris de n\xE4rmaste {hours} timmarna",
+    "Planerad v\xE4rmejustering och elpris de n\xE4rmaste {hours} timmarna",
   card_chart_past:
-    "F\xF6re nu: den uppm\xE4tta innetemperaturen de senaste {past} timmarna och prognosen som gjordes tre timmar tidigare.",
+    "F\xF6re nu: justeringen som skickats till v\xE4rmepumpen de senaste {past} timmarna.",
   card_history_close:
     "De senaste {hours} timmarna l\xE5g innetemperaturen inom {error} fr\xE5n prognosen som gjordes tre timmar tidigare.",
   group_weather: "V\xE4derprognos",
@@ -794,8 +783,6 @@ var sv_default = {
   forecast_rising: "Prognosen stiger till {forecast} kring {time}.",
   forecast_steady:
     "Prognosen ligger kring {forecast} de n\xE4rmaste {hours} timmarna.",
-  card_forecast_falling: "Kallast ute kring {time}, med {forecast}.",
-  card_forecast_rising: "Varmast ute kring {time}, med {forecast}.",
   panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
 };
 

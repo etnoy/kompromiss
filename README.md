@@ -67,7 +67,7 @@ hours: 12
 history_hours: 3
 ```
 
-The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump, the indoor temperature against your target, and the planned indoor temperature, heat output and electricity price for the next hours. To the left of now it shows the measured indoor temperature and, as a dashed line, the forecast made three hours earlier, and it says how close the two stayed. The switch in its corner pauses Kompromiss. Admins also get a link to the panel.
+The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump and the indoor temperature against your target. Below that are two small charts: the planned heating adjustment for the next hours, and the electricity price coloured by whether it is above or below the average. To the left of now the adjustment chart shows what was sent, and the card says how close the indoor temperature stayed to the forecast made three hours earlier. Admins also get a link to the panel. To pause Kompromiss, use its switch entity.
 
 The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the price source already shows every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
 
