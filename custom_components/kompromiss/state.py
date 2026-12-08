@@ -19,6 +19,10 @@ class ControllerState:
         self.projected_floor_temperature: list[dict[str, Any]] | None = None
         # Whether the heat pump follows its input, from the supply water.
         self.supply_status: str | None = None
+        # The outdoor temperature whose heat the measured supply water stood
+        # for since the last plan, while it plausibly all went to heating the
+        # house. None without a supply sensor or when it did something else.
+        self.delivered_outdoor_temperature: float | None = None
         # Heat the model does not explain (W), learned from the indoor sensor.
         self.unexplained_heat: float | None = None
         # Measured minus predicted indoor temperature over the last window.
