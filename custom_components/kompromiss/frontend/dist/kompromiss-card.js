@@ -287,7 +287,7 @@ var en_default = {
     "The dot is the measured supply water, {supply} \xB0C, at the {sent} \xB0C Kompromiss sends.",
   heat_curve_slope: "Heat curve slope",
   heat_curve_slope_help:
-    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor and to find where the water reaches its warmest.",
+    "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor, to find where the water reaches its warmest, and by price planning to count warm supply water as dearer heat.",
   heat_curve_intercept: "Heat curve at 0 \xB0C",
   heat_curve_intercept_help:
     "The water temperature the heat curve asks for when it is 0 \xB0C outside.",
@@ -682,7 +682,7 @@ var sv_default = {
     "Punkten \xE4r den uppm\xE4tta framledningen, {supply} \xB0C, vid de {sent} \xB0C som Kompromiss skickar.",
   heat_curve_slope: "V\xE4rmekurvans lutning",
   heat_curve_slope_help:
-    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren och f\xF6r att hitta var vattnet n\xE5r sin h\xF6gsta temperatur.",
+    "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Anv\xE4nds f\xF6r att kontrollera v\xE4rmepumpen mot framledningsgivaren, f\xF6r att hitta var vattnet n\xE5r sin h\xF6gsta temperatur och av prisplaneringen f\xF6r att r\xE4kna v\xE4rme med varmt framledningsvatten som dyrare.",
   heat_curve_intercept: "V\xE4rmekurvan vid 0 \xB0C",
   heat_curve_intercept_help:
     "Vattentemperaturen som v\xE4rmekurvan ger n\xE4r det \xE4r 0 \xB0C ute.",
