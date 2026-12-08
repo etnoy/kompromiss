@@ -253,3 +253,51 @@ async def test_without_a_forecast_no_outdoor_projection_is_reported():
     await _plan(regulator, TARGET)
 
     assert regulator.get_state().projected_outdoor_temperature is None
+
+
+@pytest.mark.parametrize("outdoor", [19.5, 25.0])
+async def test_above_the_highest_simulated_temperature_sends_the_real_one(outdoor):
+    """A capped fake temperature would promise heat the heat pump does not give."""
+    regulator = _regulator(highest_simulated_temperature=19.0)
+    simulated, _, power = await _plan(regulator, TARGET, outdoor)
+    state = regulator.get_state()
+
+    np.testing.assert_array_equal(simulated, outdoor)
+    # The heat for the real temperature: some just below the target, none above.
+    np.testing.assert_allclose(power, max(0.0, (TARGET - outdoor) / 0.005), atol=1)
+    assert all(step["temperature"] == 0.0 for step in state.outdoor_temperature_offsets)
+
+
+@pytest.mark.parametrize("indoor", [TARGET - 2, TARGET, TARGET + 2])
+async def test_below_the_highest_simulated_temperature_the_plan_is_unchanged(indoor):
+    regulator = _regulator(highest_simulated_temperature=19.0)
+    simulated, _, power = await _plan(regulator, indoor, 18.5)
+
+    assert np.all(simulated <= 19.0 + 1e-6)
+    # Each step's heat is the heat for what it sends.
+    np.testing.assert_allclose(power, np.round((TARGET - simulated) / 0.005))
+    if indoor < TARGET:
+        assert simulated[0] < 18.5
+    if indoor > TARGET:
+        assert simulated[0] == pytest.approx(19.0)
+
+
+async def test_a_warm_afternoon_sends_the_real_temperature_only_while_warm():
+    regulator = _regulator(highest_simulated_temperature=19.0)
+    _forecast(regulator, [24.0] * 4 + [10.0] * 8)
+
+    simulated, _, power = await _plan(regulator, TARGET, 24.0)
+    expected = np.array(
+        [
+            point["temperature"]
+            for point in regulator.get_state().projected_outdoor_temperature
+        ]
+    )
+
+    warm = expected > 19.0
+    assert warm[0] and not warm[-1]
+    np.testing.assert_allclose(simulated[warm], expected[warm], atol=0.05)
+    np.testing.assert_allclose(
+        power[warm], np.maximum(0, (TARGET - expected[warm]) / 0.005), atol=10
+    )
+    assert np.all(simulated[~warm] <= 19.0 + 1e-6)

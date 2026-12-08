@@ -39,6 +39,12 @@ No model is exact, so the plan also includes unexplained heat (sun, people,
 model error) that the estimator learns by comparing predictions with the
 indoor sensor (see estimator.py). This removes the steady offset a wrong model
 would otherwise leave.
+
+The highest simulated temperature keeps the heat pump out of its summer mode.
+Once the real outdoor temperature is above it, there is no fake temperature
+worth sending: the plan sends the real one for those steps, and expects the
+heat that temperature gives (none once it is warmer than the target) instead
+of the heat for the capped value, which the heat pump would not deliver.
 """
 
 from __future__ import annotations
@@ -255,7 +261,8 @@ class MPCRegulator(Regulator):
         """Range of simulated outdoor temperatures the plan may send.
 
         The configured range, narrowed so the heat stays between zero and the
-        heat pump's maximum output.
+        heat pump's maximum output. Steps where the real outdoor temperature is
+        warmer than this send the real temperature instead (see _real_steps).
         """
         p = self._parameters
         lowest = max(
@@ -271,6 +278,20 @@ class MPCRegulator(Regulator):
                 f"(at most {p.target_temperature} °C for zero heat)"
             )
         return lowest, highest
+
+    def _real_steps(
+        self, outdoor_temperatures: np.ndarray, measured: float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Which steps send the real outdoor temperature, and what that is.
+
+        A step whose real outdoor temperature is above the highest simulated
+        temperature gets the real temperature. The first step uses the
+        measured reading, which is what the heat pump's own sensor shows.
+        """
+        _, highest = self._simulated_outdoor_bounds()
+        real = np.array(outdoor_temperatures, dtype=float)
+        real[0] = measured
+        return real > highest, real
 
     def _prices(self, horizon: int) -> np.ndarray | None:
         """How much dearer than average each step is, or None when price control is off.
@@ -299,17 +320,19 @@ class MPCRegulator(Regulator):
         model: ThermalModel,
         initial_state: np.ndarray,
         outdoor_temperatures: np.ndarray,
+        real_steps: tuple[np.ndarray, np.ndarray],
         previous_simulated_outdoor: float,
-        horizon: int,
-    ) -> tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Plan the simulated outdoor temperature for each step.
 
         The plan includes the unexplained heat the estimator has learned and
-        the real outdoor temperature expected in each step.
-        Returns the simulated outdoor temperatures (horizon values) and the
-        model states they lead to (states x horizon + 1, starting now; row 0
-        is the indoor temperature).
+        the real outdoor temperature expected in each step. Steps marked in
+        `real_steps` (see _real_steps) send the real temperature.
+        Returns the temperatures to send (horizon values), the heat each
+        gives, and the model states they lead to (states x horizon + 1,
+        starting now; row 0 is the indoor temperature).
         """
+        horizon = len(outdoor_temperatures)
         lowest, highest = self._simulated_outdoor_bounds()
         prices = self._prices(horizon)
         disturbance = self._estimator.disturbance
@@ -324,8 +347,13 @@ class MPCRegulator(Regulator):
         hand_back = min(
             highest, max(lowest, self._steady_input(final_outdoor, disturbance))
         )
+        sends_real, real = real_steps
+        real_heat = np.array([self._clamped_heat(value) for value in real])
         settle_inputs = np.zeros(3)
-        settle_inputs[HEAT] = float(self._heat(hand_back))
+        # A plan that ends sending the real temperature keeps sending it.
+        settle_inputs[HEAT] = (
+            real_heat[-1] if sends_real[-1] else float(self._heat(hand_back))
+        )
         settle_inputs[OUTDOOR] = final_outdoor
         settle_inputs[DISTURBANCE] = disturbance
 
@@ -334,6 +362,8 @@ class MPCRegulator(Regulator):
             initial_state,
             outdoor_temperatures,
             disturbance,
+            sends_real.astype(float),
+            real_heat,
             previous_simulated_outdoor,
             hand_back,
             model.steady_state(settle_inputs),
@@ -352,10 +382,11 @@ class MPCRegulator(Regulator):
         simulated_outdoor = np.clip(
             np.array(simulated, dtype=float).reshape(-1), lowest, highest
         )
+        heat = np.where(sends_real, real_heat, self._heat(simulated_outdoor))
         planned_states = np.array(states, dtype=float).reshape(
             model.states, horizon + 1
         )
-        return simulated_outdoor, planned_states
+        return np.where(sends_real, real, simulated_outdoor), heat, planned_states
 
     def _build_planner(
         self, model: ThermalModel, horizon: int, priced: bool
@@ -390,6 +421,11 @@ class MPCRegulator(Regulator):
         initial_state = opti.parameter(model.states)
         outdoor_temperatures = opti.parameter(horizon)
         disturbance = opti.parameter()
+        # 1 for steps that send the real outdoor temperature, with its heat.
+        # The plan's value for such a step is not sent; it only carries the
+        # ramp across to the next planned step.
+        sends_real = opti.parameter(horizon)
+        real_heat = opti.parameter(horizon)
         previous_simulated_outdoor = opti.parameter()
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
@@ -410,7 +446,8 @@ class MPCRegulator(Regulator):
         objective = 0
         previous = previous_simulated_outdoor
         for step in range(horizon):
-            heat = self._heat(simulated[step])
+            planned_heat = self._heat(simulated[step])
+            heat = planned_heat + sends_real[step] * (real_heat[step] - planned_heat)
             inputs = ca.vertcat(heat, outdoor_temperatures[step], disturbance)
             opti.subject_to(
                 states[:, step + 1] == ad_dm @ states[:, step] + bd_dm @ inputs
@@ -465,6 +502,8 @@ class MPCRegulator(Regulator):
             initial_state,
             outdoor_temperatures,
             disturbance,
+            sends_real,
+            real_heat,
             previous_simulated_outdoor,
             hand_back,
             hand_back_settles_at,
@@ -575,16 +614,17 @@ class MPCRegulator(Regulator):
             now, horizon, outdoor_temperature
         )
 
+        real_steps = self._real_steps(outdoor_temperatures, outdoor_temperature)
+
         start_time = time.perf_counter()
-        simulated_outdoor, planned_states = self._solve(
+        simulated_outdoor, heat, planned_states = self._solve(
             model,
             initial_state,
             outdoor_temperatures,
+            real_steps,
             previous_simulated_outdoor,
-            horizon,
         )
         indoor_temperatures = planned_states[ROOM]
-        heat = self._heat(simulated_outdoor)
         # Until the next run the heat pump gets the first step. Which of these
         # it really delivers is only known from the supply water afterwards.
         self._estimator.hold(float(heat[0]), self._clamped_heat(outdoor_temperature))
@@ -626,14 +666,15 @@ class MPCRegulator(Regulator):
                 {**period, "temperature": float(simulated_outdoor[step])}
             )
             # The offset is against the outdoor temperature expected then, so
-            # it still says how much more or less the heat pump heats.
+            # it still says how much more or less the heat pump heats. Sending
+            # the real temperature is no offset.
+            offset = (
+                0.0
+                if real_steps[0][step]
+                else float(simulated_outdoor[step] - outdoor_temperatures[step])
+            )
             self._state.outdoor_temperature_offsets.append(
-                {
-                    **period,
-                    "temperature": float(
-                        simulated_outdoor[step] - outdoor_temperatures[step]
-                    ),
-                }
+                {**period, "temperature": offset}
             )
             if self._state.projected_outdoor_temperature is not None:
                 self._state.projected_outdoor_temperature.append(

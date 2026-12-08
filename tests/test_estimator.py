@@ -166,3 +166,40 @@ async def test_floor_heating_warms_a_cold_house_without_ringing():
     floor = regulator.get_state().projected_floor_temperature
     assert floor is not None
     assert floor[0]["temperature"] > indoor
+
+
+async def test_summer_heat_that_is_never_delivered_is_not_learned():
+    """Above the highest simulated temperature the heat pump gives no heat.
+
+    Sending the capped value would make the model expect the heat for it,
+    and the estimator would learn the missing heat as a heat loss.
+    """
+    summer = 25.0
+    clock = [0.0]
+    regulator = MPCRegulator(clock=lambda: clock[0])
+    regulator.update_parameters_from_options(
+        {
+            "prediction_horizon": 16,
+            "time_step": 1800.0,
+            "target_temperature": TARGET,
+            "highest_simulated_temperature": 19.0,
+        }
+    )
+    state = ControllerState()
+    state.actual_outdoor_temperature = summer
+    plant = house_model(R, C)
+    ad, bd = plant.discretize(1800.0)
+    # In balance with the summer air and no heating.
+    house = np.array([summer])
+    for _ in range(12 * 2):
+        state.indoor_temperature = float(house[0])
+        state.supply_status = "following"
+        regulator.set_state(state)
+        await regulator.async_regulate()
+        state = regulator.get_state()
+        assert state.simulated_outdoor_temperatures[0]["temperature"] == summer
+        house = ad @ house + bd @ np.array([0.0, summer, 0.0])
+        clock[0] += 1800.0
+
+    assert regulator.get_state().model_learning
+    assert regulator.get_state().unexplained_heat == pytest.approx(0.0, abs=1)
