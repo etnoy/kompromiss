@@ -14741,6 +14741,7 @@ var en_default = {
     "Six hours ahead its forecasts are off by {error} \xB0C, against {still} \xB0C for assuming no change.",
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
+  savings_value: "{value} % towards savings",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -15141,6 +15142,7 @@ var sv_default = {
     "Sex timmar fram sl\xE5r prognoserna fel med {error} \xB0C, mot {still} \xB0C om man antar att inget \xE4ndras.",
   learned_clear: "Gl\xF6m och b\xF6rja om",
   learned_failed: "Kunde inte nollst\xE4lla: {error}",
+  savings_value: "{value} % mot besparing",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

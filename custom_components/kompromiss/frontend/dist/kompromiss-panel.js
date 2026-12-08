@@ -24751,6 +24751,7 @@ var en_default = {
     "Six hours ahead its forecasts are off by {error} \xB0C, against {still} \xB0C for assuming no change.",
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
+  savings_value: "{value} % towards savings",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -25151,6 +25152,7 @@ var sv_default = {
     "Sex timmar fram sl\xE5r prognoserna fel med {error} \xB0C, mot {still} \xB0C om man antar att inget \xE4ndras.",
   learned_clear: "Gl\xF6m och b\xF6rja om",
   learned_failed: "Kunde inte nollst\xE4lla: {error}",
+  savings_value: "{value} % mot besparing",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -25176,7 +25178,7 @@ var root13 = from_html(
 );
 var root_118 = from_html(`<small class="error"> </small>`);
 var root_216 = from_html(
-  `<div><label> </label> <input type="range"/> <div class="kmp-slider-ends" aria-hidden="true"><span> </span> <output> </output> <span> </span></div> <!> <small class="hint"> </small></div>`,
+  `<div><div class="kmp-slider-head"><label> </label> <output> </output></div> <div class="kmp-slider-ends" aria-hidden="true"><span> </span> <span> </span></div> <input type="range"/> <!> <small class="hint"> </small></div>`,
 );
 var root_310 = from_html(`<div><!> <!></div>`);
 var root_48 = from_html(`<option> </option>`);
@@ -25227,6 +25229,19 @@ function SettingField($$anchor, $$props) {
       isMessageKey(low) ? $$props.t(low) : "",
       isMessageKey(high) ? $$props.t(high) : "",
     ];
+  });
+  const share = user_derived(() => {
+    const low = $$props.definition.minimum ?? 0;
+    const high = $$props.definition.maximum ?? 100;
+    const position = (Number($$props.value) - low) / (high - low);
+    return Number.isFinite(position)
+      ? Math.min(Math.max(position, 0), 1) * 100
+      : 0;
+  });
+  const sliderText = user_derived(() => {
+    const key2 = `${$$props.definition.key}_value`;
+    const number3 = formatNumber(Number($$props.value), $$props.locale, 0);
+    return isMessageKey(key2) ? $$props.t(key2, { value: number3 }) : number3;
   });
   const fallback2 = user_derived(() => {
     if (
@@ -25289,19 +25304,24 @@ function SettingField($$anchor, $$props) {
     var consequent_2 = ($$anchor2) => {
       var div_1 = root_216();
       let classes_1;
-      var label_2 = child(div_1);
+      var div_2 = child(div_1);
+      var label_2 = child(div_2);
       var text_2 = only_child(label_2, true);
-      var input_1 = sibling(label_2, 2);
-      remove_input_defaults(input_1);
-      var div_2 = sibling(input_1, 2);
-      var span_1 = child(div_2);
-      var text_3 = only_child(span_1, true);
-      var output = sibling(span_1, 2);
-      var text_4 = only_child(output, true);
-      var span_2 = sibling(output, 2);
-      var text_5 = only_child(span_2, true);
+      var output = sibling(label_2, 2);
+      var text_3 = only_child(output, true);
       reset(div_2);
-      var node_1 = sibling(div_2, 2);
+      var div_3 = sibling(div_2, 2);
+      var span_1 = child(div_3);
+      let classes_2;
+      var text_4 = only_child(span_1, true);
+      var span_2 = sibling(span_1, 2);
+      let classes_3;
+      var text_5 = only_child(span_2, true);
+      reset(div_3);
+      var input_1 = sibling(div_3, 2);
+      remove_input_defaults(input_1);
+      let styles;
+      var node_1 = sibling(input_1, 2);
       {
         var consequent_1 = ($$anchor3) => {
           var small_1 = root_118();
@@ -25320,7 +25340,7 @@ function SettingField($$anchor, $$props) {
       var text_7 = only_child(small_2, true);
       reset(div_1);
       template_effect(
-        ($0, $1, $2) => {
+        ($0) => {
           classes_1 = set_class(
             div_1,
             1,
@@ -25331,25 +25351,30 @@ function SettingField($$anchor, $$props) {
           );
           set_attribute2(label_2, "for", get(id));
           set_text(text_2, get(label));
+          set_attribute2(output, "for", get(id));
+          set_text(text_3, get(sliderText));
+          classes_2 = set_class(span_1, 1, "", null, classes_2, {
+            leaning: get(share) < 50,
+          });
+          set_text(text_4, get(ends)[0]);
+          classes_3 = set_class(span_2, 1, "", null, classes_3, {
+            leaning: get(share) > 50,
+          });
+          set_text(text_5, get(ends)[1]);
           set_attribute2(input_1, "id", get(id));
           set_attribute2(input_1, "min", $$props.definition.minimum ?? 0);
           set_attribute2(input_1, "max", $$props.definition.maximum ?? 100);
           set_attribute2(input_1, "step", $$props.definition.step ?? 1);
           set_value(input_1, $0);
           set_attribute2(input_1, "aria-describedby", `${get(id) ?? ""}-help`);
-          set_attribute2(input_1, "aria-valuetext", $1);
-          set_text(text_3, get(ends)[0]);
-          set_attribute2(output, "for", get(id));
-          set_text(text_4, $2);
-          set_text(text_5, get(ends)[1]);
+          set_attribute2(input_1, "aria-valuetext", get(sliderText));
+          styles = set_style(input_1, "", styles, {
+            "--kmp-slider-share": `${get(share) ?? ""}%`,
+          });
           set_attribute2(small_2, "id", `${get(id) ?? ""}-help`);
           set_text(text_7, get(help));
         },
-        [
-          () => Number($$props.value),
-          () => formatNumber(Number($$props.value), $$props.locale, 0),
-          () => formatNumber(Number($$props.value), $$props.locale, 0),
-        ],
+        [() => Number($$props.value)],
       );
       delegated("input", input_1, (event2) =>
         $$props.onchange(event2.currentTarget.value),
@@ -25395,9 +25420,9 @@ function SettingField($$anchor, $$props) {
       }
     };
     var consequent_5 = ($$anchor2) => {
-      var div_3 = root_310();
-      let classes_2;
-      var node_2 = child(div_3);
+      var div_4 = root_310();
+      let classes_4;
+      var node_2 = child(div_4);
       {
         let $0 = user_derived(() => String($$props.value));
         let $1 = user_derived(() => (sensors() ? void 0 : ["temperature"]));
@@ -25445,20 +25470,20 @@ function SettingField($$anchor, $$props) {
           if ($$props.error !== null) $$render(consequent_4);
         });
       }
-      reset(div_3);
+      reset(div_4);
       template_effect(
         () =>
-          (classes_2 = set_class(div_3, 1, "kmp-field wide", null, classes_2, {
+          (classes_4 = set_class(div_4, 1, "kmp-field wide", null, classes_4, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           })),
       );
-      append($$anchor2, div_3);
+      append($$anchor2, div_4);
     };
     var consequent_7 = ($$anchor2) => {
-      var div_4 = root_310();
-      let classes_3;
-      var node_4 = child(div_4);
+      var div_5 = root_310();
+      let classes_5;
+      var node_4 = child(div_5);
       {
         let $0 = user_derived(() => String($$props.value));
         EntityPicker(node_4, {
@@ -25496,20 +25521,20 @@ function SettingField($$anchor, $$props) {
           if ($$props.error !== null) $$render(consequent_6);
         });
       }
-      reset(div_4);
+      reset(div_5);
       template_effect(
         () =>
-          (classes_3 = set_class(div_4, 1, "kmp-field wide", null, classes_3, {
+          (classes_5 = set_class(div_5, 1, "kmp-field wide", null, classes_5, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           })),
       );
-      append($$anchor2, div_4);
+      append($$anchor2, div_5);
     };
     var consequent_9 = ($$anchor2) => {
-      var div_5 = root_310();
-      let classes_4;
-      var node_6 = child(div_5);
+      var div_6 = root_310();
+      let classes_6;
+      var node_6 = child(div_6);
       {
         let $0 = user_derived(() => String($$props.value));
         EntityPicker(node_6, {
@@ -25550,20 +25575,20 @@ function SettingField($$anchor, $$props) {
           if ($$props.error !== null) $$render(consequent_8);
         });
       }
-      reset(div_5);
+      reset(div_6);
       template_effect(
         () =>
-          (classes_4 = set_class(div_5, 1, "kmp-field wide", null, classes_4, {
+          (classes_6 = set_class(div_6, 1, "kmp-field wide", null, classes_6, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           })),
       );
-      append($$anchor2, div_5);
+      append($$anchor2, div_6);
     };
     var consequent_14 = ($$anchor2) => {
-      var div_6 = root_85();
-      let classes_5;
-      var node_8 = child(div_6);
+      var div_7 = root_85();
+      let classes_7;
+      var node_8 = child(div_7);
       {
         var consequent_13 = ($$anchor3) => {
           var fragment_2 = root_66();
@@ -25724,20 +25749,20 @@ function SettingField($$anchor, $$props) {
           else $$render(alternate, -1);
         });
       }
-      reset(div_6);
+      reset(div_7);
       template_effect(
         () =>
-          (classes_5 = set_class(div_6, 1, "kmp-field wide", null, classes_5, {
+          (classes_7 = set_class(div_7, 1, "kmp-field wide", null, classes_7, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           })),
       );
-      append($$anchor2, div_6);
+      append($$anchor2, div_7);
     };
     var consequent_18 = ($$anchor2) => {
-      var div_7 = root_95();
-      let classes_6;
-      var label_4 = child(div_7);
+      var div_8 = root_95();
+      let classes_8;
+      var label_4 = child(div_8);
       var text_18 = only_child(label_4, true);
       var select_1 = sibling(label_4, 2);
       var node_13 = child(select_1);
@@ -25819,10 +25844,10 @@ function SettingField($$anchor, $$props) {
       }
       var small_9 = sibling(node_16, 2);
       var text_23 = only_child(small_9, true);
-      reset(div_7);
+      reset(div_8);
       template_effect(
         ($0) => {
-          classes_6 = set_class(div_7, 1, "kmp-field wide", null, classes_6, {
+          classes_8 = set_class(div_8, 1, "kmp-field wide", null, classes_8, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
@@ -25851,15 +25876,15 @@ function SettingField($$anchor, $$props) {
       delegated("change", select_1, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_7);
+      append($$anchor2, div_8);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_8 = root_119();
-      let classes_7;
-      var label_5 = child(div_8);
+      var div_9 = root_119();
+      let classes_9;
+      var label_5 = child(div_9);
       var text_24 = only_child(label_5, true);
-      var div_9 = sibling(label_5, 2);
-      var input_2 = child(div_9);
+      var div_10 = sibling(label_5, 2);
+      var input_2 = child(div_10);
       remove_input_defaults(input_2);
       var node_17 = sibling(input_2, 2);
       {
@@ -25873,8 +25898,8 @@ function SettingField($$anchor, $$props) {
           if ($$props.definition.unit) $$render(consequent_19);
         });
       }
-      reset(div_9);
-      var node_18 = sibling(div_9, 2);
+      reset(div_10);
+      var node_18 = sibling(div_10, 2);
       {
         var consequent_20 = ($$anchor3) => {
           var small_10 = root_118();
@@ -25903,10 +25928,10 @@ function SettingField($$anchor, $$props) {
         });
       }
       reset(small_11);
-      reset(div_8);
+      reset(div_9);
       template_effect(
         ($0, $1) => {
-          classes_7 = set_class(div_8, 1, "kmp-field", null, classes_7, {
+          classes_9 = set_class(div_9, 1, "kmp-field", null, classes_9, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
@@ -25939,7 +25964,7 @@ function SettingField($$anchor, $$props) {
       delegated("input", input_2, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_8);
+      append($$anchor2, div_9);
     };
     if_block(node, ($$render) => {
       if ($$props.definition.kind === "boolean") $$render(consequent);
@@ -30611,6 +30636,90 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-field.invalid .kmp-input {
   box-shadow: 0 0 0 1px var(--color-kumo-danger);
+}
+
+.kmp-slider {
+  max-width: 36rem;
+}
+
+.kmp-slider-head {
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  display: flex;
+}
+
+.kmp-slider-head output {
+  color: var(--text-color-kumo-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-slider-ends {
+  color: var(--text-color-kumo-subtle);
+  justify-content: space-between;
+  font-size: .8125rem;
+  display: flex;
+}
+
+.kmp-slider-ends .leaning {
+  color: var(--text-color-kumo-default);
+  font-weight: 600;
+}
+
+.kmp-slider input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  box-shadow: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.kmp-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-kumo-focus);
+  outline-offset: 2px;
+  border-radius: .75rem;
+}
+
+.kmp-slider input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--color-kumo-brand) var(--kmp-slider-share, 0%), var(--color-kumo-recessed) var(--kmp-slider-share, 0%));
+  border-radius: 999px;
+  height: .375rem;
+}
+
+.kmp-slider input[type="range"]::-moz-range-track {
+  background: var(--color-kumo-recessed);
+  border-radius: 999px;
+  height: .375rem;
+}
+
+.kmp-slider input[type="range"]::-moz-range-progress {
+  background: var(--color-kumo-brand);
+  border-radius: 999px;
+  height: .375rem;
+}
+
+.kmp-slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  border: 2px solid var(--color-kumo-base);
+  background: var(--color-kumo-brand);
+  width: 1.25rem;
+  height: 1.25rem;
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+  border-radius: 50%;
+  margin-top: -.4375rem;
+}
+
+.kmp-slider input[type="range"]::-moz-range-thumb {
+  border: 2px solid var(--color-kumo-base);
+  background: var(--color-kumo-brand);
+  width: 1.25rem;
+  height: 1.25rem;
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+  border-radius: 50%;
 }
 
 .kmp-toggle {

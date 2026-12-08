@@ -296,5 +296,6 @@
   "learned_authority_full": "Full trust: the plan may send any temperature in the allowed range.",
   "learned_skill": "Six hours ahead its forecasts are off by {error} °C, against {still} °C for assuming no change.",
   "learned_clear": "Forget and start over",
-  "learned_failed": "Could not clear: {error}"
+  "learned_failed": "Could not clear: {error}",
+  "savings_value": "{value} % towards savings"
 }

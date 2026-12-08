@@ -296,5 +296,6 @@
   "learned_authority_full": "Fullt förtroende: planen får skicka vilken temperatur som helst inom det tillåtna.",
   "learned_skill": "Sex timmar fram slår prognoserna fel med {error} °C, mot {still} °C om man antar att inget ändras.",
   "learned_clear": "Glöm och börja om",
-  "learned_failed": "Kunde inte nollställa: {error}"
+  "learned_failed": "Kunde inte nollställa: {error}",
+  "savings_value": "{value} % mot besparing"
 }
