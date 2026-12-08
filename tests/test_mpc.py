@@ -219,6 +219,56 @@ async def test_flat_prices_hold_the_target():
     np.testing.assert_allclose(indoor, TARGET, atol=0.02)
 
 
+@pytest.mark.parametrize("indoor", [TARGET - 3, TARGET - 1, TARGET, TARGET + 1.5])
+async def test_flat_prices_plan_as_without_prices(indoor):
+    """Electricity per heat changes with u, but flat prices still move nothing."""
+    simulated, planned_indoor, _ = await _plan(_priced([2.0] * 32), indoor)
+    plain, plain_indoor, _ = await _plan(_regulator(), indoor)
+
+    np.testing.assert_allclose(simulated, plain, atol=1e-3)
+    np.testing.assert_allclose(planned_indoor, plain_indoor, atol=1e-4)
+
+
+async def test_warm_supply_water_makes_the_plan_milder():
+    """Heat made at warm supply water takes more electricity per kWh.
+
+    With a large price spread, priced by heat the plan stores heat at the
+    coldest u it reaches and coasts near the summer-mode limit through the dear
+    hours. Priced by electricity, both are worth less: storing takes more
+    electricity per kWh, and the heat held back would have been made at cool,
+    efficient supply water.
+    """
+    spread = [0.5] * 16 + [2.5] * 16
+    by_heat, _, _ = await _plan(_priced(spread, heat_curve_slope=0.0), TARGET)
+    by_electricity, indoor, _ = await _plan(_priced(spread), TARGET)
+
+    assert by_electricity[:16].min() > by_heat[:16].min() + 0.5
+    assert by_electricity[16:].max() < by_heat[16:].max() - 5
+    # Still stores heat in the cheap hours and saves in the dear ones.
+    assert by_electricity[:16].mean() < OUTDOOR - 5
+    assert by_electricity[16:].mean() > OUTDOOR + 5
+    assert indoor.min() >= 19.5 - 0.02
+    assert indoor.max() <= 22.0 + 0.02
+
+
+async def test_negative_prices_count_as_free():
+    free, _, _ = await _plan(_priced([0.0] * 16 + [2.0] * 16), TARGET)
+    paid, _, _ = await _plan(_priced([-0.5] * 16 + [2.0] * 16), TARGET)
+
+    np.testing.assert_allclose(paid, free, atol=1e-3)
+
+
+async def test_a_priced_plan_solves_quickly():
+    regulator = _priced([0.5] * 32 + [2.5] * 32, prediction_horizon=64)
+    await _plan(regulator, TARGET - 1)
+
+    # The second plan reuses the built problems, as every plan after a
+    # settings change does.
+    await _plan(regulator, TARGET - 0.5)
+
+    assert regulator.get_state().computation_time < 2000
+
+
 async def test_a_price_peak_never_pushes_the_house_out_of_the_band():
     """Even a weight far too large for the prices stops at the band's edge."""
     peak = [0.5] * 8 + [3000.0] * 16 + [0.5] * 8
@@ -293,7 +343,7 @@ async def test_prices_are_followed_again_once_they_return():
 
 
 async def test_options_from_older_versions_are_ignored():
-    regulator = _regulator(heat_curve_slope=-0.7, medium_thermal_capacity=2.5e5)
+    regulator = _regulator(medium_thermal_capacity=2.5e5)
 
     simulated, _, _ = await _plan(regulator, TARGET)
 

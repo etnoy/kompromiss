@@ -224,7 +224,7 @@
   "heat_curve_supply_limit": "Den streckade linjen är den varmaste framledningen. Kompromiss skickar inget kallare än där kurvan korsar den, {coldest} °C, utom när det är kallare ute.",
   "heat_curve_measured": "Punkten är den uppmätta framledningen, {supply} °C, vid de {sent} °C som Kompromiss skickar.",
   "heat_curve_slope": "Värmekurvans lutning",
-  "heat_curve_slope_help": "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Används för att kontrollera värmepumpen mot framledningsgivaren och för att hitta var vattnet når sin högsta temperatur.",
+  "heat_curve_slope_help": "Hur mycket varmare vattnet blir per grad kallare ute. Ange som ett negativt tal. Används för att kontrollera värmepumpen mot framledningsgivaren, för att hitta var vattnet når sin högsta temperatur och av prisplaneringen för att räkna värme med varmt framledningsvatten som dyrare.",
   "heat_curve_intercept": "Värmekurvan vid 0 °C",
   "heat_curve_intercept_help": "Vattentemperaturen som värmekurvan ger när det är 0 °C ute.",
   "maximum_supply_temperature": "Varmaste framledning",

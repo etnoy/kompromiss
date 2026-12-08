@@ -26,6 +26,11 @@ with price planning on, the band is the room the plan has for moving heat to
 cheaper hours. When prices are missing, the plan aims for comfort alone, as with
 price planning off, until they come back.
 
+Prices are paid for electricity, not heat. A colder u makes the heat curve
+give warmer supply water, at which the heat pump delivers less heat per kWh of
+electricity (see efficiency.py). Heat stored at the coldest u therefore costs
+more than the heat alone suggests, and heat held back in dear hours saves less.
+
 With floor heating the heat goes into a concrete slab first, which warms the
 room over hours, so the model gains a second state for the slab (see
 model.py). Either way the model is discretized exactly and is stable for any
@@ -96,6 +101,7 @@ from ..state import ControllerState
 from ..supply import SupplyStatus, coldest_for_supply
 from ..weather import outdoor_forecast
 from . import Regulator
+from .efficiency import Efficiency, efficiency
 from .estimator import DisturbanceEstimator, HeatSource
 from .model import (
     DISTURBANCE,
@@ -124,7 +130,8 @@ class MPCParameters:
 
     # Heat source
     heater_thermal_power: float = DEFAULT_HEATER_THERMAL_POWER
-    # The heat pump's heat curve and the warmest supply water it makes
+    # The heat pump's heat curve and the warmest supply water it makes. The
+    # curve also sets how efficiently the heat pump heats for each u.
     heat_curve_slope: float = DEFAULT_HEAT_CURVE_SLOPE
     heat_curve_intercept: float = DEFAULT_HEAT_CURVE_INTERCEPT
     maximum_supply_temperature: float = DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE
@@ -189,8 +196,9 @@ class MPCRegulator(Regulator):
         # When the heat pump was last told a temperature, and which.
         self._told: tuple[float, float] | None = None
         # Building the optimization problem takes longer than solving it, so
-        # keep the last one and only rebuild when the settings change.
-        self._planner: tuple[tuple, ca.Function] | None = None
+        # keep the last ones, with and without prices, and only rebuild when
+        # the settings change.
+        self._planners: dict[bool, tuple[tuple, ca.Function]] = {}
         super().__init__()
 
     def model(self) -> ThermalModel:
@@ -353,6 +361,14 @@ class MPCRegulator(Regulator):
             reachable = bounds[step] + self.ramp_limit
         return bounds
 
+    def _efficiency(self) -> Efficiency:
+        """Electricity per heat for each simulated outdoor temperature."""
+        p = self._parameters
+        lowest, highest = self._simulated_outdoor_bounds()
+        return efficiency(
+            float(p.heat_curve_slope), float(p.heat_curve_intercept), lowest, highest
+        )
+
     def _real_steps(
         self, outdoor_temperatures: np.ndarray, measured: float
     ) -> tuple[np.ndarray, np.ndarray]:
@@ -368,13 +384,11 @@ class MPCRegulator(Regulator):
         return real > highest, real
 
     def _prices(self, horizon: int) -> np.ndarray:
-        """How much dearer than average each step is.
+        """The electricity price in each step.
 
-        Only the difference matters: heat moved from a dear hour to a cheap one
-        saves money, but cooling the house to save energy at any price is a
-        comfort question that the target already answers. With absolute
-        prices the plan would settle below the target whenever heat costs
-        anything.
+        A negative price counts as free: the plan stores what heat it can
+        then, but is not paid for heating inefficiently, which also keeps the
+        problem convex.
         """
         prices = self._state.electricity_price
         indices = [
@@ -385,7 +399,7 @@ class MPCRegulator(Regulator):
             for step in range(horizon)
         ]
         step_prices = np.array([prices[index].price for index in indices], dtype=float)
-        return step_prices - step_prices.mean()
+        return np.maximum(step_prices, 0.0)
 
     def _solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
@@ -432,7 +446,6 @@ class MPCRegulator(Regulator):
         settle_inputs[OUTDOOR] = final_outdoor
         settle_inputs[DISTURBANCE] = disturbance
 
-        planner = self._build_planner(model, horizon, prices is not None)
         arguments = [
             initial_state,
             outdoor_temperatures,
@@ -444,15 +457,28 @@ class MPCRegulator(Regulator):
             hand_back,
             model.steady_state(settle_inputs),
         ]
-        if prices is not None:
-            arguments.append(prices)
         # Initial guess: hand back at once.
-        arguments.append(np.full(horizon, hand_back))
-        simulated, states = planner(*arguments)
-        stats = planner.stats()
-        if not stats.get("success", False):
-            raise RuntimeError(
-                f"The planner did not converge: {stats.get('return_status')}"
+        simulated, states = self._run(
+            self._build_planner(model, horizon, False),
+            [*arguments, np.full(horizon, hand_back)],
+        )
+        if prices is not None:
+            # The plan without prices is what comfort alone asks for. Each kWh
+            # of heat moved away from it, to a cheaper hour or by holding back
+            # in a dear one, pays what it costs in electricity, at the supply
+            # temperature it is made at. Each kWh it leaves where comfort put
+            # it earns back what it costs at the mean price, so with flat
+            # prices nothing changes: cooling the house to save energy at any
+            # price is a comfort question that the target already answers.
+            comfort = np.clip(
+                np.array(simulated, dtype=float).reshape(-1), lowest, highest
+            )
+            credit = prices.mean() * self._efficiency().marginal(
+                comfort, self._heat(comfort), self._parameters.thermal_resistance
+            )
+            simulated, states = self._run(
+                self._build_planner(model, horizon, True),
+                [*arguments, prices, credit, comfort],
             )
 
         simulated_outdoor = np.clip(
@@ -463,6 +489,17 @@ class MPCRegulator(Regulator):
             model.states, horizon + 1
         )
         return np.where(sends_real, real, simulated_outdoor), heat, planned_states
+
+    @staticmethod
+    def _run(planner: ca.Function, arguments: list) -> tuple[ca.DM, ca.DM]:
+        """Solve one plan, raising if the solver did not converge."""
+        simulated, states = planner(*arguments)
+        stats = planner.stats()
+        if not stats.get("success", False):
+            raise RuntimeError(
+                f"The planner did not converge: {stats.get('return_status')}"
+            )
+        return simulated, states
 
     def _build_planner(
         self, model: ThermalModel, horizon: int, priced: bool
@@ -482,10 +519,12 @@ class MPCRegulator(Regulator):
             model.b.tobytes(),
             tuple(getattr(p, name) for name in MPCParameters.__annotations__),
         )
-        if self._planner is not None and self._planner[0] == key:
-            return self._planner[1]
+        cached = self._planners.get(priced)
+        if cached is not None and cached[0] == key:
+            return cached[1]
 
         _, highest = self._simulated_outdoor_bounds()
+        electricity_per_heat = self._efficiency()
         ad, bd = model.discretize(float(p.time_step))
         # Exact discretization keeps a stable model stable, so this only trips
         # on nonsensical settings such as a negative thermal mass.
@@ -511,6 +550,8 @@ class MPCRegulator(Regulator):
         hand_back = opti.parameter()
         hand_back_settles_at = opti.parameter(model.states)
         prices = opti.parameter(horizon) if priced else None
+        # What each W of heat earns back, in price per kWh (see _solve).
+        credit = opti.parameter(horizon) if priced else None
 
         simulated = opti.variable(horizon)
         states = opti.variable(model.states, horizon + 1)
@@ -557,8 +598,20 @@ class MPCRegulator(Regulator):
             )
             objective += p.simulated_outdoor_move_penalty * move**2
             if prices is not None:
-                energy_kwh = heat / 1000 * p.time_step / 3600
-                objective += p.energy_cost_penalty * prices[step] * energy_kwh
+                # Steps that send the real temperature cost what they cost
+                # whatever the plan does, so they are left out. Electricity is
+                # convex in u and the credit linear, so the problem stays a
+                # convex quadratic program.
+                electricity = planned_heat * electricity_per_heat(simulated[step])
+                energy_cost = prices[step] * electricity - credit[step] * planned_heat
+                objective += (
+                    p.energy_cost_penalty
+                    * (1 - sends_real[step])
+                    * energy_cost
+                    / 1000
+                    * p.time_step
+                    / 3600
+                )
 
         # Terminal cost: what the rest of the deviation costs after the horizon
         # if the plan then holds the hand-back input. The states then decay
@@ -591,12 +644,12 @@ class MPCRegulator(Regulator):
             hand_back_settles_at,
         ]
         if prices is not None:
-            parameters.append(prices)
+            parameters += [prices, credit]
         # The last input is the initial guess for the plan.
         planner = opti.to_function(
             "kompromiss_plan", [*parameters, simulated], [simulated, states]
         )
-        self._planner = (key, planner)
+        self._planners[priced] = (key, planner)
         return planner
 
     def _horizon(self) -> tuple[int, bool]:

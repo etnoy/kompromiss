@@ -224,7 +224,7 @@
   "heat_curve_supply_limit": "The dashed line is the warmest supply water. Kompromiss sends nothing colder than where the curve crosses it, {coldest} °C, unless it is colder outside.",
   "heat_curve_measured": "The dot is the measured supply water, {supply} °C, at the {sent} °C Kompromiss sends.",
   "heat_curve_slope": "Heat curve slope",
-  "heat_curve_slope_help": "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor and to find where the water reaches its warmest.",
+  "heat_curve_slope_help": "How much warmer the water gets per degree colder outside. Enter it as a negative number. Used to check the heat pump against the supply water sensor, to find where the water reaches its warmest, and by price planning to count warm supply water as dearer heat.",
   "heat_curve_intercept": "Heat curve at 0 °C",
   "heat_curve_intercept_help": "The water temperature the heat curve asks for when it is 0 °C outside.",
   "maximum_supply_temperature": "Warmest supply water",

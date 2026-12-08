@@ -79,9 +79,10 @@ DEFAULT_OUTPUT_ENTITY = ""
 REPORTED_TEMPERATURE_SENSOR = "reported_temperature_sensor"
 DEFAULT_REPORTED_TEMPERATURE_SENSOR = ""
 # The heat pump's heat curve: supply water temperature = intercept + slope *
-# outdoor temperature. The supply check uses it, and with the maximum supply
-# temperature it sets the coldest temperature the plan sends. The plan
-# otherwise assumes the curve is tuned to hold the target temperature.
+# outdoor temperature. The supply check uses it, with the maximum supply
+# temperature it sets the coldest temperature the plan sends, and with prices
+# the plan uses it to count how much electricity each kWh of heat takes. The
+# plan's heat model assumes the curve is tuned to hold the target temperature.
 HEAT_CURVE_SLOPE = "heat_curve_slope"
 DEFAULT_HEAT_CURVE_SLOPE = -0.7
 HEAT_CURVE_INTERCEPT = "heat_curve_intercept"
