@@ -182,7 +182,13 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert len(snapshot["panel_version"]) == 16
     assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": [INDOOR]}
     assert snapshot["indoor_sensors"] == [
-        {"entity_id": INDOOR, "name": "indoor", "value": 20.5, "outlier": None}
+        {
+            "entity_id": INDOOR,
+            "name": "indoor",
+            "value": 20.5,
+            "outlier": None,
+            "too_cold": False,
+        }
     ]
     assert snapshot["settings"][const.PREDICTION_HORIZON] == 8
     assert {definition["key"] for definition in snapshot["definitions"]} == set(

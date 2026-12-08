@@ -27,10 +27,13 @@ var en_default = {
   vote_middle: "Kompromiss plans from the middle reading, {value}.",
   vote_many:
     "A room with a fire going counts no more than one that is a little warm.",
+  vote_minimum: "Lowest allowed",
+  vote_maximum: "Highest allowed",
+  vote_below: "Below the lowest allowed",
+  vote_cold_rooms:
+    "Below the lowest allowed for over 30 minutes: {rooms}. Kompromiss stops holding back heat until every room is above {recovered}.",
   vote_two:
     "With two sensors, the middle reading is their average. Add a third so one warm room cannot pull it up.",
-  vote_warmer: "Warmer than the rest",
-  vote_colder: "Colder than the rest",
   vote_missing: "No reading",
   setup_title: "Choose your temperature sensors",
   setup_intro:
@@ -253,7 +256,7 @@ var en_default = {
     "Where the indoor temperature settles when nothing else matters. Small deviations are left alone.",
   minimum_indoor_temperature: "Lowest allowed",
   minimum_indoor_temperature_help:
-    "The plan can let the house cool to this temperature when heat is expensive, but no further.",
+    "Kompromiss tries to keep every room with an indoor sensor at or above this. When heat is expensive, the plan may let the house cool to it, but no further. If a room stays below it for 30 minutes, Kompromiss stops holding back heat until the room is warm again.",
   maximum_indoor_temperature: "Highest allowed",
   maximum_indoor_temperature_help:
     "The plan can warm the house to this temperature when heat is cheap. Above it, the plan holds back hard.",
@@ -418,10 +421,13 @@ var sv_default = {
   vote_middle: "Kompromiss planerar efter mittv\xE4rdet, {value}.",
   vote_many:
     "Ett rum med en brasa r\xE4knas inte mer \xE4n ett som \xE4r lite varmt.",
+  vote_minimum: "L\xE4gsta till\xE5tna",
+  vote_maximum: "H\xF6gsta till\xE5tna",
+  vote_below: "Under l\xE4gsta till\xE5tna",
+  vote_cold_rooms:
+    "Under l\xE4gsta till\xE5tna i mer \xE4n 30 minuter: {rooms}. Kompromiss slutar h\xE5lla igen v\xE4rmen tills alla rum \xE4r \xF6ver {recovered}.",
   vote_two:
     "Med tv\xE5 givare blir mittv\xE4rdet deras medelv\xE4rde. L\xE4gg till en tredje s\xE5 kan inte ett varmt rum dra upp det.",
-  vote_warmer: "Varmare \xE4n de andra",
-  vote_colder: "Kallare \xE4n de andra",
   vote_missing: "Inget v\xE4rde",
   setup_title: "V\xE4lj dina temperaturgivare",
   setup_intro:
@@ -647,7 +653,7 @@ var sv_default = {
     "Hit drar sig innetemperaturen n\xE4r inget annat spelar roll. Sm\xE5 avvikelser f\xE5r vara.",
   minimum_indoor_temperature: "L\xE4gsta till\xE5tna",
   minimum_indoor_temperature_help:
-    "Planen kan l\xE5ta huset svalna till den h\xE4r temperaturen n\xE4r v\xE4rmen \xE4r dyr, men inte mer.",
+    "Kompromiss f\xF6rs\xF6ker h\xE5lla varje rum med en innegivare p\xE5 minst den h\xE4r temperaturen. N\xE4r v\xE4rmen \xE4r dyr f\xE5r planen l\xE5ta huset svalna hit, men inte mer. Ligger ett rum under den i 30 minuter slutar Kompromiss h\xE5lla igen v\xE4rmen tills rummet \xE4r varmt igen.",
   maximum_indoor_temperature: "H\xF6gsta till\xE5tna",
   maximum_indoor_temperature_help:
     "Planen kan v\xE4rma huset till den h\xE4r temperaturen n\xE4r v\xE4rmen \xE4r billig. \xD6ver den h\xE5ller planen igen ordentligt.",

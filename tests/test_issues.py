@@ -213,6 +213,35 @@ async def test_a_missing_sensor_is_reported(hass, freezer):
     assert found.translation_placeholders == {"entity": OUTDOOR}
 
 
+async def test_a_silent_indoor_sensor_is_reported_after_half_an_hour(hass, freezer):
+    hass.states.async_set(OUTDOOR, "-2.0")
+    hass.states.async_set(INDOOR, "20.5")
+    hass.states.async_set("sensor.bedroom", STATE_UNAVAILABLE)
+    entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        data=entry.data | {const.INDOOR_TEMPERATURE_SENSOR: [INDOOR, "sensor.bedroom"]},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    await wait(hass, freezer, 29)
+    assert issue(hass, entry, "indoor_sensor_silent") is None
+
+    await wait(hass, freezer, 2)
+    found = issue(hass, entry, "indoor_sensor_silent")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.WARNING
+    assert found.translation_placeholders == {"entity": "bedroom"}
+    # The plan goes on with the other sensor.
+    assert issue(hass, entry, "sensor_missing") is None
+
+    hass.states.async_set("sensor.bedroom", "21.0")
+    await wait(hass, freezer, 2)
+    assert issue(hass, entry, "indoor_sensor_silent") is None
+
+
 async def test_missing_prices_are_reported_after_two_hours(hass, freezer):
     # No price source is chosen, so no prices can be fetched. The plan carries
     # on for comfort alone, but the price source still needs fixing.

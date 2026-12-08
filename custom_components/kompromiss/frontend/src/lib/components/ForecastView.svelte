@@ -516,6 +516,8 @@
     <IndoorVote
       readings={snapshot.indoor_sensors}
       middle={now.indoor}
+      minimum={Number.isFinite(minimum) ? minimum : null}
+      maximum={Number.isFinite(maximum) ? maximum : null}
       {t}
       {locale}
     />

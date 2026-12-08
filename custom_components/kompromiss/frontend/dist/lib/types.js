@@ -139,8 +139,9 @@ export const IndoorSensor = Schema.Struct({
   // Null when Home Assistant has no such entity.
   name: NullableString,
   value: NullableNumber,
-  // Far above or below the median, such as a room with a fire going.
-  outlier: Schema.NullOr(Schema.Literals(["warmer", "colder"])),
+  // Stayed below the lowest allowed long enough that the plan holds back no
+  // heat. Older backends leave it out.
+  too_cold: Schema.optional(Schema.Boolean),
 });
 export const Snapshot = Schema.Struct({
   // Hash of the panel bundle Home Assistant serves.

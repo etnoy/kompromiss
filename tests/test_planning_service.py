@@ -584,3 +584,45 @@ async def test_resuming_after_a_pause_ramps_from_the_real_outdoor_temperature():
     assert command.source is OutputSource.PLAN
     reach = const.DEFAULT_OUTDOOR_RAMP_LIMIT * 300 / 900
     assert command.value == pytest.approx(-2.0 - reach, abs=1e-4)
+
+
+async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back():
+    clock = Clock()
+    rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]
+    entities = FakeEntities(outdoor=2.0, living=23.5, bed=23.4, laundry=19.6)
+    service = _service(
+        entities,
+        indoor=rooms,
+        clock=clock,
+        **{
+            const.MINIMUM_INDOOR_TEMPERATURE: 20.0,
+            const.MAXIMUM_INDOOR_TEMPERATURE: 23.0,
+            const.OUTDOOR_RAMP_LIMIT: 50.0,
+        },
+    )
+
+    # The median is above the band, so the plan holds back.
+    held_back = await service.async_plan()
+    assert held_back.value > 2.0 + 1
+    assert service.state.cold_rooms == ()
+
+    clock.now += 30 * 60
+    command = await service.async_plan()
+
+    assert service.state.cold_rooms == ("sensor.laundry",)
+    assert command.value <= 2.0 + 1e-6
+    assert service.cold_room_names() == ["Sensor.Laundry"]
+    assert [sensor["too_cold"] for sensor in service.indoor_sensors()] == [
+        False,
+        False,
+        True,
+    ]
+
+
+def test_indoor_sensors_without_a_reading_are_listed():
+    service = _service(
+        FakeEntities(outdoor=2.0, living=21.0, bed=None),
+        indoor=["sensor.living", "sensor.bed", "sensor.gone"],
+    )
+
+    assert service.silent_indoor_sensors() == ["Sensor.Bed", "sensor.gone"]

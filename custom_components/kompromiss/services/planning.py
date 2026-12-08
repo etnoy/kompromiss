@@ -14,12 +14,14 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 from ..const import (
+    DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
     HEAT_CURVE_INTERCEPT,
     HEAT_CURVE_SLOPE,
     HEATING_SETPOINT_SENSOR,
+    MINIMUM_INDOOR_TEMPERATURE,
     REPORTED_TEMPERATURE_SENSOR,
     SENSOR_GRACE_PERIOD,
     SUPPLY_TEMPERATURE_SENSOR,
@@ -32,7 +34,7 @@ from ..contracts import (
     WeatherReader,
 )
 from ..error import PriceError
-from ..indoor import combine, outlier
+from ..indoor import ColdRooms, combine, outlier
 from ..models import OutputCommand, OutputSource, PriceSource, TrackedEntities
 from ..price_data import ended
 from ..regulator.mpc import MPCRegulator
@@ -90,6 +92,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._indoor_entity_ids = list(indoor_entity_ids)
         # Each indoor sensor's reading at the last plan.
         self._indoor_readings: dict[str, float | None] = {}
+        # No room should be colder than this, median or not.
+        self._minimum_indoor = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
+        self._cold_rooms = ColdRooms()
         # The last reading of the outdoor sensor and of the indoor median,
         # with when it was read, to plan through a short dropout.
         self._held: dict[str, tuple[float, float]] = {}
@@ -208,9 +213,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
-        """Each indoor sensor's reading at the last plan, and whether it is far
-        from the others."""
+        """Each indoor sensor's reading at the last plan, whether it is far
+        from the others, and whether its room has stayed below the lowest
+        allowed."""
         middle = self._state.indoor_temperature
+        cold = self._state.cold_rooms
         sensors = []
         for entity_id in self._indoor_entity_ids:
             reading = self._entities.reading(entity_id)
@@ -221,9 +228,35 @@ class PlanningService:  # pylint: disable=too-many-public-methods
                     "name": reading.name if reading else None,
                     "value": value,
                     "outlier": outlier(value, middle),
+                    "too_cold": entity_id in cold,
                 }
             )
         return sensors
+
+    def cold_room_names(self) -> list[str]:
+        """The names of the rooms that have stayed below the lowest allowed."""
+        return [self._name(entity_id) for entity_id in self._state.cold_rooms]
+
+    @property
+    def minimum_indoor_temperature(self) -> float:
+        """The lowest temperature allowed in any room."""
+        return self._minimum_indoor
+
+    def silent_indoor_sensors(self) -> list[str]:
+        """The names of the indoor sensors without a reading now.
+
+        With several sensors the plan goes on without them, but nothing then
+        watches their rooms, so Repairs says so.
+        """
+        return [
+            self._name(entity_id)
+            for entity_id in self._indoor_entity_ids
+            if self._entities.value(entity_id) is None
+        ]
+
+    def _name(self, entity_id: str) -> str:
+        reading = self._entities.reading(entity_id)
+        return reading.name if reading and reading.name else entity_id
 
     def readiness(self, loaded: bool) -> list[dict[str, Any]]:
         """Each thing the first plan needs, in the order planning checks them.
@@ -307,6 +340,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         ).strip()
 
         self._regulator.update_parameters_from_options(options)
+        self._minimum_indoor = float(
+            options.get(MINIMUM_INDOOR_TEMPERATURE, self._minimum_indoor)
+        )
 
         supply = options.get(SUPPLY_TEMPERATURE_SENSOR, self._supply_entity_id) or None
         setpoint = (
@@ -480,6 +516,10 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state.indoor_temperature = self._hold(
             "indoor", combine(self._indoor_readings)
         )
+        self._cold_rooms.update(
+            self._clock(), self._indoor_readings, self._minimum_indoor
+        )
+        self._state.cold_rooms = self._cold_rooms.rooms
         self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Readings are missing, skipping the plan")
