@@ -6,7 +6,7 @@ anyio==4.14.2
 cryptography==50.0.0
 orjson==3.11.6
 pillow==13.0.0
-pyjwt==2.14.0
+pyjwt==2.15.1
 pyopenssl==26.4.0
 urllib3==2.8.0
 uv==0.13.4
