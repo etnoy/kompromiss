@@ -20,6 +20,7 @@ from ..const import (
     HEAT_CURVE_INTERCEPT,
     HEAT_CURVE_SLOPE,
     REPORTED_TEMPERATURE_SENSOR,
+    SENSOR_GRACE_PERIOD,
     SUPPLY_TEMPERATURE_SENSOR,
     WEATHER_ENTITY,
 )
@@ -88,6 +89,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._indoor_entity_ids = list(indoor_entity_ids)
         # Each indoor sensor's reading at the last plan.
         self._indoor_readings: dict[str, float | None] = {}
+        # The last reading of the outdoor sensor and of the indoor median,
+        # with when it was read, to plan through a short dropout.
+        self._held: dict[str, tuple[float, float]] = {}
+        # When the heat pump was last told a temperature, and which.
+        self._told: tuple[float, float] | None = None
         self._state = ControllerState()
         # Off pauses Kompromiss: it keeps planning, but the heat pump gets the
         # real outdoor temperature.
@@ -129,6 +135,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
     def planned(self) -> float | None:
         """The temperature the current plan sends, or None without one."""
         return self._planned
+
+    @property
+    def told(self) -> float | None:
+        """The temperature the last plan or fallback told the heat pump."""
+        return self._told[1] if self._told else None
 
     @property
     def time_step(self) -> float:
@@ -267,6 +278,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
     def set_sensors(self, outdoor: str, indoor: list[str]) -> None:
         self._outdoor_entity_id = outdoor
         self._indoor_entity_ids = list(indoor)
+        # Readings from other sensors do not carry over.
+        self._held.clear()
 
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = enabled
@@ -336,21 +349,56 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if await self._async_try_plan() and self._enabled:
             plan = self._state.simulated_outdoor_temperatures
             self._planned = float(plan[0]["temperature"])
-            return OutputCommand(self._planned, OutputSource.PLAN)
+            return self._tell(OutputCommand(self._planned, OutputSource.PLAN))
         # Without a fresh plan, or while paused, the heat pump runs on its own
         # heat curve.
         self._planned = None
-        return self.fallback()
+        if not self._enabled:
+            # Paused on purpose, so it is handed back at once.
+            return self._tell(self.fallback())
+        return self._tell(self._ramped(self.fallback()))
 
     def fallback(self) -> OutputCommand:
         """The real outdoor temperature, which hands the heat pump back.
 
-        Without a reading there is nothing to send: repeating an old value
+        Through a short dropout this is the sensor's last reading. Without a
+        reading there is nothing to send: repeating an old value for longer
         would hold off the device's safety timer.
         """
-        return OutputCommand(
-            self._entities.value(self._outdoor_entity_id), OutputSource.FALLBACK
+        return OutputCommand(self._outdoor(), OutputSource.FALLBACK)
+
+    def _outdoor(self) -> float | None:
+        return self._hold("outdoor", self._entities.value(self._outdoor_entity_id))
+
+    def _hold(self, name: str, value: float | None) -> float | None:
+        """The reading, or the last one for SENSOR_GRACE_PERIOD after it."""
+        now = self._clock()
+        if value is not None:
+            self._held[name] = (now, value)
+            return value
+        held = self._held.get(name)
+        if held is not None and now - held[0] <= SENSOR_GRACE_PERIOD:
+            return held[1]
+        return None
+
+    def _ramped(self, command: OutputCommand) -> OutputCommand:
+        """Move from what the heat pump was last told toward the command's
+        temperature no faster than a plan may move between its steps."""
+        if command.value is None or self._told is None:
+            return command
+        told_at, told = self._told
+        reach = (
+            self._regulator.ramp_limit
+            * max(self._clock() - told_at, 0.0)
+            / self.time_step
         )
+        value = min(told + reach, max(told - reach, command.value))
+        return OutputCommand(value, command.source)
+
+    def _tell(self, command: OutputCommand) -> OutputCommand:
+        """Note what the heat pump is told, for the next ramp."""
+        self._told = None if command.value is None else (self._clock(), command.value)
+        return command
 
     def update_reported(self, expected: float | None) -> bool:
         """Compare the heat pump's outdoor reading with what it should show.
@@ -401,14 +449,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
 
     async def _async_try_plan(self) -> bool:
         """Run the regulator; return whether it made a plan."""
-        self._state.actual_outdoor_temperature = self._entities.value(
-            self._outdoor_entity_id
-        )
+        self._state.actual_outdoor_temperature = self._outdoor()
         self._indoor_readings = {
             entity_id: self._entities.value(entity_id)
             for entity_id in self._indoor_entity_ids
         }
-        self._state.indoor_temperature = combine(self._indoor_readings)
+        # The median hides one sensor's dropout; holding it covers the rest.
+        self._state.indoor_temperature = self._hold(
+            "indoor", combine(self._indoor_readings)
+        )
         self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Readings are missing, skipping the plan")

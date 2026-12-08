@@ -93,6 +93,11 @@ WEATHER_UPDATE_INTERVAL = 30 * 60
 # Plan again this often even when no sensor changes, in seconds
 REPLAN_INTERVAL = 15 * 60
 
+# How long the plan keeps using a temperature sensor's last reading while the
+# sensor is unavailable or unknown, in seconds. A short dropout then changes
+# nothing; after this the heat pump is handed back, within the ramp limit.
+SENSOR_GRACE_PERIOD = 30 * 60
+
 PREDICTION_HORIZON = "prediction_horizon"
 
 # 16 hours with 15 min time steps

@@ -236,6 +236,11 @@ class MPCRegulator(Regulator):
         """Length of one plan step, in seconds."""
         return float(self._parameters.time_step)
 
+    @property
+    def ramp_limit(self) -> float:
+        """How far the sent temperature may move in one plan step, in °C."""
+        return float(self._parameters.outdoor_ramp_limit)
+
     def heat_for(self, told: float) -> float:
         """Heat the model expects when the heat pump is told this temperature."""
         return self._clamped_heat(told)

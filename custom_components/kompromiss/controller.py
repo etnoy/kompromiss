@@ -277,11 +277,12 @@ class TemperatureController:
         planning = self.planning
         state = planning.state
         outdoor = state.actual_outdoor_temperature
-        # Without a plan, or while paused, the heat pump runs on the real
-        # outdoor temperature.
-        planned = planning.planned
-        told = planned if planned is not None else outdoor
-        plan = state.projected_indoor_temperature if planned is not None else None
+        # Without a plan, or while paused, the heat pump is handed back to the
+        # real outdoor temperature.
+        told = planning.told
+        plan = (
+            state.projected_indoor_temperature if planning.planned is not None else None
+        )
         self.history.record(
             now,
             Sample(
