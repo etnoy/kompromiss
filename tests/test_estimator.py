@@ -57,6 +57,9 @@ def test_does_not_learn_while_the_heat_pump_follows_neither():
     assert estimator.disturbance == 0.0
     assert not estimator.learned
     assert estimator.residual is not None
+    # The last window closed is the last whole hour.
+    start, end = estimator.window
+    assert end - start == pytest.approx(3600.0)
 
 
 def test_restarts_after_a_long_gap_instead_of_learning_from_it():

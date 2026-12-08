@@ -91,6 +91,8 @@ GUIDE: Final[dict[str, Any]] = {
         "panel.supply.status: following (the heat pump follows what was sent), catching_up, real_outdoor (it heats for the real temperature: the output does not reach it), warmer or colder (it follows neither, for example hot water, defrost or a heat curve setting that does not match), waiting or no_sensor.",
         "panel.reported.status: matching, differs (the heat pump reads something else than was sent), waiting, unavailable or no_sensor.",
         "history.rows has one row per quarter hour over the last 48 hours: indoor and outdoor (measured means), told (what the heat pump was told), power (the heat the model expects for told, not a measurement), price, supply (measured supply water), supply_expected (the heat curve for told), paused, and predicted, what the plans made 1, 3 and 6 hours earlier expected indoors for that quarter.",
+        "Each history row also has: reported (mean of the outdoor temperature the heat pump says it reads; compare with told to see whether what was sent arrived), floor (the model's estimated slab temperature, only with floor_heating), supply_status and reported_status (every verdict of the supply and reported checks during the quarter, in the order seen, null without readings), learned (true if the quarter fell in hours the unexplained heat was learned from, false if any hour touching it was skipped, null if no hour has been judged yet, such as the current one or after a restart), and residual and unexplained_heat, only on the row where an hourly update happened: measured minus predicted indoor temperature over that hour, and d in W after the update.",
+        "history.learning lists each hourly update of d over the last 48 hours: from and to, learned, residual, unexplained_heat (d after it) and the supply_status and reported_status verdicts seen while the hour was open. An hour is learned from only if the supply check said following or real_outdoor (or no_sensor or waiting) the whole hour; catching_up, warmer or colder skip it. While paused, the heat pump gets the real outdoor temperature and the hour still counts.",
         "history.accuracy and accuracy_24h compare those forecasts with the measurement. bias is the mean of measured minus predicted, so positive means the house ended up warmer than planned; mean_abs is the mean absolute error.",
         "Plans made while paused are not in the forecasts, because the heat pump did not get them.",
     ],
@@ -98,6 +100,8 @@ GUIDE: Final[dict[str, Any]] = {
         "Start with faults: status, problems and repairs. A plan that does not reach the heat pump makes every forecast look wrong.",
         "With a supply sensor, check panel.supply.status and the history's supply against supply_expected. If they disagree steadily while the heat pump heats normally, heat_curve_slope and heat_curve_intercept do not match the heat pump; fix those before the house model, since mismatched hours are not learned from.",
         "derived.unexplained_heat_degrees is how many degrees the learned heat moves the house in steady state. If it stays large in one direction for days, the heat pump's own heat curve holds the house warmer (positive) or colder (negative) than the target, or the house gets a lot of free heat. Adjusting the heat pump's curve is the fix; R and C cannot remove it.",
+        "To explain the learned unexplained heat, read history.learning. d moves only on learned hours, by 30 % of what the residual asks for each hour, so a d of 0 after many hours means the hours were skipped (look at their supply_status: warmer or colder for a long stretch is hot water, defrost or a heat curve that does not match; catching_up is a supply still on its way) or the residuals were near zero. A steady residual of one sign on learned hours that d does not catch up with points to wrong dynamics rather than missing heat.",
+        "Where reported differs from told by more than 1 °C, or reported_status says differs, the heat pump did not get what was sent, so its hours say nothing about the model: fix the output device first.",
         "If accuracy is good at 1 hour but the error grows at 3 and 6 hours, the dynamics are off. When the house cools or warms faster than predicted after the heat changes, the time constant R*C is too long: lower C. When slower, raise C. Look at periods where told moved away from outdoor and compare indoor with predicted.",
         "If the forecasts react hours too early or too late to changes in told with floor heating, adjust floor_thermal_capacitance (slower slab: higher) or floor_thermal_resistance.",
         "A mean_abs below about 0.2 to 0.3 °C at 3 hours with a small bias is good for a house model this simple.",
@@ -332,7 +336,8 @@ async def async_get_config_entry_diagnostics(
     if controller is None:
         return result
 
-    recent = history(controller, RETENTION / 3600)
+    hours = RETENTION / 3600
+    recent = history(controller, hours)
     last_day = [
         row
         for row in recent["rows"]
@@ -351,6 +356,10 @@ async def async_get_config_entry_diagnostics(
         ],
         "panel": _panel(hass, entry, controller),
         "learned_heat": controller.planning.learned_heat(),
-        "history": recent | {"accuracy_24h": accuracy(last_day)},
+        "history": recent
+        | {
+            "accuracy_24h": accuracy(last_day),
+            "learning": controller.history.learning(now, hours),
+        },
     }
     return result

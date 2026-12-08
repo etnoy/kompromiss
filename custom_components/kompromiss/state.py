@@ -25,6 +25,8 @@ class ControllerState:
         self.prediction_residual: float | None = None
         # Whether the last window was learned from; None before the first.
         self.model_learning: bool | None = None
+        # Start and end of the last window the estimator closed.
+        self.learning_window: tuple[float, float] | None = None
         self.electricity_price: list[ElectricityPriceData] = []
         # Whether the last plan followed electricity prices. False when price
         # control is off or prices were missing; None before the first plan.

@@ -7,9 +7,13 @@ moment. The history therefore keeps two things:
 
 - Quarter-hour buckets, aligned to the clock, with the mean of what each
   regulation saw: indoor and outdoor temperature, the temperature the heat
-  pump was told, the heat the model says that gives, and the price.
-  The supply water temperature is averaged over time instead, since its
-  sensor reports far more often than Kompromiss plans.
+  pump was told, the heat the model says that gives, the price, the outdoor
+  temperature the heat pump says it reads and the estimated floor slab
+  temperature. The supply water temperature is averaged over time instead,
+  since its sensor reports far more often than Kompromiss plans. Each bucket
+  also keeps the verdicts of the supply and reported checks, and how the
+  hourly learning of the unexplained heat went, so a learned value that does
+  not move can be explained.
 - The first carried-out plan of each bucket, with its projected indoor
   temperatures as far as the longest lead needs.
 
@@ -45,9 +49,11 @@ LONGEST_LEAD: Final = max(LEADS) * 3600
 SAVE_DELAY: Final = 300
 STORAGE_VERSION: Final = 1
 # The averaged quantities, in the order rows list them.
-_MEANS: Final = ("indoor", "outdoor", "told", "power", "price")
+_MEANS: Final = ("indoor", "outdoor", "told", "power", "price", "reported", "floor")
 # Averaged over time: [sum of value times seconds, seconds].
 _SUPPLY: Final = "supply"
+# Check verdicts: every one seen in the bucket, in the order first seen.
+_STATUSES: Final = ("supply_status", "reported_status")
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +68,13 @@ class Sample:
     power: float | None
     price: float | None
     paused: bool
+    # The outdoor temperature the heat pump says it reads.
+    reported: float | None = None
+    # The model's floor slab temperature, only with floor heating.
+    floor: float | None = None
+    # Verdicts of the supply and reported checks.
+    supply_status: str | None = None
+    reported_status: str | None = None
 
 
 def history_store(hass: HomeAssistant, entry_id: str) -> Store:
@@ -128,6 +141,20 @@ class PlanHistory:
             if _SUPPLY in values:
                 total, seconds = values[_SUPPLY]
                 bucket[_SUPPLY] = [float(total), float(seconds)]
+            for name in _STATUSES:
+                if name in values:
+                    bucket[name] = [str(status) for status in values[name]]
+            if "learned" in values:
+                bucket["learned"] = bool(values["learned"])
+            if "update" in values:
+                update = values["update"]
+                bucket["update"] = _update(
+                    update["from"],
+                    update["at"],
+                    update["learned"],
+                    update.get("residual"),
+                    update.get("unexplained_heat"),
+                )
             buckets[int(start)] = bucket
         plans = [
             (float(made_at), float(step), [float(value) for value in indoor])
@@ -163,6 +190,10 @@ class PlanHistory:
             pair = bucket.setdefault(name, [0.0, 0])
             pair[0] += float(value)
             pair[1] += 1
+        for name in _STATUSES:
+            status = getattr(sample, name)
+            if status is not None and status not in bucket.setdefault(name, []):
+                bucket[name].append(status)
         bucket["paused"] = bucket["paused"] or sample.paused
 
         first_in_bucket = not self._plans or _bucket(self._plans[-1][0]) != start
@@ -174,6 +205,36 @@ class PlanHistory:
             )
 
         self._prune(now)
+        if self._store is not None:
+            self._store.async_delay_save(self._serialize, SAVE_DELAY)
+
+    def record_learning(  # pylint: disable=too-many-arguments
+        self,
+        start: float,
+        end: float,
+        *,
+        learned: bool,
+        residual: float | None,
+        unexplained_heat: float | None,
+    ) -> None:
+        """Note that the estimator closed the window from `start` to `end`.
+
+        Every bucket the window touched is marked learned from or not; a
+        bucket two windows touched counts as learned only if both were. The
+        bucket the window ended in keeps the residual and the unexplained heat
+        after the update. Noting the same window again changes nothing.
+        """
+        last = self._buckets.get(_bucket(end), {}).get("update")
+        if last is not None and last["at"] == end:
+            return
+        since = max(_bucket(start), _bucket(end - RETENTION))
+        while since < end:
+            bucket = self._buckets.setdefault(since, {"paused": False})
+            bucket["learned"] = bucket.get("learned", True) and learned
+            since += BUCKET
+        self._buckets.setdefault(_bucket(end), {"paused": False})["update"] = _update(
+            start, end, learned, residual, unexplained_heat
+        )
         if self._store is not None:
             self._store.async_delay_save(self._serialize, SAVE_DELAY)
 
@@ -258,13 +319,71 @@ class PlanHistory:
                 for name in _MEANS:
                     row[name] = _mean(bucket.get(name))
                 row[_SUPPLY] = _mean(bucket.get(_SUPPLY))
+                for name in _STATUSES:
+                    row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))
+                update = bucket.get("update") or {}
+                row["learned"] = bucket.get("learned")
+                row["residual"] = update.get("residual")
+                row["unexplained_heat"] = update.get("unexplained_heat")
                 row["predicted"] = {
                     str(lead): self.predicted(middle, lead * 3600) for lead in LEADS
                 }
                 rows.append(row)
             start += BUCKET
         return rows
+
+    def learning(self, now: float, hours: float) -> list[dict[str, Any]]:
+        """Each window the estimator closed over the last `hours`, oldest first.
+
+        With the check verdicts seen while it was open, so a window that was
+        not learned from shows why.
+        """
+        oldest = _bucket(now - min(hours * 3600, RETENTION))
+        result = []
+        for start in sorted(self._buckets):
+            update = self._buckets[start].get("update")
+            if start < oldest or update is None:
+                continue
+            touched = [
+                self._buckets[since]
+                for since in sorted(self._buckets)
+                if since < update["at"] and since + BUCKET > update["from"]
+            ]
+            entry: dict[str, Any] = {
+                "from": _iso(update["from"]),
+                "to": _iso(update["at"]),
+                "learned": update["learned"],
+                "residual": update["residual"],
+                "unexplained_heat": update["unexplained_heat"],
+            }
+            for name in _STATUSES:
+                seen: list[str] = []
+                for bucket in touched:
+                    seen += [s for s in bucket.get(name, []) if s not in seen]
+                entry[name] = seen or None
+            entry["paused"] = any(bucket.get("paused") for bucket in touched)
+            result.append(entry)
+        return result
+
+
+def _update(
+    start: float,
+    end: float,
+    learned: bool,
+    residual: float | None,
+    unexplained_heat: float | None,
+) -> dict[str, Any]:
+    """One closed estimator window, as kept in the bucket it ended in."""
+    return {
+        "from": float(start),
+        "at": float(end),
+        "learned": bool(learned),
+        "residual": None if residual is None else float(residual),
+        "unexplained_heat": (
+            None if unexplained_heat is None else float(unexplained_heat)
+        ),
+    }
 
 
 def accuracy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

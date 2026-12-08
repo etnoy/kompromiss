@@ -1,6 +1,7 @@
 """The supply water sensor, the learned model correction and floor heating in HA."""
 
 import asyncio
+import time
 from datetime import timedelta
 from importlib.util import find_spec
 
@@ -198,3 +199,46 @@ async def test_floor_heating_plans_the_slab_temperature(hass, hass_ws_client):
     assert len(result["plan"]) == 8
     # The slab is warmer than the room: it is what heats it.
     assert all(row["floor"] > row["indoor"] for row in result["plan"])
+
+
+async def test_floor_heating_keeps_the_slab_estimate_in_history(hass):
+    entry = await setup(hass, **{const.FLOOR_HEATING: True})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+
+    row = history(controller, 1)["rows"][-1]
+
+    assert row["floor"] == pytest.approx(
+        controller.planning.state.projected_floor_temperature[0]["temperature"]
+    )
+    assert row["floor"] > row["indoor"]
+    assert row["supply_status"] == ["no_sensor"]
+    assert row["reported_status"] == ["no_sensor"]
+
+
+async def test_history_shows_why_an_hour_was_not_learned(hass, freezer):
+    """Hot water all hour: the hour is skipped, and the history says so."""
+    freezer.move_to("2027-01-15T08:00:00+00:00")
+    entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    hass.states.async_set(SUPPLY, "75.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+
+    for _ in range(5):
+        freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert controller.planning.state.model_learning is False
+    rows = history(controller, 2)["rows"]
+    updated = [row for row in rows if row["residual"] is not None]
+    assert len(updated) == 1
+    assert updated[0]["unexplained_heat"] == 0.0
+    # The hour from 08:00 to 09:00 was skipped; the update is noted in the
+    # quarter it ended in, which no closed hour has touched yet.
+    assert [row["learned"] for row in rows[-5:]] == [False] * 4 + [None]
+    assert updated[0] is rows[-1]
+    assert rows[-2]["supply_status"] == ["warmer"]
+
+    (hour,) = controller.history.learning(time.time(), 2)
+    assert hour["learned"] is False
+    assert hour["supply_status"] == ["waiting", "warmer"]
