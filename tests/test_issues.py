@@ -1,0 +1,246 @@
+"""Faults reach Home Assistant's Repairs once they last, and leave when fixed."""
+
+from datetime import timedelta
+from importlib.util import find_spec
+
+import pytest
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import ServiceCall
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+
+from custom_components.kompromiss import const
+from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.issues import (
+    RULES,
+    Issue,
+    IssueTracker,
+    Severity,
+    active,
+)
+from custom_components.kompromiss.status import Report, Status
+from tests.helpers import INDOOR, OUTDOOR, mock_entry
+
+if find_spec("pytest_homeassistant"):
+    from pytest_homeassistant.common import async_fire_time_changed
+else:
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+DEVICE = "number.ohmigo_temperature_set"
+ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
+SWITCH = "switch.kompromiss_enabled"
+DELIVERY = ("output_unavailable", "output_failed", "reported_differs", "not_following")
+
+
+def keys(issues: list[Issue]) -> set[str]:
+    return {issue.key for issue in issues}
+
+
+def test_a_fault_is_shown_once_it_lasts():
+    tracker = IssueTracker()
+    fault = {"output_unavailable": {"entity": DEVICE}}
+
+    assert tracker.update(fault, 0) == []
+    assert tracker.update(fault, 599) == []
+    assert tracker.update(fault, 600) == [
+        Issue("output_unavailable", Severity.ERROR, {"entity": DEVICE})
+    ]
+
+
+def test_a_fault_that_clears_starts_over():
+    tracker = IssueTracker()
+    fault = {"plan_failed": {"error": "boom"}}
+
+    tracker.update(fault, 0)
+    assert tracker.update({}, 1000) == []
+    # Back again: the 30 minutes count from now, not from the first time.
+    assert tracker.update(fault, 1001) == []
+    assert tracker.update(fault, 1001 + 1799) == []
+    assert keys(tracker.update(fault, 1001 + 1800)) == {"plan_failed"}
+
+
+def test_each_fault_has_its_own_delay():
+    tracker = IssueTracker()
+    faults = {key: {} for key in RULES}
+
+    assert keys(tracker.update(faults, 0)) == {"reported_differs", "not_following"}
+    assert keys(tracker.update(faults, 10 * 60)) == {
+        "reported_differs",
+        "not_following",
+        "output_unavailable",
+        "output_failed",
+        "sensor_missing",
+    }
+    assert "plan_failed" in keys(tracker.update(faults, 30 * 60))
+    assert "prices_failed" not in keys(tracker.update(faults, 2 * 60 * 60 - 1))
+    shown = tracker.update(faults, 2 * 60 * 60)
+    assert keys(shown) == set(RULES)
+    severities = {issue.key: issue.severity for issue in shown}
+    assert severities["prices_failed"] is Severity.WARNING
+    assert severities["plan_failed"] is Severity.ERROR
+
+
+def test_status_reasons_become_issue_keys():
+    found = active(
+        [
+            Report(Status.ERROR, "error_outdoor_sensor", {"entity": OUTDOOR}),
+            Report(Status.ERROR, "error_indoor_sensor", {"entity": INDOOR}),
+            Report(Status.ERROR, "error_plan", {"entity": None}, "Solver failed"),
+            Report(
+                Status.ERROR,
+                "error_output_failed",
+                {"entity": DEVICE},
+                "Service not found",
+            ),
+            Report(
+                Status.ERROR,
+                "error_reported_differs",
+                {"value": 12.04, "expected": None},
+            ),
+            Report(Status.ERROR, "error_not_following"),
+            # Normal states never become issues.
+            Report(Status.WAITING, "waiting_prices", {"entity": None}),
+            Report(Status.PAUSED, "paused"),
+        ]
+    )
+
+    assert found == {
+        "sensor_missing": {"entity": f"{OUTDOOR}, {INDOOR}"},
+        "plan_failed": {"entity": "?", "error": "Solver failed"},
+        "output_failed": {"entity": DEVICE, "error": "Service not found"},
+        "reported_differs": {"value": "12.0", "expected": "?"},
+        "not_following": {},
+    }
+
+
+@pytest.fixture
+async def device(hass):
+    """A number entity whose set_value takes the value."""
+    assert await async_setup_component(hass, "number", {})
+
+    async def set_value(call: ServiceCall) -> None:
+        hass.states.async_set(call.data["entity_id"], call.data["value"], ATTRIBUTES)
+
+    hass.services.async_register("number", "set_value", set_value)
+    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
+
+
+async def setup(hass, **options):
+    hass.states.async_set(OUTDOOR, "-2.0")
+    hass.states.async_set(INDOOR, "20.5")
+    entry = mock_entry(**({const.PREDICTION_HORIZON: 8} | options))
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return entry
+
+
+def issue(hass, entry, key):
+    return ir.async_get(hass).async_get_issue(DOMAIN, f"{key}_{entry.entry_id}")
+
+
+async def wait(hass, freezer, minutes):
+    freezer.tick(timedelta(minutes=minutes))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_an_unavailable_device_is_reported_after_ten_minutes(
+    hass, device, freezer
+):
+    entry = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+
+    hass.states.async_set(DEVICE, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    await wait(hass, freezer, 5)
+    assert issue(hass, entry, "output_unavailable") is None
+
+    await wait(hass, freezer, 6)
+    found = issue(hass, entry, "output_unavailable")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.ERROR
+    assert found.translation_key == "output_unavailable"
+    assert found.translation_placeholders == {"entity": DEVICE}
+    assert not found.is_fixable
+
+    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
+    await hass.async_block_till_done()
+    assert issue(hass, entry, "output_unavailable") is None
+
+
+async def test_pausing_deletes_delivery_issues(hass, device, freezer):
+    entry = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+    hass.states.async_set(DEVICE, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    await wait(hass, freezer, 11)
+    assert issue(hass, entry, "output_unavailable") is not None
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": SWITCH}, blocking=True
+    )
+    await hass.async_block_till_done()
+    for key in DELIVERY:
+        assert issue(hass, entry, key) is None
+
+    # Still paused a while later, so nothing comes back.
+    await wait(hass, freezer, 11)
+    for key in DELIVERY:
+        assert issue(hass, entry, key) is None
+
+
+async def test_planning_only_has_no_delivery_issues(hass, freezer):
+    entry = await setup(hass)
+
+    await wait(hass, freezer, 11)
+    await wait(hass, freezer, 11)
+    assert not [
+        found for found in ir.async_get(hass).issues.values() if found.domain == DOMAIN
+    ]
+    for key in DELIVERY:
+        assert issue(hass, entry, key) is None
+
+
+async def test_a_missing_sensor_is_reported(hass, freezer):
+    hass.states.async_set(INDOOR, "20.5")
+    entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    await wait(hass, freezer, 11)
+    found = issue(hass, entry, "sensor_missing")
+    assert found is not None
+    assert found.translation_placeholders == {"entity": OUTDOOR}
+
+
+async def test_unloading_deletes_the_issues(hass, device, freezer):
+    entry = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+    hass.states.async_set(DEVICE, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    await wait(hass, freezer, 11)
+    assert issue(hass, entry, "output_unavailable") is not None
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert issue(hass, entry, "output_unavailable") is None
+
+
+async def test_removing_deletes_issues_left_from_before(hass):
+    entry = await setup(hass)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    # As if Home Assistant had restarted with the issue still in its registry.
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        f"plan_failed_{entry.entry_id}",
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="plan_failed",
+        translation_placeholders={"error": "boom"},
+    )
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert issue(hass, entry, "plan_failed") is None
