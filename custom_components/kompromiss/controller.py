@@ -10,7 +10,7 @@ in services/planning.py, which the entities and the panel read from through
 import asyncio
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import (
@@ -24,16 +24,22 @@ from homeassistant.core import (
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
+    async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
 
 from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
 from .history import PlanHistory, Sample
+from .issues import IssueTracker, active
 from .models import ElectricityPriceData, OutputCommand
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
 from .state import ControllerState
+from .status import problems
+
+# How often to check whether a fault has lasted long enough for Repairs.
+ISSUE_CHECK_INTERVAL = timedelta(seconds=60)
 
 
 def _price_at(prices: list[ElectricityPriceData], now: float) -> float | None:
@@ -71,6 +77,8 @@ class TemperatureController:
         )
         self._output = HeatPumpOutput(hass, repositories.heat_pump)
         self._output.on_error_change = self._notify_subscribers
+        self._issues = repositories.issues
+        self._issue_tracker = IssueTracker()
         self._regulation_lock = asyncio.Lock()
         self._started = False
         self._subscribers: list[Callable[[ControllerState], Any]] = []
@@ -111,6 +119,20 @@ class TemperatureController:
     async def _notify_subscribers(self) -> None:
         for callback in self._subscribers:
             callback(self.planning.state)
+        self._update_issues()
+
+    def _update_issues(self) -> None:
+        """Show the faults that have lasted in Home Assistant's Repairs."""
+        now = time.time()
+        found = active(problems(self, now))
+        self._issues.sync(self._issue_tracker.update(found, now))
+
+    async def _handle_issue_timer(self, _now: datetime) -> None:
+        self._update_issues()
+
+    def async_clear_issues(self) -> None:
+        """Remove this entry's Repairs issues, which nothing can resolve now."""
+        self._issues.clear()
 
     async def async_subscribe(self) -> None:
         """Track sensor changes and plan from readings already available in HA."""
@@ -130,6 +152,17 @@ class TemperatureController:
         # waiting for the next sensor change.
         if self._hass.state is not CoreState.running:
             self._listen("started", async_at_started(self._hass, self._async_started))
+        # A fault has to last before it shows in Repairs, and nothing else
+        # happens when it has lasted long enough.
+        self._listen(
+            "issues",
+            async_track_time_interval(
+                self._hass,
+                self._handle_issue_timer,
+                ISSUE_CHECK_INTERVAL,
+                cancel_on_shutdown=True,
+            ),
+        )
         await self._handle_state_change()
 
     def async_unsubscribe(self) -> None:

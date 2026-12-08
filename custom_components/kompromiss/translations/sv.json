@@ -149,5 +149,35 @@
         "name": "Aktiverad"
       }
     }
+  },
+  "issues": {
+    "output_unavailable": {
+      "title": "Kompromiss når inte värmepumpen",
+      "description": "{entity} har varit otillgänglig i mer än 10 minuter, så värmepumpen får inte planen.\n\nKontrollera att enheten har ström och är ansluten till Home Assistant. Det här ärendet försvinner när {entity} är tillgänglig igen."
+    },
+    "output_failed": {
+      "title": "Kompromiss kan inte ställa in värmepumpens temperatur",
+      "description": "Kunde inte ställa in {entity} på mer än 10 minuter, så värmepumpen får inte planen.\n\nFelet var: `{error}`\n\nKontrollera enheten och dess integration i Home Assistant. Home Assistants logg har detaljerna. Det här ärendet försvinner när {entity} tar emot ett värde igen."
+    },
+    "reported_differs": {
+      "title": "Värmepumpen läser fel utetemperatur",
+      "description": "Värmepumpen läser {value} °C ute men borde läsa {expected} °C, så den får inte planen.\n\nKontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren. Det här ärendet försvinner när de två stämmer överens."
+    },
+    "not_following": {
+      "title": "Värmepumpen får inte planen",
+      "description": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Den går på sin egen värmekurva.\n\nKontrollera att enheten är kopplad till värmepumpens ingång för utegivaren i stället för den riktiga givaren. Det här ärendet försvinner när framledningsvattnet följer planen."
+    },
+    "sensor_missing": {
+      "title": "En temperaturgivare för Kompromiss saknas",
+      "description": "{entity} finns inte, så Kompromiss kan inte planera och värmepumpen går på sin egen värmekurva.\n\nVälj en annan givare i [Kompromiss-panelen](/kompromiss), eller återställ integrationen som gav den."
+    },
+    "prices_failed": {
+      "title": "Kompromiss kan inte hämta elpriser",
+      "description": "Kunde inte hämta elpriser på mer än 2 timmar, så värmepumpen går på sin egen värmekurva.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."
+    },
+    "plan_failed": {
+      "title": "Kompromiss kan inte göra en plan",
+      "description": "Kunde inte göra en plan på mer än 30 minuter, så värmepumpen går på sin egen värmekurva.\n\nFelet var: `{error}`\n\nHome Assistants logg har detaljerna. Kontrollera inställningarna i [Kompromiss-panelen](/kompromiss) och rapportera felet om det kvarstår."
+    }
   }
 }

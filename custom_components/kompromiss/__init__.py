@@ -20,7 +20,7 @@ from .controller import TemperatureController
 from .history import PlanHistory, history_store
 from .indoor import entity_ids
 from .panel import async_register_panel, async_remove_panel
-from .repositories import LearnedHeatRepository, Repositories
+from .repositories import IssueRepository, LearnedHeatRepository, Repositories
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
 from .websocket_api import async_register_websocket_commands
 
@@ -169,6 +169,9 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         controller = hass.data[DOMAIN].pop(config_entry.entry_id, None)
         if controller:
             controller.async_unsubscribe()
+            # Kompromiss no longer watches for these faults, so nothing would
+            # delete them.
+            controller.async_clear_issues()
         async_remove_panel(hass, config_entry.entry_id)
     return unload_ok
 
@@ -177,3 +180,4 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
     async_remove_panel(hass, config_entry.entry_id, removing=True)
     await history_store(hass, config_entry.entry_id).async_remove()
     await LearnedHeatRepository(hass, config_entry.entry_id).async_remove()
+    IssueRepository(hass, config_entry.entry_id).clear()

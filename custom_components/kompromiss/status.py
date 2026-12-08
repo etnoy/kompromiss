@@ -115,15 +115,12 @@ _DIFFERENCES: Final = ("offset",)
 
 def report(controller: TemperatureController) -> Report:
     """Work out the status, most pressing first."""
-    if not (
-        controller.planning.outdoor_temperature_entity_id
-        and controller.planning.indoor_temperature_entity_ids
-    ):
+    if not _configured(controller):
         return Report(Status.SETUP, "setup")
     if not controller.planning.enabled:
         return Report(Status.PAUSED, "paused")
     if unready := _unready(controller):
-        return unready
+        return unready[0]
 
     state = controller.planning.state
     plan = state.simulated_outdoor_temperatures
@@ -146,13 +143,37 @@ def report(controller: TemperatureController) -> Report:
 
     if not controller.output.entity_id:
         return Report(Status.PLANNING_ONLY, f"planning_only_{direction}", values)
-    return _delivery_problem(controller) or Report(
-        Status.ACTIVE, f"active_{direction}", values
+    delivery = _delivery_problems(controller, time.time())
+    return next(iter(delivery), Report(Status.ACTIVE, f"active_{direction}", values))
+
+
+def problems(controller: TemperatureController, now: float) -> list[Report]:
+    """Every error at once, most pressing first.
+
+    `report` shows only one thing; this lists everything that needs fixing,
+    including a broken device while the plan still waits for something.
+    """
+    if not _configured(controller):
+        return []
+    found = [
+        unready for unready in _unready(controller) if unready.status is Status.ERROR
+    ]
+    # A paused heat pump is meant to follow the real outdoor temperature.
+    if controller.planning.enabled and controller.output.entity_id:
+        found += _delivery_problems(controller, now)
+    return found
+
+
+def _configured(controller: TemperatureController) -> bool:
+    return bool(
+        controller.planning.outdoor_temperature_entity_id
+        and controller.planning.indoor_temperature_entity_ids
     )
 
 
-def _unready(controller: TemperatureController) -> Report | None:
-    """The first thing the plan is still waiting for."""
+def _unready(controller: TemperatureController) -> list[Report]:
+    """What the plan is still waiting for or failed to get, in planning order."""
+    found = []
     for step in controller.readiness():
         if step["status"] == "done":
             continue
@@ -164,40 +185,49 @@ def _unready(controller: TemperatureController) -> Report | None:
             and len(controller.planning.indoor_temperature_entity_ids) > 1
         ):
             reason += "s"
-        return Report(
-            status,
-            reason,
-            {"entity": step["name"] or step["entity_id"]},
-            step["error"],
+        found.append(
+            Report(
+                status,
+                reason,
+                {"entity": step["name"] or step["entity_id"]},
+                step["error"],
+            )
         )
-    return None
+    return found
 
 
-def _delivery_problem(controller: TemperatureController) -> Report | None:
+def _delivery_problems(controller: TemperatureController, now: float) -> list[Report]:
     """Why the plan does not reach the heat pump, if it does not."""
+    found = []
     output = controller.output
     if output.error == "unavailable":
-        return Report(
-            Status.ERROR, "error_output_unavailable", {"entity": output.entity_id}
+        found.append(
+            Report(
+                Status.ERROR, "error_output_unavailable", {"entity": output.entity_id}
+            )
         )
-    if output.error:
-        return Report(
-            Status.ERROR,
-            "error_output_failed",
-            {"entity": output.entity_id},
-            output.error,
+    elif output.error:
+        found.append(
+            Report(
+                Status.ERROR,
+                "error_output_failed",
+                {"entity": output.entity_id},
+                output.error,
+            )
         )
 
     reported = controller.planning.reported
-    if reported.status(time.time()) is ReportedStatus.DIFFERS:
-        return Report(
-            Status.ERROR,
-            "error_reported_differs",
-            {"value": reported.value, "expected": reported.expected},
+    if reported.status(now) is ReportedStatus.DIFFERS:
+        found.append(
+            Report(
+                Status.ERROR,
+                "error_reported_differs",
+                {"value": reported.value, "expected": reported.expected},
+            )
         )
     if controller.planning.supply_status() is SupplyStatus.REAL_OUTDOOR:
-        return Report(Status.ERROR, "error_not_following")
-    return None
+        found.append(Report(Status.ERROR, "error_not_following"))
+    return found
 
 
 def summary(described: Report, language: str | None) -> str:

@@ -149,5 +149,35 @@
         "name": "Enabled"
       }
     }
+  },
+  "issues": {
+    "output_unavailable": {
+      "title": "Kompromiss cannot reach the heat pump",
+      "description": "{entity} has been unavailable for over 10 minutes, so the heat pump does not get the plan.\n\nCheck that the device has power and is connected to Home Assistant. This issue goes away once {entity} is available again."
+    },
+    "output_failed": {
+      "title": "Kompromiss cannot set the heat pump's temperature",
+      "description": "Could not set {entity} for over 10 minutes, so the heat pump does not get the plan.\n\nThe error was: `{error}`\n\nCheck the device and its integration in Home Assistant. The Home Assistant log has the details. This issue goes away once {entity} takes a value again."
+    },
+    "reported_differs": {
+      "title": "The heat pump reads the wrong outdoor temperature",
+      "description": "The heat pump reads {value} °C outside but should read {expected} °C, so it does not get the plan.\n\nCheck the wiring between the device and the heat pump's outdoor sensor input. This issue goes away once the two agree."
+    },
+    "not_following": {
+      "title": "The heat pump is not getting the plan",
+      "description": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. It runs on its own heat curve.\n\nCheck that the device is connected to the heat pump's outdoor sensor input in place of the real sensor. This issue goes away once the supply water follows the plan."
+    },
+    "sensor_missing": {
+      "title": "A Kompromiss temperature sensor is missing",
+      "description": "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve.\n\nChoose another sensor in the [Kompromiss panel](/kompromiss), or bring back the integration that provided it."
+    },
+    "prices_failed": {
+      "title": "Kompromiss cannot fetch electricity prices",
+      "description": "Could not fetch electricity prices for over 2 hours, so the heat pump runs on its own heat curve.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."
+    },
+    "plan_failed": {
+      "title": "Kompromiss cannot make a plan",
+      "description": "Could not make a plan for over 30 minutes, so the heat pump runs on its own heat curve.\n\nThe error was: `{error}`\n\nThe Home Assistant log has the details. Check the settings in the [Kompromiss panel](/kompromiss), and report the error if it stays."
+    }
   }
 }

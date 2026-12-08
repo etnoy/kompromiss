@@ -60,7 +60,7 @@ def test_dist_ships_the_panel_catalogs():
 @pytest.mark.parametrize("language", LANGUAGES)
 async def test_home_assistant_loads_the_catalogs(hass, language):
     english = load("integration", "en")
-    for category in ("config", "options", "entity"):
+    for category in ("config", "options", "entity", "issues"):
         loaded = await async_get_translations(hass, language, category, {DOMAIN})
         expected = {
             f"component.{DOMAIN}.{key}"
