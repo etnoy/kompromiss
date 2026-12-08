@@ -134,7 +134,9 @@
       />
       <span>
         {label}
-        <small id="{id}-help" class="hint">{help}</small>
+        {#if help}
+          <small id="{id}-help" class="hint">{help}</small>
+        {/if}
       </span>
     </label>
   </div>
@@ -169,7 +171,9 @@
     {#if error !== null}
       <small id="{id}-error" class="error">{error}</small>
     {/if}
-    <small id="{id}-help" class="hint">{help}</small>
+    {#if help}
+      <small id="{id}-help" class="hint">{help}</small>
+    {/if}
   </div>
 {:else if definition.kind === "sensors"}
   <IndoorSensorsField
@@ -299,7 +303,9 @@
     {#if error !== null}
       <small id="{id}-error" class="error">{error}</small>
     {/if}
-    <small id="{id}-help" class="hint">{help}</small>
+    {#if help}
+      <small id="{id}-help" class="hint">{help}</small>
+    {/if}
   </div>
 {:else}
   <div class="kmp-field" class:changed class:invalid={error !== null}>

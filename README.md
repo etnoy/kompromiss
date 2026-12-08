@@ -11,53 +11,46 @@ Kompromiss is experimental and you use it at your own risk. An incorrect setup c
 Your heating will also depend on Home Assistant and on the device that feeds the heat pump. Kompromiss sends the real outdoor temperature when it has no plan and when Home Assistant shuts down cleanly, but it cannot do anything if Home Assistant crashes or the device loses its connection. Find out what your device does then, and keep an eye on the indoor temperature.
 
 # Features
-* Sophisticated temperature control thanks to using an Model Predictive Control (MPC) algorithm
-* Simulation of outdoor temperature to control heater
-* By default: heat regulation in order to stabilize indoor temperature
-* If enabled, plans around electricity prices and moves heat to cheap hours. Prices come from a source you choose in the panel: a price area of the official Nord Pool integration, the official Tibber integration, or any sensor that keeps today's and tomorrow's prices in its attributes (Nordpool from HACS, Energi Data Service, ENTSO-e and similar). Kompromiss never picks a source on its own. Prices per hour, half hour or quarter hour all work, in kronor, öre, euro or cents per kWh or MWh: the unit is read from the source and the prices are converted to the currency per kWh. Prices are placed by their timestamps, so a missing hour or the repeated hour when the clocks go back cannot shift them, and the plan never runs on a made-up price for a gap. While prices are missing, or cover fewer than eight hours ahead, the plan aims for comfort alone, as with price planning off, and turns back to prices once the source has them again. The plan prices electricity, not heat: from the heat curve it knows how warm the supply water gets for what it sends, and counts heat made at warm supply water as dearer, since a heat pump makes less heat per kWh of electricity then (about 1.6 times the electricity at 55 °C as at 35 °C)
-* One slider from comfort to savings. At comfort the plan holds the target and ignores prices; towards savings it lets the house drift within the allowed range to heat when electricity is cheap, and at the savings end uses that range freely. On a typical day of Nordic prices the middle saves a few percent and the savings end a fifth or more, depending on how slow the house is
-* Learns the house instead of asking for it. There is no thermal resistance, thermal mass or heat pump power to enter: the model has two temperatures, the radiators or floor and the rooms, linked by four rates, and starts from a typical house with radiators or with floor heating. Every six hours it fits the rates to up to a month of history, and uses the fit only if it forecasts the indoor temperature better than the typical house. The more history, and the more what the heat pump was told varied, the better the fit
-* Earns its control. At first the plan may move what the heat pump is told only a few degrees from the real outdoor temperature. As its own forecasts six hours ahead beat assuming nothing changes, over the last week, that grows, until the plan has the whole range. While it has little to learn from, it nudges the heat up and down a little, a few degrees for a few hours at a time, so the fit gets the data it needs. Turn off "Grow into control" under Settings, Planner to give the plan the whole range at once
-* Plans from one or more indoor sensors. With several, it follows their median, so a room warmed by the sun or a fireplace does not turn down the heat for the whole house. With three or more, one odd room cannot move the reading at all. `sensor.kompromiss_indoor_temperature` shows the median, with each sensor's reading in its `sensors` attribute and any more than 1.5 °C from the median in `outliers`
-* Keeps every room above the lowest allowed, not only the median. Add only rooms you want warm. When one stays below it for 30 minutes, Kompromiss stops holding back heat, so the heat pump gives at least what its own heat curve gives, until every room is 0.3 °C above it again. It may still boost. `binary_sensor.kompromiss_room_below_lowest_allowed` is on meanwhile, with the rooms in its `rooms` attribute, and Home Assistant shows a notification. An indoor sensor that stops reporting for 30 minutes shows up in Repairs, since its room is no longer watched
-* Tracks warming the model does not explain (sun, people, cooking, an open window) with a Kalman filter on the indoor readings, so a model that is a little off does not leave the house off target. It starts by assuming the house is in balance with what the heat pump does on its own. What it has learned is kept over restarts, and a button under Settings, House model in the panel starts over
-* Optional supply water sensor, recommended: the model learns from the supply water the heat pump really made, fits the heat pump's curve from it, and between fits corrects the curve by what the sensor shows, so a heat curve setting that is off does not overheat the house. It also checks that the heat pump follows what Kompromiss sends. Supply far above what the heat pump aims for is hot water and is not taken for heat the rooms got
-* Knows the warmest supply water the heat pump makes (55 °C by default, under Settings, Heat pump). From the heat curve it works out the outdoor temperature where the curve reaches that, and sends nothing colder, so the plan never counts on heat that only the electric add-on heater, or nothing, would deliver. When it really is colder outside, it may still send the real temperature, so it never gives less heat than the heat pump would on its own. Set the heat curve's slope and its value at 0 °C to match the heat pump for this to be right
-* Optional heating setpoint sensor: many heat pumps report the supply temperature they aim for. With it, Kompromiss judges the supply water against that setpoint instead of its own heat curve setting, tells a heat pump at its limit from one that does not get the temperature sent, and shows the setpoint in the supply water chart next to the measured supply and the heat curve
-* Sets a number entity, such as an Ohmigo Ohm on WiFi in place of the heat pump's outdoor sensor, after every plan. Without a plan, and when Home Assistant shuts down, it sets the real outdoor temperature instead. It repeats the value every 60 seconds, so the Ohmigo's safety timer (900 seconds by default) runs out only if the commands stop
-* Optionally reads the outdoor temperature the heat pump reports and warns when it stays more than 1 °C from what was sent for 10 minutes
+Kompromiss plans the heating hours ahead with model predictive control, and steers the heat pump by changing the outdoor temperature it reads.
+
+* One slider from comfort to savings. At comfort the plan holds the target and ignores prices. Towards savings it lets the house drift within the allowed range to heat when electricity is cheap. On a typical day of Nordic prices the middle saves a few percent and the savings end a fifth or more, depending on how slow the house is
+* Learns the house from its history, so there are no thermal properties to enter. The model starts from a typical house with radiators or floor heating and refits every six hours to up to a month of history. A fit is used only if it forecasts the indoor temperature better than the typical house
+* Earns its control. At first the plan may send only a few degrees from the real outdoor temperature. The range grows as its six-hour forecasts beat assuming nothing changes. While there is little to learn from, it nudges the heat up and down a few degrees for a few hours at a time. Turn off "Grow into control" under Settings, Planner to give the plan the whole range at once
+* Tracks warming the model does not explain, such as sun, people or an open window, with a Kalman filter on the indoor readings. What it has learned survives restarts. "Forget and start over" under Settings, House model clears it
+* Plans around electricity prices from the official Nord Pool or Tibber integration, or any sensor with today's and tomorrow's prices in its attributes (Nordpool from HACS, Energi Data Service, ENTSO-e and similar). Prices per hour or quarter hour, per kWh or MWh, in any currency all work. With fewer than eight hours of prices, the plan aims for comfort alone. Heat at warm supply water counts as dearer, since the heat pump makes less heat per kWh then
+* Follows the median of one or more indoor sensors. With three or more, one room warmed by the sun or a fire cannot move it. `sensor.kompromiss_indoor_temperature` shows the median, with each reading in its `sensors` attribute and any more than 1.5 °C off in `outliers`
+* Keeps every room above the lowest allowed. When one stays below it for 30 minutes, Kompromiss stops holding back heat until every room is 0.3 °C above it again. `binary_sensor.kompromiss_room_below_lowest_allowed` is on meanwhile, with the rooms in its `rooms` attribute. An indoor sensor that stops reporting for 30 minutes shows up in Repairs
+* A supply water sensor is optional but recommended. The model learns the heat pump's real curve from it, so a heat curve setting that is off does not overheat the house. Supply far above what the heat pump aims for is taken as hot water
+* Never sends colder than where the heat curve reaches the warmest supply water (55 °C by default), so the plan does not count on the electric add-on heater. Set the heat curve's slope and value at 0 °C to match the heat pump
+* An optional heating setpoint sensor tells a heat pump at its limit from one that ignores the sent temperature
+* Sets a number entity, such as an Ohmigo Ohm on WiFi, after every plan and every 60 seconds, so the Ohmigo's safety timer runs out only if Home Assistant stops sending. Without a plan, and when Home Assistant shuts down, it sends the real outdoor temperature
+* Optionally reads the outdoor temperature the heat pump reports and warns when it stays more than 1 °C off for 10 minutes
 
 # Roadmap ideas
 * Easy for developers to add their own control algorithms
 
 # Requirements
 * Home Assistant 2026.1 or newer
-* A device that stands in for the heat pump's outdoor sensor and shows up in Home Assistant as a number entity, such as an Ohmigo Ohm on WiFi
 * HACS
-* For price planning: the official Nord Pool or Tibber integration, or a price sensor such as Nordpool from HACS or Energi Data Service
-* Outdoor temperature sensor available in HA
-* One or more indoor temperature sensors available in HA
+* A device in place of the heat pump's outdoor sensor that shows up as a number entity, such as an Ohmigo Ohm on WiFi
+* An outdoor temperature sensor and one or more indoor temperature sensors
+* For price planning: the official Nord Pool or Tibber integration, or a price sensor
 
 # Installation
-* Add the repository to HACS
-* Download the integration from HACS
+* Add the repository to HACS and download the integration
 * Add the integration to Home Assistant
-* Open Kompromiss from the integration's page under Settings, Devices & services, and choose your outdoor sensor and one or more indoor sensors
+* Open Kompromiss from its page under Settings, Devices & services, and choose your sensors
 * Watch the plan for a while. When you trust it, choose your device under Settings, Heat pump input
 
 # Admin panel
-Kompromiss adds an admin page that opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The first time it opens, it asks for the outdoor sensor and one or more indoor sensors, listing each sensor with its current reading. With several indoor sensors, the forecast view shows them on one scale with a line at the median the plan follows. Until the first plan is ready, it shows what Kompromiss is still waiting for. The forecast view shows the plan for the coming hours: the indoor temperature it expects, the outdoor temperature it sends to the heat pump next to the measured one, the heat output, and electricity prices when price planning is on. The settings view edits the same options as the integration's configure dialog and checks each value before saving.
-
-The forecast view also looks back. Left of "now", the chart shows the measured indoor temperature next to what a plan made one, three or six hours earlier expected for the same moment, with the difference filled in. The other panels continue to the left as well: what the heat pump was told, the heat the model estimates that gave, the price and the outdoor temperature. Above the chart, one sentence says how far off the forecasts were over the last 24 hours and whether the house tended to end up warmer or colder. It also says how far off assuming the temperature stays put would have been: the forecasts have to beat that to earn the plan more control. Plans made while Kompromiss was paused are left out, because the heat pump never got them. Kompromiss keeps a month of history in Home Assistant's `.storage` folder, so it survives a restart and the house can be fitted to it.
+The panel opens from the integration's page under Settings, Devices & services. It has no sidebar entry. The forecast view shows the plan: the expected indoor temperature, the temperature sent to the heat pump, the heat, and prices. Left of now it shows what happened, with the measured indoor temperature next to what a plan made one, three or six hours earlier expected. Plans made while paused are left out. A month of history is kept in Home Assistant's `.storage` folder.
 
 # Dashboard
-Three entities tell you what Kompromiss is doing without opening the panel:
+* `sensor.kompromiss_status` is Active, Planning only (no device chosen), Paused, Waiting, Not set up or Error. Its `reason` attribute names the cause, such as `error_output_unavailable`, and `detail` holds any error text. `note` is `no_prices` while prices are missing
+* `sensor.kompromiss_summary` says the same in a sentence, in English or Swedish
+* `switch.kompromiss_enabled` pauses Kompromiss. While off, the heat pump gets the real outdoor temperature. The switch survives restarts
 
-* `sensor.kompromiss_status` is one of Active, Planning only (no device chosen), Paused, Waiting, Not set up or Error. Its `reason` attribute names the cause, such as `error_output_unavailable`, `detail` holds the error text when there is one, and `note` is `no_prices` while price control is on but prices are missing and the plan aims for comfort alone. Use it in automations, for example to notify you on Error.
-* `sensor.kompromiss_summary` says the same in a sentence, such as "Holding back heating by 13.3 degrees. The heat pump is told it is 19.0 °C outside. It is really 5.7 °C." It follows Home Assistant's language (English or Swedish).
-* `switch.kompromiss_enabled` pauses Kompromiss. While it is off, Kompromiss keeps planning, but the heat pump gets the real outdoor temperature and runs on its own heat curve. The switch keeps its position across restarts.
-
-Kompromiss also comes with its own card. Look for Kompromiss in the card picker, or add it in YAML:
+Kompromiss has its own card. Look for it in the card picker, or add it in YAML:
 
 ```yaml
 type: custom:kompromiss-card
@@ -68,11 +61,9 @@ hours: 12
 history_hours: 3
 ```
 
-The card says whether Kompromiss holds back or boosts heating, and by how much. It shows the real outdoor temperature next to the one sent to the heat pump and the indoor temperature against your target. Below that are two small charts: the planned heating adjustment for the next hours, and the electricity price coloured by whether it is above or below the average. To the left of now the adjustment chart shows what was sent, and the card says how close the indoor temperature stayed to the forecast made three hours earlier. Admins also get a link to the panel. To pause Kompromiss, use its switch entity.
+The card shows the heating adjustment, the outdoor and sent temperatures, the indoor temperature against the target, and small charts of the plan and the price. It reads from `kompromiss/overview`, the one websocket command open to users who are not admins. That command is read-only and sends nothing the entities and the price source do not already show. Refresh the browser once after installing or updating.
 
-The card gets its data from `kompromiss/overview`, the one websocket command that users who are not admins may use. It is read-only and sends only what the entities above and the price source already shows every user: temperatures, the plan, prices and the status. The panel's other commands, which read and change settings, stay admin-only. Refresh the browser once after installing or updating Kompromiss so the card loads.
-
-To build the same overview from Home Assistant's own cards:
+Or build an overview from Home Assistant's own cards:
 
 ```yaml
 type: vertical-stack
@@ -88,17 +79,17 @@ cards:
 ```
 
 # Diagnostics
-To get help tuning Kompromiss or finding a fault, download its diagnostics: open Kompromiss under Settings, Devices & services, open the menu (⋮) and choose Download diagnostics. The JSON file holds what someone without access to your Home Assistant needs:
+Download diagnostics from the menu (⋮) on Kompromiss's page under Settings, Devices & services. The file holds:
 
-* every setting with its default and range, and figures worked out from them, such as where the heat curve reaches the warmest supply water
-* the status, current faults and Repairs issues
-* what the panel shows now: the plan, the readings, and the supply water and reported temperature checks
-* what was learned: the house's four rates and what they mean (how far the rooms follow the supply water, how fast the radiators or floor and the house respond), the supply curve and where it came from, the filter's estimates, the trust the forecasts earned and how far the plan may move the heat pump
-* the last 48 hours of history, with the forecasts made 1, 3 and 6 hours ahead and how far off they were against assuming no change, and the whole month as compact columns. `scripts/replay.py` fits the house to such a file outside Home Assistant, to see what Kompromiss would learn from it
-* with a heating setpoint sensor, the heat curve fitted to the setpoint the heat pump reported over that history, to compare with the heat curve setting
-* the state of every entity Kompromiss reads or sets, and of its own
+* every setting with its default and range
+* the status, faults and Repairs issues
+* what the panel shows now
+* what was learned: the house's four rates and what they mean, the supply curve and its source, the filter's estimates and the trust the forecasts earned
+* the last 48 hours of history with the 1, 3 and 6 hour forecasts, and the whole month as compact columns. `scripts/replay.py` fits the house to such a file outside Home Assistant
+* with a heating setpoint sensor, the heat curve fitted to the setpoint
+* the state of every entity Kompromiss reads or sets
 
-The file starts with a guide that explains the model, each setting and how to read the rest, so you can hand it as it is to an AI assistant and ask it to suggest better settings or to explain what goes wrong. It contains your entity IDs and names, but not your location or any password or token.
+It starts with a guide to the model and the settings, so you can hand it to an AI assistant as is. It contains your entity IDs and names, but not your location, passwords or tokens.
 
 # Compatibility
 Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.

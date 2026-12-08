@@ -307,7 +307,9 @@
       >
         <header>
           <h2 id="kmp-group-{group}-title">{groupTitle(group)}</h2>
-          <p>{groupHelp(group)}</p>
+          {#if groupHelp(group)}
+            <p>{groupHelp(group)}</p>
+          {/if}
         </header>
         <div class="kmp-fields">
           {#each inGroup(definitions, group) as definition (definition.key)}

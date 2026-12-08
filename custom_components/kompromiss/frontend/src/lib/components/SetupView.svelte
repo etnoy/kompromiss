@@ -180,7 +180,6 @@
 
 <section class="kmp-checklist kmp-setup" aria-labelledby="kmp-setup-title">
   <h2 id="kmp-setup-title">{t("setup_title")}</h2>
-  <p class="kmp-checklist-intro">{t("setup_intro")}</p>
 
   {#if loadError}
     <p class="error">{t("setup_load_failed", { error: loadError })}</p>

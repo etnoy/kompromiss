@@ -567,7 +567,6 @@
           ? t("chart_label_history", { past: pastHours, hours })
           : t("chart_label", { hours })}
       </h2>
-      <small>{t("chart_hint")}</small>
     </div>
     {@render tools?.()}
   </header>

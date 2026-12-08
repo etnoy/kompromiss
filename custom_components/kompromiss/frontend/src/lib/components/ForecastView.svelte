@@ -4,7 +4,6 @@
   import ForecastTable from "./ForecastTable.svelte";
   import IndoorVote from "./IndoorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
-  import { adjustment } from "../chart.js";
   import {
     formatClock,
     formatCountdown,
@@ -214,7 +213,7 @@
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
   }
 
-  // The value sent to the heat pump wears the colour of the adjustment panel.
+  // The adjustment wears the colour of the adjustment panel.
   const sentMark = $derived.by(() => {
     if (heroKey === "hero_colder") {
       return "more";
@@ -328,7 +327,10 @@
   // Where the weather is heading, when the plan follows a forecast.
   const trend = $derived(forecastTrend(snapshot.plan));
 
-  const trendParts = $derived(trend ? parts(t(`forecast_${trend.kind}`)) : []);
+  // A steady forecast is plain from the chart; only a change gets a sentence.
+  const trendParts = $derived(
+    trend && trend.kind !== "steady" ? parts(t(`forecast_${trend.kind}`)) : [],
+  );
 
   const planHours = $derived(
     Math.round(
@@ -342,13 +344,9 @@
   const indoorParts = $derived(parts(t("hero_indoor")));
 
   const values = $derived<Record<string, { text: string; mark: string }>>({
-    "{sent}": {
-      text: formatTemperature(now.simulated_outdoor, locale),
+    "{offset}": {
+      text: formatTemperature(Math.abs(now.offset ?? 0), locale),
       mark: sentMark,
-    },
-    "{actual}": {
-      text: formatTemperature(now.outdoor, locale),
-      mark: "measured",
     },
     "{indoor}": { text: formatTemperature(now.indoor, locale), mark: "indoor" },
     "{target}": { text: formatTemperature(target, locale), mark: "" },
@@ -382,15 +380,15 @@
   <section class="kmp-hero" aria-live="polite">
     <p>{@render sentence(heroParts)}</p>
     <p>{@render sentence(indoorParts)}</p>
-    {#if trend && !paused}
+    {#if trendParts.length > 0 && !paused}
       <p>{@render sentence(trendParts)}</p>
     {/if}
   </section>
 
   <dl class="kmp-facts">
     <div>
-      <dt>{t("fact_change")}</dt>
-      <dd>{formatSigned(adjustment(now.offset), locale)}&nbsp;°C</dd>
+      <dt>{t("fact_outdoor")}</dt>
+      <dd>{formatTemperature(now.outdoor, locale)}</dd>
     </div>
     <div>
       <dt>{t("fact_heat")}</dt>
@@ -438,7 +436,7 @@
         {t("fact_not_solved")}
       {/if}
       {#if nextPlan}
-        <span class="kmp-next" title={t("fact_next_help")}>{nextPlan}</span>
+        <span class="kmp-next">{nextPlan}</span>
       {/if}
     </p>
   </dl>
@@ -524,7 +522,6 @@
       {:else if accuracyText}
         <p class="kmp-accuracy">
           {accuracyText}
-          <small>{t("accuracy_help")}</small>
         </p>
       {/if}
     {/snippet}

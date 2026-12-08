@@ -662,14 +662,8 @@ nav button[aria-current="page"]:not(:disabled):hover,
   letter-spacing: -0.01em;
 }
 
-.kmp-checklist-intro {
-  margin: 0.5rem 0 2rem;
-  color: var(--text-color-kumo-subtle);
-  font-size: 1.0625rem;
-}
-
 .kmp-checklist ol {
-  margin: 0;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }

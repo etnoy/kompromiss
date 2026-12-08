@@ -86,7 +86,6 @@
 
 <section class="kmp-checklist" aria-labelledby="kmp-checklist-title">
   <h2 id="kmp-checklist-title">{t("checklist_title")}</h2>
-  <p class="kmp-checklist-intro">{t("checklist_intro")}</p>
 
   <ol aria-live="polite">
     {#each items as item (item.step.step)}
