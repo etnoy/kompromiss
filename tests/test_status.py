@@ -133,6 +133,46 @@ async def test_an_unavailable_device_is_an_error(hass, device):
     )
 
 
+async def test_without_prices_the_plan_runs_for_comfort(hass):
+    # No price source is chosen, so no prices can be fetched.
+    await setup(hass, **{const.ELECTRICITY_PRICE_ENABLED: True})
+
+    status = hass.states.get(STATUS)
+    assert status.state == Status.PLANNING_ONLY
+    assert status.attributes["note"] == "no_prices"
+    assert hass.states.get(SUMMARY).state.endswith(
+        "Electricity prices are missing, so the plan aims for comfort alone "
+        "until they are back."
+    )
+
+
+async def test_with_price_control_off_there_is_no_price_note(hass):
+    await setup(hass)
+
+    assert hass.states.get(STATUS).attributes["note"] is None
+    assert "prices" not in hass.states.get(SUMMARY).state
+
+
+def test_the_summary_says_when_prices_are_missing():
+    report = Report(
+        Status.ACTIVE,
+        "active_same",
+        {"actual": -5.7},
+        note="no_prices",
+    )
+
+    assert summary(report, "en") == (
+        "Heating as usual. The heat pump gets the real outdoor temperature, "
+        "-5.7 °C. Electricity prices are missing, so the plan aims for comfort "
+        "alone until they are back."
+    )
+    assert summary(report, "sv") == (
+        "Värmer som vanligt. Värmepumpen får den verkliga utetemperaturen, "
+        "−5,7 °C. Elpriserna saknas, så planen siktar bara på komfort tills de "
+        "finns igen."
+    )
+
+
 def test_summary_follows_the_language():
     report = Report(
         Status.ACTIVE, "active_less", {"sent": 19.0, "actual": -5.7, "offset": 24.7}

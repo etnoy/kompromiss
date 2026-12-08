@@ -99,7 +99,7 @@ def test_status_reasons_become_issue_keys():
             ),
             Report(Status.ERROR, "error_not_following"),
             # Normal states never become issues.
-            Report(Status.WAITING, "waiting_prices", {"entity": None}),
+            Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
         ]
     )
@@ -211,6 +211,21 @@ async def test_a_missing_sensor_is_reported(hass, freezer):
     found = issue(hass, entry, "sensor_missing")
     assert found is not None
     assert found.translation_placeholders == {"entity": OUTDOOR}
+
+
+async def test_missing_prices_are_reported_after_two_hours(hass, freezer):
+    # No price source is chosen, so no prices can be fetched. The plan carries
+    # on for comfort alone, but the price source still needs fixing.
+    entry = await setup(hass, **{const.ELECTRICITY_PRICE_ENABLED: True})
+
+    await wait(hass, freezer, 60)
+    await wait(hass, freezer, 59)
+    assert issue(hass, entry, "prices_failed") is None
+
+    await wait(hass, freezer, 2)
+    found = issue(hass, entry, "prices_failed")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.WARNING
 
 
 async def test_unloading_deletes_the_issues(hass, device, freezer):

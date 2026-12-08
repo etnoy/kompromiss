@@ -438,6 +438,9 @@
   {#if snapshot.model.learning === false && !supplyNote}
     <p class="kmp-check" role="status">{t("model_paused")}</p>
   {/if}
+  {#if snapshot.price.enabled && snapshot.price.followed === false}
+    <p class="kmp-check" role="status">{t("prices_missing_plan")}</p>
+  {/if}
 
   <ForecastChart
     plan={snapshot.plan}

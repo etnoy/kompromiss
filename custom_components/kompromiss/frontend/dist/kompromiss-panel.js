@@ -12876,7 +12876,7 @@ var root_64 = from_html(
 );
 var root_73 = from_html(`<p class="kmp-accuracy"> <small> </small></p>`);
 var root_83 = from_html(
-  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p> <!></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!>`,
+  `<section class="kmp-hero" aria-live="polite"><p><!></p> <p><!></p> <!></section> <dl class="kmp-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!> <!> <!> <p class="kmp-solved"><!> <!></p></dl> <!> <!> <!> <!> <!> <!> <!> <!>`,
   1,
 );
 var root_93 = from_html(`<!> <div class="kmp-footnote"><!></div>`, 1);
@@ -13173,7 +13173,7 @@ function ForecastView($$anchor, $$props) {
   var fragment_3 = root_93();
   var node_2 = first_child(fragment_3);
   {
-    var consequent_14 = ($$anchor2) => {
+    var consequent_15 = ($$anchor2) => {
       var fragment_4 = root_83();
       var section = first_child(fragment_4);
       var p = child(section);
@@ -13415,11 +13415,30 @@ function ForecastView($$anchor, $$props) {
       }
       var node_16 = sibling(node_15, 2);
       {
+        var consequent_11 = ($$anchor3) => {
+          var p_8 = root_44();
+          var text_21 = only_child(p_8, true);
+          template_effect(
+            ($0) => set_text(text_21, $0),
+            [() => $$props.t("prices_missing_plan")],
+          );
+          append($$anchor3, p_8);
+        };
+        if_block(node_16, ($$render) => {
+          if (
+            $$props.snapshot.price.enabled &&
+            $$props.snapshot.price.followed === false
+          )
+            $$render(consequent_11);
+        });
+      }
+      var node_17 = sibling(node_16, 2);
+      {
         const tools = ($$anchor3) => {
           var div_6 = root_64();
           var div_7 = child(div_6);
           var span_2 = child(div_7);
-          var text_21 = only_child(span_2, true);
+          var text_22 = only_child(span_2, true);
           var div_8 = sibling(span_2, 2);
           each(
             div_8,
@@ -13428,7 +13447,7 @@ function ForecastView($$anchor, $$props) {
             (hours) => hours,
             ($$anchor4, hours) => {
               var button = root_54();
-              var text_22 = only_child(button, true);
+              var text_23 = only_child(button, true);
               template_effect(
                 ($02) => {
                   set_attribute2(
@@ -13436,7 +13455,7 @@ function ForecastView($$anchor, $$props) {
                     "aria-pressed",
                     get(pastHours) === hours,
                   );
-                  set_text(text_22, $02);
+                  set_text(text_23, $02);
                 },
                 [
                   () =>
@@ -13453,7 +13472,7 @@ function ForecastView($$anchor, $$props) {
           reset(div_7);
           var div_9 = sibling(div_7, 2);
           var span_3 = child(div_9);
-          var text_23 = only_child(span_3, true);
+          var text_24 = only_child(span_3, true);
           var div_10 = sibling(span_3, 2);
           each(
             div_10,
@@ -13462,11 +13481,11 @@ function ForecastView($$anchor, $$props) {
             (hours) => hours,
             ($$anchor4, hours) => {
               var button_1 = root_54();
-              var text_24 = only_child(button_1, true);
+              var text_25 = only_child(button_1, true);
               template_effect(
                 ($02) => {
                   set_attribute2(button_1, "aria-pressed", get(lead) === hours);
-                  set_text(text_24, $02);
+                  set_text(text_25, $02);
                 },
                 [() => $$props.t("history_hours", { hours })],
               );
@@ -13476,15 +13495,15 @@ function ForecastView($$anchor, $$props) {
           );
           reset(div_10);
           var span_4 = sibling(div_10, 2);
-          var text_25 = only_child(span_4, true);
+          var text_26 = only_child(span_4, true);
           reset(div_9);
           reset(div_6);
           template_effect(
             ($02, $12, $2, $3) => {
-              set_text(text_21, $02);
-              set_text(text_23, $12);
+              set_text(text_22, $02);
+              set_text(text_24, $12);
               set_attribute2(div_10, "aria-label", $2);
-              set_text(text_25, $3);
+              set_text(text_26, $3);
             },
             [
               () => $$props.t("history_past"),
@@ -13497,38 +13516,38 @@ function ForecastView($$anchor, $$props) {
         };
         const lede = ($$anchor3) => {
           var fragment_7 = comment();
-          var node_17 = first_child(fragment_7);
+          var node_18 = first_child(fragment_7);
           {
-            var consequent_11 = ($$anchor4) => {
-              var p_8 = root_44();
-              var text_26 = only_child(p_8, true);
+            var consequent_12 = ($$anchor4) => {
+              var p_9 = root_44();
+              var text_27 = only_child(p_9, true);
               template_effect(
-                ($02) => set_text(text_26, $02),
+                ($02) => set_text(text_27, $02),
                 [
                   () =>
                     $$props.t("history_failed", { error: get(historyError) }),
                 ],
               );
-              append($$anchor4, p_8);
+              append($$anchor4, p_9);
             };
-            var consequent_12 = ($$anchor4) => {
-              var p_9 = root_73();
-              var text_27 = child(p_9);
-              var small = sibling(text_27);
-              var text_28 = only_child(small, true);
-              reset(p_9);
+            var consequent_13 = ($$anchor4) => {
+              var p_10 = root_73();
+              var text_28 = child(p_10);
+              var small = sibling(text_28);
+              var text_29 = only_child(small, true);
+              reset(p_10);
               template_effect(
                 ($02) => {
-                  set_text(text_27, `${get(accuracyText) ?? ""} `);
-                  set_text(text_28, $02);
+                  set_text(text_28, `${get(accuracyText) ?? ""} `);
+                  set_text(text_29, $02);
                 },
                 [() => $$props.t("accuracy_help")],
               );
-              append($$anchor4, p_9);
+              append($$anchor4, p_10);
             };
-            if_block(node_17, ($$render) => {
-              if (get(historyError)) $$render(consequent_11);
-              else if (get(accuracyText)) $$render(consequent_12, 1);
+            if_block(node_18, ($$render) => {
+              if (get(historyError)) $$render(consequent_12);
+              else if (get(accuracyText)) $$render(consequent_13, 1);
             });
           }
           append($$anchor3, fragment_7);
@@ -13537,7 +13556,7 @@ function ForecastView($$anchor, $$props) {
         let $1 = user_derived(
           () => $$props.snapshot.price.source?.currency ?? null,
         );
-        ForecastChart(node_16, {
+        ForecastChart(node_17, {
           get plan() {
             return $$props.snapshot.plan;
           },
@@ -13582,9 +13601,9 @@ function ForecastView($$anchor, $$props) {
           $$slots: { tools: true, lede: true },
         });
       }
-      var node_18 = sibling(node_16, 2);
+      var node_19 = sibling(node_17, 2);
       {
-        var consequent_13 = ($$anchor3) => {
+        var consequent_14 = ($$anchor3) => {
           IndoorVote($$anchor3, {
             get readings() {
               return $$props.snapshot.indoor_sensors;
@@ -13600,16 +13619,16 @@ function ForecastView($$anchor, $$props) {
             },
           });
         };
-        if_block(node_18, ($$render) => {
+        if_block(node_19, ($$render) => {
           if (
             $$props.snapshot.indoor_sensors.length > 1 &&
             get(now).indoor !== null
           )
-            $$render(consequent_13);
+            $$render(consequent_14);
         });
       }
-      var node_19 = sibling(node_18, 2);
-      ForecastTable(node_19, {
+      var node_20 = sibling(node_19, 2);
+      ForecastTable(node_20, {
         get plan() {
           return $$props.snapshot.plan;
         },
@@ -13665,15 +13684,15 @@ function ForecastView($$anchor, $$props) {
       });
     };
     if_block(node_2, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_14);
+      if (get(hasPlan)) $$render(consequent_15);
       else $$render(alternate_2, -1);
     });
   }
   var div_11 = sibling(node_2, 2);
-  var node_20 = child(div_11);
+  var node_21 = child(div_11);
   {
     let $0 = user_derived(() => $$props.t("simulation_note"));
-    Banner2(node_20, {
+    Banner2(node_21, {
       variant: "secondary",
       size: "sm",
       get text() {
@@ -23794,6 +23813,8 @@ var en_default = {
     "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. Kompromiss does not learn from this time.",
   model_paused:
     "Learning paused: the heat pump did not follow its input during the last hour.",
+  prices_missing_plan:
+    "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
   chart_label: "Plan for the next {hours} hours",
   chart_hint: "Hover or use the arrow keys to read values.",
   panel_indoor: "Indoor temperature",
@@ -24172,6 +24193,8 @@ var sv_default = {
     "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. V\xE4rmepumpen kanske avfrostar, g\xE5r p\xE5 max eller st\xE5r i sommarl\xE4ge. Kompromiss l\xE4r sig inte av den h\xE4r tiden.",
   model_paused:
     "Inl\xE4rningen \xE4r pausad: v\xE4rmepumpen f\xF6ljde inte sin styrning den senaste timmen.",
+  prices_missing_plan:
+    "Elpriserna saknas, s\xE5 planen siktar bara p\xE5 komfort tills de finns igen.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
   chart_hint:
     "H\xE5ll muspekaren \xF6ver eller anv\xE4nd piltangenterna f\xF6r att l\xE4sa v\xE4rden.",
@@ -31326,6 +31349,9 @@ var Snapshot = Struct({
     source: NullOr(PriceSource),
     // Every source there is to choose from.
     sources: ArraySchema(PriceSource),
+    // Whether the last plan followed the prices: false when they were
+    // missing, null before the first plan.
+    followed: NullOr(Boolean3),
   }),
   // The weather entity whose hourly forecast the plan follows.
   weather: Struct({

@@ -189,6 +189,8 @@ def _price(controller: TemperatureController) -> dict[str, Any]:
         "sources": [
             _price_source(choice) for choice in controller.planning.price_sources()
         ],
+        # False when the last plan had no prices to follow.
+        "followed": controller.planning.state.priced,
     }
 
 

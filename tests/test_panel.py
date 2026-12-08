@@ -356,8 +356,8 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
 
 async def test_plan_is_retried_once_home_assistant_has_started(hass):
     # During startup Nord Pool may not be loaded yet, so the first price fetch
-    # comes back empty. The sensors then stay steady, so no state change would
-    # trigger another attempt.
+    # comes back empty and the first plan aims for comfort alone. The sensors
+    # then stay steady, so no state change would trigger another attempt.
     hass.set_state(CoreState.starting)
     prices = [ElectricityPriceData("", "", 1.0)] * 32
     price_options = {
@@ -369,14 +369,15 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
         entry = await setup(hass, **price_options)
 
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.solved_at is None
+    assert controller.planning.solved_at is not None
+    assert controller.planning.state.priced is False
 
     with patch.object(PriceRepository, "async_next_24h", return_value=prices):
         hass.set_state(CoreState.running)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
 
-    assert controller.planning.solved_at is not None
+    assert controller.planning.state.priced is True
     assert len(controller.planning.state.projected_indoor_temperature) == 8
 
 
@@ -397,7 +398,8 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     steps = {step["step"]: step for step in controller.readiness()}
     assert steps["prices"]["status"] == "failed"
     assert steps["prices"]["error"] == "No Nordpool config entry found"
-    assert steps["plan"]["status"] == "waiting"
+    # The plan does not wait for prices.
+    assert steps["plan"]["status"] == "done"
 
     prices = [ElectricityPriceData("", "", 1.0)] * 32
     with (

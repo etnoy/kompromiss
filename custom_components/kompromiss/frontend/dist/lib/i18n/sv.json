@@ -92,6 +92,7 @@
   "supply_note_warmer": "Framledningen är {measured}, varmare än de {expected} som värmekurvan ger. Värmepumpen kanske gör varmvatten, eller så skiljer sig dess värmekurva från den i Inställningar. Kompromiss lär sig inte av den här tiden.",
   "supply_note_colder": "Framledningen är {measured}, kallare än de {expected} som värmekurvan ger. Värmepumpen kanske avfrostar, går på max eller står i sommarläge. Kompromiss lär sig inte av den här tiden.",
   "model_paused": "Inlärningen är pausad: värmepumpen följde inte sin styrning den senaste timmen.",
+  "prices_missing_plan": "Elpriserna saknas, så planen siktar bara på komfort tills de finns igen.",
   "chart_label": "Plan för de kommande {hours} timmarna",
   "chart_hint": "Håll muspekaren över eller använd piltangenterna för att läsa värden.",
   "panel_indoor": "Innetemperatur",

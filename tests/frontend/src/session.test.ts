@@ -55,6 +55,7 @@ function snapshot(entryId: string) {
       sources: [
         { id: "tibber", provider: "tibber", name: "Tibber", currency: "SEK" },
       ],
+      followed: null,
     },
     weather: { entity_id: null, updated_at: null, error: null },
     output: { entity_id: null, value: null, source: null, error: null },

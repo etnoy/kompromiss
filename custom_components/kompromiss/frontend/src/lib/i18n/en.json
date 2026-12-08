@@ -92,6 +92,7 @@
   "supply_note_warmer": "The supply water is {measured}, warmer than the {expected} the heat curve gives. The heat pump may be making hot water, or its heat curve differs from the one in Settings. Kompromiss does not learn from this time.",
   "supply_note_colder": "The supply water is {measured}, colder than the {expected} the heat curve gives. The heat pump may be defrosting, at its limit or in summer mode. Kompromiss does not learn from this time.",
   "model_paused": "Learning paused: the heat pump did not follow its input during the last hour.",
+  "prices_missing_plan": "Electricity prices are missing, so the plan aims for comfort alone until they are back.",
   "chart_label": "Plan for the next {hours} hours",
   "chart_hint": "Hover or use the arrow keys to read values.",
   "panel_indoor": "Indoor temperature",

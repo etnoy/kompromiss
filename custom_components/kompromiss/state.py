@@ -26,6 +26,9 @@ class ControllerState:
         # Whether the last window was learned from; None before the first.
         self.model_learning: bool | None = None
         self.electricity_price: list[ElectricityPriceData] = []
+        # Whether the last plan followed electricity prices. False when price
+        # control is off or prices were missing; None before the first plan.
+        self.priced: bool | None = None
         # Paused with the Enabled switch: Kompromiss still plans, but the heat
         # pump gets the real outdoor temperature.
         self.paused: bool = False

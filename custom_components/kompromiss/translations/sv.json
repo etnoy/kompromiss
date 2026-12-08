@@ -173,7 +173,7 @@
     },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",
-      "description": "Kunde inte hämta elpriser på mer än 2 timmar, så värmepumpen går på sin egen värmekurva.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."
+      "description": "Kunde inte hämta elpriser på mer än 2 timmar, så planen siktar bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."
     },
     "plan_failed": {
       "title": "Kompromiss kan inte göra en plan",

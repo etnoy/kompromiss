@@ -194,7 +194,7 @@ async def test_the_plan_follows_the_median_indoor_reading():
     }
 
 
-async def test_without_prices_there_is_no_plan_until_they_come():
+async def test_without_prices_it_plans_for_comfort_until_they_come():
     prices = FakePrices(PRICES, error="Nord Pool is down")
     service = _service(
         FakeEntities(outdoor=-2.0, indoor=20.5),
@@ -202,13 +202,45 @@ async def test_without_prices_there_is_no_plan_until_they_come():
         **{const.ELECTRICITY_PRICE_ENABLED: True},
     )
 
-    assert (await service.async_plan()).source is OutputSource.FALLBACK
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert service.state.priced is False
     assert _steps(service)["prices"]["status"] == "failed"
     assert _steps(service)["prices"]["error"] == "Nord Pool is down"
+    assert _steps(service)["plan"]["status"] == "done"
+    assert prices.calls == 1
 
+    # Missing prices are fetched again on the next plan, not only hourly.
     prices.error = None
     assert (await service.async_plan()).source is OutputSource.PLAN
+    assert prices.calls == 2
+    assert service.state.priced is True
     assert _steps(service)["prices"]["status"] == "done"
+
+
+async def test_without_prices_the_plan_is_the_one_without_price_control():
+    unpriced = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.0),
+        FakePrices([]),
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+    plain = _service(FakeEntities(outdoor=-2.0, indoor=20.0))
+
+    assert await unpriced.async_plan() == await plain.async_plan()
+    assert (
+        unpriced.state.simulated_outdoor_temperatures
+        == plain.state.simulated_outdoor_temperatures
+    )
+
+
+async def test_with_prices_the_plan_follows_them():
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+
+    assert (await service.async_plan()).source is OutputSource.PLAN
+    assert service.state.priced is True
+    assert len(service.state.projected_indoor_temperature) == 8
 
 
 async def test_prices_are_fetched_again_only_when_they_are_old():

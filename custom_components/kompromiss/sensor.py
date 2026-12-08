@@ -411,7 +411,11 @@ class StatusSensor(_ReportSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, str | None]:
-        return {"reason": self._report.reason, "detail": self._report.detail}
+        return {
+            "reason": self._report.reason,
+            "detail": self._report.detail,
+            "note": self._report.note,
+        }
 
 
 class SummarySensor(_ReportSensor):
