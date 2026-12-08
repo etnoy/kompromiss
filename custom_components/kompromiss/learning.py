@@ -6,11 +6,14 @@ Two things run on timers, off the event loop where they are heavy:
   start: the supply curve and the house's four rates, from the month of
   history. The planner takes the result if it forecasts better than the prior
   (see MPCRegulator.apply_fit).
-- Trust, every TRUST_INTERVAL: how much better the plans' own forecasts six
-  hours ahead have been than assuming nothing changes, over the last week.
-  Trust sets how far the plan may move the heat pump from the real outdoor
-  temperature (see mpc.authority). It is earned by forecasts, not by the fit:
-  a fit can look good on its own data and still forecast poorly.
+- Trust, every TRUST_INTERVAL: how much better forecasts six hours ahead are
+  than assuming nothing changes. Trust sets how far the plan may move the heat
+  pump from the real outdoor temperature (see mpc.authority). It is the larger
+  of two: the plans' own forecasts over the last week, and the forecasts of
+  the fit in use when replayed over the history, counted fully with high
+  confidence and half with medium. The second lets a good fit act at once,
+  instead of waiting a week for forecasts made with an older model to age
+  out of the first.
 
 While trust is low and the last two days hold too little variation in what
 the heat pump was told, the plan adds a slow square wave (see mpc.py), so the
@@ -45,6 +48,8 @@ FULL_TRUST_SKILL: Final = 0.3
 FULL_TRUST_COUNT: Final = 96
 # How far back forecasts are judged, and variation is looked for.
 TRUST_WINDOW_HOURS: Final = 7 * 24
+# How much of a fit's own forecast skill counts as trust, by its confidence.
+FIT_CONFIDENCE_SHARE: Final = {"high": 1.0, "medium": 0.5}
 PROBE_WINDOW_HOURS: Final = 48
 
 
@@ -57,6 +62,15 @@ def trust_from(judged: list[dict[str, Any]]) -> float:
     earned = min(max(skill / FULL_TRUST_SKILL, 0.0), 1.0)
     believed = min(longest["count"] / FULL_TRUST_COUNT, 1.0)
     return earned * believed
+
+
+def fit_trust(result: dict[str, Any] | None, in_use: bool) -> float:
+    """Trust from the forecasts of the fit the plan uses, replayed over the
+    history: whole with high confidence, half with medium, none otherwise."""
+    if not result or not in_use or "skill" not in result:
+        return 0.0
+    share = FIT_CONFIDENCE_SHARE.get(str(result.get("confidence")), 0.0)
+    return share * trust_from(result["skill"])
 
 
 def offset_swing(rows: list[dict[str, Any]]) -> float:
@@ -95,11 +109,15 @@ class HouseLearning:
         judged = accuracy(rows)
         recent = rows[-int(PROBE_WINDOW_HOURS * 4) :]
         swing = offset_swing(recent)
-        trust = trust_from(judged)
+        live = trust_from(judged)
+        fitted = fit_trust(self.result, self._planning.regulator.fitted)
+        trust = max(live, fitted)
         confident = (self.result or {}).get("confidence") == "high"
         probe = swing < MINIMUM_SWING and not confident
         self.trust = {
             "trust": trust,
+            "live_trust": live,
+            "fit_trust": fitted,
             "probe": probe,
             "accuracy": judged,
             "swing": swing,

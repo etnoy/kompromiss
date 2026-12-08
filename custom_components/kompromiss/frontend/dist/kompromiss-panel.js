@@ -10999,7 +10999,7 @@ function ForecastChart($$anchor, $$props) {
     const left = get(x)(item.start);
     const full = get(x)(item.end) - left;
     const gap = full > 4 ? 2 : 0;
-    const top = y((item.value ?? 0) / 1e3);
+    const top = y(item.value ?? 0);
     return {
       x: left + gap / 2,
       y: Math.min(top, height - 1),
@@ -13320,7 +13320,7 @@ function ForecastView($$anchor, $$props) {
     const sentence2 =
       still === null || still === void 0
         ? measured
-        : `${measured} ${$$props.t("accuracy_no_change", { error: formatTemperature(still, $$props.locale) })}`;
+        : `${measured} ${$$props.t("accuracy_no_change", { still: formatTemperature(still, $$props.locale) })}`;
     if (Math.abs(get(accuracy).bias) < 0.05) {
       return sentence2;
     }

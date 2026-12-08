@@ -351,7 +351,7 @@
     const full = x(item.end) - left;
     // A 2px gap between bars, unless the bars are too thin to spare it.
     const gap = full > 4 ? 2 : 0;
-    const top = y((item.value ?? 0) / 1000);
+    const top = y(item.value ?? 0);
 
     return {
       x: left + gap / 2,

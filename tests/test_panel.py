@@ -192,7 +192,8 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
 async def test_overview_is_open_to_users_who_are_not_admins(
     hass, hass_ws_client, hass_read_only_access_token
 ):
-    await setup(hass)
+    # Cold enough that the plan clearly heats, so the summary says so.
+    await setup(hass, indoor="18.0")
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     await client.send_json({"id": 1, "type": "kompromiss/subscribe", "entry_id": "x"})
@@ -205,7 +206,7 @@ async def test_overview_is_open_to_users_who_are_not_admins(
     overview = (await receive(client))["event"]
     assert overview["status"] in {"active", "planning_only"}
     assert overview["enabled"] is True
-    assert overview["now"]["indoor"] == 20.5
+    assert overview["now"]["indoor"] == 18.0
     assert overview["now"]["outdoor"] == -2.0
     assert overview["comfort"]["target"] == const.DEFAULT_TARGET_TEMPERATURE
     assert len(overview["plan"]) == 8

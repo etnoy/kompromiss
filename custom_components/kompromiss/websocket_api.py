@@ -118,6 +118,9 @@ def learning(controller: TemperatureController) -> dict[str, Any]:
     return controller.planning.learning() | {
         "accuracy": judged["accuracy"],
         "swing": judged["swing"],
+        # Trust from the plans' own forecasts, and from the fit's.
+        "live_trust": judged.get("live_trust"),
+        "fit_trust": judged.get("fit_trust"),
     }
 
 

@@ -6,6 +6,7 @@ from custom_components.kompromiss.history import PlanHistory, Sample
 from custom_components.kompromiss.learning import (
     FULL_TRUST_COUNT,
     HouseLearning,
+    fit_trust,
     offset_swing,
     trust_from,
 )
@@ -28,6 +29,17 @@ def test_trust_grows_with_skill_and_with_how_many_forecasts_show_it():
     assert trust_from(_judged(0.6, 10 * FULL_TRUST_COUNT)) == 1.0
     # Worse than assuming nothing changes earns nothing.
     assert trust_from(_judged(-0.2, FULL_TRUST_COUNT)) == 0.0
+
+
+def test_a_fit_in_use_earns_trust_by_its_confidence():
+    skilled = {"skill": _judged(0.3, 4 * FULL_TRUST_COUNT)}
+
+    assert fit_trust(skilled | {"confidence": "high"}, in_use=True) == 1.0
+    assert fit_trust(skilled | {"confidence": "medium"}, in_use=True) == 0.5
+    assert fit_trust(skilled | {"confidence": "low"}, in_use=True) == 0.0
+    # A fit the plan does not use earns it nothing.
+    assert fit_trust(skilled | {"confidence": "high"}, in_use=False) == 0.0
+    assert fit_trust(None, in_use=True) == 0.0
 
 
 def test_authority_grows_from_a_few_degrees_to_unlimited():

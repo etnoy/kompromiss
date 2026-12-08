@@ -159,7 +159,7 @@
       still === null || still === undefined
         ? measured
         : `${measured} ${t("accuracy_no_change", {
-            error: formatTemperature(still, locale),
+            still: formatTemperature(still, locale),
           })}`;
 
     // A lean smaller than a sensor's resolution is not worth a sentence.
