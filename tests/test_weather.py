@@ -179,6 +179,8 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
     await next_plan(hass)
     assert len(calls) == 1
     _weather_state(hass, condition="snowy")
+    # Older Home Assistant hands the change to listeners on a later pass.
+    await hass.async_block_till_done()
     await next_plan(hass)
     assert len(calls) == 2
 
