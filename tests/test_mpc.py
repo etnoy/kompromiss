@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
+from custom_components.kompromiss.regulator import planner
 from custom_components.kompromiss.regulator.house import (
     HouseModel,
     HouseParameters,
@@ -709,3 +710,16 @@ async def test_trust_and_a_fit_wait_for_the_plan_being_made():
     await fitting
     assert regulator.trust == 0.9
     assert regulator.fit is not None
+
+
+async def test_without_osqp_ipopt_plans(monkeypatch):
+    """A CasADi built without the OSQP plugin still plans, with IPOPT."""
+    expected, _, _ = await _plan(_regulator(), TARGET - 1.0)
+    method, options = planner.SOLVERS["osqp"]
+    monkeypatch.setitem(
+        planner.SOLVERS, "osqp", (method, options | {"qpsol": "missing"})
+    )
+
+    simulated, _, _ = await _plan(_regulator(), TARGET - 1.0)
+
+    np.testing.assert_allclose(simulated, expected, atol=1e-3)

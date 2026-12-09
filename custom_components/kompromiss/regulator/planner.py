@@ -236,6 +236,8 @@ class Planners:
 
     def __init__(self) -> None:
         self._built: dict[tuple[bool, str], tuple[tuple, ca.Function]] = {}
+        # Solvers this CasADi lacks: a build without its plugins.
+        self._missing: set[str] = set()
 
     def solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
@@ -274,7 +276,16 @@ class Planners:
         }
         status = None
         for solver in SOLVERS:
-            planner = self._planner(capacity, priced, settings, solver)
+            if solver in self._missing:
+                continue
+            try:
+                planner = self._planner(capacity, priced, settings, solver)
+            except RuntimeError as err:
+                _LOGGER.warning(
+                    "Planning without %s, which failed to load: %s", solver, err
+                )
+                self._missing.add(solver)
+                continue
             solved = planner(**given)
             stats = planner.stats()
             if stats.get("success", False):
