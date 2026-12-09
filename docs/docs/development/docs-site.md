@@ -31,3 +31,16 @@ pnpm run deploy:preview   # build and deploy a preview version
 To deploy, you must have Cloudflare credentials. Run `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
 
 The `Docs site` workflow builds the site and does a dry run of the deployment. It does this for each pull request that changes `docs/`. On `main`, the workflow deploys the site. For this, the repository must have a `CLOUDFLARE_ACCOUNT_ID` variable and a `CLOUDFLARE_API_TOKEN` secret. The token must have permission to edit Workers.
+
+## Deploy with Cloudflare Workers Builds
+
+Cloudflare can also build and deploy the site from the Git repository. Use Workers Builds or the workflow to deploy, not the two together. In the build settings of the Worker, set these values:
+
+| Setting         | Value                                |
+| --------------- | ------------------------------------ |
+| Root directory  | `docs`                               |
+| Build command   | `pnpm run build`                     |
+| Deploy command  | `pnpm exec cf deploy build`          |
+| Preview command | `pnpm exec cf previews deploy build` |
+
+Do not use the default `wrangler` commands. `wrangler` does not read `cloudflare.config.ts`. `docs/.node-version` selects the Node.js version for the build.
