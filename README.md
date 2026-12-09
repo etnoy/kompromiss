@@ -2,6 +2,8 @@
 
 **kompromiss** *(noun)* - the Swedish word for compromise and similar to **kompressor**, the Swedish word for compressor that drives our heat pumps. Heating a house will always be a compromise between comfort, cost and environmental impact, hence the name. 
 
+The [documentation site](https://kompromiss-docs.jogenfors.workers.dev/) covers installation, the panel, the dashboard and how the house model works.
+
 ---
 
 # Warning
