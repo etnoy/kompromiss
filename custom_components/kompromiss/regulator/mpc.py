@@ -53,6 +53,13 @@ the plan sends nothing colder than where the supply curve reaches the warmest
 supply water the compressor makes, unless it really is colder outside. While
 any room has stayed below the lowest allowed (state.cold_rooms), the plan
 holds back no heat.
+
+The forecast is never exact, so the plan keeps its forecast of the room a
+margin above the lowest allowed temperature: the mean absolute error of its
+own forecasts six hours ahead (see learning.py), capped so the band between
+that and the target stays open. Which rooms count as too cold is still judged
+against the lowest allowed itself. The highest allowed gets no margin: a room
+a little too warm costs only money.
 """
 
 from __future__ import annotations
@@ -109,6 +116,13 @@ PROBE_PERIOD_HOURS: Final = 6.0
 # with almost full trust, in °C. Full trust lifts the limit.
 LOWEST_AUTHORITY: Final = 3.0
 HIGHEST_AUTHORITY: Final = 30.0
+# How far above the lowest allowed temperature the plan keeps the room, in K:
+# before its forecasts have been judged, and at most. The margin also takes
+# no more than this share of the distance from the lowest allowed to the
+# target, so a bad week cannot squeeze the band shut.
+DEFAULT_MARGIN: Final = 0.2
+HIGHEST_MARGIN: Final = 0.5
+MARGIN_BAND_SHARE: Final = 0.5
 # The heat that counts as 100 %: what holds the target with at least this
 # difference to the outdoors, in K, so a mild day does not divide by zero.
 REFERENCE_DIFFERENCE: Final = 5.0
@@ -214,6 +228,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._curve_correction = 0.0
         self._trust = 0.0
         self._probe = False
+        # The forecast error to plan above the lowest allowed, in K, uncapped.
+        self._margin = DEFAULT_MARGIN
         # The built problems by whether priced and by solver, each with what
         # it was built for.
         self._planners = Planners()
@@ -319,6 +335,18 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
     @property
     def authority(self) -> float:
         return authority(self.trust)
+
+    def set_margin(self, margin: float) -> None:
+        """How far the forecasts have erred, in K: the plan keeps its forecast
+        this far above the lowest allowed temperature, up to the cap."""
+        self._margin = max(float(margin), 0.0)
+
+    @property
+    def margin(self) -> float:
+        """The margin above the lowest allowed the plan keeps, in K."""
+        p = self._parameters
+        band = float(p.target_temperature) - float(p.minimum_indoor_temperature)
+        return min(self._margin, HIGHEST_MARGIN, max(band, 0.0) * MARGIN_BAND_SHARE)
 
     @property
     def probing(self) -> bool:
@@ -618,6 +646,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "curve_correction": self._curve_correction,
             "trust": self.trust,
             "authority": None if math.isinf(self.authority) else self.authority,
+            "margin": self.margin,
             "probing": self.probing,
             "gate": bool(self._parameters.learning_gate),
             "filter": {
@@ -713,6 +742,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "settles_at": settles_at,
             "probe": probe,
             "probe_weight": PROBE_WEIGHT if probing else 0.0,
+            "margin": self.margin,
             "curve_slope": curve.slope,
             "curve_intercept": curve.intercept,
         }

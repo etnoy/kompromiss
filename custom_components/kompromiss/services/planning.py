@@ -186,6 +186,10 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         """How much the plan may move the heat pump; see MPCRegulator.set_trust."""
         self._regulator.set_trust(trust, probe)
 
+    def set_margin(self, margin: float) -> None:
+        """How far the forecasts have erred; see MPCRegulator.set_margin."""
+        self._regulator.set_margin(margin)
+
     @property
     def price_control_enabled(self) -> bool:
         return self._price_control_enabled

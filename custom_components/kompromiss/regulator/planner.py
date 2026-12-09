@@ -3,8 +3,9 @@
 Given the house, the horizon and the comfort settings, the plan is a convex
 quadratic program in the temperatures u sent to the heat pump. Everything that
 changes from plan to plan is a parameter of the CasADi function this builds:
-the readings, prices and supply curve, and also the house model and how many
-steps are planned. So a new plan, a new fit or prices covering one step less
+the readings, prices and supply curve, the margin kept above the lowest
+allowed temperature, and also the house model and how many steps are
+planned. So a new plan, a new fit or prices covering one step less
 only solve; only the settings and the longest horizon build anew, which takes
 a second or more on a small computer. See mpc.py for what the terms mean.
 
@@ -30,8 +31,8 @@ from .model import cost_to_go, spectral_radius
 _LOGGER = logging.getLogger(__name__)
 
 # Weights, per step, against one K² of distance from the target.
-# Leaving the comfort band: the linear part makes even a small step outside
-# cost more than any saving.
+# Leaving the comfort band, or coming within the margin of its lowest edge:
+# the linear part makes even a small step outside cost more than any saving.
 BAND_WEIGHT: Final = 1000.0
 # Moving u between steps, per K².
 MOVE_WEIGHT: Final = 1.0
@@ -146,6 +147,9 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     hand_back = parameter("hand_back")
     settles_at = parameter("settles_at", 2)
     probe = parameter("probe", steps)
+    # How far above the lowest allowed temperature the plan keeps its
+    # forecast, in K, so a forecast that errs does not leave the room too cold.
+    margin = parameter("margin")
     probe_weight = parameter("probe_weight")
     curve_slope = parameter("curve_slope")
     curve_intercept = parameter("curve_intercept")
@@ -177,7 +181,7 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     opti.subject_to(supply >= emitter - LIFTED * unplanned)
     inputs = ca.vertcat(supply.T, outdoor.T, ca.repmat(disturbance, 1, steps))
     opti.subject_to(states[:, 1:] == ad @ states[:, :steps] + bd @ inputs)
-    opti.subject_to(room + too_cold >= settings.minimum - LIFTED * unplanned)
+    opti.subject_to(room + too_cold >= settings.minimum + margin - LIFTED * unplanned)
     opti.subject_to(room - too_warm <= settings.maximum + LIFTED * unplanned)
 
     previous = ca.vertcat(previous_simulated, simulated[: steps - 1])
