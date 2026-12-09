@@ -259,7 +259,7 @@
   "fact_savings_help": "Electricity cost saved against a plan that only holds the target.",
   "learning_probing": "Learning: nudging the heat up and down to see how the house responds.",
   "savings": "Comfort or savings",
-  "savings_help": "Towards savings, the house may drift within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan.",
+  "savings_help": "Towards savings, the house swings around the target within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan. The average stays at the target.",
   "savings_low": "Comfort",
   "savings_high": "Savings",
   "learning_gate": "Grow into control",

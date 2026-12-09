@@ -259,7 +259,7 @@
   "fact_savings_help": "Elkostnad som sparas jämfört med en plan som bara håller målet.",
   "learning_probing": "Lär sig: höjer och sänker värmen lite för att se hur huset svarar.",
   "savings": "Komfort eller besparing",
-  "savings_help": "Mot besparing får huset glida inom det tillåtna intervallet för att värma när elen är billig, så långt Kompromiss litar på sin plan.",
+  "savings_help": "Mot besparing svänger huset kring målet inom det tillåtna intervallet för att värma när elen är billig, så långt Kompromiss litar på sin plan. Medeltemperaturen ligger kvar på målet.",
   "savings_low": "Komfort",
   "savings_high": "Besparing",
   "learning_gate": "Väx in i styrningen",
