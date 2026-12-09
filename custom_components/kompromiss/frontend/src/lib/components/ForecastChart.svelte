@@ -40,6 +40,7 @@
     supplyNow = null,
     recordedSupply = [],
     recordedSetpoint = [],
+    recordedReturn = [],
     target,
     minimum,
     maximum,
@@ -59,6 +60,7 @@
     supplyNow?: number | null;
     recordedSupply?: ReadonlyArray<RecordedPoint>;
     recordedSetpoint?: ReadonlyArray<RecordedPoint>;
+    recordedReturn?: ReadonlyArray<RecordedPoint>;
     target: number;
     minimum: number;
     maximum: number;
@@ -168,6 +170,10 @@
     pastSupply(recordedSetpoint, (step) => step.supply_setpoint),
   );
 
+  const returnSupply = $derived(
+    pastSupply(recordedReturn, (step) => step.supply_return),
+  );
+
   const price = $derived([
     ...segments(
       steps.filter((step) => step.past),
@@ -184,11 +190,14 @@
 
   const hasSetpoint = $derived(definedValues(setpointSupply).length > 0);
 
+  const hasReturn = $derived(definedValues(returnSupply).length > 0);
+
   const hasSupply = $derived(
     definedValues(supply).length > 0 ||
       definedValues(plannedSupply).length > 0 ||
       hasMeasuredSupply ||
-      hasSetpoint,
+      hasSetpoint ||
+      hasReturn,
   );
 
   function scale(values: Array<number>, minSpan: number, height: number) {
@@ -268,6 +277,7 @@
         ...definedValues(plannedSupply),
         ...definedValues(measuredSupply),
         ...definedValues(setpointSupply),
+        ...definedValues(returnSupply),
       ],
       4,
       SHORT,
@@ -312,6 +322,10 @@
 
   const selectedSetpoint = $derived(
     selected?.past ? pastAt(setpointSupply, selected.supply_setpoint) : null,
+  );
+
+  const selectedReturn = $derived(
+    selected?.past ? pastAt(returnSupply, selected.supply_return) : null,
   );
 
   const selectedPrice = $derived.by(() => {
@@ -468,6 +482,11 @@
         ...(hasMeasuredSupply
           ? [
               `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
+            ]
+          : []),
+        ...(hasReturn
+          ? [
+              `${t("series_return_measured")} ${formatTemperature(selectedReturn, locale)}`,
             ]
           : []),
         ...(hasSetpoint
@@ -771,12 +790,18 @@
           <h3>
             {t(hasPast ? "panel_supply" : "panel_projected_supply")}, °C
           </h3>
-          {#if hasMeasuredSupply || hasSetpoint}
+          {#if hasMeasuredSupply || hasReturn || hasSetpoint}
             <ul class="kmp-legend">
               {#if hasMeasuredSupply}
                 <li>
                   <span class="kmp-key" style:color="var(--kmp-measured)"
-                  ></span>{t("series_measured")}
+                  ></span>{t(hasReturn ? "series_supply" : "series_measured")}
+                </li>
+              {/if}
+              {#if hasReturn}
+                <li>
+                  <span class="kmp-key dotted" style:color="var(--kmp-return)"
+                  ></span>{t("series_return")}
                 </li>
               {/if}
               {#if hasSetpoint}
@@ -818,6 +843,15 @@
             stroke-width="2"
             stroke-dasharray="5 3"
             stroke-linejoin="round"
+          />
+          <path
+            d={linePath(returnSupply, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-return)"
+            stroke-width="2"
+            stroke-dasharray="0.1 4"
+            stroke-linejoin="round"
+            stroke-linecap="round"
           />
           <path
             d={linePath(measuredSupply, x, supplyScale.y)}
@@ -1010,6 +1044,13 @@
               <dd>
                 <span class="kmp-key" style:color="var(--kmp-measured)"
                 ></span>{t("series_supply_measured")}
+              </dd>
+            {/if}
+            {#if selectedReturn !== null}
+              <dt>{formatTemperature(selectedReturn, locale)}</dt>
+              <dd>
+                <span class="kmp-key dotted" style:color="var(--kmp-return)"
+                ></span>{t("series_return_measured")}
               </dd>
             {/if}
             {#if selectedSetpoint !== null}

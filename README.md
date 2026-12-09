@@ -43,6 +43,7 @@ A new install may move the sent temperature at most 6 °C from the real one. The
 The basic scenario only requires an indoor sensor, but if Home Assistant knows the internal state of your heat pump, the control algorithm can be more exact.
 
 * A supply water sensor lets it learn your heat pump's real curve and spot hot water runs, so the plan allows for the heat they take
+* A return water sensor works too, for heat pumps that only report the return. With both, it learns from the supply and spots hot water on either pipe
 * A heating setpoint sensor tells a heat pump at its limit from one that ignores the sent temperature
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 

@@ -14,6 +14,7 @@ from ..const import (
     HEATING_SETPOINT_SENSOR,
     MINIMUM_INDOOR_TEMPERATURE,
     REPORTED_TEMPERATURE_SENSOR,
+    RETURN_TEMPERATURE_SENSOR,
     SENSOR_GRACE_PERIOD,
     SUPPLY_TEMPERATURE_SENSOR,
     WEATHER_ENTITY,
@@ -97,6 +98,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._plan_error: str | None = None
         self._planned: float | None = None
         self._supply_entity_id: str | None = None
+        self._return_entity_id: str | None = None
         self._setpoint_entity_id: str | None = None
         self._supply = SupplyMonitor()
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
@@ -174,6 +176,33 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._supply_entity_id
 
     @property
+    def return_temperature_entity_id(self) -> str | None:
+        return self._return_entity_id
+
+    @property
+    def supply_temperature(self) -> float | None:
+        return self._entities.value(self._supply_entity_id)
+
+    @property
+    def return_temperature(self) -> float | None:
+        return self._entities.value(self._return_entity_id)
+
+    @property
+    def water_input(self) -> str | None:
+        if self._supply_entity_id:
+            return "supply"
+        return "return" if self._return_entity_id else None
+
+    @property
+    def water_entity_id(self) -> str | None:
+        return self._supply_entity_id or self._return_entity_id
+
+    def water_rows(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if self.water_input != "return":
+            return rows
+        return [row | {"supply": row.get("return")} for row in rows]
+
+    @property
     def supply(self) -> SupplyMonitor:
         return self._supply
 
@@ -186,7 +215,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._entities.value(self._setpoint_entity_id)
 
     def supply_status(self) -> SupplyStatus:
-        return self._supply.status(self._clock(), self._supply_entity_id is not None)
+        return self._supply.status(self._clock(), self.water_entity_id is not None)
 
     def tracked_entities(self) -> TrackedEntities:
         return TrackedEntities(
@@ -196,6 +225,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
                 if entity_id
             ),
             supply=self._supply_entity_id,
+            return_water=self._return_entity_id,
             reported=self.reported.entity_id,
             weather=self.weather.entity_id,
             setpoint=self._setpoint_entity_id,
@@ -311,19 +341,25 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         )
 
         supply = options.get(SUPPLY_TEMPERATURE_SENSOR, self._supply_entity_id) or None
+        return_water = (
+            options.get(RETURN_TEMPERATURE_SENSOR, self._return_entity_id) or None
+        )
         setpoint = (
             options.get(HEATING_SETPOINT_SENSOR, self._setpoint_entity_id) or None
         )
+        self._regulator.use_water_sensor(supply or return_water)
         curve = self._regulator.base_curve
         heat_curve = (curve.slope, curve.intercept)
-        if (supply, setpoint, heat_curve) != (
+        if (supply, return_water, setpoint, heat_curve) != (
             self._supply_entity_id,
+            self._return_entity_id,
             self._setpoint_entity_id,
             self._supply.curve,
         ):
             self._supply.reset()
             self._supply_notified = None
         self._supply_entity_id = supply
+        self._return_entity_id = return_water
         self._setpoint_entity_id = setpoint
         self._supply.curve = heat_curve
 
@@ -349,6 +385,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         stored = await self._learned_model.async_load()
         if stored is not None:
             self._regulator.restore_learned(stored)
+            self._regulator.use_water_sensor(self.water_entity_id)
             curve = self._regulator.base_curve
             self._supply.curve = (curve.slope, curve.intercept)
 
@@ -440,12 +477,13 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             sent = plan[0]["temperature"] if plan else None
         self._supply.update(
             now,
-            self._entities.value(self._supply_entity_id),
+            self._entities.value(self.water_entity_id),
             sent,
             self._state.actual_outdoor_temperature,
             setpoint=self.heating_setpoint,
+            return_water=self.return_temperature if self._supply_entity_id else None,
         )
-        status = self._supply.status(now, self._supply_entity_id is not None)
+        status = self._supply.status(now, self.water_entity_id is not None)
         self._state.supply_status = status
         return status
 

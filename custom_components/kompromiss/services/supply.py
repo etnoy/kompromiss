@@ -157,6 +157,7 @@ class SupplyMonitor:
         outdoor: float | None,
         *,
         setpoint: float | None = None,
+        return_water: float | None = None,
     ) -> None:
         if self._last is not None:
             dt = now - self._last
@@ -190,7 +191,8 @@ class SupplyMonitor:
         if outdoor is not None:
             self._expected_real.hold(heat_curve(*self.curve, outdoor))
         aimed = setpoint if setpoint is not None else computed
-        self._latest_hot = aimed is not None and measured > aimed + HOT_WATER_MARGIN
+        warmest = measured if return_water is None else max(measured, return_water)
+        self._latest_hot = aimed is not None and warmest > aimed + HOT_WATER_MARGIN
         if self._latest_hot:
             self._plausible = False
 

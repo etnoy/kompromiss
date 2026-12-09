@@ -30,6 +30,7 @@
   --kmp-outdoor: var(--kmp-ink-muted);
   --kmp-measured: var(--primary-text-color, #212121);
   --kmp-setpoint: var(--kmp-measured);
+  --kmp-return: var(--kmp-measured);
   --kmp-past: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 4%,

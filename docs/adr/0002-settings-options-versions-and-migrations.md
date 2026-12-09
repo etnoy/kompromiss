@@ -31,7 +31,8 @@ The details, by the code they apply to:
 - `FLOOR_HEATING`: Radiators or floor heating: which prior the house model starts from (see regulator/house.py). Everything else about the house is learned.
 - `ELECTRICITY_PRICE_SOURCE`: Where prices come from: "nordpool:<area>", "tibber" or a price sensor's entity ID. Empty until the user chooses; Kompromiss never picks one itself.
 - `ELECTRICITY_PRICE_AREA`: Before options version 5 only Nord Pool was supported, and this held its area, with empty meaning the first. The migration turns it into a source.
-- `SUPPLY_TEMPERATURE_SENSOR`: Optional sensor on the supply water, used to check that the heat pump follows the temperature Kompromiss sends
+- `SUPPLY_TEMPERATURE_SENSOR`: Optional sensor on the supply water, used to check that the heat pump follows the temperature Kompromiss sends. The model's input when set (see ADR 0020).
+- `RETURN_TEMPERATURE_SENSOR`: Optional sensor on the return water. The model's input when no supply sensor is set; with both, it only helps recognise hot water (see ADR 0020).
 - `HEATING_SETPOINT_SENSOR`: Optional sensor with the supply temperature the heat pump reports it aims for, its own heat curve's value. The supply water is judged against it.
 - `OUTPUT_ENTITY`: Number entity that feeds the heat pump's outdoor sensor input, such as an Ohmigo Ohm on WiFi. Empty leaves sending the temperature to the user.
 - `REPORTED_TEMPERATURE_SENSOR`: A sensor with the outdoor temperature the heat pump says it reads, to check that what was sent arrived. Optional.

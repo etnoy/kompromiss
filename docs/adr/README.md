@@ -21,3 +21,4 @@ Why Kompromiss is built the way it is. Code carries no comments ([ADR 0001](0001
 - [0017. Panel forms, setup and learning progress](0017-panel-forms-setup-and-learning-progress.md)
 - [0018. Testing against Home Assistant](0018-testing-against-home-assistant.md)
 - [0019. Lint and build tooling](0019-lint-and-build-tooling.md)
+- [0020. Supply and return water sensors](0020-supply-and-return-water-sensors.md)

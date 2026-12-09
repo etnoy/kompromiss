@@ -309,3 +309,28 @@ async def test_history_saved_before_the_checks_were_kept_still_loads(hass):
     assert row["reported"] is None
     assert row["supply_status"] is None
     assert row["emitter"] is None
+
+
+def test_return_is_kept_apart_from_the_supply():
+    history = PlanHistory()
+    history.record_supply(START, 38.0)
+    history.record_return(START, 33.0)
+
+    (row,) = history.rows(START + 600, 0.1)
+
+    assert row["supply"] == pytest.approx(38.0)
+    assert row["return"] == pytest.approx(33.0)
+    assert history.columns(START + 600)["return"][-1] == pytest.approx(33.0)
+
+
+def test_a_replaced_sensor_is_forgotten():
+    history = PlanHistory()
+    history.record_supply(START, 38.0)
+    history.record_return(START, 33.0)
+
+    history.forget_supply()
+    history.record_supply(START + 2 * BUCKET, 40.0)
+    rows = history.rows(START + 2 * BUCKET + 60, 0.5)
+
+    assert [row["supply"] for row in rows] == [None, None, pytest.approx(40.0)]
+    assert [row["return"] for row in rows] == [pytest.approx(33.0)] * 3

@@ -119,6 +119,12 @@ SETTINGS: tuple[Setting, ...] = (
         const.DEFAULT_SUPPLY_TEMPERATURE_SENSOR,
     ),
     Setting(
+        const.RETURN_TEMPERATURE_SENSOR,
+        "heat_pump",
+        "sensor",
+        const.DEFAULT_RETURN_TEMPERATURE_SENSOR,
+    ),
+    Setting(
         const.HEATING_SETPOINT_SENSOR,
         "heat_pump",
         "sensor",

@@ -709,3 +709,115 @@ def test_indoor_sensors_without_a_reading_are_listed():
     )
 
     assert service.silent_indoor_sensors() == ["Sensor.Bed", "sensor.gone"]
+
+
+async def test_a_return_sensor_alone_is_the_input():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, back=33.0)
+    service = _service(
+        entities, clock=clock, **{const.RETURN_TEMPERATURE_SENSOR: "sensor.back"}
+    )
+    await service.async_plan()
+    clock.now += 900.0
+
+    await service.async_plan()
+
+    assert service.water_input == "return"
+    assert service.state.delivered_supply == pytest.approx(33.0)
+    assert service.supply_status() != "no_sensor"
+    assert service.tracked_entities().return_water == "sensor.back"
+    assert service.water_rows([{"supply": 40.0, "return": 33.0}]) == [
+        {"supply": 33.0, "return": 33.0}
+    ]
+
+
+async def test_with_both_sensors_the_supply_is_the_input():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=38.0, back=33.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.RETURN_TEMPERATURE_SENSOR: "sensor.back",
+        },
+    )
+    await service.async_plan()
+    clock.now += 900.0
+
+    await service.async_plan()
+
+    assert service.water_input == "supply"
+    assert service.state.delivered_supply == pytest.approx(38.0)
+    assert service.supply_temperature == 38.0
+    assert service.return_temperature == 33.0
+    rows = [{"supply": 38.0, "return": 33.0}]
+    assert service.water_rows(rows) == rows
+
+
+async def test_hot_water_seen_only_on_the_return_pipe_counts():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0, back=32.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.RETURN_TEMPERATURE_SENSOR: "sensor.back",
+        },
+    )
+    await service.async_plan()
+    for minute in range(15):
+        clock.now += 60.0
+        entities.values["sensor.back"] = 55.0 if minute < 5 else 32.0
+        service.update_supply()
+
+    await service.async_plan()
+
+    assert not service.state.supply_trusted
+    assert service.state.hot_water == pytest.approx(5 / 15)
+
+
+def test_a_curve_learned_from_another_sensor_is_dropped():
+    service = _service(
+        FakeEntities(), **{const.RETURN_TEMPERATURE_SENSOR: "sensor.back"}
+    )
+    service.regulator.apply_fit(
+        {"supply_curve": {"slope": -0.5, "intercept": 30.0, "source": "measured"}}
+    )
+    assert service.regulator.base_curve.source == "measured"
+
+    service.apply_options({const.RETURN_TEMPERATURE_SENSOR: "sensor.back"})
+    assert service.regulator.base_curve.source == "measured"
+
+    service.apply_options({const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"})
+    assert service.regulator.base_curve.source == "settings"
+
+
+async def test_a_restored_curve_from_another_sensor_is_dropped():
+    learned = FakeLearnedModel()
+    first = _service(
+        FakeEntities(),
+        learned_model=learned,
+        **{const.RETURN_TEMPERATURE_SENSOR: "sensor.back"},
+    )
+    first.regulator.apply_fit(
+        {"supply_curve": {"slope": -0.5, "intercept": 30.0, "source": "measured"}}
+    )
+    learned.saved = first.regulator.learned()
+
+    same = _service(
+        FakeEntities(),
+        learned_model=learned,
+        **{const.RETURN_TEMPERATURE_SENSOR: "sensor.back"},
+    )
+    await same.async_restore()
+    moved = _service(
+        FakeEntities(),
+        learned_model=learned,
+        **{const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"},
+    )
+    await moved.async_restore()
+
+    assert same.regulator.base_curve.source == "measured"
+    assert moved.regulator.base_curve.source == "settings"

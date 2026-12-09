@@ -13,12 +13,14 @@
 
   let {
     learning,
+    waterInput = null,
     session,
     t,
     locale,
     hour12,
   }: {
     learning: Learning;
+    waterInput?: "supply" | "return" | null;
     session: PanelSession;
     t: Translate;
     locale: string;
@@ -40,6 +42,12 @@
     setpoint: "learned_curve_setpoint",
     settings: "learned_curve_settings",
   } as const;
+
+  const curveKey = $derived(
+    learning.supply_curve.source === "measured" && waterInput === "return"
+      ? "learned_curve_return"
+      : curveSource[learning.supply_curve.source],
+  );
 
   function hours(value: number) {
     return formatNumber(value, locale, value < 10 ? 1 : 0);
@@ -144,7 +152,7 @@
     })}
   </p>
   <p>
-    {t(curveSource[learning.supply_curve.source], {
+    {t(curveKey, {
       intercept: formatNumber(learning.supply_curve.intercept, locale, 1),
       slope: formatNumber(learning.supply_curve.slope, locale, 2),
     })}

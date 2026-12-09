@@ -211,6 +211,27 @@ void test("past steps carry the heat pump's reported setpoint", () => {
   );
 });
 
+void test("past steps carry the return water apart from the supply", () => {
+  const steps = timeline(
+    [
+      { ...pastRow(0, 15, 20), supply: 36.5, return: 32.1 },
+      { ...pastRow(15, 30, 20), return: 31.8 },
+    ],
+    [planStep(30, 45)],
+    3,
+    1,
+  );
+
+  assert.deepEqual(
+    steps.map((step) => [step.supply_measured, step.supply_return]),
+    [
+      [36.5, 32.1],
+      [null, 31.8],
+      [null, null],
+    ],
+  );
+});
+
 void test("without a past window the timeline is the plan", () => {
   const steps = timeline([pastRow(0, 15, 20)], [planStep(15, 30)], 1, 0);
 

@@ -134,9 +134,11 @@
   async function loadHistory(entryId: string) {
     void loadRecorded(
       entryId,
-      [supply.entity_id, supply.setpoint_entity_id ?? null].filter(
-        (entityId): entityId is string => entityId !== null,
-      ),
+      [
+        supply.entity_id,
+        supply.return_entity_id ?? null,
+        supply.setpoint_entity_id ?? null,
+      ].filter((entityId): entityId is string => entityId !== null),
     );
 
     try {
@@ -261,6 +263,7 @@
 
     return key
       ? t(key, {
+          water: t(supply.input === "return" ? "water_return" : "water_supply"),
           measured: formatTemperature(supply.measured, locale),
           expected: formatTemperature(supply.expected, locale),
           real: formatTemperature(supply.expected_real, locale),
@@ -510,6 +513,9 @@
     supplyNow={supply.measured}
     recordedSupply={recordedPoints(
       supply.entity_id === null ? undefined : recorded?.[supply.entity_id],
+    )}
+    recordedReturn={recordedPoints(
+      supply.return_entity_id ? recorded?.[supply.return_entity_id] : undefined,
     )}
     recordedSetpoint={recordedPoints(
       supply.setpoint_entity_id

@@ -391,6 +391,7 @@ export interface TimelineStep extends PlanStep {
   paused: boolean;
   supply_measured: number | null;
   supply_setpoint: number | null;
+  supply_return: number | null;
 }
 
 const HOUR = 3_600_000;
@@ -433,6 +434,7 @@ export function timeline(
         supply: row.supply_expected ?? null,
         supply_measured: row.supply ?? null,
         supply_setpoint: row.setpoint ?? null,
+        supply_return: row.return ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -450,6 +452,7 @@ export function timeline(
       paused: false,
       supply_measured: null,
       supply_setpoint: null,
+      supply_return: null,
     });
   }
 

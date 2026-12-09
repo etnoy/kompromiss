@@ -335,13 +335,16 @@
               lowest={draftNumber("lowest_simulated_temperature")}
               highest={draftNumber("highest_simulated_temperature")}
               sent={snapshot.now.simulated_outdoor}
-              measured={snapshot.supply.measured}
+              measured={snapshot.supply.input === "return"
+                ? null
+                : snapshot.supply.measured}
               {t}
               {locale}
             />
           {/if}
           {#if group === "building"}
             <LearnedModel
+              waterInput={snapshot.supply.input ?? null}
               learning={snapshot.learning}
               {session}
               {t}

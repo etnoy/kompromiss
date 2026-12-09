@@ -54,6 +54,8 @@ If an indoor sensor sends no value for 30 minutes, an issue shows in Repairs.
 
 A supply water sensor is optional, but we recommend it. The model learns the real curve of the heat pump from this sensor. If the heat curve in Settings is incorrect, the house then does not get too hot. If the supply temperature is much higher than the target of the heat pump, Kompromiss knows that the heat pump makes hot water.
 
+If the heat pump only reports the return water temperature, set the return water sensor. The model then learns from the return water. A supply water sensor gives better forecasts, most of all with floor heating, because the return water changes slowly. If you set both sensors, the model uses the supply water. Kompromiss then uses the return water only to find hot water. If you change one of these sensors, Kompromiss forgets the history of the old sensor.
+
 The sent temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
 
 A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
