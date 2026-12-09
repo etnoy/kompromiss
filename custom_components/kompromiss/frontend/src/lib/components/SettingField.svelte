@@ -2,7 +2,8 @@
   import EntityPicker from "./EntityPicker.svelte";
   import IndoorSensorsField from "./IndoorSensorsField.svelte";
   import { formatNumber } from "../format.js";
-  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { isMessageKey } from "../i18n/translations.js";
+  import type { Translate } from "../i18n/translations.js";
   import type { DraftValue } from "../settings.js";
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
@@ -30,12 +31,8 @@
     error: string | null;
     t: Translate;
     locale: string;
-    // Choices for a sensor setting; null while they load.
-    sensors?: readonly TemperatureSensor[] | null;
-    // Home Assistant, once its entity picker is loaded; null keeps the
-    // panel's own list.
+    sensors?: ReadonlyArray<TemperatureSensor> | null;
     hass?: unknown;
-    // The price sources to choose from, for the price source field.
     price?: Snapshot["price"] | null;
     onchange: (value: DraftValue) => void;
   } = $props();
@@ -48,11 +45,8 @@
     price?.sources.find((source) => source.id === String(value)) ?? null,
   );
 
-  // A chosen source that is gone, such as a sensor that has not loaded yet,
-  // stays visible instead of looking unset.
   const missingSource = $derived(String(value) !== "" && chosenSource === null);
 
-  // The outdoor and indoor sensors cannot be left empty; planning needs both.
   const required = $derived(definition.group === "sensors");
 
   const label = $derived(
@@ -65,7 +59,6 @@
     return isMessageKey(key) ? t(key) : "";
   });
 
-  // The named ends of a slider, such as comfort and savings.
   const ends = $derived.by(() => {
     const low = `${definition.key}_low`;
     const high = `${definition.key}_high`;
@@ -73,7 +66,6 @@
     return [isMessageKey(low) ? t(low) : "", isMessageKey(high) ? t(high) : ""];
   });
 
-  // Where a slider stands, from 0 at the low end to 100 at the high end.
   const share = $derived.by(() => {
     const low = definition.minimum ?? 0;
     const high = definition.maximum ?? 100;
@@ -84,7 +76,6 @@
       : 0;
   });
 
-  // The slider's value in words, such as "45 % towards savings".
   const sliderText = $derived.by(() => {
     const key = `${definition.key}_value`;
     const number = formatNumber(Number(value), locale, 0);
@@ -93,7 +84,6 @@
   });
 
   const fallback = $derived.by(() => {
-    // Only numbers have a default worth showing.
     if (definition.kind !== "number" && definition.kind !== "integer") {
       return "";
     }
@@ -105,8 +95,6 @@
     });
   });
 
-  // A saved sensor that no longer reports a temperature stays selectable, so
-  // the field still shows what is saved.
   const missing = $derived(
     definition.kind === "sensor" &&
       String(value) !== "" &&
@@ -141,8 +129,6 @@
     </label>
   </div>
 {:else if definition.kind === "slider"}
-  <!-- One trade-off with two ends, so the ends are named and the number is
-       secondary. -->
   <div
     class="kmp-field wide kmp-slider"
     class:changed
@@ -248,7 +234,6 @@
         aria-describedby="{id}-help{error === null ? '' : ` ${id}-error`}"
         onchange={(event) => onchange(event.currentTarget.value)}
       >
-        <!-- Nothing is chosen for the user; prices wait until they pick. -->
         <option value="" disabled={String(value) !== ""}>
           {t("price_source_choose")}
         </option>

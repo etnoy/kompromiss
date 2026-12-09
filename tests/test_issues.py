@@ -1,5 +1,3 @@
-"""Faults reach Home Assistant's Repairs once they last, and leave when fixed."""
-
 from datetime import timedelta
 from importlib.util import find_spec
 
@@ -53,7 +51,6 @@ def test_a_fault_that_clears_starts_over():
 
     tracker.update(fault, 0)
     assert tracker.update({}, 1000) == []
-    # Back again: the 30 minutes count from now, not from the first time.
     assert tracker.update(fault, 1001) == []
     assert tracker.update(fault, 1001 + 1799) == []
     assert keys(tracker.update(fault, 1001 + 1800)) == {"plan_failed"}
@@ -98,7 +95,6 @@ def test_status_reasons_become_issue_keys():
                 {"value": 12.04, "expected": None},
             ),
             Report(Status.ERROR, "error_not_following"),
-            # Normal states never become issues.
             Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
         ]
@@ -115,7 +111,6 @@ def test_status_reasons_become_issue_keys():
 
 @pytest.fixture
 async def device(hass):
-    """A number entity whose set_value takes the value."""
     assert await async_setup_component(hass, "number", {})
 
     async def set_value(call: ServiceCall) -> None:
@@ -182,7 +177,6 @@ async def test_pausing_deletes_delivery_issues(hass, device, freezer):
     for key in DELIVERY:
         assert issue(hass, entry, key) is None
 
-    # Still paused a while later, so nothing comes back.
     await wait(hass, freezer, 11)
     for key in DELIVERY:
         assert issue(hass, entry, key) is None
@@ -234,7 +228,6 @@ async def test_a_silent_indoor_sensor_is_reported_after_half_an_hour(hass, freez
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"entity": "bedroom"}
-    # The plan goes on with the other sensor.
     assert issue(hass, entry, "sensor_missing") is None
 
     hass.states.async_set("sensor.bedroom", "21.0")
@@ -243,8 +236,6 @@ async def test_a_silent_indoor_sensor_is_reported_after_half_an_hour(hass, freez
 
 
 async def test_missing_prices_are_reported_after_two_hours(hass, freezer):
-    # No price source is chosen, so no prices can be fetched. The plan carries
-    # on for comfort alone, but the price source still needs fixing.
     entry = await setup(hass, **{const.ELECTRICITY_PRICE_ENABLED: True})
 
     await wait(hass, freezer, 60)
@@ -273,7 +264,6 @@ async def test_removing_deletes_issues_left_from_before(hass):
     entry = await setup(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
-    # As if Home Assistant had restarted with the issue still in its registry.
     ir.async_create_issue(
         hass,
         DOMAIN,

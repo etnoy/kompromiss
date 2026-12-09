@@ -1,5 +1,3 @@
-"""The panel's settings accept what the regulator can use and nothing else."""
-
 import pytest
 import voluptuous as vol
 
@@ -60,7 +58,6 @@ def test_partial_update_merges_and_coerces():
             "lowest_above_highest",
         ),
         (
-            # The curve asks for more than 25 °C even at the warmest 19 °C.
             {
                 const.HEAT_CURVE_INTERCEPT: 70,
                 const.MAXIMUM_SUPPLY_TEMPERATURE: 25,
@@ -86,7 +83,6 @@ def test_rejects_unusable_values(changes, field, message):
 
 
 def test_existing_installs_get_the_default_supply_limit():
-    """Options saved before the setting existed need no migration."""
     options = {const.HEAT_CURVE_SLOPE: -0.5, const.LOWEST_SIMULATED_TEMPERATURE: -25}
 
     resolved = current_settings(options)

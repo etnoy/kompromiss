@@ -1,9 +1,3 @@
-"""Settings the admin panel can read and change.
-
-Each setting is stored in the config entry options and passed to the regulator.
-Bounds match the options flow so both editors accept the same values.
-"""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -17,14 +11,8 @@ from .supply import coldest_for_supply
 
 @dataclass(frozen=True)
 class Setting:
-    """One editable option."""
-
     key: str
     group: str
-    # "number", "integer", "boolean", "text", "sensor", "price_source" (a
-    # Nord Pool area, Tibber or a price sensor), "output" (a number entity),
-    # "weather" (a weather entity with an hourly forecast) or "slider" (a
-    # number the panel shows as a slider between its bounds)
     kind: str
     default: Any
     minimum: float | None = None
@@ -38,7 +26,6 @@ class Setting:
         if self.kind == "text":
             return vol.All(str, vol.Strip, vol.Length(max=16))
         if self.kind in _CHOICES:
-            # An entity ID or another choice of this kind, or empty for none.
             return vol.All(str, vol.Strip, vol.Any("", vol.Match(_CHOICES[self.kind])))
         coerce = int if self.kind == "integer" else float
         return vol.All(
@@ -50,13 +37,11 @@ _CHOICES: dict[str, str] = {
     "sensor": r"^sensor\.[a-z0-9_]+$",
     "output": r"^(number|input_number)\.[a-z0-9_]+$",
     "weather": r"^weather\.[a-z0-9_]+$",
-    # "nordpool:<area>", "tibber" or a price sensor.
     "price_source": r"^(nordpool:\S+|tibber|sensor\.[a-z0-9_]+)$",
 }
 
 
 SETTINGS: tuple[Setting, ...] = (
-    # Comfort
     Setting(
         const.TARGET_TEMPERATURE,
         "comfort",
@@ -97,21 +82,18 @@ SETTINGS: tuple[Setting, ...] = (
         5.0,
         "%",
     ),
-    # Electricity price
     Setting(
         const.ELECTRICITY_PRICE_ENABLED,
         "price",
         "boolean",
         const.DEFAULT_ELECTRICITY_PRICE_ENABLED,
     ),
-    # The user always chooses; empty plans without prices until they do.
     Setting(
         const.ELECTRICITY_PRICE_SOURCE,
         "price",
         "price_source",
         const.DEFAULT_ELECTRICITY_PRICE_SOURCE,
     ),
-    # Sending the temperature
     Setting(
         const.OUTPUT_ENTITY,
         "output",
@@ -124,14 +106,12 @@ SETTINGS: tuple[Setting, ...] = (
         "sensor",
         const.DEFAULT_REPORTED_TEMPERATURE_SENSOR,
     ),
-    # Weather forecast
     Setting(
         const.WEATHER_ENTITY,
         "weather",
         "weather",
         const.DEFAULT_WEATHER_ENTITY,
     ),
-    # Heat pump
     Setting(
         const.SUPPLY_TEMPERATURE_SENSOR,
         "heat_pump",
@@ -193,14 +173,12 @@ SETTINGS: tuple[Setting, ...] = (
         1.0,
         "°C",
     ),
-    # The house: which kind of emitter the learning starts from.
     Setting(
         const.FLOOR_HEATING,
         "building",
         "boolean",
         const.DEFAULT_FLOOR_HEATING,
     ),
-    # Optimizer
     Setting(
         const.PREDICTION_HORIZON,
         "optimizer",
@@ -246,24 +224,18 @@ SETTINGS_SCHEMA = vol.Schema(
 
 
 def current_settings(options: dict[str, Any]) -> dict[str, Any]:
-    """Return every setting, falling back to its default."""
     return {
         setting.key: options.get(setting.key, setting.default) for setting in SETTINGS
     }
 
 
 def describe_settings() -> list[dict[str, Any]]:
-    """Return the setting definitions for the panel."""
     return [asdict(setting) for setting in SETTINGS]
 
 
 def validate_settings(
     changes: dict[str, Any], options: dict[str, Any]
 ) -> dict[str, Any]:
-    """Validate a partial update and return the merged options.
-
-    Raises vol.Invalid when a value is out of range or the combination is unusable.
-    """
     cleaned = SETTINGS_SCHEMA(changes)
     merged = {**options, **cleaned}
     resolved = current_settings(merged)
@@ -289,8 +261,6 @@ def validate_settings(
         resolved[const.MAXIMUM_SUPPLY_TEMPERATURE],
     )
     if coldest is not None and coldest >= resolved[const.HIGHEST_SIMULATED_TEMPERATURE]:
-        # The curve asks for more than the heat pump makes even at the warmest
-        # temperature the plan may send, so no temperature is left to send.
         raise vol.Invalid(
             "supply_limit_above_highest", path=[const.MAXIMUM_SUPPLY_TEMPERATURE]
         )

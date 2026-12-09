@@ -1,6 +1,4 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/settings.ts by pnpm run build. Do not edit.
-// Draft handling for the settings form. Inputs hold text until saved, so a
-// half-typed number never reaches Home Assistant.
 import * as Result from "effect/Result";
 import { joinSensors, splitSensors } from "./indoor.js";
 export const GROUPS = [
@@ -13,10 +11,6 @@ export const GROUPS = [
   "building",
   "optimizer",
 ];
-// The outdoor and indoor sensors belong to the integration's setup rather
-// than its options and are saved with their own command. The form shows them
-// as two more fields so they share the save bar with everything else. The
-// indoor field holds one or more sensors, joined with commas.
 export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
 export const SENSOR_DEFINITIONS = [
@@ -39,8 +33,6 @@ export function withSensors(settings, sensors) {
     [INDOOR_SENSOR]: joinSensors(sensors.indoor),
   };
 }
-// Separate the sensor fields from the options. Sensors is null when neither
-// changed, otherwise both, since they are saved together.
 export function splitChanges(changes, saved) {
   const {
     [OUTDOOR_SENSOR]: outdoor,
@@ -83,7 +75,6 @@ export function parseField(definition, raw) {
   if (text === "") {
     return Result.fail("required");
   }
-  // Accept a decimal comma, which most of the Nordic locales type.
   const value = Number(text.replace(",", ".").replace("−", "-"));
   if (!Number.isFinite(value)) {
     return Result.fail("not_a_number");
@@ -98,7 +89,6 @@ export function parseField(definition, raw) {
     ? Result.fail("too_high")
     : Result.succeed(value);
 }
-// Compare the draft with saved settings. Only fields that differ are sent.
 export function reviewDraft(draft, saved, definitions) {
   const changes = {};
   const errors = {};
@@ -122,8 +112,6 @@ export function reviewDraft(draft, saved, definitions) {
   }
   return { changes, errors };
 }
-// The same combination rules as validate_settings in settings.py, so the form
-// flags them before saving.
 export function crossFieldErrors(values) {
   const errors = {};
   if (
@@ -155,8 +143,6 @@ export function crossFieldErrors(values) {
   ) {
     errors.maximum_supply_temperature = "supply_limit_above_highest";
   }
-  // Planning needs an outdoor sensor and at least one indoor sensor, and the
-  // outdoor one cannot also count as indoors.
   for (const key of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
     if (values[key] === "") {
       errors[key] = "sensor_required";
@@ -172,9 +158,6 @@ export function crossFieldErrors(values) {
   }
   return errors;
 }
-// The coldest outdoor temperature whose heat curve stays within the warmest
-// supply water, as coldest_for_supply in supply.py. Null when the curve does
-// not get warmer with colder weather, or a value is missing.
 export function coldestForSupply(slope, intercept, maximumSupply) {
   return [slope, intercept, maximumSupply].every((value) =>
     Number.isFinite(value),

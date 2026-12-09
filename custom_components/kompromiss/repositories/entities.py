@@ -1,5 +1,3 @@
-"""Read entity states and look up sensors in Home Assistant's registries."""
-
 from __future__ import annotations
 
 from math import isfinite
@@ -18,7 +16,6 @@ _TEMPERATURE_UNITS: Final = {"°C", "°F", "K"}
 
 
 def value(state: State | None) -> float | None:
-    """Return a state as a finite number, or None."""
     if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
         return None
     try:
@@ -29,17 +26,13 @@ def value(state: State | None) -> float | None:
 
 
 class EntityRepository:
-    """Current states of Home Assistant entities."""
-
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
     def value(self, entity_id: str | None) -> float | None:
-        """The entity's state as a finite number, or None."""
         return value(self._state(entity_id))
 
     def reading(self, entity_id: str | None) -> EntityReading | None:
-        """The entity's name and state, or None when it does not exist."""
         state = self._state(entity_id)
         if state is None:
             return None
@@ -49,11 +42,6 @@ class EntityRepository:
         return self._state(entity_id) is not None
 
     def temperature_sensors(self) -> list[TemperatureSensor]:
-        """Sensors that report a temperature, sorted by name.
-
-        Kompromiss's own sensors are left out: they are what it sends, not
-        readings to plan from.
-        """
         entities = er.async_get(self._hass)
         devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)

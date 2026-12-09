@@ -1,5 +1,3 @@
-"""Each options step saves its own fields and keeps the rest."""
-
 import pytest
 from homeassistant.data_entry_flow import FlowResultType
 
@@ -47,7 +45,6 @@ async def test_a_step_keeps_the_other_options(hass, step, changes):
 
 
 async def test_migration_drops_the_settings_the_model_now_learns(hass):
-    """Thermal constants, the heat pump's power and the weights are gone."""
     entry = MockConfigEntry(
         domain=const.DOMAIN,
         title="Kompromiss",

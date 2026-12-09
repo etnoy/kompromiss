@@ -1,5 +1,3 @@
-"""The repositories turn Home Assistant states and errors into plain data."""
-
 import pytest
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError

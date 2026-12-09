@@ -67,7 +67,6 @@ void test("forecasts are checked while the fit still waits", () => {
     ["done", "done", "current", "current", "current"],
   );
   assert.equal(steps[3]?.share, 0.5);
-  // A third of the way from twice error_needed down to it.
   assert.ok(Math.abs((steps[4]?.share ?? 0) - 2 / 3) < 1e-9);
 });
 

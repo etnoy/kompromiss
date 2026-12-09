@@ -1,5 +1,3 @@
-"""Kompromiss sets a number entity, such as an Ohmigo, to the planned temperature."""
-
 import asyncio
 import time
 from datetime import timedelta
@@ -31,10 +29,7 @@ OPTIONS = {const.PREDICTION_HORIZON: 8, const.OUTPUT_ENTITY: DEVICE}
 
 @pytest.fixture
 async def device(hass):
-    """A number entity whose set_value records the call and takes the value."""
     calls: list[float] = []
-    # Kompromiss loads the number component for its own entities; load it
-    # first so the fake action below replaces the real one.
     assert await async_setup_component(hass, "number", {})
 
     async def set_value(call: ServiceCall) -> None:
@@ -87,7 +82,6 @@ async def test_an_unchanged_value_is_not_sent_again(hass, device):
     _, controller = await setup(hass)
     sent = len(device)
 
-    # Within half a step of what the device shows already.
     await controller.output.async_send(device[-1] + 0.04, OutputSource.PLAN)
     assert len(device) == sent
 
@@ -115,7 +109,6 @@ async def test_nothing_is_repeated_without_a_current_temperature(
 
     hass.states.async_set(OUTDOOR, STATE_UNAVAILABLE)
     await hass.async_block_till_done(wait_background_tasks=True)
-    # A short dropout plans on with the last reading.
     assert controller.output.source is OutputSource.PLAN
 
     later = time.time() + const.SENSOR_GRACE_PERIOD + 1
@@ -153,7 +146,6 @@ async def test_the_device_is_set_again_when_it_comes_back(hass, device):
     await hass.async_block_till_done()
     assert controller.output.error == "unavailable"
 
-    # The device restarts with its own default.
     hass.states.async_set(DEVICE, "15.0", ATTRIBUTES)
     await hass.async_block_till_done()
     await asyncio.sleep(0)

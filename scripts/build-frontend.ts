@@ -1,25 +1,21 @@
-// Compile strict TypeScript and refresh or verify the assets shipped to HA/HACS.
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { readFile, readdir, writeFile, mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
-import { build, type Plugin } from "esbuild";
+import { build } from "esbuild";
+import type { Plugin } from "esbuild";
 import { compile, compileModule } from "svelte/compiler";
 import { compile as compileTailwind, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-// pnpm links packages; resolve the real directory so Kumo's own dependencies
-// resolve from its node_modules.
 const kumoRoot = realpathSync(
   fileURLToPath(new URL("../node_modules/kumo-svelte/", import.meta.url)),
 );
 
-// Compiles the panel stylesheet with Tailwind. The result is injected into the
-// panel's shadow root as text.
 async function tailwindStylesheet(path: string) {
   const base = dirname(path);
 
@@ -42,8 +38,6 @@ async function tailwindStylesheet(path: string) {
 const sveltePlugin: Plugin = {
   name: "svelte",
   setup(builder) {
-    // kumo-svelte publishes components that import `../../../../dist/...`,
-    // which only resolves inside its own repository. Map them into the package.
     builder.onResolve(
       { filter: /^(?:\.\.\/)+dist\// },
       ({ path, importer }) => {
@@ -51,9 +45,6 @@ const sveltePlugin: Plugin = {
           return;
         }
 
-        // Kumo's tooltip portals to document.body, outside the panel's shadow
-        // root, so it could never be styled there. A passthrough replaces it
-        // and keeps bits-ui and floating-ui out of the bundle.
         return path.endsWith("/dist/components/tooltip/index.js")
           ? { path: "tooltip", namespace: "kumo-tooltip" }
           : { path: resolve(kumoRoot, path.replace(/^(?:\.\.\/)+/, "")) };
@@ -84,7 +75,6 @@ const sveltePlugin: Plugin = {
       return { contents: compiled.js.code, loader: "js" };
     });
 
-    // Dependencies such as bits-ui ship runes in `.svelte.js` modules.
     builder.onLoad({ filter: /\.svelte\.js$/ }, async ({ path }) => {
       const compiled = compileModule(await readFile(path, "utf8"), {
         filename: path,
@@ -101,10 +91,7 @@ const sveltePlugin: Plugin = {
   },
 };
 
-// Entry points Home Assistant loads, and the modules each one leaves to load
-// at runtime. The card loader is fetched on every page, so it imports the
-// card's contents, with Svelte and Effect, only when a dashboard shows it.
-const bundles = new Map<string, string[]>([
+const bundles = new Map<string, Array<string>>([
   ["kompromiss-panel.ts", []],
   ["kompromiss-card.ts", ["./card-view.js"]],
   ["card-view.ts", []],
@@ -127,7 +114,6 @@ execFileSync(
   { cwd: root, stdio: "inherit" },
 );
 
-// Svelte templates participate in the same strict checks as TypeScript modules.
 execFileSync(
   process.execPath,
   [
@@ -139,7 +125,7 @@ execFileSync(
   { cwd: root, stdio: "inherit" },
 );
 
-const stale: string[] = [];
+const stale: Array<string> = [];
 
 for (const directory of [
   "custom_components/kompromiss/frontend/src",
@@ -147,8 +133,6 @@ for (const directory of [
 ]) {
   const tests = directory === "tests/frontend/src";
 
-  // Ignored test output is generated separately. A clean checkout check compares
-  // only the committed runtime assets and never rewrites them.
   if ((check && tests) || (testsOnly && !tests)) {
     continue;
   }
@@ -161,8 +145,6 @@ for (const directory of [
     recursive: true,
   });
 
-  // TypeScript modules compile to .js; JSON modules (the panel text) ship as-is
-  // so the compiled modules can import them.
   const sources = filenames
     .filter(
       (name) =>
@@ -220,15 +202,13 @@ for (const directory of [
         legalComments: "inline",
         conditions: ["svelte", "browser"],
         external: bundles.get(name),
-        // Stylesheets are injected into the element's shadow root as text.
         loader: { ".css": "text" },
         plugins: [sveltePlugin],
       });
 
-      emitted = bundle.outputFiles![0].text;
+      emitted = bundle.outputFiles[0].text;
     }
 
-    // Tests import the exact committed modules installed by HA.
     if (tests) {
       emitted = emitted.replaceAll(
         '"@kompromiss/',
@@ -236,7 +216,6 @@ for (const directory of [
       );
     }
 
-    // JSON has no comments, so copied JSON modules carry no banner.
     const banner = name.endsWith(".json")
       ? ""
       : `// Generated from ${directory}/${name} by pnpm run build. Do not edit.\n`;

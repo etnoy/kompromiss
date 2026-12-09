@@ -1,6 +1,3 @@
-"""Sensor changes update the readings. They plan only without a plan to
-follow, and a burst of them is handled once."""
-
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
 from tests.helpers import OUTDOOR, MockConfigEntry, end_sensor_cooldown
@@ -10,7 +7,6 @@ TEMPERATURE = {"device_class": "temperature", "unit_of_measurement": "°C"}
 
 
 async def setup(hass, monkeypatch):
-    """Set up with six indoor sensors; return the controller and its plans."""
     hass.states.async_set(OUTDOOR, "-2.0", TEMPERATURE)
     for room in ROOMS:
         hass.states.async_set(room, "20.5", TEMPERATURE)
@@ -49,7 +45,6 @@ async def test_changes_update_the_readings_of_a_followed_plan(hass, monkeypatch)
     hass.states.async_set(OUTDOOR, "-3.0", TEMPERATURE)
     await end_sensor_cooldown(hass)
 
-    # The plan waits for the timer.
     assert plans == []
     assert controller.next_plan_at == next_plan_at
     assert controller.planning.state.indoor_temperature == 21.5
@@ -67,13 +62,11 @@ async def test_without_a_plan_to_follow_a_burst_of_changes_shares_one_plan(
         hass.states.async_set(room, "21.5", TEMPERATURE)
         await hass.async_block_till_done()
 
-    # The first change plans at once; the rest wait for the cooldown.
     assert len(plans) == 1
     await end_sensor_cooldown(hass)
     assert len(plans) == 2
     assert controller.planning.state.indoor_temperature == 21.5
 
-    # Nothing more is waiting.
     await end_sensor_cooldown(hass)
     assert len(plans) == 2
 
@@ -106,7 +99,6 @@ async def test_attribute_changes_do_nothing(hass, monkeypatch):
     await hass.async_block_till_done()
     assert plans == []
 
-    # They did not start a cooldown either.
     hass.states.async_set(ROOMS[0], "21.0", TEMPERATURE)
     await hass.async_block_till_done()
     assert len(plans) == 1
@@ -136,7 +128,6 @@ async def test_handing_the_heat_pump_back_drops_a_waiting_plan(hass, monkeypatch
     await hass.async_block_till_done()
     assert len(plans) == 1
 
-    # Home Assistant is shutting down.
     await controller.async_release()
     await end_sensor_cooldown(hass)
 

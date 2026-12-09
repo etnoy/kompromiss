@@ -1,5 +1,3 @@
-"""Hot water: the heat the emitter misses, and how often the plan expects it."""
-
 import math
 from dataclasses import replace
 
@@ -22,8 +20,6 @@ def test_without_hot_water_the_water_warms_at_its_own_rate():
 @pytest.mark.parametrize("parameters", [RADIATORS, FLOOR])
 @pytest.mark.parametrize(("every", "length"), [(8.0, 0.5), (4.0, 0.5), (16.0, 1.0)])
 def test_hot_water_costs_the_room_what_its_rate_says(parameters, every, length):
-    """A heat pump that makes hot water `length` hours of every `every`: the
-    room's mean over a cycle is where the model with the rate settles."""
     pump = HeatPump(
         response=60.0, capacity=1e3, hot_water_every=every, hot_water_for=length
     )
@@ -43,11 +39,9 @@ def test_hot_water_costs_the_room_what_its_rate_says(parameters, every, length):
 
 
 def test_radiators_lose_more_to_hot_water_than_its_share_of_the_time():
-    """They cool for the whole run and take a while to warm again."""
     share = 0.5 / 8
 
     assert hot_water_rate(RADIATORS, share, 0.5) < RADIATORS.water * (1 - share) - 0.05
-    # A slab hardly moves in half an hour.
     assert hot_water_rate(FLOOR, share, 0.5) == pytest.approx(
         FLOOR.water * (1 - share), rel=0.01
     )
@@ -56,13 +50,11 @@ def test_radiators_lose_more_to_hot_water_than_its_share_of_the_time():
 def test_the_share_and_length_of_runs_are_learned():
     hot_water = HotWater()
 
-    # An hour of hot water in quarters, then a quarter without.
     for share in (1.0, 1.0, 1.0, 1.0, 0.0):
         hot_water.learn(0.25, share)
 
     weight = math.exp(-0.25 / 24)
     assert hot_water.share == pytest.approx((1 - weight**4) * weight)
-    # A quarter of the way from the half hour assumed to the hour seen.
     assert hot_water.run_hours == pytest.approx(0.625)
 
 

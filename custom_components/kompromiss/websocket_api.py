@@ -1,10 +1,3 @@
-"""Websocket commands used by the Kompromiss panel and dashboard card.
-
-Everything is for admins except kompromiss/overview, which the dashboard card
-uses. It is read-only and sends only what Kompromiss's and Nord Pool's
-entities already show every user: temperatures, the plan, prices and status.
-"""
-
 from __future__ import annotations
 
 import time
@@ -40,9 +33,7 @@ from .state import ControllerState
 from .status import report, summary
 
 _REGISTERED = "websocket_registered"
-# The 3-hour forecast is the one the card shows against the measurement.
 _CARD_LEAD = "3"
-# How far back the card may ask to look.
 _CARD_HISTORY_HOURS = 12
 
 
@@ -71,13 +62,6 @@ def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | N
 
 
 def _plan(state: ControllerState) -> list[dict[str, Any]]:
-    """Merge the regulator's projections into one row per time step.
-
-    The supply water is what the learned supply curve gives for the
-    temperature sent, or the emitter's temperature when the heat pump idles.
-    Heat is in percent of what holds the target at today's outdoor
-    temperature.
-    """
     series = {
         "indoor": state.projected_indoor_temperature,
         "emitter": state.projected_emitter_temperature,
@@ -85,7 +69,6 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
         "supply": state.projected_supply_temperature,
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
-        # Only when the plan followed a weather forecast.
         "outdoor": state.projected_outdoor_temperature,
     }
     steps = series["indoor"] or []
@@ -102,7 +85,6 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
 
 
 def _offset(row: dict[str, Any]) -> float | None:
-    """How much warmer the heat pump was told it is than it was."""
     if row["told"] is None or row["outdoor"] is None:
         return None
     return row["told"] - row["outdoor"]
@@ -113,20 +95,14 @@ def _first(values: list[dict[str, Any]] | None) -> float | None:
 
 
 def learning(controller: TemperatureController) -> dict[str, Any]:
-    """What the plan knows about the house, and how far it may act on it."""
     judged = controller.learning.trust
     return controller.planning.learning() | {
         "accuracy": judged["accuracy"],
         "swing": judged["swing"],
-        # Trust from the plans' own forecasts, and from the fit's.
         "live_trust": judged.get("live_trust"),
         "fit_trust": judged.get("fit_trust"),
-        # The most trust the last day's forecasts allow, None with too few:
-        # it falls at once to what they earn and rises slowly towards it.
         "recent_cap": judged.get("recent_cap"),
         "recent_earned": judged.get("recent_earned"),
-        # Target less the lowest allowed indoor temperature, in K, which the
-        # forecasts' error is judged against.
         "comfort_margin": judged.get("comfort_margin"),
         "progress": controller.learning.progress(),
     }
@@ -137,21 +113,17 @@ def snapshot(
     controller: TemperatureController,
     panel_version: str | None = None,
 ) -> dict[str, Any]:
-    """Return everything the panel shows for one config entry."""
     state = controller.planning.state
     return {
-        # Hash of the panel bundle Home Assistant serves now.
         "panel_version": panel_version,
         "entry_id": entry.entry_id,
         "title": entry.title,
-        # Off while paused with the Enabled switch.
         "enabled": controller.planning.enabled,
         "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,
         "sensors": {
             "outdoor": controller.planning.outdoor_temperature_entity_id,
-            # The plan follows the median of these.
             "indoor": controller.planning.indoor_temperature_entity_ids,
         },
         "indoor_sensors": controller.planning.indoor_sensors(),
@@ -163,8 +135,6 @@ def snapshot(
             "heat": _first(state.projected_heat),
         },
         "plan": _plan(state),
-        # How much the plan saves against one for comfort alone; None
-        # without prices.
         "savings": state.plan_savings,
         "supply": {
             "entity_id": controller.planning.supply_temperature_entity_id,
@@ -172,12 +142,9 @@ def snapshot(
             "measured": controller.planning.supply.measured,
             "expected": controller.planning.supply.expected,
             "expected_real": controller.planning.supply.expected_real,
-            # The supply temperature the heat pump reports it aims for.
             "setpoint_entity_id": controller.planning.heating_setpoint_entity_id,
             "setpoint": controller.planning.heating_setpoint,
         },
-        # What is known about the house and how far the plan may act; see
-        # learning.py.
         "learning": learning(controller),
         "readiness": controller.readiness(),
         "prices": [
@@ -213,16 +180,13 @@ def _price_source(source: PriceSource) -> dict[str, Any]:
 
 
 def _price(controller: TemperatureController) -> dict[str, Any]:
-    """The chosen price source, and every one the user can choose."""
     source = controller.planning.price_source()
     return {
         "enabled": controller.planning.price_control_enabled,
-        # None until the user chooses one.
         "source": _price_source(source) if source else None,
         "sources": [
             _price_source(choice) for choice in controller.planning.price_sources()
         ],
-        # False when the last plan had no prices to follow.
         "followed": controller.planning.state.priced,
     }
 
@@ -269,9 +233,6 @@ def _follow(
     controller: TemperatureController,
     build: Callable[[], dict[str, Any]],
 ) -> None:
-    """Send what build returns now, and again whenever the plan or the options
-    change, until the subscription ends."""
-
     @callback
     def forward(_state: ControllerState | None = None) -> None:
         connection.send_message(websocket_api.event_message(msg_id, build()))
@@ -297,8 +258,6 @@ def overview(
     language: str | None,
     history_hours: float = 0,
 ) -> dict[str, Any]:
-    """What the dashboard card shows. Every user may read this, so it leaves
-    out the settings, entity IDs and error details the panel gets."""
     state = controller.planning.state
     status = report(controller)
     settings = current_settings(dict(entry.options))
@@ -329,9 +288,7 @@ def overview(
                 "indoor": row["indoor"],
                 "heat": row["heat"],
                 "simulated_outdoor": row["simulated_outdoor"],
-                # Positive when the heat pump is told it is warmer than it is.
                 "offset": row["offset"],
-                # Only when the plan followed a weather forecast.
                 "outdoor": row["outdoor"],
             }
             for row in _plan(state)
@@ -343,9 +300,6 @@ def overview(
         if controller.planning.price_control_enabled
         else [],
         "currency": source.currency if source else None,
-        # For the hours before now: the measured indoor temperature, the
-        # forecast made three hours earlier and how far the temperature told
-        # the heat pump was from the real one.
         "history": [
             {
                 "start": row["start"],
@@ -364,11 +318,8 @@ def overview(
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "kompromiss/overview",
-        # The first loaded entry when left out; the card does not know the IDs.
         vol.Optional("entry_id"): str,
-        # For the summary sentence; Home Assistant's language when left out.
         vol.Optional("language"): str,
-        # Hours of history before now; none when left out.
         vol.Optional("history_hours", default=0): vol.All(
             vol.Coerce(float), vol.Range(min=0, max=_CARD_HISTORY_HOURS)
         ),
@@ -401,12 +352,9 @@ async def _async_forward(forward) -> None:
 
 
 def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
-    """What was measured, told the heat pump and forecast over the last hours."""
     rows = controller.history.rows(time.time(), hours)
     curve = controller.planning.regulator.base_curve
     for row in rows:
-        # What the supply curve gives for what the heat pump was told, to
-        # set the measured supply water against.
         told = row["told"]
         row["supply_expected"] = None if told is None else float(curve(told))
     return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
@@ -470,8 +418,6 @@ async def _ws_save_settings(
             if not WeatherRepository(hass).has_hourly_forecast(weather):
                 raise vol.Invalid("no_hourly_forecast", path=[WEATHER_ENTITY])
     except vol.Invalid as err:
-        # Validation failures are an expected answer, so they are a result the
-        # panel can attach to the offending field rather than a command error.
         connection.send_result(
             msg["id"],
             {
@@ -507,7 +453,6 @@ def _ws_temperature_sensors(
         vol.Required("type"): "kompromiss/save_sensors",
         vol.Required("entry_id"): str,
         vol.Required("outdoor"): str,
-        # One or more sensors; the plan follows their median.
         vol.Required("indoor"): vol.Any([str], str),
     }
 )
@@ -566,7 +511,6 @@ async def _ws_clear_learned(
 def _sensors_error(
     hass: HomeAssistant, outdoor: str, indoor: list[str]
 ) -> tuple[str, str] | None:
-    """The field and error that stop these sensors being saved, if any."""
     if not indoor:
         return "indoor", "sensor_required"
     available = {

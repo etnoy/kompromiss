@@ -1,5 +1,3 @@
-"""Set up the integration in Home Assistant and drive the panel's websocket API."""
-
 import asyncio
 from unittest.mock import patch
 
@@ -22,12 +20,10 @@ from tests.helpers import (
     next_plan,
 )
 
-# A short horizon keeps the optimizer quick; the shape of the answer is the same.
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 
 
 async def receive(client):
-    """Fail instead of hanging when the integration sends nothing."""
     async with asyncio.timeout(30):
         return await client.receive_json()
 
@@ -45,12 +41,8 @@ async def setup(hass, indoor="20.5", **options):
 @pytest.mark.parametrize(
     ("options", "source"),
     [
-        # A chosen area keeps it.
         ({const.ELECTRICITY_PRICE_AREA: "SE4"}, "nordpool:SE4"),
-        # Price planning on with no area used Nord Pool's first, so that is
-        # written out.
         ({const.ELECTRICITY_PRICE_ENABLED: True}, "nordpool:SE3"),
-        # With price planning off nothing was in use, so the user chooses.
         ({}, None),
     ],
 )
@@ -75,7 +67,6 @@ async def test_panel_is_registered_for_admins_and_removed_with_the_entry(hass):
     entry = await setup(hass)
     panel = hass.data[frontend.DATA_PANELS][DOMAIN]
     assert panel.require_admin
-    # Reached from the integration's page, not the sidebar.
     assert panel.sidebar_title is None
     assert panel.config_panel_domain == DOMAIN
     assert panel.config["_panel_custom"]["name"] == "kompromiss-panel"
@@ -193,7 +184,6 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
 async def test_overview_is_open_to_users_who_are_not_admins(
     hass, hass_ws_client, hass_read_only_access_token
 ):
-    # Cold enough that the plan clearly heats, so the summary says so.
     await setup(hass, indoor="18.0")
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
@@ -218,17 +208,13 @@ async def test_overview_is_open_to_users_who_are_not_admins(
         "heat",
         "simulated_outdoor",
         "offset",
-        # The forecast outdoor temperature, null without a weather entity.
         "outdoor",
     }
-    # Swedish, as asked: the summary is a sentence for people.
     assert "värme" in overview["summary"].lower()
-    # Nothing an admin chose: no settings, entity IDs or sensors.
     assert not {"settings", "definitions", "sensors", "output", "readiness"} & set(
         overview
     )
     assert OUTDOOR not in str(overview) and INDOOR not in str(overview)
-    # No history unless the card asks for it.
     assert overview["history"] == []
 
     await client.send_json({"id": 3, "type": "kompromiss/history", "entry_id": "x"})
@@ -252,10 +238,8 @@ async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
     assert now["told"] is not None
     assert now["heat"] is not None
     assert now["paused"] is False
-    # The first plan was just made, so nothing forecast this moment yet.
     assert set(now["predicted"]) == {"1", "3", "6"}
     assert [item["count"] for item in history["accuracy"]] == [0, 0, 0]
-    # Two hours of quarter hours, and the one under way.
     assert 8 <= len(history["rows"]) <= 9
 
     await client.send_json({"id": 2, "type": "kompromiss/overview", "history_hours": 3})
@@ -322,7 +306,6 @@ async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):
     assert snapshot["readiness"][1]["entity_id"] == INDOOR
     assert snapshot["readiness"][1]["state"] == "unavailable"
 
-    # Each sensor change updates the checklist, even while there is no plan.
     hass.states.async_set(INDOOR, "unknown")
     snapshot = (await receive(client))["event"]
     assert snapshot["readiness"][1]["state"] == "unknown"
@@ -350,9 +333,6 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
 
 
 async def test_plan_is_retried_once_home_assistant_has_started(hass):
-    # During startup Nord Pool may not be loaded yet, so the first price fetch
-    # comes back empty and the first plan aims for comfort alone. The sensors
-    # then stay steady, so no state change would trigger another attempt.
     hass.set_state(CoreState.starting)
     prices = [ElectricityPriceData("", "", 1.0)] * 32
     price_options = {
@@ -393,7 +373,6 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     steps = {step["step"]: step for step in controller.readiness()}
     assert steps["prices"]["status"] == "failed"
     assert steps["prices"]["error"] == "No Nordpool config entry found"
-    # The plan does not wait for prices.
     assert steps["plan"]["status"] == "done"
 
     prices = [ElectricityPriceData("", "", 1.0)] * 32
@@ -497,7 +476,6 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.planning.solved_at is not None
 
-    # The new sensors are followed from now on.
     hass.states.async_set(INDOOR, "21.0", {"unit_of_measurement": "°C"})
     await hass.async_block_till_done()
     assert controller.planning.state.indoor_temperature == 21.0

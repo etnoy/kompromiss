@@ -1,26 +1,3 @@
-"""Learn the house from its own history.
-
-Two things are fitted to the quarter-hour history, in this order:
-
-1. The supply curve: which supply water the heat pump gives for each
-   temperature it is told. With a supply sensor this is fitted to what the
-   sensor measured, so a heat curve setting that does not match the heat pump,
-   or a sensor on the return pipe, is learned rather than configured. With
-   only a setpoint sensor it is fitted to the setpoint. Without either it is
-   the heat curve from the settings.
-
-2. The house: the four rates of house.py. The history is run through the
-   Kalman filter (kalman.py) with candidate rates, and the rates that make the
-   readings most likely are kept, with the prior for the kind of emitter
-   holding them in place where the data says little. This is maximum a
-   posteriori estimation over the filter's innovations: each reading's
-   surprise, weighed by how sure the filter was.
-
-The fit also replays forecasts 1, 3 and 6 hours ahead from every quarter, the
-same way the plan forecasts, and compares them with assuming nothing changes.
-That comparison, not the fit's own error, decides whether the result is used.
-"""
-
 from __future__ import annotations
 
 import math
@@ -39,35 +16,22 @@ from .house import (
 from .kalman import NOISE, FilterNoise, augmented, balanced_emitter
 
 STEP_HOURS: Final = 0.25
-# Quarter hours after a restart of the filter whose surprises do not count:
-# the emitter starts as a guess.
 BURN_IN: Final = 8
-# Least data worth fitting, in hours of quarters with readings.
 MINIMUM_HOURS: Final = 24.0
-# Hours and offset spread for a fit to count as confident.
 CONFIDENT_HOURS: Final = 72.0
 CONFIDENT_SWING: Final = 4.0
 MINIMUM_SWING: Final = 1.5
 LEADS: Final = (1, 3, 6)
-# A quarter's supply this far above the supply curve is not space heating: hot
-# water, most likely, through a sensor before the diverter valve. The
-# radiators got no water then, so the quarter counts as one without heat.
 HOT_WATER_MARGIN: Final = 8.0
-# A supply curve fitted to measurements needs this many quarters, spanning
-# this many degrees of told.
 CURVE_ROWS: Final = 16
 CURVE_SPAN: Final = 3.0
-# How many evaluations the search may spend.
 SEARCH_BUDGET: Final = 400
 
 
 @dataclass(frozen=True)
 class SupplyCurve:
-    """Supply water = intercept + slope * told."""
-
     slope: float
     intercept: float
-    # "measured", "setpoint" or "settings": what it was fitted to.
     source: str
     count: int = 0
     residual: float | None = None
@@ -76,7 +40,6 @@ class SupplyCurve:
         return self.intercept + self.slope * told
 
     def told_for(self, supply: float) -> float | None:
-        """The told temperature that gives this supply, or None on a flat curve."""
         if self.slope >= 0:
             return None
         return (supply - self.intercept) / self.slope
@@ -104,7 +67,6 @@ class SupplyCurve:
 
 
 def _line(points: list[tuple[float, float]]) -> tuple[float, float, float] | None:
-    """Least squares slope, intercept and residual, or None when degenerate."""
     told = np.array([x for x, _ in points])
     supply = np.array([y for _, y in points])
     spread = float(np.sum((told - told.mean()) ** 2))
@@ -117,17 +79,6 @@ def _line(points: list[tuple[float, float]]) -> tuple[float, float, float] | Non
 
 
 def _trimmed_line(points: list[tuple[float, float]]):
-    """A line through the points, refitted without the ones far off it.
-
-    Hot water and defrosts put a few readings far from the curve, and a
-    plain least squares line would tilt towards them.
-
-    The first line is that tilted one: a few hot water readings at 55 °C
-    lift it, so every ordinary reading sits below it by about the same
-    amount. Which readings are far off is therefore judged from the median
-    error, where the ordinary readings are, not from the line itself;
-    judged from the line, most of them would go and the hot water stay.
-    """
     fitted = _line(points)
     if fitted is None:
         return None
@@ -152,12 +103,6 @@ def _trimmed_line(points: list[tuple[float, float]]):
 def fit_supply_curve(
     rows: Sequence[dict[str, Any]], settings: SupplyCurve
 ) -> SupplyCurve:
-    """The supply curve the history shows, or `settings` without enough of it.
-
-    Only quarters where what the heat pump was told held steady for the half
-    hour before count, so the supply had time to settle, and only while it
-    heated: a supply close to the room is a heat pump that idles.
-    """
     measured: list[tuple[float, float]] = []
     setpoints: list[tuple[float, float]] = []
     for index, row in enumerate(rows):
@@ -183,8 +128,6 @@ def fit_supply_curve(
         if fitted is None:
             continue
         slope, intercept, residual, count = fitted
-        # A curve that does not get warmer as it gets colder outside is not
-        # a heat curve; something else went on.
         if slope >= -0.05:
             continue
         return SupplyCurve(slope, intercept, source, count, residual)
@@ -193,17 +136,12 @@ def fit_supply_curve(
 
 @dataclass
 class Series:
-    """The history as arrays, one entry per quarter hour."""
-
     indoor: np.ndarray
     outdoor: np.ndarray
     supply: np.ndarray
     trusted: np.ndarray
-    # True where the heat pump made hot water: the emitter got no water.
     hot_water: np.ndarray
-    # True where the filter has to start over: a gap or missing inputs.
     restart: np.ndarray
-    # What the heat pump was told minus the real outdoor temperature.
     offset: np.ndarray
 
     @property
@@ -212,17 +150,6 @@ class Series:
 
 
 def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
-    """Turn history rows into the filter's inputs.
-
-    The supply input is the measured supply where there is one, and what the
-    supply curve gives for what the heat pump was told otherwise. A quarter
-    whose measured supply is far above the curve went to hot water: the
-    filter takes it as a quarter without heat, and trusts the model less for
-    it, since some minutes of it may have heated the house after all. Taken
-    as heat, its 55 °C would tell the filter the emitter got a boost when it
-    cooled, and the filter would carry the difference on as heat lost for
-    good.
-    """
     count = len(rows)
     indoor = np.full(count, np.nan)
     outdoor = np.full(count, np.nan)
@@ -254,19 +181,14 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
 
 
 def _without_water(model: HouseModel) -> HouseModel:
-    """The house while the heat pump makes hot water: no water flows."""
     return HouseModel(replace(model.parameters, water=0.0))
 
 
 @dataclass
 class FilterRun:
-    """What one pass of the filter over a series gave."""
-
-    # Negative log likelihood of the readings, without the prior.
     cost: float
     innovations: np.ndarray
     variances: np.ndarray
-    # Filtered states after each quarter's reading, NaN where none.
     states: np.ndarray
     counted: int
 
@@ -274,14 +196,6 @@ class FilterRun:
 def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     model: HouseModel, data: Series, noise: FilterNoise = NOISE
 ) -> FilterRun:
-    """Filter the whole series with one model.
-
-    The same filter as HouseFilter, written out with plain numbers: the fit
-    runs it a few hundred times over a month of quarters, and NumPy's cost
-    per call is far more than the arithmetic of three states. The
-    covariance is symmetric, so six numbers hold it.
-    """
-    # The step's coefficients while heating and while making hot water.
     coefficients = {}
     for hot, stepped in ((False, model), (True, _without_water(model))):
         transition, inputs = augmented(stepped, STEP_HOURS)
@@ -306,7 +220,6 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     variances = [math.nan] * count
     states = [(math.nan, math.nan, math.nan)] * count
     log, isnan = math.log, math.isnan
-    # Whether the filter is running; it starts over after a gap.
     running = False
     m0 = m1 = m2 = 0.0
     p00 = p01 = p02 = p11 = p12 = p22 = 0.0
@@ -339,7 +252,6 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
                 t00 * m0 + t01 * m1 + t02 * m2 + i00 * effective + i01 * drive,
                 t10 * m0 + t11 * m1 + t12 * m2 + i10 * effective + i11 * drive,
             )
-            # transition @ covariance @ transition.T + process noise
             a00 = t00 * p00 + t01 * p01 + t02 * p02
             a01 = t00 * p01 + t01 * p11 + t02 * p12
             a02 = t00 * p02 + t01 * p12 + t02 * p22
@@ -387,13 +299,6 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
 def forecast_errors(
     model: HouseModel, data: Series, run: FilterRun, lead_hours: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Errors of forecasts `lead_hours` ahead, and of assuming no change.
-
-    Each forecast starts from the filtered state of a quarter and runs the
-    model open loop with the inputs that really followed, as the plan does
-    with its own, hot water where there was some. Only quarters with an
-    unbroken stretch ahead count.
-    """
     steps = round(lead_hours / STEP_HOURS)
     count = data.length
     if count <= steps:
@@ -420,7 +325,6 @@ def forecast_errors(
 
 
 def skill(model: HouseModel, data: Series, run: FilterRun) -> list[dict[str, Any]]:
-    """Forecast errors at each lead, against assuming nothing changes."""
     result = []
     for lead in LEADS:
         errors, still = forecast_errors(model, data, run, lead)
@@ -452,12 +356,6 @@ def skill(model: HouseModel, data: Series, run: FilterRun) -> list[dict[str, Any
 
 
 def whiteness(run: FilterRun) -> dict[str, float | None]:
-    """Autocorrelation of the normalized innovations at 1 and 4 quarters.
-
-    With the right model each reading's surprise is new: the autocorrelation
-    is near zero. A positive one that lasts means the model keeps missing
-    the same way, which a wrong time constant does.
-    """
     normalized = run.innovations / np.sqrt(run.variances)
     result: dict[str, float | None] = {}
     for lag in (1, 4):
@@ -475,7 +373,6 @@ def whiteness(run: FilterRun) -> dict[str, float | None]:
 
 
 def _nelder_mead(function, start: np.ndarray, step: float, budget: int):
-    """Minimize a function of a few variables without gradients."""
     size = len(start)
     simplex = [start] + [start + step * np.eye(size)[i] for i in range(size)]
     values = [function(point) for point in simplex]
@@ -534,12 +431,6 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
     noise: FilterNoise = NOISE,
     budget: int = SEARCH_BUDGET,
 ) -> dict[str, Any]:
-    """Fit the supply curve and the house to the history.
-
-    `start` is where the search begins, usually the last result; the prior
-    is what the result is pulled towards. Returns everything about the fit as
-    plain values, for storage, the panel and the diagnostics.
-    """
     curve = fit_supply_curve(rows, settings_curve)
     data = series(rows, curve)
     readings = int(np.sum(~np.isnan(data.indoor) & ~np.isnan(data.outdoor)))
@@ -569,8 +460,6 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
     initial = np.log((start or prior).as_array())
     best, cost, evaluations = _nelder_mead(objective, initial, 0.5, budget)
     if start is not None and start != prior:
-        # A search from the last result can sit in a poorer valley than one
-        # from the prior; keep the better of the two.
         other, other_cost, used = _nelder_mead(
             objective, prior_log, 0.5, max(budget // 2, 50)
         )
@@ -615,7 +504,6 @@ def _rms(values: np.ndarray) -> float | None:
 
 
 def _last_estimate(run: FilterRun) -> dict[str, float | None]:
-    """The emitter and disturbance the filter ended with, for the live one."""
     valid = ~np.isnan(run.states[:, 2])
     if not valid.any():
         return {"emitter": None, "disturbance": None}
@@ -624,11 +512,6 @@ def _last_estimate(run: FilterRun) -> dict[str, float | None]:
 
 
 def better_than_prior(result: dict[str, Any]) -> bool:
-    """Whether a fit forecasts better than the prior at the longest lead.
-
-    The fit always explains its own data better than the prior does; what
-    counts is the forecasts, which is what the plan uses.
-    """
     if result.get("status") != "ok" or "skill" not in result:
         return False
     fitted = result["skill"][-1]["mean_abs"]

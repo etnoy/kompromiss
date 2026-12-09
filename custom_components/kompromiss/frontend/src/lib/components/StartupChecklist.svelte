@@ -1,12 +1,8 @@
 <script lang="ts">
   import { formatTemperature } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import {
-    checklist,
-    explain,
-    priceHours,
-    type ChecklistItem,
-  } from "../readiness.js";
+  import { checklist, explain, priceHours } from "../readiness.js";
+  import type { ChecklistItem } from "../readiness.js";
   import type { Snapshot } from "../types.js";
 
   let {
@@ -42,7 +38,6 @@
     }
   }
 
-  // A finished sensor shows its reading with the mark it has in the forecast.
   function reading({ step }: ChecklistItem) {
     if (step.step === "outdoor_sensor") {
       return {

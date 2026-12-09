@@ -1,19 +1,12 @@
-// Dashboard card that sums up what Kompromiss is doing. The integration loads
-// this module on every Home Assistant page, so the card is in the card picker
-// without adding a resource by hand. It stays small: the card's contents are
-// in card-view.js, imported the first time a dashboard shows the card.
-
 import type { CardOptions, CardView } from "./card-view.js";
 import type { CardHass } from "./lib/card.js";
 import { translator } from "./lib/i18n/translations.js";
 
 const TAG = "kompromiss-card";
 
-// The plan usually covers a day; twelve hours fits a card.
 const DEFAULT_HOURS = 12;
 const MAX_HOURS = 48;
 
-// A few hours back show whether the plan held, without crowding the plan.
 const DEFAULT_HISTORY_HOURS = 3;
 const MAX_HISTORY_HOURS = 12;
 
@@ -33,8 +26,7 @@ interface CustomCardEntry {
 }
 
 declare global {
-  // Home Assistant's card picker lists the cards in this array.
-  var customCards: CustomCardEntry[] | undefined;
+  var customCards: Array<CustomCardEntry> | undefined;
 }
 
 export class KompromissCard extends HTMLElement {
@@ -141,6 +133,5 @@ if (!customElements.get(TAG)) {
     documentationURL: "https://github.com/etnoy/kompromiss#dashboard",
   });
 
-  // Home Assistant's card picker reads this global; there is no other way in.
   Object.assign(globalThis, { customCards: cards });
 }

@@ -1,5 +1,3 @@
-"""Whether a room has stayed below the lowest allowed temperature."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -28,12 +26,6 @@ async def async_setup_entry(
 
 
 class ColdRoomSensor(BinarySensorEntity):
-    """On while any indoor sensor has stayed below the lowest allowed.
-
-    The plan then holds back no heat (see indoor.ColdRooms). The `rooms`
-    attribute names them, for automations that send a notification.
-    """
-
     _attr_has_entity_name = True
     _attr_name = "Room Below Lowest Allowed"
     _attr_unique_id = "kompromiss_cold_room"

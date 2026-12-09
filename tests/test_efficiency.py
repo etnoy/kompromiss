@@ -1,5 +1,3 @@
-"""Electricity per heat follows the supply water."""
-
 import numpy as np
 import pytest
 

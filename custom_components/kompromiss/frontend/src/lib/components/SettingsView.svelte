@@ -7,7 +7,8 @@
   import SettingField from "./SettingField.svelte";
   import { formatClock, formatNumber, hour12Preference } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
-  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { isMessageKey } from "../i18n/translations.js";
+  import type { Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import {
     GROUPS,
@@ -20,10 +21,8 @@
     splitChanges,
     toDraft,
     withSensors,
-    type Draft,
-    type DraftValue,
-    type FieldError,
   } from "../settings.js";
+  import type { Draft, DraftValue, FieldError } from "../settings.js";
   import type {
     HomeAssistant,
     SettingDefinition,
@@ -54,11 +53,8 @@
   let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
-  // Choices for sensor settings. A failed load leaves only "none" and the
-  // saved sensor to choose from.
-  let sensors = $state<readonly TemperatureSensor[] | null>(null);
+  let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
-  // Home Assistant's own entity picker replaces the sensor list once it loads.
   let picker = $state(false);
 
   onMount(async () => {
@@ -73,7 +69,6 @@
     }
   });
 
-  // The heat curve preview follows the draft as the user types.
   function draftNumber(key: string) {
     const definition = definitions.find((item) => item.key === key);
     const raw = draft[key];
@@ -92,7 +87,6 @@
     ...snapshot.definitions,
   ]);
 
-  // What is saved, with the outdoor and indoor sensors as two more fields.
   const saved = $derived(withSensors(snapshot.settings, snapshot.sensors));
   const review = $derived(reviewDraft(draft, saved, definitions));
   const changeCount = $derived(Object.keys(review.changes).length);
@@ -101,7 +95,6 @@
     changeCount > 0 || Object.keys(review.errors).length > 0,
   );
 
-  // Take new values from Home Assistant into fields the user has not touched.
   $effect.pre(() => {
     const incoming = saved;
     const fresh = toDraft(incoming, definitions);
@@ -213,16 +206,15 @@
       baseline = withSensors(settings, chosen ?? snapshot.sensors);
       draft = toDraft(baseline, definitions);
       savedNotice = true;
-    } catch (cause) {
+    } catch (error) {
       saveError = t("save_failed", {
-        error: cause instanceof Error ? cause.message : String(cause),
+        error: error instanceof Error ? error.message : String(error),
       });
     } finally {
       saving = false;
     }
   }
 
-  // Show why Home Assistant refused a save next to the field it names.
   function rejected(field: string | null | undefined, error: string) {
     const key = `error_${error}`;
     const text = isMessageKey(key) ? t(key) : error;
@@ -237,7 +229,6 @@
     form?.querySelector<HTMLElement>(`#kmp-${field}`)?.focus();
   }
 
-  // Anchor links would change Home Assistant's URL, so scroll instead.
   function jump(group: string) {
     const section = form?.querySelector<HTMLElement>(`#kmp-group-${group}`);
     section?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -252,7 +243,6 @@
     return isMessageKey(key) ? t(key) : group;
   }
 
-  // Whether the saved weather entity is giving the plan a forecast.
   function weatherNote(weather: Snapshot["weather"]) {
     if (!weather.entity_id) {
       return "";

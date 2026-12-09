@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as Predicate from "effect/Predicate";
 import type * as Schema from "effect/Schema";
 import { get } from "svelte/store";
-import {
-  NotConnected,
-  PanelSession,
-  type SessionState,
-} from "@kompromiss/lib/session.js";
+import { PanelSession } from "@kompromiss/lib/session.js";
+import type { SessionState } from "@kompromiss/lib/session.js";
 import type { Connection, OutgoingMessage } from "@kompromiss/lib/types.js";
 
 function snapshot(entryId: string) {
@@ -87,14 +85,11 @@ function snapshot(entryId: string) {
   };
 }
 
-// Records what the session asks of Home Assistant and lets a test push
-// subscription messages back.
 class FakeConnection implements Connection {
-  readonly log: string[] = [];
+  readonly log: Array<string> = [];
   readonly listeners = new Map<string, (message: Schema.Json) => void>();
   readonly replies = new Map<string, Schema.Json | Error>();
-  // Rejections to hand out, oldest first, before the replies above apply.
-  readonly rejections: unknown[] = [];
+  readonly rejections: Array<unknown> = [];
   readonly ready = new Set<() => void>();
 
   sendMessagePromise(message: OutgoingMessage) {
@@ -169,7 +164,6 @@ function until(
   });
 }
 
-// Waits until the session has subscribed to the entry `times` times in all.
 function subscribed(
   connection: FakeConnection,
   entryId: string,
@@ -258,7 +252,6 @@ void test("a snapshot the panel cannot read is reported", async () => {
   const state = await until(session, (current) => current.status === "error");
   assert.match(state.error ?? "", /Unexpected reply to kompromiss\/subscribe/);
 
-  // The failed stream released its subscription.
   assert.equal(connection.listeners.size, 0);
   await session.dispose();
 });
@@ -297,7 +290,6 @@ void test("a restart is retried without showing an error", async () => {
     { entry_id: "a", title: "House" },
   ]);
 
-  // The socket drops, then Home Assistant is up before Kompromiss is.
   connection.rejections.push(
     {
       type: "result",
@@ -362,7 +354,6 @@ void test("a newer panel on the server asks for a reload", async () => {
   connection.push("a", { ...snapshot("a"), panel_version: "0123456789abcdef" });
   await until(session, (current) => current.status === "ready");
 
-  // A newer snapshot that this version could not read.
   connection.push("a", {
     ...snapshot("a"),
     panel_version: "fedcba9876543210",
@@ -406,7 +397,9 @@ void test("saving without a connection fails", async () => {
   await assert.rejects(
     session.save({}),
     (error) =>
-      error instanceof NotConnected && error.message === "Not connected",
+      Predicate.isTagged(error, "NotConnected") &&
+      Predicate.hasProperty(error, "message") &&
+      error.message === "Not connected",
   );
 });
 
@@ -443,9 +436,8 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
 void test("choosing sensors without a connection fails", async () => {
   const session = new PanelSession();
 
-  await assert.rejects(
-    session.saveSensors("sensor.a", ["sensor.b"]),
-    (error) => error instanceof NotConnected,
+  await assert.rejects(session.saveSensors("sensor.a", ["sensor.b"]), (error) =>
+    Predicate.isTagged(error, "NotConnected"),
   );
 });
 

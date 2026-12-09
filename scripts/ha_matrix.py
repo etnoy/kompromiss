@@ -31,16 +31,12 @@ HA_ROLES = {"floor", "window", "newest"}
 MATRIX_PATH = Path(".github/workflows/check.yml")
 MATRIX_START = "        # ha-matrix:start\n"
 MATRIX_END = "        # ha-matrix:end\n"
-# Home Assistant's own test plugin, released with core from 2026.11 onwards.
 CORE_PLUGIN = "pytest-homeassistant"
-# The community plugin it replaced, which stopped at 2026.10.
 LEGACY_PLUGIN = "pytest-homeassistant-custom-component"
 PLUGIN_PATTERN = r'"pytest-homeassistant(?:-custom-component)?==[^"]+"'
 
 
 class MatrixDumper(yaml.SafeDumper):
-    """Match workflow formatting while rewriting only the matrix block."""
-
     def increase_indent(self, flow=False, indentless=False):
         return super().increase_indent(flow, False)
 
@@ -79,7 +75,6 @@ class Lane:
 
     @property
     def pinned(self):
-        """The packages each lane installs at exactly the lane's versions."""
         return (
             ("homeassistant", self.homeassistant),
             (self.plugin, self.plugin_version),
@@ -131,7 +126,6 @@ def pins(text):
 
 
 def requirement_constraints(text):
-    """Read exact and ranged official constraints for security repairs."""
     result = {}
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith(("#", "--")):
@@ -369,7 +363,6 @@ def security_pins(policy, constrained):
 
 
 def check_installed(lane_id, root=ROOT):
-    """Check dependencies, allowing only declared HA security-pin repairs."""
     policy, lanes = load(root)
     lane = next((item for item in lanes if item.id == lane_id), None)
     if lane is None:
@@ -430,7 +423,6 @@ def security_header(security):
 
 
 def patched_constraints(source, security):
-    """Preserve every official pin except explicitly recorded security repairs."""
     return (
         "\n".join(
             line
@@ -442,7 +434,6 @@ def patched_constraints(source, security):
 
 
 def compatibility_constraints(constrained):
-    """Constrain unbounded transitive APIs that predate their breaking release."""
     result = []
     if "aiodns" in constrained and Version(constrained["aiodns"]) < Version("3.6"):
         # aiodns 3.5 evaluates pycares result types removed in pycares 5.
@@ -463,7 +454,6 @@ def overrides(lane, security=None):
 
 
 def with_plugin(source, lane):
-    """Swap the dev group's HA test plugin for the one this lane uses."""
     source, count = re.subn(
         PLUGIN_PATTERN, f'"{lane.plugin}=={lane.plugin_version}"', source
     )
@@ -473,7 +463,6 @@ def with_plugin(source, lane):
 
 
 def with_dev_python(source, minimum):
-    """Keep the newest dev environment independent of the published CLI floor."""
     value = f'dev = {{requires-python = ">={minimum}"}}'
     if "[tool.uv.dependency-groups]" not in source:
         return source + f"\n[tool.uv.dependency-groups]\n{value}\n"
@@ -508,8 +497,6 @@ def compile_lanes(root=ROOT):
         override_file.write_text(overrides(lane, security))
         requirement_file = path.with_suffix(".txt")
         expected.update((override_file.name, requirement_file.name))
-        # Historical compiler inputs retain their interpreter floor and
-        # apply only the security repairs explicitly recorded in the policy.
         with tempfile.TemporaryDirectory(prefix="ha-matrix-compile-") as temporary:
             project = Path(temporary) / "pyproject.toml"
             project.write_text(
@@ -666,7 +653,6 @@ def published_versions(package):
 
 
 def matching_plugin(version):
-    """Return the test plugin and version released for an HA version, if any."""
     if version in {str(v) for v in published_versions(CORE_PLUGIN)}:
         return CORE_PLUGIN, version
     legacy = matching_legacy_plugin(version)
@@ -682,7 +668,6 @@ def matching_legacy_plugin(version):
         metadata = package_json(LEGACY_PLUGIN, str(candidate))
         for raw in metadata["info"].get("requires_dist") or []:
             requirement = Requirement(raw)
-            # Early releases depend on any homeassistant; only exact pins count.
             exact = [s.version for s in requirement.specifier if s.operator == "=="]
             if canonicalize_name(requirement.name) == "homeassistant" and exact == [
                 version
@@ -708,7 +693,6 @@ def requires_python(version):
 
 @cache
 def latest_python(minimum):
-    """Use stable CPython release tags within the HA-required interpreter family."""
     floor = Version(minimum)
     family = f"{floor.major}.{floor.minor}"
     refs = json.loads(

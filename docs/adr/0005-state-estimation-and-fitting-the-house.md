@@ -1,0 +1,48 @@
+# 5. State estimation and fitting the house
+
+- Status: Accepted
+- Date: 2026-12-09
+
+## Context
+
+The emitter temperature and an unexplained disturbance cannot be measured, and the rates of a real house are unknown at first.
+
+## Decision
+
+A Kalman filter tracks room, emitter and disturbance from the indoor readings. A fit searches the house rates by likelihood over the stored history, with the prior as a penalty, and keeps the better of a search from the last result and one from the prior. Quarters that look like hot water count as quarters without heat.
+
+The details, by the code they apply to:
+
+### `custom_components/kompromiss/regulator/identify.py`
+
+- `BURN_IN`: Quarter hours after a restart of the filter whose surprises do not count: the emitter starts as a guess.
+- `MINIMUM_HOURS`: Least data worth fitting, in hours of quarters with readings.
+- `CONFIDENT_HOURS`: Hours and offset spread for a fit to count as confident.
+- `HOT_WATER_MARGIN`: A quarter's supply this far above the supply curve is not space heating: hot water, most likely, through a sensor before the diverter valve. The radiators got no water then, so the quarter counts as one without heat.
+- `CURVE_ROWS`: A supply curve fitted to measurements needs this many quarters, spanning this many degrees of told.
+- `SEARCH_BUDGET`: How many evaluations the search may spend.
+- `SupplyCurve` › `source`: "measured", "setpoint" or "settings": what it was fitted to.
+- In `fit_supply_curve`: A curve that does not get warmer as it gets colder outside is not a heat curve; something else went on.
+- `Series` › `hot_water`: True where the heat pump made hot water: the emitter got no water.
+- `Series` › `restart`: True where the filter has to start over: a gap or missing inputs.
+- `Series` › `offset`: What the heat pump was told minus the real outdoor temperature.
+- `FilterRun` › `cost`: Negative log likelihood of the readings, without the prior.
+- `FilterRun` › `states`: Filtered states after each quarter's reading, NaN where none.
+- `run_filter` › `coefficients`: The step's coefficients while heating and while making hot water.
+- `run_filter` › `running`: Whether the filter is running; it starts over after a gap.
+- `run_filter` › `a00`: transition @ covariance @ transition.T + process noise
+- In `objective`: A search from the last result can sit in a poorer valley than one from the prior; keep the better of the two.
+
+### `custom_components/kompromiss/regulator/kalman.py`
+
+- `FilterNoise` › `room`: Standard deviation of each state's random change per square root of an hour: room and emitter in K, disturbance in K/h.
+- `FilterNoise` › `reading`: Standard deviation of an indoor reading, in K: the median of sensors that report tenths, plus rooms that move a little apart.
+- `FilterNoise` › `untrusted`: How much more the model is distrusted while the heat pump is not heating the way the model assumes.
+- `process` › `_START_SPREAD`: How unsure a fresh start is: the room is read, the emitter guessed from the supply, and the disturbance unknown.
+- `balanced_emitter` › `START_DISTURBANCE`: The most unexplained warming a start may assume, in K/h either way.
+- `__init__` › `innovation`: The last innovation (measured minus predicted room) and its variance, for diagnostics.
+- `update` › `keep`: Joseph form keeps the covariance symmetric and positive.
+
+## Consequences
+
+The filter must be restarted after gaps, and its first quarters do not count. The fit's runtime is bounded by a fixed search budget.

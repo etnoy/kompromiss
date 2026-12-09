@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fromStore, type Readable } from "svelte/store";
+  import { fromStore } from "svelte/store";
+  import type { Readable } from "svelte/store";
   import { Banner } from "kumo-svelte/components/banner";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
@@ -19,8 +20,6 @@
     session: PanelSession;
   } = $props();
 
-  // The custom element pushes Home Assistant updates through stores; read
-  // them as reactive values.
   const hassValue = $derived(fromStore(hass));
   const sessionValue = $derived(fromStore(session.state));
 
@@ -42,8 +41,6 @@
     globalThis.location.reload();
   }
 
-  // After an update Home Assistant serves a newer panel. Reload once on our
-  // own; if the page still runs old code after that, leave it to the button.
   $effect(() => {
     const served = sessionState.outdated;
 
@@ -57,18 +54,13 @@
     try {
       tried = globalThis.sessionStorage.getItem(key) !== null;
       globalThis.sessionStorage.setItem(key, "1");
-    } catch {
-      // Without storage there is no way to stop a reload loop.
-    }
+    } catch {}
 
     if (!tried) {
       reload();
     }
   });
 
-  // The panel has no sidebar entry; people open it from the integration's
-  // page. Return there the way Home Assistant's own subpages do: step back
-  // through history, or navigate when the panel was opened directly.
   function back() {
     if (globalThis.history.length > 1) {
       globalThis.history.back();

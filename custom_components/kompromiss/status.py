@@ -1,11 +1,3 @@
-"""What Kompromiss is doing, for Home Assistant dashboards.
-
-The status is one word an automation or a badge can use: setup, waiting,
-active, planning_only, paused or error. The summary is a sentence a person can
-read, such as "Holding back heating by 13.3 degrees", in English or Swedish to
-match Home Assistant's language.
-"""
-
 from __future__ import annotations
 
 import time
@@ -20,42 +12,29 @@ from .supply import SupplyStatus
 if TYPE_CHECKING:
     from .controller import TemperatureController
 
-# Offsets this small do not change what the heat pump does. Matches the panel.
 THRESHOLD: Final = 0.2
 
-# Home Assistant caps a state at 255 characters.
 MAX_STATE_LENGTH: Final = 255
 
 
 class Status(StrEnum):
-    # No temperature sensors chosen yet.
     SETUP = "setup"
-    # Something the plan needs is not ready; the heat pump runs on its own.
     WAITING = "waiting"
-    # The plan reaches the heat pump.
     ACTIVE = "active"
-    # Kompromiss plans, but no device is chosen to send the plan to.
     PLANNING_ONLY = "planning_only"
-    # Turned off with the Enabled switch.
     PAUSED = "paused"
-    # Something needs fixing.
     ERROR = "error"
 
 
 @dataclass(frozen=True)
 class Report:
     status: Status
-    # Which message describes it, also exposed for automations.
     reason: str
     values: dict[str, float | str | None] = field(default_factory=dict)
-    # The error text behind an error status, when there is one.
     detail: str | None = None
-    # Which message adds to the summary, such as that prices are missing.
     note: str | None = None
 
 
-# One sentence per line reads better than wrapped strings when comparing the
-# languages.
 # pylint: disable=line-too-long
 MESSAGES: Final[dict[str, dict[str, str]]] = {
     "en": {
@@ -113,13 +92,11 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
 }
 # pylint: enable=line-too-long
 
-# Placeholders that hold a temperature, and the one that holds a difference.
 _TEMPERATURES: Final = ("sent", "actual", "value", "expected", "minimum", "recovered")
 _DIFFERENCES: Final = ("offset",)
 
 
 def report(controller: TemperatureController) -> Report:
-    """Work out the status, most pressing first."""
     if not _configured(controller):
         return Report(Status.SETUP, "setup")
     if not controller.planning.enabled:
@@ -146,7 +123,6 @@ def report(controller: TemperatureController) -> Report:
         "offset": abs(offset),
     }
 
-    # Price control is on but the plan had no prices to follow.
     note = (
         "no_prices"
         if controller.planning.price_control_enabled and state.priced is False
@@ -165,19 +141,11 @@ def report(controller: TemperatureController) -> Report:
 
 
 def problems(controller: TemperatureController, now: float) -> list[Report]:
-    """Every error at once, most pressing first.
-
-    `report` shows only one thing; this lists everything that needs fixing,
-    including a broken device while the plan still waits for something.
-    """
     if not _configured(controller):
         return []
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR
     ]
-    # Each room is checked against the lowest allowed on its own, so a sensor
-    # that stops reporting leaves its room unwatched, even while the others
-    # keep the plan going. Sensors that do not exist at all are reported above.
     silent = controller.planning.silent_indoor_sensors()
     if silent and not any(
         report.reason.startswith("error_indoor_sensor") for report in found
@@ -185,14 +153,11 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
         found.append(
             Report(Status.ERROR, "error_indoor_silent", {"entity": ", ".join(silent)})
         )
-    # Without prices the plan aims for comfort alone, so the status only adds a
-    # note. A price source that stays broken still needs fixing.
     found += [
         Report(Status.ERROR, "error_prices", {}, step["error"])
         for step in controller.readiness()
         if step["step"] == "prices" and step["status"] == "failed"
     ]
-    # A paused heat pump is meant to follow the real outdoor temperature.
     if controller.planning.enabled and controller.output.entity_id:
         found += _delivery_problems(controller, now)
     return found
@@ -206,15 +171,12 @@ def _configured(controller: TemperatureController) -> bool:
 
 
 def _unready(controller: TemperatureController) -> list[Report]:
-    """What the plan is still waiting for or failed to get, in planning order."""
     found = []
     for step in controller.readiness():
-        # Without prices the plan aims for comfort alone; the note says so.
         if step["status"] == "done" or step["step"] == "prices":
             continue
         status = Status.ERROR if step["status"] == "failed" else Status.WAITING
         reason = f"{status}_{step['step']}"
-        # With several indoor sensors, the plan waits for all of them.
         if (
             step["step"] == "indoor_sensor"
             and len(controller.planning.indoor_temperature_entity_ids) > 1
@@ -232,7 +194,6 @@ def _unready(controller: TemperatureController) -> list[Report]:
 
 
 def _delivery_problems(controller: TemperatureController, now: float) -> list[Report]:
-    """Why the plan does not reach the heat pump, if it does not."""
     found = []
     output = controller.output
     if output.error == "unavailable":
@@ -266,7 +227,6 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
 
 
 def summary(described: Report, language: str | None) -> str:
-    """One or two sentences describing the report."""
     code = (language or "en").split("-")[0].lower()
     messages = MESSAGES.get(code, MESSAGES["en"])
     placeholders = {
@@ -282,7 +242,6 @@ def summary(described: Report, language: str | None) -> str:
 def cold_room_notice(
     rooms: list[str], minimum: float, language: str | None
 ) -> tuple[str, str]:
-    """The title and text of the notification that rooms are too cold."""
     code = (language or "en").split("-")[0].lower()
     messages = MESSAGES.get(code, MESSAGES["en"])
     text = messages["cold_room"].format(
@@ -302,7 +261,6 @@ def _format(
         return value
     number = f"{value:.1f}"
     if language == "sv":
-        # Swedish writes a decimal comma and a real minus sign.
         number = number.replace(".", ",").replace("-", "−")
     if name in _DIFFERENCES:
         return messages["degrees"].format(value=number)

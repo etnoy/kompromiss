@@ -1,5 +1,3 @@
-"""The supply water sensor, what is learned about the house and floor heating in HA."""
-
 import asyncio
 from datetime import timedelta
 from importlib.util import find_spec
@@ -57,8 +55,6 @@ async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_c
 
     assert result["supply"]["entity_id"] is None
     assert result["supply"]["status"] == "no_sensor"
-    # Nothing learned yet: a typical house, little authority, the supply
-    # curve from the settings.
     learning = result["learning"]
     assert learning["fitted"] is False
     assert learning["trust"] == 0.0
@@ -103,15 +99,12 @@ async def test_supply_sensor_is_chosen_in_settings(hass, hass_ws_client):
 
 
 async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
-    """Far hotter supply water than any heat curve value, for over half an hour."""
     entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
     controller = hass.data[const.DOMAIN][entry.entry_id]
     hass.states.async_set(SUPPLY, "75.0", {"device_class": "temperature"})
     await hass.async_block_till_done()
     assert controller.planning.supply_status() == "waiting"
 
-    # Moving the clock this far would expire a websocket login, so read the
-    # controller the snapshot is built from.
     for _ in range(3):
         freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL))
         async_fire_time_changed(hass)
@@ -119,13 +112,10 @@ async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
 
     assert controller.planning.supply_status() == "warmer"
     assert controller.planning.supply.expected < 75.0
-    # Water this far above what the heat pump aims for is hot water, so the
-    # filter does not take it for heat the rooms got.
     assert controller.planning.state.supply_trusted is False
 
 
 async def test_history_has_the_measured_and_expected_supply(hass, freezer):
-    # On a quarter hour, so the whole test falls in one history bucket.
     freezer.move_to("2027-01-15T08:00:00+00:00")
     entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
     controller = hass.data[const.DOMAIN][entry.entry_id]
@@ -136,7 +126,6 @@ async def test_history_has_the_measured_and_expected_supply(hass, freezer):
 
     rows = history(controller, 1)["rows"]
 
-    # 38 °C for five minutes, then 42 °C for five.
     assert rows[-1]["supply"] == pytest.approx(40.0)
     slope, intercept = controller.planning.supply.curve
     for row in rows:
@@ -162,7 +151,6 @@ async def test_the_panel_shows_the_heating_setpoint(hass, hass_ws_client):
 
     assert result["supply"]["setpoint_entity_id"] == SETPOINT
     assert result["supply"]["setpoint"] == 39.6
-    # The supply is judged against what the heat pump aims for.
     assert result["supply"]["expected"] == pytest.approx(39.6)
 
 
@@ -176,7 +164,6 @@ async def test_history_keeps_the_heating_setpoint(hass, freezer):
     await hass.async_block_till_done()
     freezer.tick(timedelta(minutes=5))
 
-    # 39.6 °C for five minutes, then 42.6 °C for five.
     assert history(controller, 1)["rows"][-1]["setpoint"] == pytest.approx(41.1)
 
 
@@ -242,7 +229,6 @@ async def test_floor_heating_plans_the_floor_temperature(hass, hass_ws_client):
     result = await snapshot(hass, hass_ws_client, entry)
 
     assert len(result["plan"]) == 8
-    # The floor is warmer than the room: it is what heats it.
     assert all(row["emitter"] > row["indoor"] for row in result["plan"])
 
 
@@ -256,8 +242,6 @@ async def test_floor_heating_keeps_the_floor_estimate_in_history(hass):
         controller.planning.learning()["filter"]["emitter"]
     )
     assert row["emitter"] > row["indoor"]
-    # The default heat curve would hold a typical floor-heated house well above
-    # the room, so the filter starts with something cooling it.
     assert row["disturbance"] < 0
     assert row["supply_status"] == ["no_sensor"]
     assert row["reported_status"] == ["no_sensor"]

@@ -7,9 +7,6 @@
   import { reading } from "../setup.js";
   import type { TemperatureSensor } from "../types.js";
 
-  // The indoor sensors as a list: each chosen sensor with its reading and a
-  // remove button, and a picker that adds one more.
-
   let {
     id,
     label,
@@ -26,13 +23,12 @@
     id: string;
     label: string;
     help: string;
-    // Entity IDs joined with commas, as the settings form holds them.
     value: string;
     changed: boolean;
     error: string | null;
     t: Translate;
     locale: string;
-    sensors: readonly TemperatureSensor[] | null;
+    sensors: ReadonlyArray<TemperatureSensor> | null;
     hass: unknown;
     onchange: (value: string) => void;
   } = $props();
@@ -108,7 +104,6 @@
     </ul>
   {/if}
 
-  <!-- A new picker after each change, so it starts empty again. -->
   {#key value}
     {#if hass}
       <EntityPicker

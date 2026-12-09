@@ -1,0 +1,12 @@
+{
+  "custom_components/kompromiss/frontend/src/lib/card.ts": {
+    "kompromiss/no-comments": {
+      "count": 5
+    }
+  },
+  "custom_components/kompromiss/frontend/src/lib/types.ts": {
+    "kompromiss/no-comments": {
+      "count": 7
+    }
+  }
+}

@@ -1,5 +1,3 @@
-"""PriceRepository reads prices from Nord Pool, Tibber or a price sensor."""
-
 from datetime import timedelta
 
 import pytest
@@ -54,7 +52,6 @@ async def test_every_source_is_listed_but_none_is_chosen(hass):
     _nord_pool(hass, ["SE3", "SE4"])
     MockConfigEntry(domain="tibber", data={}).add_to_hass(hass)
     _price_sensor(hass)
-    # Timed values without a price unit are not prices.
     hass.states.async_set(
         "sensor.forecast",
         "3",
@@ -71,7 +68,6 @@ async def test_every_source_is_listed_but_none_is_chosen(hass):
         ),
     ]
     assert prices.source("nordpool:SE4").name == "SE4"
-    # Kompromiss never picks one itself.
     assert prices.source("") is None
     assert prices.source("nordpool:DK1") is None
 
@@ -99,7 +95,6 @@ async def test_nord_pool_prices_are_read_per_kwh(hass):
                 {
                     "start": (start + step * QUARTER).isoformat(),
                     "end": (start + (step + 1) * QUARTER).isoformat(),
-                    # Nord Pool quotes per MWh.
                     "price": 1500.0 + 100 * step,
                 }
                 for step in range(2)
@@ -125,7 +120,6 @@ async def test_nord_pool_prices_are_read_per_kwh(hass):
 async def test_nord_pool_failures_become_price_errors(hass):
     _nord_pool(hass, ["SE3"])
 
-    # Nord Pool's action is missing, as before it has loaded.
     with pytest.raises(PriceError):
         await PriceRepository(hass).async_next_24h("nordpool:SE3")
 
@@ -148,7 +142,6 @@ async def test_tibber_prices_and_currency(hass):
         return {
             "prices": {
                 "Cabin": [],
-                # Hourly, with only start times, as Tibber gives them.
                 "Home": [
                     {"start_time": start + timedelta(hours=hour), "price": price}
                     for hour, price in enumerate([1.0, 2.0])
@@ -164,7 +157,6 @@ async def test_tibber_prices_and_currency(hass):
     assert repository.source("tibber").currency == "NOK"
     result = await repository.async_next_24h("tibber")
 
-    # From the quarter going on now to the end of the second hour.
     expected = [1.0] * 4 + [2.0] * 4
     assert [point.price for point in result] == expected[-len(result) :]
     assert len(result) >= 5
@@ -183,7 +175,6 @@ async def test_a_price_sensor_is_read_in_its_unit(hass):
 async def test_a_chosen_sensor_that_is_missing_or_unavailable_is_an_error(hass):
     prices = PriceRepository(hass)
 
-    # It may load after Kompromiss, so it is still the chosen source.
     assert prices.source("sensor.later").provider == PriceProvider.SENSOR
     with pytest.raises(PriceError, match="does not exist"):
         await prices.async_next_24h("sensor.later")

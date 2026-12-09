@@ -17,10 +17,8 @@
     tickDigits,
     timeline,
     timeWeightedMean,
-    type RecordedPoint,
-    type Segment,
-    type TimelineStep,
   } from "../chart.js";
+  import type { RecordedPoint, Segment, TimelineStep } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -51,52 +49,41 @@
     tools,
     lede,
   }: {
-    plan: readonly PlanStep[];
-    // Quarter hours before now, from kompromiss/history.
-    history?: readonly HistoryRow[];
-    // Which forecast to compare the past with, in hours before.
+    plan: ReadonlyArray<PlanStep>;
+    history?: ReadonlyArray<HistoryRow>;
     lead?: number;
-    // How much of the history to show.
     pastHours?: number;
-    prices: readonly PricePoint[];
+    prices: ReadonlyArray<PricePoint>;
     priceEnabled: boolean;
     currency: string | null;
-    // The supply water measured now, where the planned supply starts.
     supplyNow?: number | null;
-    // Every reading Home Assistant recorded of the supply and setpoint
-    // sensors. Without them the quarter hours' means are drawn.
-    recordedSupply?: readonly RecordedPoint[];
-    recordedSetpoint?: readonly RecordedPoint[];
+    recordedSupply?: ReadonlyArray<RecordedPoint>;
+    recordedSetpoint?: ReadonlyArray<RecordedPoint>;
     target: number;
     minimum: number;
     maximum: number;
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
-    // Choices shown in the chart's header, and a line under it.
     tools?: Snippet;
     lede?: Snippet;
   } = $props();
 
-  // Left gutter holds the y tick labels; keep in step with --kmp-gutter.
   const GUTTER = 48;
   const RIGHT = 8;
   const TALL = 128;
   const SHORT = 80;
 
-  // Clip paths need ids that are unique on the page.
   const uid = $props.id();
 
   let width = $state(720);
   let hovered = $state<number | null>(null);
 
-  // Where the pointer is, in time. Null when the arrow keys chose the step.
   let hoveredTime = $state<number | null>(null);
   let pointerX = $state(0);
 
   const plotWidth = $derived(Math.max(width - GUTTER - RIGHT, 120));
 
-  // The past, then the plan. Everything below works on these steps.
   const steps = $derived(timeline(history, plan, lead, pastHours));
   const start = $derived(Date.parse(steps[0]?.start ?? ""));
   const now = $derived(Date.parse(plan[0]?.start ?? ""));
@@ -107,7 +94,6 @@
   const x = $derived(linear([start, end], [GUTTER, GUTTER + plotWidth]));
   const nowX = $derived(x(now));
 
-  // Leave room for the "Now" label on the time axis.
   const ticks = $derived(
     hourTicks(start, end, plotWidth < 420 ? 4 : 2).filter(
       (tick) => !hasPast || Math.abs(x(tick) - nowX) > 28,
@@ -128,14 +114,10 @@
 
   const hasPredicted = $derived(definedValues(predicted).length > 0);
 
-  // Plan rows carry an outdoor temperature only when a weather forecast was
-  // used.
   const forecastAhead = $derived(
     plan.some((step) => step.outdoor !== undefined && step.outdoor !== null),
   );
 
-  // The outdoor temperature a step is drawn against: measured before now,
-  // then the forecast, or without one what the plan assumed.
   function outdoorAt(step: TimelineStep) {
     if (step.past || forecastAhead) {
       return step.outdoor ?? null;
@@ -154,19 +136,13 @@
     segments(steps, (step) => (step.past ? null : outdoorAt(step))),
   );
 
-  // What the heat pump was told before now, and what the plan sends after.
   const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
   const heat = $derived(segments(steps, (step) => step.heat));
 
-  // What the heat curve gave for what the heat pump was told before now, and
-  // what the supply sensor measured.
   const supply = $derived(
     segments(steps, (step) => (step.past ? (step.supply ?? null) : null)),
   );
 
-  // The supply water ahead: from what is measured now toward what the heat
-  // curve gives for each planned step, drawn like the planned indoor
-  // temperature, which starts from the indoor reading.
   const plannedSupply = $derived([
     ...(supplyNow === null ? [] : [{ start: now, end: now, value: supplyNow }]),
     ...segments(
@@ -175,10 +151,8 @@
     ),
   ]);
 
-  // The past at the sensors' own resolution where Home Assistant recorded
-  // it, in minutes; otherwise in quarter hours.
   function pastSupply(
-    recorded: readonly RecordedPoint[],
+    recorded: ReadonlyArray<RecordedPoint>,
     pick: (step: TimelineStep) => number | null,
   ) {
     return hasPast && recorded.length > 0
@@ -190,7 +164,6 @@
     pastSupply(recordedSupply, (step) => step.supply_measured),
   );
 
-  // What the heat pump reported it aimed for before now, with that sensor.
   const setpointSupply = $derived(
     pastSupply(recordedSetpoint, (step) => step.supply_setpoint),
   );
@@ -218,7 +191,7 @@
       hasSetpoint,
   );
 
-  function scale(values: number[], minSpan: number, height: number) {
+  function scale(values: Array<number>, minSpan: number, height: number) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
 
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
@@ -238,8 +211,6 @@
     ),
   );
 
-  // The outdoor temperature and the temperature sent share one scale, so the
-  // gap between them is the heating adjustment drawn at its real size.
   const outdoorScale = $derived(
     scale(
       [
@@ -252,17 +223,15 @@
     ),
   );
 
-  // One shaded band per step between the outdoor temperature and what is
-  // sent: below it the heat pump is told it is colder, so it heats more.
   const gaps = $derived.by(() => {
-    const bands: {
+    const bands: Array<{
       index: number;
       way: "more" | "less";
       x: number;
       y: number;
       width: number;
       height: number;
-    }[] = [];
+    }> = [];
 
     for (const [index, step] of steps.entries()) {
       const reference = outdoorAt(step);
@@ -306,14 +275,11 @@
   );
 
   const heatScale = $derived.by(() => {
-    // Percent of what holds the target; 100 % is always in view.
     return scale([0, 100, ...definedValues(heat)], 10, SHORT);
   });
 
   const priceScale = $derived(scale(definedValues(price), 0.1, SHORT));
 
-  // Hours dearer than the average of those shown are shaded gold above it,
-  // cheaper ones teal below it, so the plan's cheap and dear hours stand out.
   const averagePrice = $derived(timeWeightedMean(price));
 
   const averageY = $derived(
@@ -322,7 +288,6 @@
 
   const selected = $derived(hovered === null ? undefined : steps[hovered]);
 
-  // Measured minus forecast, for a past step.
   const selectedMiss = $derived(
     selected?.past && selected.indoor !== null && selected.predicted !== null
       ? selected.indoor - selected.predicted
@@ -331,9 +296,7 @@
 
   const selectedChange = $derived(adjustment(selected?.offset ?? null));
 
-  // A past line's value under the pointer: the recorded supply sensors have
-  // a value for each minute, the rest one for the whole step.
-  function pastAt(items: readonly Segment[], stepValue: number | null) {
+  function pastAt(items: ReadonlyArray<Segment>, stepValue: number | null) {
     if (hoveredTime === null) {
       return stepValue;
     }
@@ -359,7 +322,6 @@
     return segmentAt(price, Date.parse(selected.start))?.value ?? undefined;
   });
 
-  // The tooltip's price key wears the colour of its side of the average.
   const selectedPriceColor = $derived.by(() => {
     if (
       selectedPrice === undefined ||
@@ -391,7 +353,6 @@
   function bar(item: Segment, y: (value: number) => number, height: number) {
     const left = x(item.start);
     const full = x(item.end) - left;
-    // A 2px gap between bars, unless the bars are too thin to spare it.
     const gap = full > 4 ? 2 : 0;
     const top = y(item.value ?? 0);
 
@@ -426,7 +387,6 @@
 
   function keys(event: KeyboardEvent) {
     const last = steps.length - 1;
-    // The arrow keys start from now.
     const current = hovered ?? firstPlanned - 1;
 
     let next: number;
@@ -469,8 +429,6 @@
     pointerX = x(Date.parse(steps[hovered]?.start ?? "")) + 20;
   }
 
-  // The cursor follows the pointer, or marks the middle of a step chosen
-  // with the arrow keys.
   const crosshair = $derived(
     selected
       ? x(
@@ -480,7 +438,6 @@
       : null,
   );
 
-  // Keep the tooltip inside the chart: flip it left of the pointer near the edge.
   const tooltipLeft = $derived(
     pointerX + 16 + 224 > width
       ? Math.max(pointerX - 16 - 224, 0)
@@ -497,7 +454,6 @@
 
   const selectedLabel = $derived(t(changeKey[selectedWay ?? "none"]));
 
-  // What a screen reader announces as the arrow keys move between steps.
   const readout = $derived.by(() => {
     if (!selected) {
       return t("chart_hint");
@@ -587,7 +543,6 @@
   {/if}
 {/snippet}
 
-<!-- The past is tinted and ends at a line marking now. -->
 {#snippet past(height: number)}
   {#if hasPast}
     <rect
@@ -621,7 +576,6 @@
   </header>
   {@render lede?.()}
 
-  <!-- The plot reads values for the step under the pointer or the arrow keys. -->
   <div
     class="kmp-plot"
     tabindex="0"

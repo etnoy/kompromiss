@@ -1,5 +1,3 @@
-"""The history of what Kompromiss measured, sent and expected."""
-
 import pytest
 
 from custom_components.kompromiss.history import (
@@ -11,7 +9,6 @@ from custom_components.kompromiss.history import (
     history_store,
 )
 
-# A quarter hour on the clock, so buckets line up with the test's times.
 START = 1_800_000_000.0
 STEP = 900.0
 HOUR = 3600.0
@@ -39,7 +36,6 @@ def sample(history, now, indoor=20.0, plan=None, paused=False, **values):
 
 
 def rising(start=20.0, steps=40, per_step=0.1):
-    """A plan that warms the house by `per_step` degrees each step."""
     return [start + per_step * step for step in range(steps)]
 
 
@@ -55,7 +51,6 @@ def test_a_bucket_reports_the_mean_of_its_samples():
     assert row["outdoor"] == pytest.approx(-2.0)
     assert row["price"] is None
     assert row["paused"] is False
-    # The current bucket ends now.
     assert row["end"].startswith("2027-01-15T08:13:20")
 
 
@@ -82,7 +77,6 @@ def test_the_forecast_comes_from_the_plan_made_a_lead_earlier():
     history = PlanHistory()
     sample(history, START, plan=rising())
 
-    # Three hours on is twelve steps, a quarter hour later a little more.
     assert history.predicted(START + 3 * HOUR, 3 * HOUR) == pytest.approx(21.2)
     assert history.predicted(START + 3 * HOUR + 450, 3 * HOUR) == pytest.approx(21.25)
 
@@ -99,12 +93,9 @@ def test_no_forecast_past_the_plan_or_across_a_gap():
     history = PlanHistory()
     sample(history, START, plan=rising(steps=8))
 
-    # The plan reaches seven steps ahead.
     assert history.predicted(START + 7 * STEP, 7 * STEP) == pytest.approx(20.7)
     assert history.predicted(START + 8 * STEP, 8 * STEP) is None
-    # The last plan was made two hours before the hour that forecasts from.
     assert history.predicted(START + 3 * HOUR, HOUR) is None
-    # Nothing was planned before START.
     assert history.predicted(START + HOUR, 2 * HOUR) is None
 
 
@@ -118,12 +109,10 @@ def test_plans_made_while_paused_are_not_forecasts():
 def test_rows_carry_a_forecast_for_each_lead():
     history = PlanHistory()
     for step in range(30):
-        # Each plan reaches five hours ahead.
         sample(history, START + step * BUCKET, plan=rising(steps=21))
 
     row = history.rows(START + 29 * BUCKET + 60, 0.1)[-1]
 
-    # Every plan starts at 20 °C, so a lead of n hours forecasts 20 + 0.4n.
     assert row["predicted"]["1"] == pytest.approx(20.4 + 0.1 * 60 / 2 / STEP)
     assert row["predicted"]["3"] == pytest.approx(21.2 + 0.1 * 60 / 2 / STEP)
     assert row["predicted"]["6"] is None
@@ -153,7 +142,6 @@ def test_accuracy_compares_measured_with_forecast():
 
 
 def test_skill_compares_the_forecast_with_assuming_no_change():
-    """A quarter-hourly rise of 0.1 °C: no change is 0.4 °C off an hour later."""
     rows = [
         {
             "indoor": 20.0 + 0.1 * index,
@@ -180,9 +168,7 @@ def test_supply_is_averaged_over_the_time_each_reading_held():
 
     first, current = history.rows(START + BUCKET + 300, 0.25)
 
-    # 30 °C for ten minutes, then 40 °C for five, however often it reported.
     assert first["supply"] == pytest.approx((30 * 600 + 40 * 300) / 900)
-    # The reading held now counts up to now.
     assert current["supply"] == pytest.approx(40.0)
 
 
@@ -217,7 +203,6 @@ def test_old_history_is_dropped():
 
     rows = history.rows(later, RETENTION / HOUR + 100)
 
-    # Asking for more than is kept gives what is kept.
     assert len(rows) == RETENTION // BUCKET
     assert history.predicted(START + HOUR, HOUR) is None
 
@@ -284,7 +269,6 @@ def test_a_bucket_keeps_the_checks_and_the_filter_estimates():
     assert row["reported"] == pytest.approx(5.0)
     assert row["emitter"] == pytest.approx(24.5)
     assert row["disturbance"] == pytest.approx(0.3)
-    # Every verdict seen, in the order first seen.
     assert row["supply_status"] == ["following", "warmer"]
     assert row["reported_status"] == ["matching"]
 

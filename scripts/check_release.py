@@ -1,5 +1,3 @@
-"""Verify metadata and shipped assets agree before a release."""
-
 import json
 import tomllib
 from pathlib import Path
@@ -19,8 +17,6 @@ assert sorted(manifest["requirements"]) == sorted(project["dependencies"]), (
     "manifest requirements and pyproject dependencies differ"
 )
 
-# Every TypeScript module and panel catalog is compiled into frontend/dist.
-# Svelte components are bundled into kompromiss-panel.js.
 frontend_source = integration / "frontend" / "src"
 frontend_dist = integration / "frontend" / "dist"
 shipped = {

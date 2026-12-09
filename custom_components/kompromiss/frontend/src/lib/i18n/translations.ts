@@ -1,7 +1,3 @@
-// Panel text lives in en.json and sv.json next to this file. English is the
-// source of truth: every key in sv.json must exist in en.json, and a missing
-// Swedish key falls back to English. Placeholders look like {name}.
-
 import en from "./en.json" with { type: "json" };
 import sv from "./sv.json" with { type: "json" };
 

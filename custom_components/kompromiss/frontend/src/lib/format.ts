@@ -1,5 +1,3 @@
-// Number and time formatting that follows the Home Assistant user's locale.
-
 const MINUS = "−";
 
 export function formatNumber(
@@ -16,7 +14,6 @@ export function formatNumber(
     maximumFractionDigits: digits,
   }).format(Math.abs(value));
 
-  // Rounding can turn a tiny negative into "-0.0"; treat it as zero.
   const negative = value < 0 && Number(text.replaceAll(/\D/g, "")) !== 0;
 
   return negative ? `${MINUS}${text}` : text;
@@ -43,8 +40,6 @@ export function formatTemperature(
   return `${formatNumber(value, locale, 1)}\u{A0}°C`;
 }
 
-// Heat is in percent of what holds the target at today's outdoor temperature:
-// the house model has no watts.
 export function formatHeat(value: number | null | undefined, locale: string) {
   return value === null || value === undefined
     ? "–"
@@ -73,7 +68,6 @@ export function formatClock(
   return new Intl.DateTimeFormat(locale, options).format(new Date(time));
 }
 
-// HA stores the user's clock preference as "12", "24", "language" or "system".
 export function hour12Preference(timeFormat: string | undefined) {
   if (timeFormat === "12") {
     return true;
@@ -82,7 +76,6 @@ export function hour12Preference(timeFormat: string | undefined) {
   return timeFormat === "24" ? false : undefined;
 }
 
-// A countdown as m:ss, never below zero.
 export function formatCountdown(milliseconds: number) {
   const total = Math.max(Math.ceil(milliseconds / 1000), 0);
   const minutes = Math.floor(total / 60);

@@ -1,18 +1,3 @@
-"""Electricity prices from Nord Pool, Tibber or a price sensor.
-
-Three kinds of source, all chosen by the user:
-
-- The official Nord Pool integration, one source per price area it is set up
-  for. Prices are spot prices per MWh, read through its action.
-- The official Tibber integration. Prices are what the home pays per kWh,
-  with taxes, read through its action.
-- Any sensor that keeps timed prices in its attributes, such as Nordpool from
-  HACS, Energi Data Service or ENTSO-e. Its unit says how to scale them.
-
-Each source's prices go through price_data.quarter_hours, so the plan gets
-the same unbroken row of quarter-hour prices per kWh whatever the provider.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -46,27 +31,21 @@ from ..price_data import (
 _LOGGER: Final = logging.getLogger(__name__)
 
 NORD_POOL: Final = "nordpool"
-# The key the official Nord Pool integration stores its price areas under.
 NORD_POOL_AREAS: Final = "areas"
 TIBBER: Final = "tibber"
-# Nord Pool quotes per MWh; the plan works in kWh.
 _PER_MWH: Final = PriceUnit(1 / 1000, None)
 _PER_KWH: Final = PriceUnit(1.0, None)
 
 
 def nord_pool_id(area: str) -> str:
-    """The setting value for one Nord Pool area."""
     return f"{NORD_POOL}:{area}"
 
 
 class PriceRepository:
-    """The price sources there are, and the prices of the chosen one."""
-
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
     def sources(self) -> list[PriceSource]:
-        """Every source the user can choose: Nord Pool areas, Tibber, price sensors."""
         return [
             *(source for source, _ in self._nord_pool_areas()),
             *self._tibber(),
@@ -74,12 +53,6 @@ class PriceRepository:
         ]
 
     def source(self, source_id: str | None) -> PriceSource | None:
-        """The chosen source, or None when nothing is chosen or it is gone.
-
-        A chosen sensor is returned even before it exists, so the panel and
-        the error say which one is missing; sensors often load after
-        Kompromiss.
-        """
         if not source_id:
             return None
         for source in self.sources():
@@ -92,12 +65,6 @@ class PriceRepository:
     async def async_next_24h(
         self, source_id: str | None = None
     ) -> list[ElectricityPriceData]:
-        """Prices for the next 24 hours in 15-minute steps, per kWh.
-
-        The row starts at the quarter hour that is going on now and stops at
-        the first one the source has no price for. Raises PriceError when no
-        source is chosen or it does not answer.
-        """
         source = self.source(source_id)
         if source is None:
             raise PriceError(
@@ -121,10 +88,7 @@ class PriceRepository:
         _LOGGER.debug("Fetched electricity prices: %s", prices)
         return prices
 
-    # Nord Pool
-
     def _nord_pool_areas(self) -> list[tuple[PriceSource, str]]:
-        """Each area with the config entry that has it."""
         return [
             (
                 PriceSource(
@@ -161,15 +125,12 @@ class PriceRepository:
                 blocking=True,
                 return_response=True,
             )
-            # A mapping keyed by area: {"SE3": [{start, end, price}, ...]}.
             points += points_from_list(
                 (response or {}).get(source.name),
                 _PER_MWH,
                 dt_util.get_default_time_zone(),
             )
         return points
-
-    # Tibber
 
     def _tibber(self) -> list[PriceSource]:
         if not self._hass.config_entries.async_entries(TIBBER):
@@ -179,7 +140,6 @@ class PriceRepository:
         ]
 
     def _tibber_currency(self) -> str | None:
-        """The currency of Tibber's price sensor, such as SEK from "SEK/kWh"."""
         registry = er.async_get(self._hass)
         for entry in registry.entities.values():
             if entry.platform != TIBBER or entry.domain != "sensor":
@@ -202,9 +162,6 @@ class PriceRepository:
             blocking=True,
             return_response=True,
         )
-        # {"prices": {"<home>": [{start_time, price}, ...]}}, with the price
-        # per kWh. Kompromiss heats one home, so it takes the first with
-        # prices.
         homes = (response or {}).get("prices") or {}
         for prices in homes.values():
             points = points_from_list(prices, _PER_KWH, dt_util.get_default_time_zone())
@@ -212,10 +169,7 @@ class PriceRepository:
                 return points
         return []
 
-    # Price sensors
-
     def _sensors(self) -> list[PriceSource]:
-        """Sensors with timed prices in their attributes, by name."""
         timezone = dt_util.get_default_time_zone()
         sources = [
             PriceSource(

@@ -1,11 +1,3 @@
-"""Hourly outdoor temperature forecasts from a Home Assistant weather entity.
-
-Any weather integration works (Met.no, SMHI, OpenWeatherMap, ...) as long as
-its entity offers an hourly forecast. The forecast comes from the
-weather.get_forecasts action, the same one dashboards and automations use, so
-the weather integration does the fetching, caching and unit handling.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -41,22 +33,14 @@ def _supports_hourly(state: State) -> bool:
 
 
 class WeatherRepository:
-    """Forecasts from weather entities."""
-
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
     def has_hourly_forecast(self, entity_id: str) -> bool:
-        """Whether the entity exists and offers an hourly forecast."""
         state = self._hass.states.get(entity_id)
         return state is not None and _supports_hourly(state)
 
     async def async_hourly(self, entity_id: str) -> list[ForecastPoint]:
-        """The entity's hourly temperature forecast in °C, oldest first.
-
-        Raises WeatherError when the entity is missing, has no hourly
-        forecast, or the weather integration does not answer.
-        """
         state = self._hass.states.get(entity_id)
         if state is None:
             raise WeatherError(f"{entity_id} does not exist")
@@ -75,8 +59,6 @@ class WeatherRepository:
             raise WeatherError(str(err) or type(err).__name__) from err
 
         forecast = ((response or {}).get(entity_id) or {}).get("forecast") or []
-        # The action converts to the unit the entity shows, which follows the
-        # user's unit system unless they changed it for this entity.
         unit = (
             state.attributes.get(ATTR_WEATHER_TEMPERATURE_UNIT)
             or self._hass.config.units.temperature_unit

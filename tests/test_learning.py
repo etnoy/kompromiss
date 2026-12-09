@@ -1,6 +1,3 @@
-"""Trust is earned by forecasts close enough to keep the house comfortable;
-the fit runs now and then off the loop."""
-
 import pytest
 
 from custom_components.kompromiss import learning as learning_module
@@ -25,9 +22,7 @@ from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, autho
 START = 1_800_000_000.0
 
 
-# The default comfort margin: target 21 °C, lowest allowed 19.5 °C.
 MARGIN = 1.5
-# Six-hour mean error that earns full trust with it, in K.
 FULL = 0.375
 
 
@@ -48,7 +43,6 @@ def test_full_trust_is_a_quarter_of_the_way_to_the_lowest_allowed():
 def test_trust_grows_as_the_error_shrinks_and_with_how_many_forecasts_show_it():
     assert trust_from(_judged(FULL, FULL_TRUST_COUNT), MARGIN) == 1.0
     assert trust_from(_judged(0.1, 10 * FULL_TRUST_COUNT), MARGIN) == 1.0
-    # Linear from full at FULL to none at twice that.
     assert trust_from(_judged(1.5 * FULL, FULL_TRUST_COUNT), MARGIN) == (
         pytest.approx(0.5)
     )
@@ -64,13 +58,10 @@ def test_a_wider_comfort_band_forgives_a_larger_error():
 
     assert trust_from(judged, MARGIN) == pytest.approx(2.0 - 0.5 / FULL)
     assert trust_from(judged, 2.0) == 1.0
-    # No band at all: nothing is close enough.
     assert trust_from(judged, 0.0) == 0.0
 
 
 def test_a_steady_room_earns_trust_though_no_change_forecasts_it_better():
-    # A held room: the model misses by 0.25 °C six hours ahead, assuming
-    # nothing changes by 0.15 °C, so skill is negative. Close enough anyway.
     judged = _judged(0.25, FULL_TRUST_COUNT, skill=1.0 - 0.25 / 0.15)
 
     assert trust_from(judged, MARGIN) == 1.0
@@ -83,10 +74,8 @@ def test_a_fit_in_use_earns_trust_by_its_confidence():
     assert fit_trust(close | {"confidence": "high"}, True, MARGIN) == 1.0
     assert fit_trust(close | {"confidence": "medium"}, True, MARGIN) == 0.5
     assert fit_trust(close | {"confidence": "low"}, True, MARGIN) == 0.0
-    # A fit the plan does not use earns it nothing.
     assert fit_trust(close | {"confidence": "high"}, False, MARGIN) == 0.0
     assert fit_trust(None, True, MARGIN) == 0.0
-    # A fit that misses by too much earns nothing, however confident.
     far = {"skill": _judged(1.0, 4 * FULL_TRUST_COUNT), "confidence": "high"}
     assert fit_trust(far, True, MARGIN) == 0.0
 
@@ -96,18 +85,14 @@ def test_the_last_days_forecasts_cap_trust_at_what_their_error_earns():
     assert recent_cap(_judged(1.5 * FULL, count), MARGIN) == pytest.approx(0.5)
     assert recent_cap(_judged(0.1, count), MARGIN) == 1.0
     assert recent_cap(_judged(1.0, count), MARGIN) == 0.0
-    # Too few to say anything.
     assert recent_cap(_judged(1.0, count - 1), MARGIN) is None
     assert recent_cap(_judged(None, 0), MARGIN) is None
 
 
 def test_the_cap_falls_at_once_and_rises_slowly():
-    # Nothing to hold back from: the cap is what is earned.
     assert held_cap(0.8, None, START) == 0.8
     assert held_cap(None, (0.2, START), START + 3600) is None
-    # Down at once.
     assert held_cap(0.1, (0.9, START), START + 3600) == 0.1
-    # Up by at most CAP_RISE_PER_HOUR an hour.
     assert held_cap(1.0, (0.0, START), START + 3600) == pytest.approx(CAP_RISE_PER_HOUR)
     assert held_cap(1.0, (0.0, START), START + 6 * 3600) == pytest.approx(
         6 * CAP_RISE_PER_HOUR
@@ -119,7 +104,6 @@ def test_a_cap_hovering_around_the_line_does_not_flap(monkeypatch):
     planning = FakePlanning()
     learning = HouseLearning(_steady_history(30), planning)
     monkeypatch.setattr(learning_module, "fit_trust", lambda *_: 1.0)
-    # The week stays close; the last day is close, then far, then close.
     errors = iter([FULL, FULL, FULL, 2 * FULL, FULL, FULL])
     monkeypatch.setattr(
         learning_module,
@@ -128,7 +112,6 @@ def test_a_cap_hovering_around_the_line_does_not_flap(monkeypatch):
     )
     trusts = []
     for hour in range(3):
-        # One for the week, one for the last day.
         learning.update_trust(START + (30 + hour) * 3600)
         trusts.append(planning.trust[0])
 
@@ -158,11 +141,9 @@ def _erred(mean_abs, count):
 
 
 def test_the_margin_is_the_forecast_error_six_hours_ahead():
-    # Small until there are enough forecasts to judge.
     assert margin_from([]) == DEFAULT_MARGIN
     assert margin_from(_erred(None, 0)) == DEFAULT_MARGIN
     assert margin_from(_erred(0.4, MARGIN_MINIMUM_COUNT - 1)) == DEFAULT_MARGIN
-    # Then it grows with the error; the plan caps it.
     assert margin_from(_erred(0.1, MARGIN_MINIMUM_COUNT)) == pytest.approx(0.1)
     assert margin_from(_erred(0.4, MARGIN_MINIMUM_COUNT)) == pytest.approx(0.4)
     assert margin_from(_erred(2.0, MARGIN_MINIMUM_COUNT)) == pytest.approx(2.0)
@@ -193,7 +174,6 @@ def test_trust_is_judged_against_the_configured_comfort_band(monkeypatch):
 
     judged = learning.update_trust(START + 30 * 3600)
 
-    # A quarter of 3 K is 0.75 K, so 0.6 K is close enough.
     assert judged["comfort_margin"] == 3.0
     assert judged["live_trust"] == 1.0
     assert learning.progress(START + 30 * 3600)["error_needed"] == 0.75
@@ -286,7 +266,6 @@ def test_progress_counts_the_history_and_the_forecasts_against_their_goals():
     assert progress["forecasts_needed"] == FULL_TRUST_COUNT
     assert progress["error"] is None
     assert progress["error_needed"] == pytest.approx(FULL)
-    # The timers have not started, so no fit is due.
     assert progress["next_fit_at"] is None
 
 

@@ -2,9 +2,6 @@
   import { pickedEntity } from "../ha-components.js";
   import type { EntityState } from "../weather.js";
 
-  // Home Assistant's own entity picker, with search, icons and areas. It is a
-  // Lit element, so its inputs are properties set on the element.
-
   let {
     id,
     hass,
@@ -22,11 +19,9 @@
     value: string;
     label: string;
     helper: string;
-    domains: readonly string[];
-    deviceClasses?: readonly string[] | undefined;
-    // Only these entities, or null for every entity in the domains.
-    entities?: readonly string[] | null;
-    // Only entities whose state passes this check.
+    domains: ReadonlyArray<string>;
+    deviceClasses?: ReadonlyArray<string> | undefined;
+    entities?: ReadonlyArray<string> | null;
     filter?: ((state: EntityState) => boolean) | undefined;
     onchange: (value: string) => void;
   } = $props();

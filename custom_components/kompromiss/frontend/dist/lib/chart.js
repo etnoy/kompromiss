@@ -1,12 +1,10 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/chart.ts by pnpm run build. Do not edit.
-// Geometry for the forecast chart. Kept free of DOM and Svelte so it can be tested.
 export function linear(domain, range) {
   const [d0, d1] = domain;
   const [r0, r1] = range;
   const span = d1 - d0 || 1;
   return (value) => r0 + ((value - d0) / span) * (r1 - r0);
 }
-// Round tick steps to 1, 2 or 5 times a power of ten.
 export function niceStep(span, count) {
   const raw = span / Math.max(count, 1);
   if (raw <= 0 || !Number.isFinite(raw)) {
@@ -42,7 +40,6 @@ export function niceDomain(values, minSpan, count = 3) {
   }
   return { domain: [start, end], ticks };
 }
-// Decimals that tell neighbouring ticks apart, and no more.
 export function tickDigits(ticks) {
   const step =
     ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
@@ -58,7 +55,6 @@ export function segments(plan, pick) {
   }));
 }
 const MINUTE = 60_000;
-// One entity's recorded states, oldest first.
 export function recordedPoints(states) {
   return (states ?? []).map(({ s, lu }) => {
     const value = Number(s);
@@ -68,9 +64,6 @@ export function recordedPoints(states) {
     };
   });
 }
-// Recorded states as means over `width`, each state weighted by how long it
-// held. The last state holds until `until`. A slot with less than half of it
-// covered by numbers is null, which breaks the line.
 export function recordedSegments(points, from, until, width = MINUTE) {
   const result = [];
   let index = 0;
@@ -81,7 +74,6 @@ export function recordedSegments(points, from, until, width = MINUTE) {
   ) {
     const start = Math.max(slot, from);
     const end = Math.min(slot + width, until);
-    // Skip to the state in force when the slot starts.
     while (index + 1 < points.length && points[index + 1].time <= start) {
       index++;
     }
@@ -106,8 +98,6 @@ export function recordedSegments(points, from, until, width = MINUTE) {
   }
   return result;
 }
-// Price points clipped to the plan window. A missing end means the point lasts
-// until the next one starts, or one quarter hour for the last point.
 export function priceSegments(prices, windowStart, windowEnd) {
   const result = [];
   for (const [index, point] of prices.entries()) {
@@ -130,15 +120,9 @@ export function priceSegments(prices, windowStart, windowEnd) {
   }
   return result;
 }
-// How much more the heat pump heats than it would on its own, in degrees of
-// outdoor temperature. The offset raises the temperature the heat pump is told,
-// so a positive offset means less heat.
 export function adjustment(offset) {
   return offset === null ? null : 0 - offset;
 }
-// The mean of the segments' values, each weighted by how long it lasts, or
-// null without any. Prices may come per hour or per quarter, so a plain
-// mean would count an hour as much as a quarter.
 export function timeWeightedMean(items) {
   let total = 0;
   let duration = 0;
@@ -160,7 +144,6 @@ export function definedValues(items) {
   }
   return values;
 }
-// A step line: flat across each segment, vertical between them, broken at gaps.
 export function stepPath(items, x, y) {
   let path = "";
   let previousEnd;
@@ -180,8 +163,6 @@ export function stepPath(items, x, y) {
   }
   return path;
 }
-// The area between a step line and a baseline, one closed shape per unbroken
-// run of segments.
 export function stepArea(items, x, y, baseline) {
   const base = y(baseline).toFixed(1);
   let path = "";
@@ -209,7 +190,6 @@ export function stepArea(items, x, y, baseline) {
   }
   return previousEnd === undefined ? path : `${path}V${base}Z`;
 }
-// A line through each segment's midpoint, broken at gaps.
 export function linePath(items, x, y) {
   let path = "";
   let drawing = false;
@@ -225,8 +205,6 @@ export function linePath(items, x, y) {
   }
   return path;
 }
-// The area between two midpoint lines over the same steps, one closed shape
-// per run of steps where both have a value. Draws how far apart they are.
 export function gapArea(upper, lower, x, y) {
   let path = "";
   let run = [];
@@ -263,7 +241,6 @@ export function gapArea(upper, lower, x, y) {
 export function segmentAt(items, time) {
   return items.find((item) => item.start <= time && time < item.end);
 }
-// Whole hours inside the window, every `every` hours.
 export function hourTicks(start, end, every) {
   const hour = 60 * 60 * 1000;
   const ticks = [];
@@ -279,8 +256,6 @@ const HOUR = 3_600_000;
 function iso(time) {
   return new Date(time).toISOString();
 }
-// History for the `pastHours` before the plan starts, then the plan. History
-// is clipped so it never overlaps the plan.
 export function timeline(history, plan, lead, pastHours) {
   const now = Date.parse(plan[0]?.start ?? "");
   const from = now - pastHours * HOUR;

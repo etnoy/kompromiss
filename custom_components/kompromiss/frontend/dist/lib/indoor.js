@@ -1,11 +1,5 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/indoor.ts by pnpm run build. Do not edit.
-// Several indoor sensors, and the middle reading Kompromiss plans from. The
-// same rules as indoor.py, so the setup preview matches what the plan uses.
-// A room this close to the lowest allowed draws the line at it, so the limit
-// shows before a room crosses it.
 export const NEAR_MINIMUM = 1;
-// A room that was too cold counts as warm again this far above the lowest
-// allowed. Matches COLD_ROOM_RECOVERY in indoor.py.
 export const COLD_ROOM_RECOVERY = 0.3;
 export function median(values) {
   if (values.length === 0) {
@@ -17,15 +11,12 @@ export function median(values) {
     ? (sorted[half] ?? null)
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
-// The middle reading of sensors the panel only has readings for, such as
-// while choosing them.
 export function vote(sensors) {
   return {
     middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
     readings: sensors,
   };
 }
-// Whether any room is close enough to the lowest allowed to show it.
 export function nearMinimum(readings, minimum) {
   return (
     minimum !== null &&
@@ -35,8 +26,6 @@ export function nearMinimum(readings, minimum) {
     )
   );
 }
-// One axis for every row, wide enough for each reading, the middle and any
-// limits drawn on it, with some room at the ends.
 export function scale(readings, middle, limits = []) {
   const values = [
     ...readings.flatMap((reading) => reading.value ?? []),
@@ -51,8 +40,6 @@ export function scale(readings, middle, limits = []) {
     at: (value) => ((value - low) / (high - low)) * 100,
   };
 }
-// The settings form holds every field as text, so the indoor sensors travel
-// through it as one comma-separated string. Entity IDs never contain commas.
 export function joinSensors(entityIds) {
   return [...new Set(entityIds.filter((entityId) => entityId !== ""))].join(
     ",",

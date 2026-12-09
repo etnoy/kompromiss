@@ -100,7 +100,6 @@ void test("the highest allowed temperature cannot be below the target", () => {
 
 void test("the warmest supply water sets the coldest temperature to send", () => {
   assert.equal(coldestForSupply(-1, 40, 52), -12);
-  // A flat curve never asks for warmer water.
   assert.equal(coldestForSupply(0, 40, 30), null);
   assert.equal(coldestForSupply(-0.7, NaN, 55), null);
 });

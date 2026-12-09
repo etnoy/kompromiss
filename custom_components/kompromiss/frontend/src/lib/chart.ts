@@ -1,5 +1,3 @@
-// Geometry for the forecast chart. Kept free of DOM and Svelte so it can be tested.
-
 import type { HistoryRow, PlanStep, PricePoint } from "./types.js";
 
 export interface Segment {
@@ -19,7 +17,6 @@ export function linear(
   return (value: number) => r0 + ((value - d0) / span) * (r1 - r0);
 }
 
-// Round tick steps to 1, 2 or 5 times a power of ten.
 export function niceStep(span: number, count: number) {
   const raw = span / Math.max(count, 1);
 
@@ -41,15 +38,13 @@ export function niceStep(span: number, count: number) {
   return (fraction <= 5 ? 5 : 10) * magnitude;
 }
 
-// Extend [min, max] to whole tick steps, keeping at least minSpan so a flat
-// series does not fill the panel with noise.
 export interface NiceDomain {
   domain: [number, number];
-  ticks: number[];
+  ticks: Array<number>;
 }
 
 export function niceDomain(
-  values: readonly number[],
+  values: ReadonlyArray<number>,
   minSpan: number,
   count = 3,
 ): NiceDomain {
@@ -69,7 +64,7 @@ export function niceDomain(
   const step = niceStep(high - low, count);
   const start = Math.floor(low / step) * step;
   const end = Math.ceil(high / step) * step;
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
 
   for (let tick = start; tick <= end + step / 2; tick += step) {
     ticks.push(Number(tick.toFixed(10)));
@@ -78,8 +73,7 @@ export function niceDomain(
   return { domain: [start, end], ticks };
 }
 
-// Decimals that tell neighbouring ticks apart, and no more.
-export function tickDigits(ticks: readonly number[]) {
+export function tickDigits(ticks: ReadonlyArray<number>) {
   const step =
     ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
 
@@ -89,9 +83,9 @@ export function tickDigits(ticks: readonly number[]) {
 }
 
 export function segments<Step extends { start: string; end: string }>(
-  plan: readonly Step[],
+  plan: ReadonlyArray<Step>,
   pick: (step: Step) => number | null,
-): Segment[] {
+): Array<Segment> {
   return plan.map((step) => ({
     start: Date.parse(step.start),
     end: Date.parse(step.end),
@@ -99,8 +93,6 @@ export function segments<Step extends { start: string; end: string }>(
   }));
 }
 
-// A state Home Assistant recorded: when it began, and its value, or null for
-// one that is not a number, such as unavailable.
 export interface RecordedPoint {
   time: number;
   value: number | null;
@@ -108,10 +100,9 @@ export interface RecordedPoint {
 
 const MINUTE = 60_000;
 
-// One entity's recorded states, oldest first.
 export function recordedPoints(
-  states: readonly { s: string; lu: number }[] | undefined,
-): RecordedPoint[] {
+  states: ReadonlyArray<{ s: string; lu: number }> | undefined,
+): Array<RecordedPoint> {
   return (states ?? []).map(({ s, lu }) => {
     const value = Number(s);
 
@@ -122,16 +113,13 @@ export function recordedPoints(
   });
 }
 
-// Recorded states as means over `width`, each state weighted by how long it
-// held. The last state holds until `until`. A slot with less than half of it
-// covered by numbers is null, which breaks the line.
 export function recordedSegments(
-  points: readonly RecordedPoint[],
+  points: ReadonlyArray<RecordedPoint>,
   from: number,
   until: number,
   width = MINUTE,
-): Segment[] {
-  const result: Segment[] = [];
+): Array<Segment> {
+  const result: Array<Segment> = [];
   let index = 0;
 
   for (
@@ -142,16 +130,15 @@ export function recordedSegments(
     const start = Math.max(slot, from);
     const end = Math.min(slot + width, until);
 
-    // Skip to the state in force when the slot starts.
-    while (index + 1 < points.length && points[index + 1]!.time <= start) {
+    while (index + 1 < points.length && points[index + 1].time <= start) {
       index++;
     }
 
     let sum = 0;
     let covered = 0;
 
-    for (let at = index; at < points.length && points[at]!.time < end; at++) {
-      const point = points[at]!;
+    for (let at = index; at < points.length && points[at].time < end; at++) {
+      const point = points[at];
 
       const held =
         Math.min(points[at + 1]?.time ?? until, end) -
@@ -175,14 +162,12 @@ export function recordedSegments(
   return result;
 }
 
-// Price points clipped to the plan window. A missing end means the point lasts
-// until the next one starts, or one quarter hour for the last point.
 export function priceSegments(
-  prices: readonly PricePoint[],
+  prices: ReadonlyArray<PricePoint>,
   windowStart: number,
   windowEnd: number,
-): Segment[] {
-  const result: Segment[] = [];
+): Array<Segment> {
+  const result: Array<Segment> = [];
 
   for (const [index, point] of prices.entries()) {
     const start = Date.parse(point.start);
@@ -210,17 +195,11 @@ export function priceSegments(
   return result;
 }
 
-// How much more the heat pump heats than it would on its own, in degrees of
-// outdoor temperature. The offset raises the temperature the heat pump is told,
-// so a positive offset means less heat.
 export function adjustment(offset: number | null) {
   return offset === null ? null : 0 - offset;
 }
 
-// The mean of the segments' values, each weighted by how long it lasts, or
-// null without any. Prices may come per hour or per quarter, so a plain
-// mean would count an hour as much as a quarter.
-export function timeWeightedMean(items: readonly Segment[]) {
+export function timeWeightedMean(items: ReadonlyArray<Segment>) {
   let total = 0;
   let duration = 0;
 
@@ -236,8 +215,8 @@ export function timeWeightedMean(items: readonly Segment[]) {
   return duration > 0 ? total / duration : null;
 }
 
-export function definedValues(items: readonly Segment[]) {
-  const values: number[] = [];
+export function definedValues(items: ReadonlyArray<Segment>) {
+  const values: Array<number> = [];
 
   for (const item of items) {
     if (item.value !== null && Number.isFinite(item.value)) {
@@ -248,9 +227,8 @@ export function definedValues(items: readonly Segment[]) {
   return values;
 }
 
-// A step line: flat across each segment, vertical between them, broken at gaps.
 export function stepPath(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
@@ -277,10 +255,8 @@ export function stepPath(
   return path;
 }
 
-// The area between a step line and a baseline, one closed shape per unbroken
-// run of segments.
 export function stepArea(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
   baseline: number,
@@ -319,9 +295,8 @@ export function stepArea(
   return previousEnd === undefined ? path : `${path}V${base}Z`;
 }
 
-// A line through each segment's midpoint, broken at gaps.
 export function linePath(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
@@ -343,16 +318,14 @@ export function linePath(
   return path;
 }
 
-// The area between two midpoint lines over the same steps, one closed shape
-// per run of steps where both have a value. Draws how far apart they are.
 export function gapArea(
-  upper: readonly Segment[],
-  lower: readonly Segment[],
+  upper: ReadonlyArray<Segment>,
+  lower: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
   let path = "";
-  let run: { px: string; top: string; bottom: string }[] = [];
+  let run: Array<{ px: string; top: string; bottom: string }> = [];
 
   const close = () => {
     if (run.length > 1) {
@@ -393,14 +366,13 @@ export function gapArea(
   return path;
 }
 
-export function segmentAt(items: readonly Segment[], time: number) {
+export function segmentAt(items: ReadonlyArray<Segment>, time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
 
-// Whole hours inside the window, every `every` hours.
 export function hourTicks(start: number, end: number, every: number) {
   const hour = 60 * 60 * 1000;
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   const first = Math.ceil(start / hour) * hour;
 
   for (let tick = first; tick <= end; tick += hour) {
@@ -412,22 +384,12 @@ export function hourTicks(start: number, end: number, every: number) {
   return ticks;
 }
 
-// One step on the chart: a quarter hour of history before now, or a step of
-// the plan. Past steps use the plan's fields for what happened: indoor is the
-// measurement, simulated_outdoor what the heat pump was told and outdoor the
-// measured outdoor temperature.
 export interface TimelineStep extends PlanStep {
   past: boolean;
-  // What the plan made `lead` hours earlier expected indoors.
   predicted: number | null;
-  // The price at the time; the plan's prices come from the price list.
   price: number | null;
   paused: boolean;
-  // The measured supply water temperature; supply is what the heat curve
-  // gives for what the heat pump was told.
   supply_measured: number | null;
-  // The supply temperature the heat pump reported it aimed for: its own heat
-  // curve for what it read.
   supply_setpoint: number | null;
 }
 
@@ -437,17 +399,15 @@ function iso(time: number) {
   return new Date(time).toISOString();
 }
 
-// History for the `pastHours` before the plan starts, then the plan. History
-// is clipped so it never overlaps the plan.
 export function timeline(
-  history: readonly HistoryRow[],
-  plan: readonly PlanStep[],
+  history: ReadonlyArray<HistoryRow>,
+  plan: ReadonlyArray<PlanStep>,
   lead: number,
   pastHours: number,
-): TimelineStep[] {
+): Array<TimelineStep> {
   const now = Date.parse(plan[0]?.start ?? "");
   const from = now - pastHours * HOUR;
-  const steps: TimelineStep[] = [];
+  const steps: Array<TimelineStep> = [];
 
   if (pastHours > 0 && Number.isFinite(now)) {
     for (const row of history) {
