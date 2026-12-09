@@ -62,7 +62,7 @@ async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_c
     learning = result["learning"]
     assert learning["fitted"] is False
     assert learning["trust"] == 0.0
-    assert learning["authority"] == pytest.approx(3.0)
+    assert learning["authority"] == pytest.approx(6.0)
     assert learning["supply_curve"]["source"] == "settings"
     assert learning["filter"]["room"] == pytest.approx(20.5)
 

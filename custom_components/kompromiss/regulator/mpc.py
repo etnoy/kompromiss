@@ -39,12 +39,12 @@ difference when even the warmest u asks for colder water, at a cost that
 keeps it from being used as free heat.
 
 How far the plan may move u from the real outdoor temperature grows with how
-well its forecasts have done (`trust`, see learning.py): a few degrees while
-the house is being learned, the full range once the forecasts beat assuming
-nothing changes. While trust is low and the history holds too little
-variation to learn from, the plan is pulled towards a slow square wave around
-the outdoor temperature: small steps held for hours, which move the house
-little but show the fit what it needs.
+well its forecasts have done (`trust`, see learning.py): 6 °C while the
+house is being learned, enough to move heat between hours, and the full range
+once the forecasts beat assuming nothing changes. While trust is low and the
+history holds too little variation to learn from, the plan is pulled towards
+a slow square wave around the outdoor temperature: small steps held for
+hours, which move the house little but show the fit what it needs.
 
 The highest simulated temperature keeps the heat pump out of its summer mode.
 Once the real outdoor temperature is above it, there is no fake temperature
@@ -109,12 +109,16 @@ _LOGGER: Final = logging.getLogger(__name__)
 # The weights of the plan's terms are in planner.py.
 # A first step whose supply is within this of the emitter gives no heat.
 IDLE_TOLERANCE: Final = 0.2
-# Pull towards the learning square wave, per K².
+# Pull towards the learning square wave, per K², its amplitude around the
+# real outdoor temperature, in °C, and its period.
 PROBE_WEIGHT: Final = 0.2
+PROBE_AMPLITUDE: Final = 3.0
 PROBE_PERIOD_HOURS: Final = 6.0
 # How far u may move from the real outdoor temperature with no trust, and
-# with almost full trust, in °C. Full trust lifts the limit.
-LOWEST_AUTHORITY: Final = 3.0
+# with almost full trust, in °C. Full trust lifts the limit. Trust can stay
+# near 0 for weeks, so the start alone must be enough to move heat between
+# hours; the comfort band, not the authority, keeps the rooms warm meanwhile.
+LOWEST_AUTHORITY: Final = 6.0
 HIGHEST_AUTHORITY: Final = 30.0
 # How far above the lowest allowed temperature the plan keeps the room, in K:
 # before its forecasts have been judged, and at most. The margin also takes
@@ -663,7 +667,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
 
     def _probe_targets(self, now: float, real: np.ndarray) -> np.ndarray:
         """The learning square wave around the real outdoor temperature."""
-        reach = min(self.authority, LOWEST_AUTHORITY)
+        reach = min(self.authority, PROBE_AMPLITUDE)
         hours = (now + np.arange(len(real)) * self.time_step) / 3600
         sign = np.where(np.sin(2 * np.pi * hours / PROBE_PERIOD_HOURS) >= 0, 1, -1)
         return real + reach * sign
