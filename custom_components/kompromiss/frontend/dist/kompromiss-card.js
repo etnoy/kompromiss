@@ -107,6 +107,8 @@ var en_default = {
     "The supply water is {measured}, colder than the {expected} the heat curve gives. Defrosting, at its limit or in summer mode.",
   prices_missing_plan:
     "No electricity prices, so the plan aims for comfort until they return.",
+  prices_wait_for_trust:
+    "Prices count once Kompromiss trusts its plan; until then it aims for comfort.",
   chart_label: "Plan for the next {hours} hours",
   chart_hint: "Use the arrow keys to read values.",
   panel_indoor: "Indoor temperature",
@@ -309,7 +311,7 @@ var en_default = {
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
   savings_help:
-    "Towards savings, the house may drift within the allowed range to heat when electricity is cheap.",
+    "Towards savings, the house may drift within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan.",
   savings_low: "Comfort",
   savings_high: "Savings",
   learning_gate: "Grow into control",
@@ -477,6 +479,8 @@ var sv_default = {
     "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. Avfrostning, max eller sommarl\xE4ge.",
   prices_missing_plan:
     "Inga elpriser, s\xE5 planen siktar p\xE5 komfort tills de \xE4r tillbaka.",
+  prices_wait_for_trust:
+    "Priserna r\xE4knas n\xE4r Kompromiss litar p\xE5 sin plan; tills dess siktar den p\xE5 komfort.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
   chart_hint: "Anv\xE4nd piltangenterna f\xF6r att l\xE4sa v\xE4rden.",
   panel_indoor: "Innetemperatur",
@@ -682,7 +686,7 @@ var sv_default = {
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",
   savings_help:
-    "Mot besparing f\xE5r huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
+    "Mot besparing f\xE5r huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss litar p\xE5 sin plan.",
   savings_low: "Komfort",
   savings_high: "Besparing",
   learning_gate: "V\xE4x in i styrningen",

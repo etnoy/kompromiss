@@ -12,7 +12,11 @@ from custom_components.kompromiss.regulator.house import (
     HouseParameters,
     prior,
 )
-from custom_components.kompromiss.regulator.mpc import MPCRegulator
+from custom_components.kompromiss.regulator.mpc import (
+    MPCRegulator,
+    cost_weight,
+    price_weight,
+)
 from tests.simulated_house import HeatPump, SimulatedHouse
 
 TARGET = 21.0
@@ -266,6 +270,51 @@ async def test_negative_prices_count_as_free():
     paid, _, _ = await _plan(_priced([-0.5] * 16 + [2.0] * 16), TARGET)
 
     np.testing.assert_allclose(paid, free, atol=1e-3)
+
+
+def test_prices_weigh_as_far_as_the_plan_is_trusted():
+    assert price_weight(50.0, 0.0) == 0.0
+    assert price_weight(50.0, 0.5) == pytest.approx(0.5 * cost_weight(50.0))
+    assert price_weight(50.0, 1.0) == pytest.approx(cost_weight(50.0))
+    assert price_weight(100.0, 1.0) == pytest.approx(cost_weight(100.0))
+
+
+async def test_an_untrusted_plan_plans_for_comfort():
+    """With no trust the plan cannot move heat between hours, so the bill
+    would only make the house colder: prices do not count yet, and the plan
+    claims no savings."""
+    day = [0.5] * 16 + [2.5] * 16
+    untrusted = _priced(day, learning_gate=True, savings=100.0)
+    untrusted.set_trust(0.0, False)
+    plain = _regulator(learning_gate=True)
+    plain.set_trust(0.0, False)
+
+    simulated, indoor, _ = await _plan(untrusted, TARGET)
+    plain_simulated, plain_indoor, _ = await _plan(plain, TARGET)
+
+    np.testing.assert_allclose(simulated, plain_simulated, atol=1e-6)
+    np.testing.assert_allclose(indoor, plain_indoor, atol=1e-6)
+    state = untrusted.get_state()
+    assert state.priced is True
+    assert state.plan_savings is None
+    assert untrusted.learning()["price_share"] == 0.0
+
+
+async def test_full_trust_and_no_gate_weigh_prices_in_full():
+    day = [0.5] * 16 + [2.5] * 16
+    trusted = _priced(day, learning_gate=True)
+    trusted.set_trust(1.0, False)
+    ungated = _priced(day, learning_gate=False)
+    ungated.set_trust(0.0, False)
+
+    trusted_simulated, _, _ = await _plan(trusted, TARGET)
+    ungated_simulated, _, _ = await _plan(ungated, TARGET)
+
+    assert trusted.price_share == 1.0
+    assert ungated.price_share == 1.0
+    assert ungated.learning()["price_share"] == 1.0
+    assert trusted.get_state().plan_savings > 0
+    np.testing.assert_allclose(trusted_simulated, ungated_simulated, atol=1e-6)
 
 
 async def test_a_priced_plan_solves_quickly():

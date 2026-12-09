@@ -21,6 +21,7 @@ function learning(
     supply_curve: { slope: -0.5, intercept: 35, source: "settings" },
     trust: 0,
     authority: 6,
+    price_share: 0,
     probing: false,
     filter: { emitter: null, disturbance: 0 },
     fit: null,

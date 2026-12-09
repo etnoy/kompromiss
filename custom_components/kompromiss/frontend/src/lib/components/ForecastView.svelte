@@ -523,6 +523,8 @@
   {/if}
   {#if snapshot.price.enabled && snapshot.price.followed === false}
     <p class="kmp-check" role="status">{t("prices_missing_plan")}</p>
+  {:else if snapshot.price.enabled && snapshot.learning.price_share === 0 && Number(snapshot.settings.savings) > 0}
+    <p class="kmp-check" role="status">{t("prices_wait_for_trust")}</p>
   {/if}
 
   <ForecastChart
