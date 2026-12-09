@@ -16,31 +16,25 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
-    COMFORT_BAND_VIOLATION_PENALTY,
-    DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
-    DEFAULT_ENERGY_COST_PENALTY,
-    DEFAULT_HEATER_THERMAL_POWER,
+    DEFAULT_FLOOR_HEATING,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
+    DEFAULT_LEARNING_GATE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
+    DEFAULT_OUTDOOR_RAMP_LIMIT,
     DEFAULT_PREDICTION_HORIZON,
-    DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
-    DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
-    DEFAULT_THERMAL_CAPACITANCE,
-    DEFAULT_THERMAL_RESISTANCE,
+    DEFAULT_SAVINGS,
     DEFAULT_TIME_STEP,
     DOMAIN,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
-    ENERGY_COST_PENALTY,
-    HEATER_THERMAL_POWER,
+    FLOOR_HEATING,
     HIGHEST_SIMULATED_TEMPERATURE,
+    LEARNING_GATE,
     LOWEST_SIMULATED_TEMPERATURE,
+    OUTDOOR_RAMP_LIMIT,
     PREDICTION_HORIZON,
-    SIMULATED_OUTDOOR_MOVE_PENALTY,
-    TEMPERATURE_DEVIATION_PENALTY,
-    THERMAL_CAPACITANCE,
-    THERMAL_RESISTANCE,
+    SAVINGS,
     TIME_STEP,
 )
 from .repositories import PriceRepository
@@ -52,7 +46,7 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Kompromiss."""
 
     VERSION = 1
-    MINOR_VERSION = 5
+    MINOR_VERSION = 6
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         # Sensors are chosen in the Kompromiss panel, where the readings are
@@ -90,202 +84,111 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         """Manage the options - main menu."""
         return self.async_show_menu(
             step_id="init",
-            menu_options=["mpc", "heater", "output", "pricing", "thermal"],
+            menu_options=["comfort", "output", "pricing", "advanced"],
         )
 
-    async def async_step_mpc(self, user_input: dict[str, Any] | None = None):
-        """Handle MPC tuning parameters."""
-        if user_input is not None:
-            return self._save(user_input)
-
-        schema = vol.Schema(
-            {
-                vol.Optional(
-                    PREDICTION_HORIZON,
-                    default=self.config_entry.options.get(
-                        PREDICTION_HORIZON,
-                        DEFAULT_PREDICTION_HORIZON,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=1,
-                        max=1000,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    TIME_STEP,
-                    default=self.config_entry.options.get(
-                        TIME_STEP,
-                        DEFAULT_TIME_STEP,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=1,
-                        max=7200,
-                        step=10,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    TEMPERATURE_DEVIATION_PENALTY,
-                    default=self.config_entry.options.get(
-                        TEMPERATURE_DEVIATION_PENALTY,
-                        DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=1000000.0,
-                        step=100.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    COMFORT_BAND_VIOLATION_PENALTY,
-                    default=self.config_entry.options.get(
-                        COMFORT_BAND_VIOLATION_PENALTY,
-                        DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=1000000.0,
-                        step=100.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    ENERGY_COST_PENALTY,
-                    default=self.config_entry.options.get(
-                        ENERGY_COST_PENALTY, DEFAULT_ENERGY_COST_PENALTY
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=100000.0,
-                        step=1.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    SIMULATED_OUTDOOR_MOVE_PENALTY,
-                    default=self.config_entry.options.get(
-                        SIMULATED_OUTDOOR_MOVE_PENALTY,
-                        DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=1000.0,
-                        step=5.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-            }
+    def _number(  # pylint: disable=too-many-arguments
+        self, key: str, default: float, low: float, high: float, step: float
+    ) -> tuple[vol.Optional, selector.NumberSelector]:
+        return (
+            vol.Optional(key, default=self.config_entry.options.get(key, default)),
+            selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=low, max=high, step=step, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
         )
 
+    def _form(self, step_id: str, fields: list[tuple[Any, Any]]) -> ConfigFlowResult:
+        schema = vol.Schema(dict(fields))
         return self.async_show_form(
-            step_id="mpc",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
                 schema, self.config_entry.options
             ),
-            description_placeholders={"description": "MPC control parameters."},
         )
 
-    async def async_step_heater(self, user_input: dict[str, Any] | None = None):
-        """Handle heater parameters."""
+    async def async_step_comfort(self, user_input: dict[str, Any] | None = None):
+        """The trade-off between comfort and savings, and the kind of emitter."""
         if user_input is not None:
             return self._save(user_input)
-
-        schema = vol.Schema(
-            {
-                vol.Optional(
-                    HEATER_THERMAL_POWER,
-                    default=self.config_entry.options.get(
-                        HEATER_THERMAL_POWER,
-                        DEFAULT_HEATER_THERMAL_POWER,
+        return self._form(
+            "comfort",
+            [
+                (
+                    vol.Optional(
+                        SAVINGS,
+                        default=self.config_entry.options.get(SAVINGS, DEFAULT_SAVINGS),
                     ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=100000.0,
-                        step=100.0,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
+                    selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=0,
+                            max=100,
+                            step=5,
+                            mode=selector.NumberSelectorMode.SLIDER,
+                        )
+                    ),
                 ),
-            }
+                (
+                    vol.Optional(
+                        FLOOR_HEATING,
+                        default=self.config_entry.options.get(
+                            FLOOR_HEATING, DEFAULT_FLOOR_HEATING
+                        ),
+                    ),
+                    selector.BooleanSelector(),
+                ),
+            ],
         )
 
-        return self.async_show_form(
-            step_id="heater",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, self.config_entry.options
-            ),
-            description_placeholders={"description": "Heater parameters."},
+    async def async_step_advanced(self, user_input: dict[str, Any] | None = None):
+        """How far ahead and how finely the plan looks, and how it may move."""
+        if user_input is not None:
+            return self._save(user_input)
+        return self._form(
+            "advanced",
+            [
+                self._number(
+                    PREDICTION_HORIZON, DEFAULT_PREDICTION_HORIZON, 1, 1000, 1
+                ),
+                self._number(TIME_STEP, DEFAULT_TIME_STEP, 60, 7200, 60),
+                self._number(
+                    OUTDOOR_RAMP_LIMIT, DEFAULT_OUTDOOR_RAMP_LIMIT, 0.1, 50, 0.1
+                ),
+                (
+                    vol.Optional(
+                        LEARNING_GATE,
+                        default=self.config_entry.options.get(
+                            LEARNING_GATE, DEFAULT_LEARNING_GATE
+                        ),
+                    ),
+                    selector.BooleanSelector(),
+                ),
+            ],
         )
 
     async def async_step_output(self, user_input: dict[str, Any] | None = None):
-        """Handle output parameters."""
+        """The range of temperatures the plan may send."""
         if user_input is not None:
             return self._save(user_input)
-
-        schema = vol.Schema(
-            {
-                vol.Optional(
+        return self._form(
+            "output",
+            [
+                self._number(
                     LOWEST_SIMULATED_TEMPERATURE,
-                    default=self.config_entry.options.get(
-                        LOWEST_SIMULATED_TEMPERATURE,
-                        DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=-50,
-                        max=10,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
+                    DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
+                    -50,
+                    10,
+                    1,
                 ),
-                vol.Optional(
+                self._number(
                     HIGHEST_SIMULATED_TEMPERATURE,
-                    default=self.config_entry.options.get(
-                        HIGHEST_SIMULATED_TEMPERATURE,
-                        DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=10,
-                        max=50,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
+                    DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
+                    10,
+                    50,
+                    1,
                 ),
-                vol.Optional(
-                    SIMULATED_OUTDOOR_MOVE_PENALTY,
-                    default=self.config_entry.options.get(
-                        SIMULATED_OUTDOOR_MOVE_PENALTY,
-                        DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=10,
-                        max=200,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="output",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, self.config_entry.options
-            ),
-            description_placeholders={
-                "description": "Simulated Outdoor Temperature Options."
-            },
+            ],
         )
 
     async def async_step_pricing(self, user_input: dict[str, Any] | None = None):
@@ -322,51 +225,4 @@ class KompromissOptionsFlowHandler(OptionsFlow):
             data_schema=self.add_suggested_values_to_schema(
                 schema, self.config_entry.options
             ),
-            description_placeholders={"description": "Electricity pricing options."},
-        )
-
-    async def async_step_thermal(self, user_input: dict[str, Any] | None = None):
-        """Handle thermal model parameters."""
-        if user_input is not None:
-            return self._save(user_input)
-
-        schema = vol.Schema(
-            {
-                vol.Optional(
-                    THERMAL_RESISTANCE,
-                    default=self.config_entry.options.get(
-                        THERMAL_RESISTANCE,
-                        DEFAULT_THERMAL_RESISTANCE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.001,
-                        max=0.1,
-                        step=0.001,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    THERMAL_CAPACITANCE,
-                    default=self.config_entry.options.get(
-                        THERMAL_CAPACITANCE,
-                        DEFAULT_THERMAL_CAPACITANCE,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=1e6,
-                        max=5e8,
-                        step=1e5,
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="thermal",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, self.config_entry.options
-            ),
-            description_placeholders={"description": "Thermal model parameters."},
         )

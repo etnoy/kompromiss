@@ -24,11 +24,12 @@ def sample(history, now, indoor=20.0, plan=None, paused=False, **values):
             indoor=indoor,
             outdoor=values.get("outdoor", -2.0),
             told=values.get("told", 5.0),
-            power=values.get("power", 3000.0),
+            heat=values.get("heat", 50.0),
             price=values.get("price"),
             paused=paused,
             reported=values.get("reported"),
-            floor=values.get("floor"),
+            emitter=values.get("emitter"),
+            disturbance=values.get("disturbance"),
             supply_status=values.get("supply_status"),
             reported_status=values.get("reported_status"),
         ),
@@ -137,9 +138,39 @@ def test_accuracy_compares_measured_with_forecast():
 
     by_lead = {item["lead"]: item for item in accuracy(rows)}
 
-    assert by_lead[1] == {"lead": 1, "count": 2, "bias": 0.0, "mean_abs": 0.5}
-    assert by_lead[3] == {"lead": 3, "count": 1, "bias": -1.0, "mean_abs": 1.0}
-    assert by_lead[6] == {"lead": 6, "count": 0, "bias": None, "mean_abs": None}
+    assert by_lead[1] | {"no_change_mean_abs": None, "skill": None} == {
+        "lead": 1,
+        "count": 2,
+        "bias": 0.0,
+        "mean_abs": 0.5,
+        "no_change_mean_abs": None,
+        "skill": None,
+    }
+    assert by_lead[3]["bias"] == -1.0
+    assert by_lead[3]["mean_abs"] == 1.0
+    assert by_lead[6]["count"] == 0
+    assert by_lead[6]["mean_abs"] is None
+
+
+def test_skill_compares_the_forecast_with_assuming_no_change():
+    """A quarter-hourly rise of 0.1 °C: no change is 0.4 °C off an hour later."""
+    rows = [
+        {
+            "indoor": 20.0 + 0.1 * index,
+            "predicted": {
+                "1": 20.0 + 0.1 * index - 0.1 if index >= 4 else None,
+                "3": None,
+                "6": None,
+            },
+        }
+        for index in range(12)
+    ]
+
+    (hour, *_rest) = accuracy(rows)
+
+    assert hour["mean_abs"] == pytest.approx(0.1)
+    assert hour["no_change_mean_abs"] == pytest.approx(0.4)
+    assert hour["skill"] == pytest.approx(0.75)
 
 
 def test_supply_is_averaged_over_the_time_each_reading_held():
@@ -184,7 +215,7 @@ def test_old_history_is_dropped():
     later = START + RETENTION + 8 * HOUR
     sample(history, later)
 
-    rows = history.rows(later, 100)
+    rows = history.rows(later, RETENTION / HOUR + 100)
 
     # Asking for more than is kept gives what is kept.
     assert len(rows) == RETENTION // BUCKET
@@ -199,12 +230,10 @@ async def test_history_survives_a_restart(hass):
         plan=rising(),
         price=1.5,
         reported=5.5,
-        floor=24.0,
+        emitter=24.0,
+        disturbance=0.1,
         supply_status="following",
         reported_status="matching",
-    )
-    history.record_learning(
-        START - HOUR, START + 30, learned=True, residual=0.1, unexplained_heat=50.0
     )
     history.record_supply(START, 35.0)
     history.record_supply(START + 30, None)
@@ -216,7 +245,6 @@ async def test_history_survives_a_restart(hass):
     assert restored.rows(START + 60, 0.1) == history.rows(START + 60, 0.1)
     assert restored.rows(START + 60, 0.1)[-1]["supply"] == pytest.approx(35.0)
     assert restored.predicted(START + HOUR, HOUR) == pytest.approx(20.4)
-    assert restored.learning(START + 60, 2) == history.learning(START + 60, 2)
 
 
 async def test_history_that_does_not_load_starts_over(hass):
@@ -229,13 +257,14 @@ async def test_history_that_does_not_load_starts_over(hass):
     assert history.rows(START + 60, 0.1)[0]["indoor"] is None
 
 
-def test_a_bucket_keeps_the_checks_and_the_model_floor():
+def test_a_bucket_keeps_the_checks_and_the_filter_estimates():
     history = PlanHistory()
     sample(
         history,
         START + 60,
         reported=4.0,
-        floor=24.0,
+        emitter=24.0,
+        disturbance=0.2,
         supply_status="following",
         reported_status="matching",
     )
@@ -243,7 +272,8 @@ def test_a_bucket_keeps_the_checks_and_the_model_floor():
         history,
         START + 300,
         reported=6.0,
-        floor=25.0,
+        emitter=25.0,
+        disturbance=0.4,
         supply_status="warmer",
         reported_status="matching",
     )
@@ -252,14 +282,11 @@ def test_a_bucket_keeps_the_checks_and_the_model_floor():
     (row,) = history.rows(START + 800, 0.1)
 
     assert row["reported"] == pytest.approx(5.0)
-    assert row["floor"] == pytest.approx(24.5)
+    assert row["emitter"] == pytest.approx(24.5)
+    assert row["disturbance"] == pytest.approx(0.3)
     # Every verdict seen, in the order first seen.
     assert row["supply_status"] == ["following", "warmer"]
     assert row["reported_status"] == ["matching"]
-    # No hour has been judged yet.
-    assert row["learned"] is None
-    assert row["residual"] is None
-    assert row["unexplained_heat"] is None
 
 
 def test_rows_without_checks_have_nulls():
@@ -269,66 +296,9 @@ def test_rows_without_checks_have_nulls():
     (row,) = history.rows(START + 60, 0.01)
 
     assert row["reported"] is None
-    assert row["floor"] is None
+    assert row["emitter"] is None
     assert row["supply_status"] is None
     assert row["reported_status"] is None
-
-
-def test_learning_marks_the_quarters_of_each_hour():
-    history = PlanHistory()
-    for step in range(12):
-        sample(
-            history,
-            START + step * BUCKET,
-            supply_status="warmer" if step < 4 else "following",
-        )
-    # An hour skipped, then an hour learned from, neither on a quarter hour.
-    history.record_learning(
-        START + 420,
-        START + HOUR + 420,
-        learned=False,
-        residual=0.4,
-        unexplained_heat=0.0,
-    )
-    history.record_learning(
-        START + HOUR + 420,
-        START + 2 * HOUR + 420,
-        learned=True,
-        residual=0.3,
-        unexplained_heat=90.0,
-    )
-    # Noting the same hour again changes nothing.
-    history.record_learning(
-        START + HOUR + 420,
-        START + 2 * HOUR + 420,
-        learned=True,
-        residual=0.3,
-        unexplained_heat=90.0,
-    )
-
-    rows = history.rows(START + 11 * BUCKET + 60, 3)[-12:]
-
-    # The quarter both hours touch counts as skipped.
-    assert [row["learned"] for row in rows] == [False] * 5 + [True] * 4 + [None] * 3
-    assert [row["residual"] for row in rows] == [None] * 4 + [0.4] + [None] * 3 + [
-        0.3
-    ] + [None] * 3
-    assert rows[4]["unexplained_heat"] == 0.0
-    assert rows[8]["unexplained_heat"] == 90.0
-
-    skipped, learned = history.learning(START + 11 * BUCKET + 60, 3)
-    assert skipped == {
-        "from": "2027-01-15T08:07:00+00:00",
-        "to": "2027-01-15T09:07:00+00:00",
-        "learned": False,
-        "residual": 0.4,
-        "unexplained_heat": 0.0,
-        "supply_status": ["warmer", "following"],
-        "reported_status": None,
-        "paused": False,
-    }
-    assert learned["learned"] is True
-    assert learned["supply_status"] == ["following"]
 
 
 async def test_history_saved_before_the_checks_were_kept_still_loads(hass):
@@ -354,6 +324,4 @@ async def test_history_saved_before_the_checks_were_kept_still_loads(hass):
     assert row["supply"] == pytest.approx(35.0)
     assert row["reported"] is None
     assert row["supply_status"] is None
-    assert row["learned"] is None
-    assert row["residual"] is None
-    assert history.learning(START + 600, 1) == []
+    assert row["emitter"] is None

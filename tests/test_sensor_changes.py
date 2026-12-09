@@ -1,4 +1,5 @@
-"""Sensor changes plan again, but a burst of them shares one plan."""
+"""Sensor changes update the readings. They plan only without a plan to
+follow, and a burst of them is handled once."""
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
@@ -38,8 +39,29 @@ async def setup(hass, monkeypatch):
     return entry, controller, plans
 
 
-async def test_a_burst_of_changes_shares_one_plan(hass, monkeypatch):
+async def test_changes_update_the_readings_of_a_followed_plan(hass, monkeypatch):
     _, controller, plans = await setup(hass, monkeypatch)
+    next_plan_at = controller.next_plan_at
+
+    for room in ROOMS:
+        hass.states.async_set(room, "21.5", TEMPERATURE)
+        await hass.async_block_till_done()
+    hass.states.async_set(OUTDOOR, "-3.0", TEMPERATURE)
+    await end_sensor_cooldown(hass)
+
+    # The plan waits for the timer.
+    assert plans == []
+    assert controller.next_plan_at == next_plan_at
+    assert controller.planning.state.indoor_temperature == 21.5
+    assert controller.planning.state.actual_outdoor_temperature == -3.0
+
+
+async def test_without_a_plan_to_follow_a_burst_of_changes_shares_one_plan(
+    hass, monkeypatch
+):
+    _, controller, plans = await setup(hass, monkeypatch)
+    await controller.async_set_enabled(False)
+    plans.clear()
 
     for room in ROOMS:
         hass.states.async_set(room, "21.5", TEMPERATURE)
@@ -56,8 +78,12 @@ async def test_a_burst_of_changes_shares_one_plan(hass, monkeypatch):
     assert len(plans) == 2
 
 
-async def test_a_change_after_the_cooldown_plans_at_once(hass, monkeypatch):
+async def test_without_a_plan_a_change_after_the_cooldown_plans_at_once(
+    hass, monkeypatch
+):
     _, controller, plans = await setup(hass, monkeypatch)
+    await controller.async_set_enabled(False)
+    plans.clear()
 
     hass.states.async_set(OUTDOOR, "-3.0", TEMPERATURE)
     await hass.async_block_till_done()
@@ -70,8 +96,10 @@ async def test_a_change_after_the_cooldown_plans_at_once(hass, monkeypatch):
     assert controller.planning.state.actual_outdoor_temperature == -4.0
 
 
-async def test_attribute_changes_do_not_plan(hass, monkeypatch):
-    _, _, plans = await setup(hass, monkeypatch)
+async def test_attribute_changes_do_nothing(hass, monkeypatch):
+    _, controller, plans = await setup(hass, monkeypatch)
+    await controller.async_set_enabled(False)
+    plans.clear()
 
     hass.states.async_set(ROOMS[0], "20.5", TEMPERATURE | {"battery": 80})
     hass.states.async_set(OUTDOOR, "-2.0", TEMPERATURE | {"friendly_name": "Out"})
@@ -85,7 +113,9 @@ async def test_attribute_changes_do_not_plan(hass, monkeypatch):
 
 
 async def test_unloading_drops_a_waiting_plan(hass, monkeypatch):
-    entry, _, plans = await setup(hass, monkeypatch)
+    entry, controller, plans = await setup(hass, monkeypatch)
+    await controller.async_set_enabled(False)
+    plans.clear()
     hass.states.async_set(ROOMS[0], "21.0", TEMPERATURE)
     hass.states.async_set(ROOMS[1], "21.0", TEMPERATURE)
     await hass.async_block_till_done()
@@ -99,6 +129,8 @@ async def test_unloading_drops_a_waiting_plan(hass, monkeypatch):
 
 async def test_handing_the_heat_pump_back_drops_a_waiting_plan(hass, monkeypatch):
     _, controller, plans = await setup(hass, monkeypatch)
+    await controller.async_set_enabled(False)
+    plans.clear()
     hass.states.async_set(ROOMS[0], "21.0", TEMPERATURE)
     hass.states.async_set(ROOMS[1], "21.0", TEMPERATURE)
     await hass.async_block_till_done()

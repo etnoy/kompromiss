@@ -46,7 +46,7 @@ export const Overview = Schema.Struct({
     indoor: NullableNumber,
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
-    power: NullableNumber,
+    heat: NullableNumber,
   }),
   comfort: Schema.Struct({
     target: Schema.Number,
@@ -58,7 +58,7 @@ export const Overview = Schema.Struct({
       start: Schema.String,
       end: Schema.String,
       indoor: NullableNumber,
-      power: NullableNumber,
+      heat: NullableNumber,
       simulated_outdoor: NullableNumber,
       // Positive when the heat pump is told it is warmer than it is. Absent
       // from older versions.

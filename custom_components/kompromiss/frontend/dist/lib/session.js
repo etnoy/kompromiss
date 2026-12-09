@@ -20,6 +20,7 @@ import { get, writable } from "svelte/store";
 import {
   EntrySummary,
   History,
+  RecordedStates,
   SaveResult,
   SaveSensorsResult,
   Snapshot,
@@ -282,6 +283,29 @@ export class PanelSession {
       }),
     );
   }
+  // What Home Assistant recorded for these entities since `start`, every
+  // change, without attributes.
+  recorded(entityIds, start) {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              {
+                type: "history/history_during_period",
+                start_time: start.toISOString(),
+                entity_ids: entityIds,
+                minimal_response: true,
+                no_attributes: true,
+                significant_changes_only: false,
+              },
+              RecordedStates,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
   // On success the subscription sends a snapshot with the new sensors.
   saveSensors(outdoor, indoor) {
     const connection = this.connection;
@@ -304,8 +328,9 @@ export class PanelSession {
       }),
     );
   }
-  // The subscription sends a snapshot with the cleared value.
-  clearLearnedHeat() {
+  // Forget what was learned about the house. The subscription then sends a
+  // snapshot planned from the prior.
+  clearLearned() {
     const connection = this.connection;
     const entryId = get(this.state).selected;
     return Effect.runPromise(
@@ -313,7 +338,7 @@ export class PanelSession {
         return connection && entryId
           ? yield* request(
               connection,
-              { type: "kompromiss/clear_learned_heat", entry_id: entryId },
+              { type: "kompromiss/clear_learned", entry_id: entryId },
               Schema.Null,
             )
           : yield* new NotConnected({ message: "Not connected" });

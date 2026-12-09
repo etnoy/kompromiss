@@ -65,6 +65,33 @@
     return isMessageKey(key) ? t(key) : "";
   });
 
+  // The named ends of a slider, such as comfort and savings.
+  const ends = $derived.by(() => {
+    const low = `${definition.key}_low`;
+    const high = `${definition.key}_high`;
+
+    return [isMessageKey(low) ? t(low) : "", isMessageKey(high) ? t(high) : ""];
+  });
+
+  // Where a slider stands, from 0 at the low end to 100 at the high end.
+  const share = $derived.by(() => {
+    const low = definition.minimum ?? 0;
+    const high = definition.maximum ?? 100;
+    const position = (Number(value) - low) / (high - low);
+
+    return Number.isFinite(position)
+      ? Math.min(Math.max(position, 0), 1) * 100
+      : 0;
+  });
+
+  // The slider's value in words, such as "45 % towards savings".
+  const sliderText = $derived.by(() => {
+    const key = `${definition.key}_value`;
+    const number = formatNumber(Number(value), locale, 0);
+
+    return isMessageKey(key) ? t(key, { value: number }) : number;
+  });
+
   const fallback = $derived.by(() => {
     // Only numbers have a default worth showing.
     if (definition.kind !== "number" && definition.kind !== "integer") {
@@ -107,9 +134,46 @@
       />
       <span>
         {label}
-        <small id="{id}-help" class="hint">{help}</small>
+        {#if help}
+          <small id="{id}-help" class="hint">{help}</small>
+        {/if}
       </span>
     </label>
+  </div>
+{:else if definition.kind === "slider"}
+  <!-- One trade-off with two ends, so the ends are named and the number is
+       secondary. -->
+  <div
+    class="kmp-field wide kmp-slider"
+    class:changed
+    class:invalid={error !== null}
+  >
+    <div class="kmp-slider-head">
+      <label for={id}>{label}</label>
+      <output for={id}>{sliderText}</output>
+    </div>
+    <div class="kmp-slider-ends" aria-hidden="true">
+      <span class:leaning={share < 50}>{ends[0]}</span>
+      <span class:leaning={share > 50}>{ends[1]}</span>
+    </div>
+    <input
+      {id}
+      type="range"
+      style:--kmp-slider-share="{share}%"
+      min={definition.minimum ?? 0}
+      max={definition.maximum ?? 100}
+      step={definition.step ?? 1}
+      value={Number(value)}
+      aria-describedby="{id}-help"
+      aria-valuetext={sliderText}
+      oninput={(event) => onchange(event.currentTarget.value)}
+    />
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+    {#if help}
+      <small id="{id}-help" class="hint">{help}</small>
+    {/if}
   </div>
 {:else if definition.kind === "sensors"}
   <IndoorSensorsField
@@ -239,7 +303,9 @@
     {#if error !== null}
       <small id="{id}-error" class="error">{error}</small>
     {/if}
-    <small id="{id}-help" class="hint">{help}</small>
+    {#if help}
+      <small id="{id}-help" class="hint">{help}</small>
+    {/if}
   </div>
 {:else}
   <div class="kmp-field" class:changed class:invalid={error !== null}>

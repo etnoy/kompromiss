@@ -43,10 +43,12 @@ export function formatTemperature(
   return `${formatNumber(value, locale, 1)}\u{A0}°C`;
 }
 
-export function formatPower(value: number | null | undefined, locale: string) {
+// Heat is in percent of what holds the target at today's outdoor temperature:
+// the house model has no watts.
+export function formatHeat(value: number | null | undefined, locale: string) {
   return value === null || value === undefined
     ? "–"
-    : `${formatNumber(value / 1000, locale, 1)}\u{A0}kW`;
+    : `${formatNumber(value, locale, 0)}\u{A0}%`;
 }
 
 export function formatClock(

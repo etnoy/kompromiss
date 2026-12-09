@@ -662,14 +662,8 @@ nav button[aria-current="page"]:not(:disabled):hover,
   letter-spacing: -0.01em;
 }
 
-.kmp-checklist-intro {
-  margin: 0.5rem 0 2rem;
-  color: var(--text-color-kumo-subtle);
-  font-size: 1.0625rem;
-}
-
 .kmp-checklist ol {
-  margin: 0;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -1568,6 +1562,96 @@ nav button[aria-current="page"]:not(:disabled):hover,
   box-shadow: 0 0 0 1px var(--color-kumo-danger);
 }
 
+/* A slider between two named ends. The track fills from the low end up to
+   the thumb, so which way is which shows at a glance. */
+.kmp-slider {
+  max-width: 36rem;
+}
+
+.kmp-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.kmp-slider-head output {
+  color: var(--text-color-kumo-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-slider-ends .leaning {
+  color: var(--text-color-kumo-default);
+  font-weight: 600;
+}
+
+.kmp-slider input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.kmp-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-kumo-focus);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.kmp-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-kumo-brand) var(--kmp-slider-share, 0%),
+    var(--color-kumo-recessed) var(--kmp-slider-share, 0%)
+  );
+}
+
+.kmp-slider input[type="range"]::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-kumo-recessed);
+}
+
+.kmp-slider input[type="range"]::-moz-range-progress {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-kumo-brand);
+}
+
+.kmp-slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.4375rem;
+  border: 2px solid var(--color-kumo-base);
+  border-radius: 50%;
+  background: var(--color-kumo-brand);
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+}
+
+.kmp-slider input[type="range"]::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--color-kumo-base);
+  border-radius: 50%;
+  background: var(--color-kumo-brand);
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+}
+
 .kmp-toggle {
   display: flex;
   align-items: flex-start;
@@ -1623,6 +1707,96 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-learned p.error {
   color: var(--text-color-kumo-danger);
+}
+
+/* What trust still waits for, on the startup checklist's rail at a smaller
+   size. A step that fills with time carries a meter; the markers stay still,
+   since several steps can move at once. */
+
+.kmp-learning-steps {
+  width: 100%;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.kmp-learning-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding-bottom: 0.875rem;
+}
+
+.kmp-learning-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.kmp-learning-steps li:not(:last-child)::before {
+  position: absolute;
+  top: 1.375rem;
+  bottom: 0.25rem;
+  left: calc(0.5625rem - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--kmp-grid);
+  content: "";
+}
+
+.kmp-learning-steps li[data-phase="done"]:not(:last-child)::before {
+  background: var(--color-kumo-success);
+}
+
+.kmp-learning-steps .kmp-marker {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.kmp-learning-steps .kmp-marker svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.kmp-learning-steps [data-phase="current"] .kmp-marker::after {
+  width: 0.375rem;
+  height: 0.375rem;
+  animation: none;
+}
+
+.kmp-learning-steps .kmp-step .kmp-step-label {
+  min-height: 1.125rem;
+  font-size: 0.875rem;
+}
+
+.kmp-learning-meter {
+  display: block;
+  inline-size: min(100%, 12rem);
+  block-size: 4px;
+  margin-top: 0.375rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--kmp-grid);
+}
+
+.kmp-learning-meter > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-kumo-brand);
+}
+
+[data-phase="pending"] .kmp-learning-meter > span {
+  background: var(--kmp-axis);
+}
+
+@media (forced-colors: active) {
+  .kmp-learning-meter {
+    border: 1px solid CanvasText;
+  }
+
+  .kmp-learning-meter > span {
+    background: CanvasText;
+  }
 }
 
 .kmp-savebar {
@@ -1736,4 +1910,43 @@ nav button[aria-current="page"]:not(:disabled):hover,
   margin-top: 0.25rem;
   color: var(--text-color-kumo-subtle);
   font-size: 0.8125rem;
+}
+
+/* Asks before forgetting what was learned. A native dialog sits in the top
+   layer above Home Assistant, and still inherits the panel's tokens. */
+.kmp-confirm {
+  box-sizing: border-box;
+  inline-size: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  color: var(--text-color-kumo-default);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.25);
+}
+
+.kmp-confirm::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.kmp-confirm h4 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.kmp-confirm p {
+  margin: 0;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.kmp-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
 }

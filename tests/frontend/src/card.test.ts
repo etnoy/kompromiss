@@ -24,21 +24,21 @@ const OVERVIEW = {
   enabled: true,
   solved_at: 1_796_666_000,
   next_plan_at: 1_796_666_900,
-  now: { indoor: 21.2, outdoor: 2, simulated_outdoor: 5, power: 1200 },
+  now: { indoor: 21.2, outdoor: 2, simulated_outdoor: 5, heat: 80 },
   comfort: { target: 21, minimum: 19.5, maximum: 22 },
   plan: [
     {
       start: "2026-12-07T10:00:00+00:00",
       end: "2026-12-07T11:00:00+00:00",
       indoor: 21.2,
-      power: 1200,
+      heat: 1200,
       simulated_outdoor: 5,
     },
     {
       start: "2026-12-07T11:00:00+00:00",
       end: "2026-12-07T12:00:00+00:00",
       indoor: null,
-      power: 0,
+      heat: 0,
       simulated_outdoor: 6,
     },
   ],
@@ -70,7 +70,7 @@ void test("a plan series skips steps without the value", () => {
     ],
   );
   assert.deepEqual(
-    series(plan, (step) => step.power).map((point) => point.value),
+    series(plan, (step) => step.heat).map((point) => point.value),
     [1200, 0],
   );
 });

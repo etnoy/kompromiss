@@ -19,6 +19,7 @@ from tests.helpers import (
     MockConfigEntry,
     end_sensor_cooldown,
     mock_entry,
+    next_plan,
 )
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
@@ -39,34 +40,6 @@ async def setup(hass, indoor="20.5", **options):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     return entry
-
-
-async def test_old_default_weights_are_replaced_on_upgrade(hass):
-    hass.states.async_set(OUTDOOR, "-2.0")
-    hass.states.async_set(INDOOR, "20.5")
-    old_default = mock_entry(
-        **OPTIONS,
-        **{
-            const.TEMPERATURE_DEVIATION_PENALTY: 100.0,
-            const.ENERGY_COST_PENALTY: 5.0,
-            const.SIMULATED_OUTDOOR_MOVE_PENALTY: 50.0,
-        },
-    )
-    chosen = mock_entry(
-        **OPTIONS,
-        **{const.TEMPERATURE_DEVIATION_PENALTY: 250.0, const.ENERGY_COST_PENALTY: 40.0},
-    )
-    for entry in (old_default, chosen):
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert old_default.minor_version == chosen.minor_version == 5
-    assert const.TEMPERATURE_DEVIATION_PENALTY not in old_default.options
-    assert const.ENERGY_COST_PENALTY not in old_default.options
-    assert const.SIMULATED_OUTDOOR_MOVE_PENALTY not in old_default.options
-    assert chosen.options[const.TEMPERATURE_DEVIATION_PENALTY] == 250.0
-    assert chosen.options[const.ENERGY_COST_PENALTY] == 40.0
 
 
 @pytest.mark.parametrize(
@@ -93,7 +66,7 @@ async def test_the_nord_pool_area_becomes_a_price_source(hass, options, source):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 5
+    assert entry.minor_version == 6
     assert const.ELECTRICITY_PRICE_AREA not in entry.options
     assert entry.options.get(const.ELECTRICITY_PRICE_SOURCE) == source
 
@@ -220,7 +193,8 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
 async def test_overview_is_open_to_users_who_are_not_admins(
     hass, hass_ws_client, hass_read_only_access_token
 ):
-    await setup(hass)
+    # Cold enough that the plan clearly heats, so the summary says so.
+    await setup(hass, indoor="18.0")
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     await client.send_json({"id": 1, "type": "kompromiss/subscribe", "entry_id": "x"})
@@ -233,7 +207,7 @@ async def test_overview_is_open_to_users_who_are_not_admins(
     overview = (await receive(client))["event"]
     assert overview["status"] in {"active", "planning_only"}
     assert overview["enabled"] is True
-    assert overview["now"]["indoor"] == 20.5
+    assert overview["now"]["indoor"] == 18.0
     assert overview["now"]["outdoor"] == -2.0
     assert overview["comfort"]["target"] == const.DEFAULT_TARGET_TEMPERATURE
     assert len(overview["plan"]) == 8
@@ -241,7 +215,7 @@ async def test_overview_is_open_to_users_who_are_not_admins(
         "start",
         "end",
         "indoor",
-        "power",
+        "heat",
         "simulated_outdoor",
         "offset",
         # The forecast outdoor temperature, null without a weather entity.
@@ -276,7 +250,7 @@ async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
     assert now["indoor"] == 20.5
     assert now["outdoor"] == -2.0
     assert now["told"] is not None
-    assert now["power"] is not None
+    assert now["heat"] is not None
     assert now["paused"] is False
     # The first plan was just made, so nothing forecast this moment yet.
     assert set(now["predicted"]) == {"1", "3", "6"}
@@ -431,8 +405,7 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
             side_effect=RuntimeError("Infeasible problem"),
         ),
     ):
-        hass.states.async_set(OUTDOOR, "-3.0")
-        await hass.async_block_till_done()
+        await next_plan(hass)
 
     steps = {step["step"]: step for step in controller.readiness()}
     assert steps["prices"]["status"] == "done"

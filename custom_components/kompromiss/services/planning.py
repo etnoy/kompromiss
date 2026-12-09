@@ -18,8 +18,6 @@ from ..const import (
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
-    HEAT_CURVE_INTERCEPT,
-    HEAT_CURVE_SLOPE,
     HEATING_SETPOINT_SENSOR,
     MINIMUM_INDOOR_TEMPERATURE,
     REPORTED_TEMPERATURE_SENSOR,
@@ -29,7 +27,7 @@ from ..const import (
 )
 from ..contracts import (
     EntityReader,
-    LearnedHeatStore,
+    LearnedModelStore,
     PriceReader,
     WeatherReader,
 )
@@ -47,6 +45,9 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 # Supply water readings closer than this to the last one shown are not news.
 _SUPPLY_NEWS: Final = 0.5
+# Seconds between writes of what was learned. A restart loses at most this much
+# of the filter's progress; the fit is written as soon as it is applied.
+STORE_INTERVAL: Final = 15 * 60
 
 
 def _now() -> float:
@@ -76,15 +77,16 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         outdoor_entity_id: str | None,
         indoor_entity_ids: list[str],
         *,
-        learned_heat: LearnedHeatStore,
+        learned_model: LearnedModelStore,
         regulator: MPCRegulator | None = None,
         clock: Callable[[], float] = _now,
     ) -> None:
         self._entities = entities
         self._prices = prices
-        self._learned_heat = learned_heat
-        # What is stored of the learned heat, to write only changes.
-        self._stored: dict[str, Any] | None = None
+        self._learned_model = learned_model
+        # When what was learned was last written. The filter moves with every
+        # reading, so it is written at most every STORE_INTERVAL.
+        self._stored_at: float | None = None
         self._clock = clock
         self._regulator = regulator or MPCRegulator(clock=clock)
         self._outdoor_entity_id = outdoor_entity_id
@@ -153,9 +155,36 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         """Seconds between the steps of a plan."""
         return self._regulator.time_step
 
-    def heat_for(self, told: float) -> float:
-        """The heat the model expects from the heat pump when told `told`."""
+    def heat_for(self, told: float) -> float | None:
+        """The heat the model expects from the heat pump when told `told`, in
+        percent of what holds the target at today's outdoor temperature."""
         return self._regulator.heat_for(told)
+
+    @property
+    def regulator(self) -> MPCRegulator:
+        """The planner, for what it has learned about the house."""
+        return self._regulator
+
+    def learning(self) -> dict[str, Any]:
+        """What the planner knows about the house now; see MPCRegulator.learning."""
+        return self._regulator.learning()
+
+    async def async_apply_fit(self, result: dict[str, Any]) -> bool:
+        """Use a fit of the house to its history; see MPCRegulator.apply_fit.
+
+        The supply check then judges the supply against the learned supply
+        curve too. Returns whether the house rates changed.
+        """
+        changed = await self._regulator.async_apply_fit(result)
+        curve = self._regulator.base_curve
+        self._supply.curve = (curve.slope, curve.intercept)
+        self._state.learning = self._regulator.learning()
+        await self._async_store_learned(force=True)
+        return changed
+
+    def set_trust(self, trust: float, probe: bool) -> None:
+        """How much the plan may move the heat pump; see MPCRegulator.set_trust."""
+        self._regulator.set_trust(trust, probe)
 
     @property
     def price_control_enabled(self) -> bool:
@@ -348,10 +377,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         setpoint = (
             options.get(HEATING_SETPOINT_SENSOR, self._setpoint_entity_id) or None
         )
-        heat_curve = (
-            float(options.get(HEAT_CURVE_SLOPE, self._supply.curve[0])),
-            float(options.get(HEAT_CURVE_INTERCEPT, self._supply.curve[1])),
-        )
+        curve = self._regulator.base_curve
+        heat_curve = (curve.slope, curve.intercept)
         if (supply, setpoint, heat_curve) != (
             self._supply_entity_id,
             self._setpoint_entity_id,
@@ -382,28 +409,34 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._price_source = price_source
 
     async def async_restore(self) -> None:
-        """Continue from the heat learned before the restart."""
-        self._stored = await self._learned_heat.async_load()
-        if self._stored is not None:
-            self._regulator.restore_learned_heat(self._stored)
+        """Continue from what was learned before the restart."""
+        stored = await self._learned_model.async_load()
+        if stored is not None:
+            self._regulator.restore_learned(stored)
+            curve = self._regulator.base_curve
+            self._supply.curve = (curve.slope, curve.intercept)
 
-    def learned_heat(self) -> dict[str, Any] | None:
-        """The learned heat and the model it belongs to, as kept over a
-        restart; None before the first plan."""
-        return self._regulator.learned_heat()
+    def learned(self) -> dict[str, Any]:
+        """What was learned about the house, as kept over a restart."""
+        return self._regulator.learned()
 
-    async def async_clear_learned_heat(self) -> None:
-        """Forget the learned heat, also in storage."""
-        self._regulator.clear_learned_heat()
-        await self._async_store_learned_heat()
+    async def async_clear_learned(self) -> None:
+        """Forget what was learned, also in storage."""
+        self._regulator.clear_learned()
+        curve = self._regulator.base_curve
+        self._supply.curve = (curve.slope, curve.intercept)
+        await self._async_store_learned(force=True)
 
-    async def _async_store_learned_heat(self) -> None:
-        # It changes at most once per learning window, so write it right away.
-        learned = self._regulator.learned_heat()
-        if learned == self._stored:
+    async def _async_store_learned(self, *, force: bool = False) -> None:
+        now = self._clock()
+        if (
+            not force
+            and self._stored_at is not None
+            and now - self._stored_at < STORE_INTERVAL
+        ):
             return
-        self._stored = learned
-        await self._learned_heat.async_save(learned)
+        self._stored_at = now
+        await self._learned_model.async_save(self._regulator.learned())
 
     async def async_plan(self) -> OutputCommand:
         """Plan if possible and return what the heat pump should be told."""
@@ -505,8 +538,14 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state.supply_status = status
         return status
 
-    async def _async_try_plan(self) -> bool:
-        """Run the regulator; return whether it made a plan."""
+    def take_readings(self) -> bool:
+        """Read the outdoor and indoor sensors without planning.
+
+        Returns whether that changes what to do: the readings ran out, or
+        came back, or the rooms that are too cold changed, which changes how
+        far the plan may hold back.
+        """
+        before = (self._state.is_valid(), self._state.cold_rooms)
         self._state.actual_outdoor_temperature = self._outdoor()
         self._indoor_readings = {
             entity_id: self._entities.value(entity_id)
@@ -520,6 +559,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._clock(), self._indoor_readings, self._minimum_indoor
         )
         self._state.cold_rooms = self._cold_rooms.rooms
+        return (self._state.is_valid(), self._state.cold_rooms) != before
+
+    async def _async_try_plan(self) -> bool:
+        """Run the regulator; return whether it made a plan."""
+        self.take_readings()
         self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Readings are missing, skipping the plan")
@@ -549,7 +593,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # Judge the heat pump on the interval that just ended, before the
         # estimator learns from it.
         self._update_supply(now)
-        self._state.delivered_outdoor_temperature = self._supply.take_delivered()
+        delivered, plausible = self._supply.take_interval()
+        self._state.delivered_supply = delivered
+        self._state.supply_trusted = plausible
         self._regulator.set_state(self._state)
         # The plan moves from what the heat pump was last told.
         self._regulator.set_told(self._told)
@@ -562,7 +608,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state = self._regulator.get_state()
         self._solved_at = self._clock()
         self._plan_error = None
-        await self._async_store_learned_heat()
+        await self._async_store_learned()
         self._state.handed_back = not self._enabled
         # From now on the heat pump is expected to follow the new plan.
         self._update_supply(self._solved_at)

@@ -18,18 +18,14 @@ time to reach the heat curve. A supply outside the band that has moved towards
 the temperature Kompromiss sent over the last half hour, by more than changes
 in the real outdoor temperature explain, is catching up, not ignoring its input.
 
-The supply water also shows how much heat the heat pump really delivered. One
-that runs at its limit falls a few degrees short of a steep heat curve, and one
-on its way to a new temperature is partway there. Between two plans the monitor
-keeps the mean measured supply, and whether the smoothed supply stayed within
-reach of the heat curve the whole time: no further than REACH from the heat
-curve for the temperature sent, and between that and the heat curve for the
-real outdoor temperature, give or take the tolerance. Such a supply is space
-heating that falls short of (or overshoots) what was asked, so the estimator
-can learn from the heat it gave. Hot water and long defrosts pull the supply
-much further away, and a heat curve setting that does not match the heat pump
-puts it outside the two curves even when Kompromiss sends the real outdoor
-temperature; those intervals give no measured heat.
+The supply water is also what drives the house model (see regulator/house.py).
+Between two plans the monitor keeps the mean measured supply, which the filter
+takes as the model's input, and whether any reading was far warmer than the
+heat pump aims for: hot water through a sensor before the diverter valve,
+which the radiators never see. The filter trusts the model less for such an
+interval. A supply colder than expected needs no such care: a heat pump that
+idles, defrosts or makes hot water behind the sensor delivers less, and the
+model sees exactly that.
 
 Many heat pumps also report their heating setpoint: the supply temperature
 their own heat curve asks for, for the outdoor temperature they read. With
@@ -66,10 +62,9 @@ PERSIST = 900.0
 # seconds, and how far it must have moved in that time, in °C.
 TREND = 1800.0
 TREND_MIN = 0.5
-# How far the smoothed supply may be from the heat curve for the temperature
-# sent and still count as space heating, in °C. A heat pump at its limit falls
-# 2 to 4 °C short of a steep curve; hot water drops the supply by 10 °C or more.
-REACH = 2 * TOLERANCE
+# A reading this much warmer than what the heat pump aims for is not space
+# heating: hot water through a sensor before the diverter valve.
+HOT_WATER_MARGIN = 8.0
 # A heat curve fitted to the reported setpoint needs this many quarter hours,
 # and what the heat pump was told must span this many degrees, before the
 # slope means anything.
@@ -214,16 +209,12 @@ class SupplyMonitor:
         # Times, smoothed supply readings and heat curve values for the real
         # outdoor temperature, from just before TREND ago until now.
         self._history: deque[tuple[float, float, float | None]] = deque()
-        # The temperature whose heat the latest reading stands for, held
-        # until the next one.
-        self._delivered: float | None = None
-        # The interval since the last take_delivered(): that temperature
-        # integrated over time, how long that covers, and whether the supply
-        # stayed within reach of the heat curve. Starting over mid-interval,
-        # without readings or with another heat curve, spoils the interval.
-        self._delivered_integral = 0.0
+        # The interval since the last take_interval(): the measured supply
+        # integrated over time, how long that covers, and whether every
+        # reading looked like space heating.
+        self._supply_integral = 0.0
         self._covered = 0.0
-        self._within_reach = False
+        self._plausible = True
 
     @property
     def measured(self) -> float | None:
@@ -267,11 +258,8 @@ class SupplyMonitor:
             ):
                 lag.advance(dt, self._lag)
             if dt > 0 and self.latest is not None:
-                if self._delivered is None:
-                    self._within_reach = False
-                else:
-                    self._delivered_integral += self._delivered * dt
-                    self._covered += dt
+                self._supply_integral += self.latest * dt
+                self._covered += dt
         self._last = now
 
         if measured is None:
@@ -290,10 +278,11 @@ class SupplyMonitor:
         self._expected.hold(setpoint if setpoint is not None else computed)
         if outdoor is not None:
             self._expected_real.hold(heat_curve(*self.curve, outdoor))
-        self._delivered = self._delivered_for(measured, sent, setpoint, computed)
+        aimed = setpoint if setpoint is not None else computed
+        if aimed is not None and measured > aimed + HOT_WATER_MARGIN:
+            self._plausible = False
 
         self._remember(now)
-        self._within_reach &= self._space_heating()
         verdict = self._verdict(now)
         if verdict is not self._candidate:
             self._candidate = verdict
@@ -315,46 +304,18 @@ class SupplyMonitor:
         self._promote(now)
         return self._stable or SupplyStatus.WAITING
 
-    def take_delivered(self) -> float | None:
-        """The temperature whose heat the heat pump delivered since the last call.
+    def take_interval(self) -> tuple[float | None, bool]:
+        """The mean measured supply since the last call, and whether every
+        reading in that time looked like space heating.
 
-        That is the mean over time of what _delivered_for gives for each
-        reading, so the heat it stands for is the heat delivered. None
-        when the supply strayed out of reach of the heat curve (hot water, a
-        long defrost, a heat curve that does not match) or there were no
-        readings. Starts a new interval.
+        None without readings. Starts a new interval.
         """
-        delivered = (
-            self._delivered_integral / self._covered
-            if self._within_reach and self._covered > 0
-            else None
-        )
-        self._delivered_integral = 0.0
+        mean = self._supply_integral / self._covered if self._covered > 0 else None
+        plausible = self._plausible
+        self._supply_integral = 0.0
         self._covered = 0.0
-        self._within_reach = True
-        return delivered
-
-    def _delivered_for(
-        self,
-        measured: float,
-        sent: float | None,
-        setpoint: float | None,
-        computed: float | None,
-    ) -> float | None:
-        """The temperature whose heat this supply reading stands for.
-
-        The heat pump was told `sent` and aims for its target. Every degree
-        of supply short of that target is 1/slope degrees of outdoor
-        temperature, so the heat it gives is the heat for a warmer one.
-        Without a setpoint the target is the heat curve for `sent`, and this
-        is just the heat curve read backwards. With one, only the slope has
-        to be right.
-        """
-        slope = self.curve[0]
-        target = setpoint if setpoint is not None else computed
-        if sent is None or target is None or slope == 0:
-            return None
-        return sent + (measured - target) / slope
+        self._plausible = True
+        return mean, plausible
 
     def _on_real(self) -> bool:
         """Whether the reported setpoint shows the heat pump ignores what is sent.
@@ -369,33 +330,6 @@ class SupplyMonitor:
         return abs(computed - real) > self._tolerance and abs(target - real) < abs(
             target - computed
         )
-
-    def _space_heating(self) -> bool:
-        """Whether the smoothed supply is plausibly all space heating.
-
-        The heat pump may fall short of what it aims for or not get all the
-        way there, but it should land somewhere between that and what it does
-        on its own: between its target for the temperature sent and its target
-        for the real outdoor temperature. Further out it is doing something
-        else, or the heat curve setting is wrong. REACH bounds how far from
-        the target, so a hot water run between the two still does not count.
-
-        Without a setpoint the targets are the heat curve for the temperature
-        sent and for the real outdoor temperature. With one, its target at the
-        real outdoor temperature is the setpoint moved along the heat curve's
-        slope. A setpoint that shows the heat pump ignores what is sent is
-        not space heating for the temperature sent either.
-        """
-        measured, target = self.measured, self.expected
-        computed, real = self._computed.value, self.expected_real
-        if None in (measured, target, computed, real) or self._on_real():
-            return False
-        if abs(measured - target) > REACH:
-            return False
-        own = target + real - computed
-        low = min(target, own) - self._tolerance
-        high = max(target, own) + self._tolerance
-        return low <= measured <= high
 
     def _remember(self, now: float) -> None:
         """Keep the readings since TREND ago, and the last one before that."""

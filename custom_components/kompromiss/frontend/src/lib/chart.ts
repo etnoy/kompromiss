@@ -99,6 +99,82 @@ export function segments<Step extends { start: string; end: string }>(
   }));
 }
 
+// A state Home Assistant recorded: when it began, and its value, or null for
+// one that is not a number, such as unavailable.
+export interface RecordedPoint {
+  time: number;
+  value: number | null;
+}
+
+const MINUTE = 60_000;
+
+// One entity's recorded states, oldest first.
+export function recordedPoints(
+  states: readonly { s: string; lu: number }[] | undefined,
+): RecordedPoint[] {
+  return (states ?? []).map(({ s, lu }) => {
+    const value = Number(s);
+
+    return {
+      time: lu * 1000,
+      value: s.trim() !== "" && Number.isFinite(value) ? value : null,
+    };
+  });
+}
+
+// Recorded states as means over `width`, each state weighted by how long it
+// held. The last state holds until `until`. A slot with less than half of it
+// covered by numbers is null, which breaks the line.
+export function recordedSegments(
+  points: readonly RecordedPoint[],
+  from: number,
+  until: number,
+  width = MINUTE,
+): Segment[] {
+  const result: Segment[] = [];
+  let index = 0;
+
+  for (
+    let slot = Math.floor(from / width) * width;
+    slot < until;
+    slot += width
+  ) {
+    const start = Math.max(slot, from);
+    const end = Math.min(slot + width, until);
+
+    // Skip to the state in force when the slot starts.
+    while (index + 1 < points.length && points[index + 1]!.time <= start) {
+      index++;
+    }
+
+    let sum = 0;
+    let covered = 0;
+
+    for (let at = index; at < points.length && points[at]!.time < end; at++) {
+      const point = points[at]!;
+
+      const held =
+        Math.min(points[at + 1]?.time ?? until, end) -
+        Math.max(point.time, start);
+
+      if (point.value === null || held <= 0) {
+        continue;
+      }
+
+      sum += point.value * held;
+      covered += held;
+    }
+
+    result.push({
+      start,
+      end,
+      value: covered > 0 && covered >= (end - start) / 2 ? sum / covered : null,
+    });
+  }
+
+  return result;
+}
+
 // Price points clipped to the plan window. A missing end means the point lasts
 // until the next one starts, or one quarter hour for the last point.
 export function priceSegments(
@@ -386,14 +462,14 @@ export function timeline(
         start: iso(start),
         end: iso(end),
         indoor: row.indoor,
-        power: row.power,
+        heat: row.heat,
         simulated_outdoor: row.told,
         offset:
           row.told === null || row.outdoor === null
             ? null
             : row.told - row.outdoor,
         outdoor: row.outdoor,
-        floor: null,
+        emitter: null,
         supply: row.supply_expected ?? null,
         supply_measured: row.supply ?? null,
         supply_setpoint: row.setpoint ?? null,

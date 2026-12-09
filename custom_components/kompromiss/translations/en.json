@@ -15,53 +15,10 @@
       "init": {
         "title": "Kompromiss Options",
         "menu_options": {
-          "mpc": "MPC Control Parameters",
-          "heater": "Heater / Heat Pump Settings",
+          "comfort": "Comfort and savings",
           "output": "Simulated Outdoor Temperature Settings",
           "pricing": "Electricity Pricing Options",
-          "thermal": "Thermal Model Parameters"
-        }
-      },
-      "thermal": {
-        "title": "Thermal Model Parameters",
-        "description": "Configure the thermal characteristics of your building and heating system.",
-        "data": {
-          "thermal_resistance": "Building Thermal Resistance To Outdoor",
-          "thermal_capacitance": "Building Thermal Capacitance"
-        },
-        "data_description": {
-          "thermal_resistance": "Thermal resistance between building and outdoor environment (K/W).",
-          "thermal_capacitance": "Thermal mass of the building (J/K)."
-        }
-      },
-      "mpc": {
-        "title": "MPC Control Parameters",
-        "description": "Configure Model Predictive Control parameters and cost weights.",
-        "data": {
-          "prediction_horizon": "Prediction Horizon",
-          "time_step": "Time Step",
-          "temperature_deviation_penalty": "Temperature Deviation Penalty Weight",
-          "comfort_band_violation_penalty": "Comfort Band Violation Penalty Weight",
-          "energy_cost_penalty": "Energy Cost Penalty Weight",
-          "simulated_outdoor_move_penalty": "Simulated Outdoor Movement Penalty Weight"
-        },
-        "data_description": {
-          "prediction_horizon": "Number of time steps to predict ahead in MPC optimization.",
-          "time_step": "Duration of each MPC prediction step (seconds).",
-          "temperature_deviation_penalty": "Weak pull toward the target inside the comfort band. Higher = reacts to smaller deviations.",
-          "comfort_band_violation_penalty": "Large penalty for violating min/max bounds. Should be much higher than deviation penalty.",
-          "energy_cost_penalty": "Weight on electricity cost. Higher = more estimated energy cost savings.",
-          "simulated_outdoor_move_penalty": "Penalizes rapid changes in control output. Higher = smoother operation."
-        }
-      },
-      "heater": {
-        "title": "Heater / Heat Pump Settings",
-        "description": "Configure heater and heat pump parameters.",
-        "data": {
-          "heater_thermal_power": "Heat Pump Maximum Thermal Power"
-        },
-        "data_description": {
-          "heater_thermal_power": "Maximum heat output of the heat pump (W)."
+          "advanced": "Advanced"
         }
       },
       "output": {
@@ -69,13 +26,11 @@
         "description": "Range and behavior of simulated outdoor temperature.",
         "data": {
           "lowest_simulated_temperature": "Lowest Allowed Simulated Temperature",
-          "highest_simulated_temperature": "Highest Allowed Simulated Temperature",
-          "simulated_outdoor_move_penalty": "Simulated Outdoor Movement Penalty Weight"
+          "highest_simulated_temperature": "Highest Allowed Simulated Temperature"
         },
         "data_description": {
           "lowest_simulated_temperature": "Minimum value for the simulated outdoor temperature (°C).",
-          "highest_simulated_temperature": "Maximum value for the simulated outdoor temperature (°C). Set this below your heaters's summer mode threshold to prevent the circulation pump from stopping.",
-          "simulated_outdoor_move_penalty": "Penalizes rapid changes in control output. Higher = smoother operation."
+          "highest_simulated_temperature": "Maximum value for the simulated outdoor temperature (°C). Set this below your heaters's summer mode threshold to prevent the circulation pump from stopping."
         }
       },
       "pricing": {
@@ -88,6 +43,34 @@
         "data_description": {
           "electricity_price_enabled": "Enable integration with electricity price data to optimize heating based on energy costs.",
           "electricity_price_source": "Where prices come from: a price area of the official Nord Pool integration, the official Tibber integration, or a sensor with today's and tomorrow's prices, such as Nordpool from HACS or Energi Data Service."
+        }
+      },
+      "comfort": {
+        "title": "Comfort and savings",
+        "description": "How much comfort the plan may trade for cheaper electricity, and how the house is heated. Everything else about the house is learned from its history.",
+        "data": {
+          "savings": "Savings",
+          "floor_heating": "Floor heating"
+        },
+        "data_description": {
+          "savings": "0 keeps the target whatever electricity costs; 100 uses the whole comfort band to move heat to cheaper hours.",
+          "floor_heating": "On when the heat warms a concrete slab, off for radiators. The house model starts from what is typical for each and learns the rest."
+        }
+      },
+      "advanced": {
+        "title": "Advanced",
+        "description": "How far ahead and how finely the plan looks.",
+        "data": {
+          "prediction_horizon": "Prediction Horizon",
+          "time_step": "Time Step",
+          "outdoor_ramp_limit": "Ramp limit",
+          "learning_gate": "Earn authority"
+        },
+        "data_description": {
+          "prediction_horizon": "Number of time steps to predict ahead.",
+          "time_step": "Duration of each prediction step (seconds).",
+          "outdoor_ramp_limit": "Most the sent temperature may change between steps (°C).",
+          "learning_gate": "Let the plan move the heat pump only as far as its forecasts have earned. Off gives it the full range from the start."
         }
       }
     }
@@ -109,9 +92,6 @@
       "electricity_price": {
         "name": "Electricity Price"
       },
-      "projected_thermal_power": {
-        "name": "Projected Thermal Power"
-      },
       "projected_indoor_temperature": {
         "name": "Projected Indoor Temperature"
       },
@@ -131,6 +111,9 @@
       },
       "summary": {
         "name": "Summary"
+      },
+      "projected_heat": {
+        "name": "Projected heat"
       }
     },
     "number": {

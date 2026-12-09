@@ -3,7 +3,7 @@
   import {
     formatClock,
     formatNumber,
-    formatPower,
+    formatHeat,
     formatSigned,
     formatTemperature,
   } from "../format.js";
@@ -41,9 +41,9 @@
     plan.some((step) => step.outdoor !== undefined && step.outdoor !== null),
   );
 
-  // Only houses with floor heating have a slab temperature to show.
-  const showFloor = $derived(
-    plan.some((step) => step.floor !== undefined && step.floor !== null),
+  // The radiators' or the slab's temperature, which the filter estimates.
+  const showEmitter = $derived(
+    plan.some((step) => step.emitter !== undefined && step.emitter !== null),
   );
 </script>
 
@@ -60,9 +60,9 @@
           {/if}
           <th scope="col">{t("series_sent")}</th>
           <th scope="col">{t("panel_indoor")}</th>
-          <th scope="col">{t("series_power")}</th>
-          {#if showFloor}
-            <th scope="col">{t("series_floor")}</th>
+          <th scope="col">{t("series_heat")}</th>
+          {#if showEmitter}
+            <th scope="col">{t("series_emitter")}</th>
           {/if}
           {#if showPrice}
             <th scope="col">{t("series_price")}</th>
@@ -79,9 +79,9 @@
             {/if}
             <td>{formatTemperature(step.simulated_outdoor, locale)}</td>
             <td>{formatTemperature(step.indoor, locale)}</td>
-            <td>{formatPower(step.power, locale)}</td>
-            {#if showFloor}
-              <td>{formatTemperature(step.floor, locale)}</td>
+            <td>{formatHeat(step.heat, locale)}</td>
+            {#if showEmitter}
+              <td>{formatTemperature(step.emitter, locale)}</td>
             {/if}
             {#if showPrice}
               <td

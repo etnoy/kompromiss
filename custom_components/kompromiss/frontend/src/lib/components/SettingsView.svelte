@@ -3,7 +3,7 @@
   import * as Result from "effect/Result";
   import { Button } from "kumo-svelte/components/button";
   import HeatCurve from "./HeatCurve.svelte";
-  import LearnedHeat from "./LearnedHeat.svelte";
+  import LearnedModel from "./LearnedModel.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatClock, formatNumber, hour12Preference } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
@@ -307,7 +307,9 @@
       >
         <header>
           <h2 id="kmp-group-{group}-title">{groupTitle(group)}</h2>
-          <p>{groupHelp(group)}</p>
+          {#if groupHelp(group)}
+            <p>{groupHelp(group)}</p>
+          {/if}
         </header>
         <div class="kmp-fields">
           {#each inGroup(definitions, group) as definition (definition.key)}
@@ -349,11 +351,12 @@
             />
           {/if}
           {#if group === "building"}
-            <LearnedHeat
-              value={snapshot.model.unexplained_heat}
+            <LearnedModel
+              learning={snapshot.learning}
               {session}
               {t}
               {locale}
+              hour12={hour12Preference(hass?.locale?.time_format)}
             />
           {/if}
         </div>

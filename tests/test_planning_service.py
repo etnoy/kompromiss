@@ -22,7 +22,8 @@ from custom_components.kompromiss.services.planning import PlanningService
 
 OUTDOOR = "sensor.outdoor"
 INDOOR = "sensor.indoor"
-OPTIONS = {const.PREDICTION_HORIZON: 8}
+# Without the learning gate, so the plan has the whole range from the start.
+OPTIONS = {const.PREDICTION_HORIZON: 8, const.LEARNING_GATE: False}
 PRICES = [ElectricityPriceData("", "", 1.0)] * 32
 
 
@@ -78,7 +79,7 @@ class FakeWeather:
         return self.points
 
 
-class FakeLearnedHeat:
+class FakeLearnedModel:
     def __init__(self, saved: dict | None = None) -> None:
         self.saved = saved
         self.writes = 0
@@ -105,7 +106,7 @@ def _service(
     indoor: list[str] | None = None,
     clock: Clock | None = None,
     weather: FakeWeather | None = None,
-    learned_heat: FakeLearnedHeat | None = None,
+    learned_model: FakeLearnedModel | None = None,
     **options,
 ) -> PlanningService:
     service = PlanningService(
@@ -114,7 +115,7 @@ def _service(
         weather or FakeWeather(),
         OUTDOOR,
         [INDOOR] if indoor is None else indoor,
-        learned_heat=learned_heat or FakeLearnedHeat(),
+        learned_model=learned_model or FakeLearnedModel(),
         clock=clock or Clock(),
     )
     service.apply_options(OPTIONS | options)
@@ -282,27 +283,58 @@ def test_options_choose_which_entities_are_watched():
 
 
 async def test_the_supply_water_between_plans_reaches_the_regulator():
-    """The heat it shows is what the estimator learns from, once per plan."""
+    """The filter learns from the mean supply since the last plan."""
     clock = Clock()
-    # The heat pump heats as if it got the real outdoor temperature, which is
-    # between what was sent and its own heat curve, so it counts as heating.
-    slope, intercept = (
-        const.DEFAULT_HEAT_CURVE_SLOPE,
-        const.DEFAULT_HEAT_CURVE_INTERCEPT,
-    )
-    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=intercept + slope * -2.0)
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)
     service = _service(
         entities, clock=clock, **{const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"}
     )
     await service.async_plan()
-    assert service.state.delivered_outdoor_temperature is None
-    for _ in range(15):
+    assert service.state.delivered_supply is None
+    for minute in range(15):
         clock.now += 60.0
+        entities.values["sensor.supply"] = 36.0 + (minute % 2)
         service.update_supply()
 
     await service.async_plan()
 
-    assert service.state.delivered_outdoor_temperature == pytest.approx(-2.0)
+    assert service.state.delivered_supply == pytest.approx(36.0 + 7 / 15, abs=0.05)
+    assert service.state.supply_trusted
+
+
+async def test_hot_water_is_not_taken_for_space_heating():
+    """Supply far above the curve is the heat pump making hot water."""
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)
+    service = _service(
+        entities, clock=clock, **{const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"}
+    )
+    await service.async_plan()
+    for minute in range(15):
+        clock.now += 60.0
+        entities.values["sensor.supply"] = 60.0 if minute < 5 else 36.0
+        service.update_supply()
+
+    await service.async_plan()
+
+    assert not service.state.supply_trusted
+
+
+async def test_until_trusted_the_plan_stays_near_the_real_outdoor_temperature():
+    """The learning gate: a few degrees of authority until forecasts earn more."""
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=17.0)
+    service = _service(entities, clock=clock, **{const.LEARNING_GATE: True})
+    await service.async_plan()
+    commands = await _plan_every_quarter(service, clock, 8)
+
+    assert all(-2.0 - 3.0 - 1e-6 <= c.value <= -2.0 + 3.0 + 1e-6 for c in commands)
+    assert service.learning()["authority"] == pytest.approx(3.0)
+
+    service.set_trust(1.0, probe=False)
+    commands = await _plan_every_quarter(service, clock, 4)
+    assert commands[-1].value < -2.0 - 3.0 - 1e-6
+    assert service.learning()["authority"] is None
 
 
 async def test_the_supply_is_judged_against_the_reported_setpoint():
@@ -384,24 +416,51 @@ async def test_a_missing_forecast_does_not_stop_the_plan():
     assert service.weather.status()["error"] == "weather.home has no hourly forecast"
 
 
-async def test_learned_heat_is_restored_saved_on_change_and_cleared():
+async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
     entities = FakeEntities(outdoor=-2.0, indoor=20.5)
-    first = FakeLearnedHeat()
-    service = _service(entities, learned_heat=first)
+    clock = Clock()
+    first = FakeLearnedModel()
+    service = _service(entities, learned_model=first, clock=clock)
     await service.async_plan()
+    clock.now += 60
     await service.async_plan()
-    # Nothing new was learned between the two plans.
+    # Saved at the first plan, then not again until a quarter has passed.
     assert first.writes == 1
+    assert first.saved["version"] == 2
+    assert first.saved["filter"] is not None
 
-    store = FakeLearnedHeat(first.saved | {"disturbance": 450.0})
-    service = _service(entities, learned_heat=store)
+    fitted = {
+        "water": 0.1,
+        "emitter_room": 0.2,
+        "room_emitter": 0.5,
+        "room_outdoor": 0.06,
+    }
+    store = FakeLearnedModel(
+        first.saved
+        | {
+            "parameters": fitted,
+            "fitted_for": False,
+            "supply_curve": {
+                "slope": -0.5,
+                "intercept": 33.0,
+                "source": "measured",
+                "count": 40,
+                "residual": 0.4,
+            },
+        }
+    )
+    service = _service(entities, learned_model=store, clock=clock)
     await service.async_restore()
     await service.async_plan()
-    assert service.state.unexplained_heat == 450.0
+    learning = service.learning()
+    assert learning["fitted"]
+    assert learning["parameters"] == fitted
+    assert learning["supply_curve"]["source"] == "measured"
 
-    await service.async_clear_learned_heat()
-    assert service.state.unexplained_heat == 0.0
-    assert store.saved["disturbance"] == 0.0
+    await service.async_clear_learned()
+    assert not service.learning()["fitted"]
+    assert store.saved["parameters"] is None
+    assert store.saved["supply_curve"] is None
 
 
 async def test_prices_for_quarters_that_are_over_are_dropped_before_planning():
@@ -545,7 +604,8 @@ async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
 
 
 async def test_replans_within_a_step_move_no_faster_than_the_ramp_limit():
-    """Every sensor change makes a plan, but the heat pump must not feel that."""
+    """Plans sooner than a step apart, as settings changes make, move the heat
+    pump no faster than the ramp limit."""
     clock = Clock()
     # A cold house, so each plan wants to move as far as it may.
     entities = FakeEntities(outdoor=-2.0, indoor=18.0)
@@ -617,6 +677,37 @@ async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back()
         False,
         True,
     ]
+
+
+async def test_readings_say_when_they_change_what_to_do():
+    clock = Clock()
+    rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]
+    entities = FakeEntities(outdoor=2.0, living=21.0, bed=21.0, laundry=21.0)
+    service = _service(
+        entities,
+        indoor=rooms,
+        clock=clock,
+        **{const.MINIMUM_INDOOR_TEMPERATURE: 20.0},
+    )
+    await service.async_plan()
+
+    # A new reading alone changes nothing the plan depends on.
+    entities.values["sensor.living"] = 21.2
+    assert not service.take_readings()
+    assert service.state.indoor_temperature == 21.0
+
+    # A room below the lowest allowed counts once it has stayed there.
+    entities.values["sensor.laundry"] = 19.6
+    assert not service.take_readings()
+    clock.now += 30 * 60
+    assert service.take_readings()
+    assert service.state.cold_rooms == ("sensor.laundry",)
+
+    # So do readings that run out.
+    entities.values["sensor.outdoor"] = None
+    clock.now += const.SENSOR_GRACE_PERIOD + 1
+    assert service.take_readings()
+    assert not service.state.is_valid()
 
 
 def test_indoor_sensors_without_a_reading_are_listed():

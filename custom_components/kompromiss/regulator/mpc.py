@@ -1,429 +1,492 @@
-"""Model Predictive Control regulator for temperature control.
+"""Model predictive control of the heat pump through its outdoor sensor.
 
-The house is one thermal mass (1R1C) heated by one heat source:
+Kompromiss tells the heat pump a fake outdoor temperature u. The heat pump
+turns u into supply water with its heat curve, the water warms the emitter
+(radiators or a floor slab), and the emitter warms the room (see house.py):
 
-    C dT/dt = (T_out - T) / R + Q
+    supply = curve(u)                     learned from the supply sensor
+    d emitter / dt = water (supply - emitter) + ...
+    d room / dt    = room_emitter (emitter - room) + ... + disturbance
 
-T is the indoor temperature, T_out the real outdoor temperature, R the thermal
-resistance between house and outdoors, C the thermal mass of the house and Q
-the heat the heat pump delivers.
+The plan chooses u for each step of the hours ahead. Everything it needs is
+learned or follows from the comfort settings and one slider:
 
-Kompromiss controls the heat pump by telling it a different outdoor
-temperature u. The heat pump's own heat curve is assumed to be tuned so that,
-left alone, it holds the house at the target temperature. Told that it is u
-outside, it therefore delivers what the house would lose at u:
+- The house: four rates, from a prior for radiators or floor heating, fitted
+  to the history (identify.py). No thermal resistance or mass to enter.
+- The state now: room, emitter and disturbance, from a Kalman filter that
+  takes every indoor reading (kalman.py).
+- The trade-off: `savings`, from 0 (comfort only) to 100 (save whatever the
+  comfort band allows). Cost counts as a share of what the comfort plan's
+  electricity would cost, comfort as the mean squared distance from the
+  target, so the slider means the same in every house and currency.
 
-    Q = (T_target - u) / R
+Prices are for electricity. A heat pump needs more electricity per kWh of
+heat at warmer supply water, about in proportion to the supply temperature
+(see efficiency.py), so the electricity is linearized around the comfort plan
+and the priced plan stays a convex quadratic program; a second solve
+linearizes again around the first priced plan. Electricity counts at its price
+less half the mean price (MEAN_SHARE), so most of what the plan saves comes
+from moving heat to cheap hours rather than from a colder house.
 
-Sending the real outdoor temperature (an offset of zero) keeps the house where
-it is. A colder u gives more heat, a warmer u gives less. Because Q is linear in
-u the problem is a convex quadratic program.
+Between fits, the supply sensor keeps the curve honest: the plan adds the
+slow mean of how far the measured supply sits from the curve while the heat
+pump heats, so a curve that is off by some degrees does not overheat the house
+for the hours until the next fit.
 
-Comfort is a band between the lowest and highest allowed indoor temperature.
-Leaving the band costs a lot; inside it only a weak pull draws the house toward
-the target. Small deviations are therefore left to settle on their own, and
-with price planning on, the band is the room the plan has for moving heat to
-cheaper hours. When prices are missing, the plan aims for comfort alone, as with
-price planning off, until they come back.
+The heat pump cannot cool. A supply below the emitter only idles it, so the
+plan's supply never falls below the emitter: an `idle` slack makes up the
+difference when even the warmest u asks for colder water, at a cost that
+keeps it from being used as free heat.
 
-Prices are paid for electricity, not heat. A colder u makes the heat curve
-give warmer supply water, at which the heat pump delivers less heat per kWh of
-electricity (see efficiency.py). Heat stored at the coldest u therefore costs
-more than the heat alone suggests, and heat held back in dear hours saves less.
-
-With floor heating the heat goes into a concrete slab first, which warms the
-room over hours, so the model gains a second state for the slab (see
-model.py). Either way the model is discretized exactly and is stable for any
-time step.
-
-With a weather entity set up, the real outdoor temperature follows its hourly
-forecast through the plan (see weather.py), so the plan heats ahead of a cold
-night instead of reacting once the house has cooled. Without one it holds the
-current reading.
-
-No model is exact, so the plan also includes unexplained heat (sun, people,
-model error) that the estimator learns by comparing predictions with the
-indoor sensor (see estimator.py). This removes the steady offset a wrong model
-would otherwise leave.
+How far the plan may move u from the real outdoor temperature grows with how
+well its forecasts have done (`trust`, see learning.py): a few degrees while
+the house is being learned, the full range once the forecasts beat assuming
+nothing changes. While trust is low and the history holds too little
+variation to learn from, the plan is pulled towards a slow square wave around
+the outdoor temperature: small steps held for hours, which move the house
+little but show the fit what it needs.
 
 The highest simulated temperature keeps the heat pump out of its summer mode.
 Once the real outdoor temperature is above it, there is no fake temperature
-worth sending: the plan sends the real one for those steps, and expects the
-heat that temperature gives (none once it is warmer than the target) instead
-of the heat for the capped value, which the heat pump would not deliver.
-
-At the cold end, the plan sends nothing colder than where the heat pump's heat
-curve reaches the warmest supply water it makes. Colder than that the heat
-would come from the add-on heater, or not at all, while the model counts on it.
-The limit never holds back heat the heat pump would give on its own, though:
-in a step whose real outdoor temperature is colder than the limit, the plan may
-still send the real temperature (see _lowest_per_step).
-
-The plan keeps the median of the indoor sensors in the band, so a room well
-below the others can fall below the lowest allowed while the median looks
-fine. While any room has stayed there (state.cold_rooms), the plan holds back
-no heat: it sends nothing warmer than the real outdoor temperature, so the
-heat pump gives at least what its own curve does, and may still boost (see
-_highest_per_step).
+worth sending: the plan sends the real one for those steps. At the cold end
+the plan sends nothing colder than where the supply curve reaches the warmest
+supply water the compressor makes, unless it really is colder outside. While
+any room has stayed below the lowest allowed (state.cold_rooms), the plan
+holds back no heat.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import math
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Final
 
-import casadi as ca
 import numpy as np
 
 from ..const import (
-    DEFAULT_COMFORT_BAND_VIOLATION_PENALTY,
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
-    DEFAULT_ENERGY_COST_PENALTY,
     DEFAULT_FLOOR_HEATING,
-    DEFAULT_FLOOR_THERMAL_CAPACITANCE,
-    DEFAULT_FLOOR_THERMAL_RESISTANCE,
     DEFAULT_HEAT_CURVE_INTERCEPT,
     DEFAULT_HEAT_CURVE_SLOPE,
-    DEFAULT_HEATER_THERMAL_POWER,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
+    DEFAULT_LEARNING_GATE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
     DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
     DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     DEFAULT_OUTDOOR_RAMP_LIMIT,
     DEFAULT_PREDICTION_HORIZON,
-    DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY,
+    DEFAULT_SAVINGS,
     DEFAULT_TARGET_TEMPERATURE,
-    DEFAULT_TEMPERATURE_DEVIATION_PENALTY,
-    DEFAULT_THERMAL_CAPACITANCE,
-    DEFAULT_THERMAL_RESISTANCE,
     DEFAULT_TIME_STEP,
     ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE,
     ELECTRICITY_PRICE_TIME_STEP,
 )
 from ..state import ControllerState
-from ..supply import SupplyStatus, coldest_for_supply
 from ..weather import outdoor_forecast
 from . import Regulator
-from .efficiency import Efficiency, efficiency
-from .estimator import DisturbanceEstimator, HeatSource
-from .model import (
-    DISTURBANCE,
-    HEAT,
-    OUTDOOR,
-    ROOM,
-    ThermalModel,
-    cost_to_go,
-    floor_heating_model,
-    house_model,
-    spectral_radius,
-)
+from .efficiency import electricity_per_heat
+from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
+from .identify import SupplyCurve, better_than_prior
+from .kalman import HouseFilter
+from .planner import Planners, PlannerSettings
 
 _LOGGER: Final = logging.getLogger(__name__)
 
 
+# The weights of the plan's terms are in planner.py.
+# A first step whose supply is within this of the emitter gives no heat.
+IDLE_TOLERANCE: Final = 0.2
+# Pull towards the learning square wave, per K².
+PROBE_WEIGHT: Final = 0.2
+PROBE_PERIOD_HOURS: Final = 6.0
+# How far u may move from the real outdoor temperature with no trust, and
+# with almost full trust, in °C. Full trust lifts the limit.
+LOWEST_AUTHORITY: Final = 3.0
+HIGHEST_AUTHORITY: Final = 30.0
+# The heat that counts as 100 %: what holds the target with at least this
+# difference to the outdoors, in K, so a mild day does not divide by zero.
+REFERENCE_DIFFERENCE: Final = 5.0
+# Priced solves: around the comfort plan, then around the first priced plan.
+PRICED_PASSES: Final = 2
+# The share of the mean price taken off every price. At 1 only price
+# differences would count: the plan would heat as much as comfort allows in
+# every cheap hour, needed or not. At 0 the whole bill counts, and saving
+# comes as much from a colder house as from cheaper hours. Halfway, most of
+# the saving comes from moving heat to cheap hours.
+MEAN_SHARE: Final = 0.5
+# How slowly the curve correction follows the supply sensor, in hours, and
+# the most it may shift the curve, in °C. Water this much warmer than the
+# emitter shows the heat pump heats.
+CURVE_CORRECTION_HOURS: Final = 3.0
+CURVE_CORRECTION_LIMIT: Final = 15.0
+CURVE_CORRECTION_MARGIN: Final = 2.0
+
+
+def cost_weight(savings: float) -> float:
+    """K² of mean squared distance from the target per whole comfort bill.
+
+    0 at 0 % (prices do not count), then from 0.3 just above it through 3 at
+    50 % (saving a tenth of the bill is worth about 0.5 K off the target for
+    the whole plan) to 30 at 100 %, where the plan uses the comfort band
+    freely. On a typical day of Nordic prices the plans save about 1, 8 and
+    30 % of the bill at the three.
+    """
+    if savings <= 0:
+        return 0.0
+    return 0.3 * 10 ** (2 * min(savings, 100.0) / 100)
+
+
+def authority(trust: float) -> float:
+    """How far u may move from the real outdoor temperature, in °C."""
+    if trust >= 1:
+        return math.inf
+    trust = max(trust, 0.0)
+    return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** trust
+
+
 class MPCParameters:
-    """Holds parameters for the MPC regulator."""
+    """The settings the regulator uses."""
 
-    # Building envelope
-    thermal_resistance: float = DEFAULT_THERMAL_RESISTANCE
-    thermal_capacitance: float = DEFAULT_THERMAL_CAPACITANCE
     floor_heating: bool = DEFAULT_FLOOR_HEATING
-    floor_thermal_resistance: float = DEFAULT_FLOOR_THERMAL_RESISTANCE
-    floor_thermal_capacitance: float = DEFAULT_FLOOR_THERMAL_CAPACITANCE
-
-    # Heat source
-    heater_thermal_power: float = DEFAULT_HEATER_THERMAL_POWER
-    # The heat pump's heat curve and the warmest supply water it makes. The
-    # curve also sets how efficiently the heat pump heats for each u.
     heat_curve_slope: float = DEFAULT_HEAT_CURVE_SLOPE
     heat_curve_intercept: float = DEFAULT_HEAT_CURVE_INTERCEPT
     maximum_supply_temperature: float = DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE
 
-    # Comfort targets
     target_temperature: float = DEFAULT_TARGET_TEMPERATURE
     minimum_indoor_temperature: float = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
     maximum_indoor_temperature: float = DEFAULT_MAXIMUM_INDOOR_TEMPERATURE
 
-    # MPC settings
     prediction_horizon: int = DEFAULT_PREDICTION_HORIZON
     time_step: float = DEFAULT_TIME_STEP
     outdoor_ramp_limit: float = DEFAULT_OUTDOOR_RAMP_LIMIT
-
-    # Range of the simulated outdoor temperature sent to the heat pump
     lowest_simulated_temperature: float = DEFAULT_LOWEST_SIMULATED_TEMPERATURE
     highest_simulated_temperature: float = DEFAULT_HIGHEST_SIMULATED_TEMPERATURE
 
-    # MPC cost weights
-    temperature_deviation_penalty: float = DEFAULT_TEMPERATURE_DEVIATION_PENALTY
-    comfort_band_violation_penalty: float = DEFAULT_COMFORT_BAND_VIOLATION_PENALTY
-    energy_cost_penalty: float = DEFAULT_ENERGY_COST_PENALTY
-    simulated_outdoor_move_penalty: float = DEFAULT_SIMULATED_OUTDOOR_MOVE_PENALTY
-
-    # Electricity price settings
+    savings: float = DEFAULT_SAVINGS
     electricity_price_enabled: bool = DEFAULT_ELECTRICITY_PRICE_ENABLED
+    learning_gate: bool = DEFAULT_LEARNING_GATE
 
     def __repr__(self) -> str:
-        """Return string representation of MPCParameters."""
         all_attrs = {
             k: v
             for k, v in type(self).__dict__.items()
             if not k.startswith("_") and not callable(v)
         }
         all_attrs.update(self.__dict__)
-
         attrs = "\n".join(f"{key}={value!r}" for key, value in all_attrs.items())
         return f"MPCParameters({attrs})"
 
 
-# Which heat the heat pump delivered, judged from its supply water. Off the
-# heat curve (on its way to the temperature sent, or short of it at its limit)
-# it delivers the heat the measured supply stands for, when the supply stayed
-# close enough to count as space heating (see supply.py); otherwise unknown.
-_HEAT_SOURCE: Final = {
-    SupplyStatus.FOLLOWING: HeatSource.SENT,
-    SupplyStatus.CATCHING_UP: HeatSource.MEASURED,
-    SupplyStatus.REAL_OUTDOOR: HeatSource.REAL,
-    SupplyStatus.WARMER: HeatSource.MEASURED,
-    SupplyStatus.COLDER: HeatSource.MEASURED,
-}
+_SETTINGS: Final = tuple(
+    name
+    for name in vars(MPCParameters)
+    if not name.startswith("_") and not callable(getattr(MPCParameters, name))
+)
 
 
-class MPCRegulator(Regulator):
-    """MPC regulator for a house heated by one heat pump."""
+class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,too-many-public-methods
+    """Plans the temperatures to tell the heat pump."""
 
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self._state: ControllerState = ControllerState()
-        self._parameters: MPCParameters = MPCParameters()
-        self._estimator = DisturbanceEstimator()
+        self._parameters = MPCParameters()
         self._clock = clock
-        # When the heat pump was last told a temperature, and which.
         self._told: tuple[float, float] | None = None
-        # Building the optimization problem takes longer than solving it, so
-        # keep the last ones, with and without prices, and only rebuild when
-        # the settings change.
-        self._planners: dict[bool, tuple[tuple, ca.Function]] = {}
+        self._filter = HouseFilter()
+        # When the filter last took a reading, and the outdoor temperature
+        # and told temperature then, held until the next.
+        self._filtered_at: float | None = None
+        self._held_outdoor: float | None = None
+        # The house rates the fit found, and the summary of that fit. None
+        # until a fit has been applied: the prior is used meanwhile.
+        self._fitted: HouseParameters | None = None
+        self._fit: dict[str, Any] | None = None
+        self._fitted_curve: SupplyCurve | None = None
+        # The prior the fit belongs to, so changing emitters starts over.
+        self._fitted_for: bool | None = None
+        # °C the supply sensor shows above the curve, learned between fits.
+        self._curve_correction = 0.0
+        self._trust = 0.0
+        self._probe = False
+        # The built problems by whether priced and by solver, each with what
+        # it was built for.
+        self._planners = Planners()
+        # Held while a plan is made in a worker thread, so a fit does not
+        # change the house halfway through it.
+        self._planning = asyncio.Lock()
+        self._pending_trust: tuple[float, bool] | None = None
         super().__init__()
 
-    def model(self) -> ThermalModel:
-        """The thermal model the current settings describe."""
+    # The house ----------------------------------------------------------
+
+    @property
+    def floor_heating(self) -> bool:
+        return bool(self._parameters.floor_heating)
+
+    @property
+    def parameters(self) -> HouseParameters:
+        """The rates the plan uses: fitted, or the prior until then."""
+        if self._fitted is not None and self._fitted_for == bool(
+            self._parameters.floor_heating
+        ):
+            return self._fitted
+        return prior(bool(self._parameters.floor_heating))
+
+    def model(self) -> HouseModel:
+        return HouseModel(self.parameters)
+
+    @property
+    def settings_curve(self) -> SupplyCurve:
         p = self._parameters
-        if p.floor_heating:
-            return floor_heating_model(
-                p.thermal_resistance,
-                p.thermal_capacitance,
-                p.floor_thermal_resistance,
-                p.floor_thermal_capacitance,
-            )
-        return house_model(p.thermal_resistance, p.thermal_capacitance)
+        return SupplyCurve(
+            float(p.heat_curve_slope), float(p.heat_curve_intercept), "settings"
+        )
+
+    @property
+    def base_curve(self) -> SupplyCurve:
+        """The supply curve fitted to the history, or the settings."""
+        return self._fitted_curve or self.settings_curve
+
+    @property
+    def curve(self) -> SupplyCurve:
+        """Supply water for each told temperature: the base curve, shifted by
+        what the supply sensor has shown since."""
+        base = self.base_curve
+        return replace(base, intercept=base.intercept + self._curve_correction)
+
+    async def async_apply_fit(self, result: dict[str, Any]) -> bool:
+        """apply_fit, once no plan is being made."""
+        async with self._planning:
+            return self.apply_fit(result)
+
+    def apply_fit(self, result: dict[str, Any]) -> bool:
+        """Use a fit from identify.identify if it forecasts better.
+
+        The supply curve is used whenever the fit found one in the data.
+        Returns whether the house rates changed.
+        """
+        curve = result.get("supply_curve")
+        if curve and curve.get("source") != "settings":
+            fitted_curve = SupplyCurve.from_dict(curve)
+            if fitted_curve != self._fitted_curve:
+                self._fitted_curve = fitted_curve
+                # The new curve already holds what the correction learned.
+                self._curve_correction = 0.0
+        self._fit = {key: value for key, value in result.items() if key != "prior"}
+        if not better_than_prior(result) or result.get("confidence") == "low":
+            return False
+        fitted = HouseParameters.from_dict(result["parameters"])
+        changed = fitted != self._fitted
+        if changed:
+            self._fitted = fitted
+            self._fitted_for = bool(self._parameters.floor_heating)
+            self._filter.loosen()
+        if self.fitted:
+            # The fit's filter ran over the same history with this model, so
+            # its emitter and disturbance replace what the live filter may
+            # still hold from an older model.
+            self._filter.adopt(result.get("emitter"), result.get("disturbance"))
+        return changed
+
+    @property
+    def fit(self) -> dict[str, Any] | None:
+        return self._fit
+
+    @property
+    def fitted(self) -> bool:
+        return self.parameters is self._fitted
+
+    def set_trust(self, trust: float, probe: bool) -> None:
+        """How far the forecasts have earned the plan its authority (0 to 1),
+        and whether the history lacks the variation the fit needs."""
+        value = (min(max(float(trust), 0.0), 1.0), bool(probe))
+        if self._planning.locked():
+            # A plan is being made with the old trust; take it after.
+            self._pending_trust = value
+            return
+        self._trust, self._probe = value
+
+    @property
+    def trust(self) -> float:
+        return 1.0 if not self._parameters.learning_gate else self._trust
+
+    @property
+    def authority(self) -> float:
+        return authority(self.trust)
+
+    @property
+    def probing(self) -> bool:
+        return bool(self._parameters.learning_gate) and self._probe and self.trust < 1
+
+    def learned(self) -> dict[str, Any]:
+        """What to keep over a restart."""
+        return {
+            "version": 2,
+            "floor_heating": bool(self._parameters.floor_heating),
+            "parameters": None if self._fitted is None else self._fitted.as_dict(),
+            "fitted_for": self._fitted_for,
+            "supply_curve": (
+                None if self._fitted_curve is None else self._fitted_curve.as_dict()
+            ),
+            "curve_correction": self._curve_correction,
+            "filter": self._filter.saved(),
+            "filtered_at": self._filtered_at,
+            "fit": self._fit,
+        }
+
+    def restore_learned(self, saved: dict[str, Any]) -> None:
+        """Continue from what was kept. Anything from older versions is dropped."""
+        if saved.get("version") != 2:
+            return
+        try:
+            if saved.get("parameters"):
+                self._fitted = HouseParameters.from_dict(saved["parameters"])
+                self._fitted_for = bool(saved.get("fitted_for"))
+            if saved.get("supply_curve"):
+                self._fitted_curve = SupplyCurve.from_dict(saved["supply_curve"])
+            self._curve_correction = float(saved.get("curve_correction") or 0.0)
+            if saved.get("filter"):
+                self._filter.restore(saved["filter"])
+                self._filtered_at = saved.get("filtered_at")
+            self._fit = saved.get("fit")
+        except (KeyError, TypeError, ValueError) as err:
+            _LOGGER.warning("Starting to learn the house again: %s", err)
+            self.clear_learned()
+
+    def clear_learned(self) -> None:
+        """Forget the fit, the learned supply curve and the filter."""
+        self._fitted = None
+        self._fitted_for = None
+        self._fitted_curve = None
+        self._curve_correction = 0.0
+        self._fit = None
+        self._filter = HouseFilter()
+        self._filtered_at = None
+        self._held_outdoor = None
+        self._state.learning = None
+
+    # Settings and plumbing ----------------------------------------------
 
     def set_state(self, state: ControllerState) -> None:
-        """Set the current state including outdoor and indoor temperatures."""
         self._state = state
 
     def set_told(self, told: tuple[float, float] | None) -> None:
-        """When the heat pump was last told a temperature, and which.
-
-        The next plan's first step moves from there (see _ramp_start).
-        """
+        """When the heat pump was last told a temperature, and which."""
         self._told = told
 
     def get_state(self) -> ControllerState:
-        """Return the current controller state."""
         return self._state
 
-    def learned_heat(self) -> dict[str, Any] | None:
-        """The unexplained heat to keep over a restart."""
-        return self._estimator.saved()
-
-    def restore_learned_heat(self, saved: dict[str, Any]) -> None:
-        self._estimator.restore(saved)
-
-    def clear_learned_heat(self) -> None:
-        """Start learning again from zero."""
-        self._estimator.reset()
-        self._state.unexplained_heat = self._estimator.disturbance
-        self._state.prediction_residual = self._estimator.residual
-        self._state.model_learning = self._estimator.learned
-        self._state.learning_window = self._estimator.window
-
     def update_parameters_from_options(self, options: dict) -> None:
-        """Update MPC parameters from config entry options.
-
-        Options the model does not use, such as ones left over from earlier
-        versions, are ignored.
-        """
-        _LOGGER.debug("Updating parameters from options: %s", options)
-
+        """Take the settings the regulator uses; ignore the rest."""
         for key, value in options.items():
-            if not hasattr(MPCParameters, key):
-                _LOGGER.debug("Ignoring option %s, the model does not use it", key)
-                continue
-            setattr(self._parameters, key, value)
-
-    def _heat(self, simulated_outdoor: ca.MX | np.ndarray) -> ca.MX | np.ndarray:
-        """Heat the heat pump delivers when told it is this cold outside, in W."""
-        p = self._parameters
-        return (p.target_temperature - simulated_outdoor) / p.thermal_resistance
-
-    def _steady_input(self, outdoor: float, disturbance: float) -> float:
-        """Simulated outdoor temperature that holds the target indefinitely.
-
-        The room settles at the outdoor temperature plus R times all heat, so
-        holding the target needs the heat pump to make up whatever the
-        unexplained heat does not: u = T_out + R * d.
-        """
-        return outdoor + self._parameters.thermal_resistance * disturbance
+            if key in _SETTINGS:
+                setattr(self._parameters, key, value)
 
     @property
     def time_step(self) -> float:
-        """Length of one plan step, in seconds."""
         return float(self._parameters.time_step)
 
     @property
     def ramp_limit(self) -> float:
-        """How far the sent temperature may move in one plan step, in °C."""
         return float(self._parameters.outdoor_ramp_limit)
 
     def reach(self, elapsed: float) -> float:
-        """How far the sent temperature may move in `elapsed` seconds, in °C.
-
-        The ramp limit is a rate: one limit per plan step of time, and never
-        more than one limit at once.
-        """
+        """How far the sent temperature may move in `elapsed` seconds, in °C."""
         return self.ramp_limit * min(max(elapsed, 0.0) / self.time_step, 1.0)
 
-    def heat_for(self, told: float) -> float:
-        """Heat the model expects when the heat pump is told this temperature."""
-        return self._clamped_heat(told)
-
-    def _clamped_heat(self, outdoor: float) -> float:
-        """Heat for an outdoor temperature, within what the heat pump can give."""
-        return float(
-            np.clip(self._heat(outdoor), 0.0, self._parameters.heater_thermal_power)
+    def _reference_heat(self, outdoor: float) -> float:
+        """The heat that counts as 100 %, in K/h of the emitter: what holds the
+        target at this outdoor temperature."""
+        p = self.parameters
+        difference = max(
+            float(self._parameters.target_temperature) - outdoor, REFERENCE_DIFFERENCE
         )
+        return p.emitter_room * p.room_outdoor * difference / p.room_emitter
 
-    def _simulated_outdoor_bounds(self) -> tuple[float, float]:
-        """Range of simulated outdoor temperatures the plan may send.
+    def heat_for(self, told: float) -> float | None:
+        """The heat the heat pump gives when told this now, in percent."""
+        emitter = self._filter.emitter
+        outdoor = self._state.actual_outdoor_temperature
+        if emitter is None or outdoor is None:
+            return None
+        flow = self.model().flow(float(self.curve(told)), emitter)
+        return 100.0 * flow / self._reference_heat(outdoor)
 
-        The configured range, narrowed so the heat stays between zero and the
-        heat pump's maximum output. Steps where the real outdoor temperature is
-        warmer than this send the real temperature instead (see _real_steps).
-        The supply water limit narrows it further per step (see
-        _lowest_per_step).
-        """
+    def _bounds(self) -> tuple[float, float]:
+        """The configured range of u, below the target at the warm end."""
         p = self._parameters
-        lowest = max(
-            p.lowest_simulated_temperature,
-            p.target_temperature - p.heater_thermal_power * p.thermal_resistance,
-        )
-        highest = min(p.highest_simulated_temperature, p.target_temperature)
+        lowest = float(p.lowest_simulated_temperature)
+        highest = min(float(p.highest_simulated_temperature), p.target_temperature)
         if lowest > highest:
             raise RuntimeError(
-                "No simulated outdoor temperature fits both the configured range "
+                "No simulated outdoor temperature fits the configured range "
                 f"({p.lowest_simulated_temperature} to "
-                f"{p.highest_simulated_temperature} °C) and the heat pump "
-                f"(at most {p.target_temperature} °C for zero heat)"
+                f"{p.highest_simulated_temperature} °C) below the target"
             )
         return lowest, highest
 
-    def _lowest_per_step(
-        self, real: np.ndarray, ramp_start: tuple[float, float]
-    ) -> np.ndarray:
-        """The coldest temperature each step may send.
-
-        Colder than where the heat curve reaches the maximum supply
-        temperature, the add-on heater would make up the heat or it would not
-        come at all, while the model counts on it. So the plan sends nothing
-        colder than that, unless the step's real outdoor temperature (`real`,
-        see _real_steps) is colder still: the heat pump would then ask for
-        that water on its own, and the plan may send the real temperature so
-        it never gives less heat than the heat pump would without it.
-
-        Because this follows the forecast, it may rise faster than the ramp
-        limit allows, for example as a cold night ends. Each step's limit is
-        then relaxed to what the step before can reach from its own limit,
-        starting from `ramp_start` (see _ramp_start), so the plan can always
-        keep to both.
-        """
-        p = self._parameters
-        lowest, highest = self._simulated_outdoor_bounds()
-        bounds = np.full(len(real), lowest)
-        supply_limit = coldest_for_supply(
-            float(p.heat_curve_slope),
-            float(p.heat_curve_intercept),
-            float(p.maximum_supply_temperature),
+    def _configured_bounds(self, real: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The coldest and warmest u the settings allow in each step: the
+        configured range, narrowed by the supply limit at the cold end."""
+        lowest, highest = self._bounds()
+        low = np.full(len(real), lowest)
+        high = np.full(len(real), highest)
+        supply_limit = self.curve.told_for(
+            float(self._parameters.maximum_supply_temperature)
         )
         if supply_limit is not None:
-            bounds = np.maximum(lowest, np.minimum(real, supply_limit))
-        bounds = np.minimum(bounds, highest)
+            low = np.maximum(lowest, np.minimum(real, supply_limit))
+        return low, high
 
-        start, reach = ramp_start
-        reachable = start + reach
-        for step, bound in enumerate(bounds):
-            bounds[step] = min(bound, reachable)
-            reachable = bounds[step] + self.ramp_limit
-        return bounds
+    def _per_step_bounds(
+        self, real: np.ndarray, ramp_start: tuple[float, float]
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """The coldest and warmest u each step may send.
 
-    def _highest_per_step(
-        self, real: np.ndarray, ramp_start: tuple[float, float], lowest: np.ndarray
-    ) -> np.ndarray:
-        """The warmest temperature each step may send.
-
-        Normally the top of the range. While a room is too cold
-        (state.cold_rooms), each step sends nothing warmer than its real
-        outdoor temperature (`real`, see _real_steps), so the heat pump gives
-        at least the heat of its own curve. Never below `lowest`, the coldest
-        each step may send (see _lowest_per_step).
-
-        A plan that was holding back may have told the heat pump something
-        much warmer, so the limit falls no faster than the ramp allows from
-        `ramp_start`, as _lowest_per_step does at the other end.
+        The configured range, narrowed by the supply limit at the cold end,
+        by the authority around the real outdoor temperature, and while a room
+        is too cold to nothing warmer than the real outdoor temperature. Both
+        are then relaxed to what the ramp can reach from `ramp_start`, so a
+        plan always exists.
         """
-        _, highest = self._simulated_outdoor_bounds()
-        if not self._state.cold_rooms:
-            return np.full(len(real), highest)
-        bounds = np.maximum(lowest, np.minimum(real, highest))
+        _, highest = self._bounds()
+        low, high = self._configured_bounds(real)
+        count = len(real)
+        reach = self.authority
+        if math.isfinite(reach):
+            low = np.maximum(low, real - reach)
+            high = np.minimum(high, real + reach)
+        if self._state.cold_rooms:
+            high = np.minimum(high, real)
+        low = np.minimum(low, highest)
+        high = np.maximum(high, low)
 
-        start, reach = ramp_start
-        reachable = start - reach
-        for step, bound in enumerate(bounds):
-            bounds[step] = max(bound, reachable)
-            reachable = bounds[step] - self.ramp_limit
-        return bounds
-
-    def _efficiency(self) -> Efficiency:
-        """Electricity per heat for each simulated outdoor temperature."""
-        p = self._parameters
-        lowest, highest = self._simulated_outdoor_bounds()
-        return efficiency(
-            float(p.heat_curve_slope), float(p.heat_curve_intercept), lowest, highest
-        )
+        start, first = ramp_start
+        up, down = start + first, start - first
+        for step in range(count):
+            low[step] = min(low[step], up)
+            high[step] = max(high[step], down)
+            up, down = low[step] + self.ramp_limit, high[step] - self.ramp_limit
+        return low, high
 
     def _real_steps(
         self, outdoor_temperatures: np.ndarray, measured: float
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Which steps send the real outdoor temperature, and what that is.
-
-        A step whose real outdoor temperature is above the highest simulated
-        temperature gets the real temperature. The first step uses the
-        measured reading, which is what the heat pump's own sensor shows.
-        """
-        _, highest = self._simulated_outdoor_bounds()
+        """Which steps send the real outdoor temperature, and what that is."""
+        _, highest = self._bounds()
         real = np.array(outdoor_temperatures, dtype=float)
         real[0] = measured
         return real > highest, real
 
     def _prices(self, horizon: int) -> np.ndarray:
-        """The electricity price in each step.
-
-        A negative price counts as free: the plan stores what heat it can
-        then, but is not paid for heating inefficiently, which also keeps the
-        problem convex.
-        """
+        """The electricity price in each step, negative prices as free."""
         prices = self._state.electricity_price
         indices = [
             min(
@@ -435,279 +498,15 @@ class MPCRegulator(Regulator):
         step_prices = np.array([prices[index].price for index in indices], dtype=float)
         return np.maximum(step_prices, 0.0)
 
-    def _solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-        self,
-        model: ThermalModel,
-        initial_state: np.ndarray,
-        outdoor_temperatures: np.ndarray,
-        real_steps: tuple[np.ndarray, np.ndarray],
-        ramp_start: tuple[float, float],
-        prices: np.ndarray | None,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Plan the simulated outdoor temperature for each step.
-
-        The plan includes the unexplained heat the estimator has learned, the
-        real outdoor temperature expected in each step and, unless they are
-        None, the prices from _prices. Steps marked in `real_steps` (see
-        _real_steps) send the real temperature. The first step moves from
-        `ramp_start` (see _ramp_start).
-        Returns the temperatures to send (horizon values), the heat each
-        gives, and the model states they lead to (states x horizon + 1,
-        starting now; row 0 is the indoor temperature).
-        """
-        horizon = len(outdoor_temperatures)
-        sends_real, real = real_steps
-        lowest = self._lowest_per_step(real, ramp_start)
-        highest = self._highest_per_step(real, ramp_start, lowest)
-        disturbance = self._estimator.disturbance
-
-        # Where the plan hands back after the horizon: the steady input that
-        # holds the target, given the unexplained heat and the outdoor
-        # temperature at the end of the plan. Without unexplained heat this
-        # is the real outdoor temperature, the heat pump's own curve. When it
-        # is outside the range the plan may send, the house settles where the
-        # nearest allowed input takes it.
-        final_outdoor = float(outdoor_temperatures[-1])
-        hand_back = min(
-            highest[-1], max(lowest[-1], self._steady_input(final_outdoor, disturbance))
-        )
-        real_heat = np.array([self._clamped_heat(value) for value in real])
-        settle_inputs = np.zeros(3)
-        # A plan that ends sending the real temperature keeps sending it.
-        settle_inputs[HEAT] = (
-            real_heat[-1] if sends_real[-1] else float(self._heat(hand_back))
-        )
-        settle_inputs[OUTDOOR] = final_outdoor
-        settle_inputs[DISTURBANCE] = disturbance
-
-        arguments = [
-            initial_state,
-            outdoor_temperatures,
-            disturbance,
-            sends_real.astype(float),
-            real_heat,
-            *ramp_start,
-            lowest,
-            highest,
-            hand_back,
-            model.steady_state(settle_inputs),
-        ]
-        # Initial guess: hand back at once.
-        simulated, states = self._run(
-            self._build_planner(model, horizon, False),
-            [*arguments, np.full(horizon, hand_back)],
-        )
-        if prices is not None:
-            # The plan without prices is what comfort alone asks for. Each kWh
-            # of heat moved away from it, to a cheaper hour or by holding back
-            # in a dear one, pays what it costs in electricity, at the supply
-            # temperature it is made at. Each kWh it leaves where comfort put
-            # it earns back what it costs at the mean price, so with flat
-            # prices nothing changes: cooling the house to save energy at any
-            # price is a comfort question that the target already answers.
-            comfort = np.clip(
-                np.array(simulated, dtype=float).reshape(-1), lowest, highest
-            )
-            credit = prices.mean() * self._efficiency().marginal(
-                comfort, self._heat(comfort), self._parameters.thermal_resistance
-            )
-            simulated, states = self._run(
-                self._build_planner(model, horizon, True),
-                [*arguments, prices, credit, comfort],
-            )
-
-        simulated_outdoor = np.clip(
-            np.array(simulated, dtype=float).reshape(-1), lowest, highest
-        )
-        heat = np.where(sends_real, real_heat, self._heat(simulated_outdoor))
-        planned_states = np.array(states, dtype=float).reshape(
-            model.states, horizon + 1
-        )
-        return np.where(sends_real, real, simulated_outdoor), heat, planned_states
-
-    @staticmethod
-    def _run(planner: ca.Function, arguments: list) -> tuple[ca.DM, ca.DM]:
-        """Solve one plan, raising if the solver did not converge."""
-        simulated, states = planner(*arguments)
-        stats = planner.stats()
-        if not stats.get("success", False):
-            raise RuntimeError(
-                f"The planner did not converge: {stats.get('return_status')}"
-            )
-        return simulated, states
-
-    def _build_planner(
-        self, model: ThermalModel, horizon: int, priced: bool
-    ) -> ca.Function:
-        """The optimization problem as a function of today's readings.
-
-        Everything that comes from the settings is built in. The readings,
-        the outdoor temperature in each step, the unexplained heat, prices and
-        where the plan hands back are parameters, so one build serves every
-        plan until the settings change.
-        """
-        p = self._parameters
-        key = (
-            horizon,
-            priced,
-            model.a.tobytes(),
-            model.b.tobytes(),
-            tuple(getattr(p, name) for name in MPCParameters.__annotations__),
-        )
-        cached = self._planners.get(priced)
-        if cached is not None and cached[0] == key:
-            return cached[1]
-
-        electricity_per_heat = self._efficiency()
-        ad, bd = model.discretize(float(p.time_step))
-        # Exact discretization keeps a stable model stable, so this only trips
-        # on nonsensical settings such as a negative thermal mass.
-        if spectral_radius(ad) >= 1:
-            raise RuntimeError("The house model is unstable with these settings")
-        ad_dm, bd_dm = ca.DM(ad), ca.DM(bd)
-
-        opti = ca.Opti()
-        initial_state = opti.parameter(model.states)
-        outdoor_temperatures = opti.parameter(horizon)
-        disturbance = opti.parameter()
-        # 1 for steps that send the real outdoor temperature, with its heat.
-        # The plan's value for such a step is not sent; it only carries the
-        # ramp across to the next planned step.
-        sends_real = opti.parameter(horizon)
-        real_heat = opti.parameter(horizon)
-        previous_simulated_outdoor = opti.parameter()
-        # How far the first step may move from it; later steps move up to
-        # the ramp limit from the step before.
-        first_reach = opti.parameter()
-        # The coldest and warmest each step may send (see _lowest_per_step
-        # and _highest_per_step).
-        lowest = opti.parameter(horizon)
-        highest = opti.parameter(horizon)
-        hand_back = opti.parameter()
-        hand_back_settles_at = opti.parameter(model.states)
-        prices = opti.parameter(horizon) if priced else None
-        # What each W of heat earns back, in price per kWh (see _solve).
-        credit = opti.parameter(horizon) if priced else None
-
-        simulated = opti.variable(horizon)
-        states = opti.variable(model.states, horizon + 1)
-        indoor = states[ROOM, :].T
-        # How far each step falls below or rises above the comfort band.
-        too_cold = opti.variable(horizon)
-        too_warm = opti.variable(horizon)
-
-        opti.subject_to(states[:, 0] == initial_state)
-        opti.subject_to(opti.bounded(lowest, simulated, highest))
-        opti.subject_to(too_cold >= 0)
-        opti.subject_to(too_warm >= 0)
-
-        objective = 0
-        previous = previous_simulated_outdoor
-        for step in range(horizon):
-            planned_heat = self._heat(simulated[step])
-            heat = planned_heat + sends_real[step] * (real_heat[step] - planned_heat)
-            inputs = ca.vertcat(heat, outdoor_temperatures[step], disturbance)
-            opti.subject_to(
-                states[:, step + 1] == ad_dm @ states[:, step] + bd_dm @ inputs
-            )
-            opti.subject_to(
-                indoor[step + 1] + too_cold[step] >= p.minimum_indoor_temperature
-            )
-            opti.subject_to(
-                indoor[step + 1] - too_warm[step] <= p.maximum_indoor_temperature
-            )
-
-            move = simulated[step] - previous
-            reach = first_reach if step == 0 else p.outdoor_ramp_limit
-            opti.subject_to(opti.bounded(-reach, move, reach))
-            previous = simulated[step]
-
-            objective += (
-                p.temperature_deviation_penalty
-                * (indoor[step + 1] - p.target_temperature) ** 2
-            )
-            # The linear part makes even a small step outside the band cost
-            # more than any saving; the square part grows with larger ones.
-            outside = too_cold[step] + too_warm[step]
-            objective += p.comfort_band_violation_penalty * (
-                outside + too_cold[step] ** 2 + too_warm[step] ** 2
-            )
-            objective += p.simulated_outdoor_move_penalty * move**2
-            if prices is not None:
-                # Steps that send the real temperature cost what they cost
-                # whatever the plan does, so they are left out. Electricity is
-                # convex in u and the credit linear, so the problem stays a
-                # convex quadratic program.
-                electricity = planned_heat * electricity_per_heat(simulated[step])
-                energy_cost = prices[step] * electricity - credit[step] * planned_heat
-                objective += (
-                    p.energy_cost_penalty
-                    * (1 - sends_real[step])
-                    * energy_cost
-                    / 1000
-                    * p.time_step
-                    / 3600
-                )
-
-        # Terminal cost: what the rest of the deviation costs after the horizon
-        # if the plan then holds the hand-back input. The states then decay
-        # toward where that settles, and cost_to_go sums the indoor part of
-        # the decay (a discrete Lyapunov equation; for the one-state model a
-        # geometric series). This bounds the true cost-to-go, the textbook
-        # condition for the closed loop to be stable, and stops the plan from
-        # letting the house cool just past the horizon.
-        deviation = states[:, horizon] - hand_back_settles_at
-        terminal = ca.DM(cost_to_go(ad, p.temperature_deviation_penalty))
-        objective += ca.bilin(terminal, deviation, deviation)
-        objective += p.simulated_outdoor_move_penalty * (hand_back - previous) ** 2
-
-        opti.minimize(objective)
-        opti.solver(
-            "ipopt",
-            {"print_time": False},
-            {"print_level": 0, "sb": "yes", "max_iter": 200, "tol": 1e-8},
-        )
-        parameters = [
-            initial_state,
-            outdoor_temperatures,
-            disturbance,
-            sends_real,
-            real_heat,
-            previous_simulated_outdoor,
-            first_reach,
-            lowest,
-            highest,
-            hand_back,
-            hand_back_settles_at,
-        ]
-        if prices is not None:
-            parameters += [prices, credit]
-        # The last input is the initial guess for the plan.
-        planner = opti.to_function(
-            "kompromiss_plan", [*parameters, simulated], [simulated, states]
-        )
-        self._planners[priced] = (key, planner)
-        return planner
-
     def _horizon(self) -> tuple[int, bool]:
-        """Steps to plan, and whether the plan follows electricity prices.
-
-        Without enough prices the plan aims for comfort alone, as with price
-        control off, until prices come back. When they cover enough hours but
-        not the whole horizon, the horizon is shortened to the hours they
-        cover.
-        """
+        """Steps to plan, and whether the plan follows electricity prices."""
         horizon = int(self._parameters.prediction_horizon)
         if not self._parameters.electricity_price_enabled:
             return horizon, False
-
         prices = self._state.electricity_price
         covered = len(prices) * ELECTRICITY_PRICE_TIME_STEP
         if covered >= horizon * self._parameters.time_step:
             return horizon, True
-
-        # Nord Pool publishes the next day's prices around 13:00. Until then,
-        # plan over the prices we have if they cover enough hours.
         if covered < 3600 * ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE:
             _LOGGER.warning(
                 "Electricity prices cover only %.1f hours. "
@@ -726,20 +525,8 @@ class MPCRegulator(Regulator):
         return truncated, True
 
     def _ramp_start(self, now: float, outdoor: float) -> tuple[float, float]:
-        """Where the plan's first step moves from, and how far it may move.
-
-        The heat pump keeps what it was last told, so the first step moves
-        from that by at most the ramp limit per plan step of time since.
-        Sensor changes make a new plan at any moment, so moving a whole step
-        from each plan would let the sent temperature jump on every reading.
-
-        Without anything told (the first plan, or after a long outage left the
-        device alone) the plan starts from the real outdoor temperature,
-        which is what the heat pump goes back to, and may move one step. A
-        told temperature outside the range the plan may send starts from the
-        nearest one it may, so the plan can always keep to the limit.
-        """
-        lowest, highest = self._simulated_outdoor_bounds()
+        """Where the first step moves from, and how far it may move."""
+        lowest, highest = self._bounds()
         if self._told is None:
             start, reach = outdoor, self.ramp_limit
         else:
@@ -750,11 +537,6 @@ class MPCRegulator(Regulator):
     def _outdoor_temperatures(
         self, now: float, horizon: int, measured: float
     ) -> tuple[np.ndarray, bool]:
-        """The real outdoor temperature expected in each step.
-
-        Follows the weather forecast when there is one, otherwise holds the
-        current reading. The flag says whether a forecast was used.
-        """
         forecast = outdoor_forecast(
             self._state.outdoor_forecast,
             now,
@@ -766,113 +548,404 @@ class MPCRegulator(Regulator):
             return np.full(horizon, measured), False
         return forecast, True
 
-    async def async_regulate(self) -> None:
-        """Run MPC to compute the simulated outdoor temperature plan."""
+    # Filtering ------------------------------------------------------------
 
-        _LOGGER.debug(
-            "Running Model Predictive Control with parameters\n%s",
-            self._parameters,
+    def _told_since(self) -> float:
+        """What the heat pump has been told since the last reading."""
+        state = self._state
+        if state.handed_back or self._told is None:
+            return float(state.actual_outdoor_temperature)
+        return float(self._told[1])
+
+    def _correct_curve(self, hours: float, delivered: float) -> None:
+        """Move the curve correction towards what the supply sensor showed.
+
+        Only while the heat pump visibly heats, with water warmer than the
+        emitter, or gives less than it aimed for. An idle heat pump's supply
+        pipe shows the emitter, not the curve. Near the warmest supply water
+        the compressor makes, the heat pump falls short for its own reasons.
+        """
+        told = self._told_since()
+        aimed = float(self.curve(told))
+        emitter = self._filter.emitter
+        warmest = float(self._parameters.maximum_supply_temperature)
+        if emitter is None or max(aimed, delivered) >= warmest - 1:
+            return
+        if aimed <= delivered < emitter + CURVE_CORRECTION_MARGIN:
+            return
+        offset = delivered - float(self.base_curve(told))
+        share = 1 - math.exp(-hours / CURVE_CORRECTION_HOURS)
+        corrected = self._curve_correction + share * (offset - self._curve_correction)
+        self._curve_correction = min(
+            max(corrected, -CURVE_CORRECTION_LIMIT), CURVE_CORRECTION_LIMIT
         )
 
+    def _filter_reading(self, now: float, model: HouseModel) -> None:
+        """Bring the filter up to now and give it the indoor reading."""
+        state = self._state
+        indoor = float(state.indoor_temperature)
+        outdoor = float(state.actual_outdoor_temperature)
+        supply = (
+            state.delivered_supply
+            if state.delivered_supply is not None
+            else float(self.curve(self._told_since()))
+        )
+        gap = None if self._filtered_at is None else now - self._filtered_at
+        if not self._filter.started or gap is None or gap > 3 * 3600 or gap < 0:
+            self._filter.start(model, indoor, supply, outdoor)
+        else:
+            if state.delivered_supply is not None and state.supply_trusted:
+                self._correct_curve(gap / 3600, float(state.delivered_supply))
+            self._filter.predict(
+                model,
+                gap / 3600,
+                supply,
+                self._held_outdoor if self._held_outdoor is not None else outdoor,
+                trusted=state.supply_trusted,
+            )
+            self._filter.update(indoor)
+        self._filtered_at = now
+        self._held_outdoor = outdoor
+
+    def learning(self) -> dict[str, Any]:
+        """What the panel and diagnostics show about learning."""
+        model = self.model()
+        return {
+            "fitted": self.fitted,
+            "parameters": self.parameters.as_dict(),
+            "model": model.describe(),
+            "supply_curve": self.curve.as_dict(),
+            "curve_correction": self._curve_correction,
+            "trust": self.trust,
+            "authority": None if math.isinf(self.authority) else self.authority,
+            "probing": self.probing,
+            "gate": bool(self._parameters.learning_gate),
+            "filter": {
+                "room": self._filter.room,
+                "emitter": self._filter.emitter,
+                "disturbance": self._filter.disturbance,
+                "spread": self._filter.spread(),
+                "innovation": self._filter.innovation,
+            },
+            "fit": self._fit,
+        }
+
+    # Planning -------------------------------------------------------------
+
+    def _probe_targets(self, now: float, real: np.ndarray) -> np.ndarray:
+        """The learning square wave around the real outdoor temperature."""
+        reach = min(self.authority, LOWEST_AUTHORITY)
+        hours = (now + np.arange(len(real)) * self.time_step) / 3600
+        sign = np.where(np.sin(2 * np.pi * hours / PROBE_PERIOD_HOURS) >= 0, 1, -1)
+        return real + reach * sign
+
+    def _hand_back(
+        self, model: HouseModel, outdoor: float, disturbance: float
+    ) -> float:
+        """The u that holds the target indefinitely at this outdoor temperature."""
+        target = float(self._parameters.target_temperature)
+        gain = model.supply_gain()
+        settled = outdoor + disturbance * model.disturbance_gain()
+        supply = outdoor + (target - settled) / gain if gain > 0 else target
+        told = self.curve.told_for(supply)
+        return outdoor if told is None else float(told)
+
+    def _settles_at(
+        self, model: HouseModel, supply: float, outdoor: float, disturbance: float
+    ) -> np.ndarray:
+        """Where room and emitter settle with this supply held, idling or not."""
+        settled = model.steady_state(supply, outdoor, disturbance)
+        if settled[EMITTER] > supply:
+            # Too cold to heat: the emitter follows the room.
+            room = outdoor + disturbance / self.parameters.room_outdoor
+            settled = np.array([room, room])
+        return settled
+
+    def _solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+        self,
+        model: HouseModel,
+        initial_state: np.ndarray,
+        outdoor_temperatures: np.ndarray,
+        real_steps: tuple[np.ndarray, np.ndarray],
+        ramp_start: tuple[float, float],
+        prices: np.ndarray | None,
+        now: float,
+    ) -> dict[str, np.ndarray | float | None]:
+        horizon = len(outdoor_temperatures)
+        sends_real, real = real_steps
+        lowest, highest = self._per_step_bounds(real, ramp_start)
+        disturbance = self._filter.disturbance
+        curve = self.curve
+
+        final_outdoor = float(outdoor_temperatures[-1])
+        holds_target = self._hand_back(model, final_outdoor, disturbance)
+        hand_back = min(highest[-1], max(lowest[-1], holds_target))
+        # The plan ends aimed at where the house settles with the u that holds
+        # the target. Low trust may keep u from that for now, but it limits
+        # the plan, not the heat pump: aimed at where u settles within the
+        # authority, the plan would steer the house down to it.
+        configured_low, configured_high = self._configured_bounds(real[-1:])
+        settling = min(
+            float(configured_high[0]), max(float(configured_low[0]), holds_target)
+        )
+        final_supply = float(curve(real[-1] if sends_real[-1] else settling))
+        settles_at = self._settles_at(model, final_supply, final_outdoor, disturbance)
+        real_supply = np.array([float(curve(value)) for value in real])
+        probing = self.probing
+        probe = (
+            self._probe_targets(now, real)
+            if probing
+            else np.array(outdoor_temperatures, dtype=float)
+        )
+
+        previous_simulated, first_reach = ramp_start
+        arguments = {
+            "initial_state": initial_state,
+            "outdoor": outdoor_temperatures,
+            "disturbance": disturbance,
+            "sends_real": sends_real.astype(float),
+            "real_supply": real_supply,
+            "previous_simulated": previous_simulated,
+            "first_reach": first_reach,
+            "lowest": lowest,
+            "highest": highest,
+            "hand_back": hand_back,
+            "settles_at": settles_at,
+            "probe": probe,
+            "probe_weight": PROBE_WEIGHT if probing else 0.0,
+            "curve_slope": curve.slope,
+            "curve_intercept": curve.intercept,
+        }
+        guess = np.clip(np.full(horizon, hand_back), lowest, highest)
+        simulated, states, idle = self._run(model, False, arguments | {"guess": guess})
+        comfort = np.clip(np.array(simulated).reshape(-1), lowest, highest)
+        comfort_states = np.array(states).reshape(STATES, horizon + 1)
+        comfort_idle = np.array(idle).reshape(-1)
+        result: dict[str, Any] = {"savings": None}
+        supply = self._supply(sends_real, real_supply, comfort, comfort_idle)
+        heat = self._flow(model, supply, comfort_states)
+        if prices is not None and float(prices.mean()) > 0:
+            weight = cost_weight(float(self._parameters.savings))
+            efficiency = electricity_per_heat(supply)
+            mean_price = float(prices.mean())
+            hours = self.time_step / 3600
+            # Electricity of the comfort plan, the yardstick for savings.
+            usage = float(np.sum((1 - sends_real) * efficiency * heat)) * hours
+            reference = self._reference_heat(float(real[0]))
+            floor = 0.05 * reference * horizon * hours
+            normalizer = mean_price * max(usage, floor)
+            # Electricity counts at its price less a share of the mean, so
+            # moving heat to cheap hours pays more than going without it.
+            mean_prices = np.full(horizon, MEAN_SHARE * mean_price)
+            # Electricity is linearized around the comfort plan, then once more
+            # around the first priced plan: large moves of heat change the
+            # supply temperatures they need, and with them the electricity.
+            around_supply, around_heat, guess = supply, heat, comfort
+            for _ in range(PRICED_PASSES):
+                simulated, states, idle = self._run(
+                    model,
+                    True,
+                    arguments
+                    | {
+                        "prices": prices,
+                        "efficiency": electricity_per_heat(around_supply),
+                        "comfort_heat": around_heat,
+                        "comfort_supply": around_supply,
+                        "mean_price": mean_prices,
+                        "weight": weight / normalizer,
+                        "guess": guess,
+                    },
+                )
+                planned = np.clip(np.array(simulated).reshape(-1), lowest, highest)
+                planned_states = np.array(states).reshape(STATES, horizon + 1)
+                planned_idle = np.array(idle).reshape(-1)
+                planned_supply = self._supply(
+                    sends_real, real_supply, planned, planned_idle
+                )
+                planned_heat = self._flow(model, planned_supply, planned_states)
+                around_supply, around_heat, guess = (
+                    planned_supply,
+                    planned_heat,
+                    planned,
+                )
+            cost = float(
+                np.sum(
+                    (1 - sends_real)
+                    * prices
+                    * electricity_per_heat(planned_supply)
+                    * planned_heat
+                )
+            )
+            comfort_cost = float(np.sum((1 - sends_real) * prices * efficiency * heat))
+            result["savings"] = None if comfort_cost <= 0 else 1.0 - cost / comfort_cost
+            comfort, comfort_states, supply, heat = (
+                planned,
+                planned_states,
+                planned_supply,
+                planned_heat,
+            )
+
+        sent = np.where(sends_real, real, comfort)
+        if (
+            not sends_real[0]
+            and len(sent) > 1
+            and curve(float(sent[0])) <= comfort_states[EMITTER, 0] + IDLE_TOLERANCE
+        ):
+            # The first step gives no heat. Any u that asks for water no warmer
+            # than the emitter does that in the model, but a heat pump near
+            # that edge may still start, so hold back with the warmest the
+            # ramp allows on both sides.
+            sent[0] = max(
+                float(sent[0]),
+                min(float(highest[0]), float(sent[1]) + self.ramp_limit),
+            )
+        result |= {
+            "sends_real": sends_real,
+            "sent": sent,
+            "states": comfort_states,
+            "supply": supply,
+            "heat": 100.0 * heat / self._reference_heat(float(real[0])),
+        }
+        return result
+
+    def _supply(
+        self,
+        sends_real: np.ndarray,
+        real_supply: np.ndarray,
+        simulated: np.ndarray,
+        idle: np.ndarray,
+    ) -> np.ndarray:
+        planned = np.array([float(self.curve(value)) for value in simulated])
+        return np.where(sends_real, real_supply, planned) + np.maximum(idle, 0.0)
+
+    @staticmethod
+    def _flow(model: HouseModel, supply: np.ndarray, states: np.ndarray) -> np.ndarray:
+        """Heat into the emitter in each step, in K/h: the water against the
+        emitter midway through the step, so a jump in supply does not show as
+        a spike before the emitter has caught up."""
+        emitter = 0.5 * (states[EMITTER, :-1] + states[EMITTER, 1:])
+        return model.parameters.water * np.maximum(supply - emitter, 0.0)
+
+    def _run(
+        self, model: HouseModel, priced: bool, arguments: dict[str, Any]
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Solve one plan; returns u, the states and the idle supply."""
+        p = self._parameters
+        settings = PlannerSettings(
+            time_step=float(p.time_step),
+            minimum=float(p.minimum_indoor_temperature),
+            maximum=float(p.maximum_indoor_temperature),
+            target=float(p.target_temperature),
+            ramp=float(p.outdoor_ramp_limit),
+        )
+        return self._planners.solve(
+            model, settings, int(p.prediction_horizon), priced, arguments
+        )
+
+    async def async_regulate(self) -> None:
+        """Take the latest readings and plan.
+
+        The plan is solved in a worker thread: it takes a tenth of a second
+        or more, a few seconds on a small computer when the problem is built
+        anew, and Home Assistant's event loop must not wait for it.
+        """
         if self._state is None or not self._state.is_valid():
             raise RuntimeError("Invalid controller state for MPC regulation")
 
+        async with self._planning:
+            try:
+                await self._async_plan()
+            finally:
+                if self._pending_trust is not None:
+                    self._trust, self._probe = self._pending_trust
+                    self._pending_trust = None
+
+    async def _async_plan(self) -> None:
         horizon, priced = self._horizon()
-        outdoor_temperature = self._state.actual_outdoor_temperature
-        # Settings that leave nothing to send fail before the estimator learns.
-        self._simulated_outdoor_bounds()
+        outdoor_temperature = float(self._state.actual_outdoor_temperature)
+        self._bounds()
         model = self.model()
-
-        # Learn from how the house moved since the last run, then plan from
-        # the measured indoor temperature and the estimated slab temperature.
-        self._estimator.limit = self._parameters.heater_thermal_power
-        delivered = self._state.delivered_outdoor_temperature
-        initial_state = self._estimator.update(
-            self._clock(),
-            model,
-            self._state.indoor_temperature,
-            outdoor_temperature,
-            # While paused the heat pump gets the real outdoor temperature.
-            HeatSource.REAL
-            if self._state.handed_back
-            else _HEAT_SOURCE.get(self._state.supply_status, HeatSource.SENT),
-            measured=None if delivered is None else self._clamped_heat(delivered),
-        )
-        disturbance = self._estimator.disturbance
-
         now = self._clock()
+
+        self._filter_reading(now, model)
+        initial_state = np.array([self._filter.room, self._filter.emitter])
+
         outdoor_temperatures, forecast_used = self._outdoor_temperatures(
             now, horizon, outdoor_temperature
         )
-
         real_steps = self._real_steps(outdoor_temperatures, outdoor_temperature)
+        ramp_start = self._ramp_start(now, outdoor_temperature)
+        prices = self._prices(horizon) if priced else None
 
         start_time = time.perf_counter()
-        simulated_outdoor, heat, planned_states = self._solve(
-            model,
-            initial_state,
-            outdoor_temperatures,
-            real_steps,
-            self._ramp_start(now, outdoor_temperature),
-            self._prices(horizon) if priced else None,
+        result = await asyncio.get_running_loop().run_in_executor(
+            None,
+            lambda: self._solve(
+                model,
+                initial_state,
+                outdoor_temperatures,
+                real_steps,
+                ramp_start,
+                prices,
+                now,
+            ),
         )
         self._state.priced = priced
-        indoor_temperatures = planned_states[ROOM]
-        # Until the next run the heat pump gets the first step. Which of these
-        # it really delivers is only known from the supply water afterwards.
-        self._estimator.hold(float(heat[0]), self._clamped_heat(outdoor_temperature))
+        self._state.plan_savings = result["savings"]
+        self._state.learning = self.learning()
+        self._write_plan(now, horizon, result, outdoor_temperatures, forecast_used)
+        self._state.computation_time = (time.perf_counter() - start_time) * 1000
 
-        self._state.unexplained_heat = disturbance
-        self._state.prediction_residual = self._estimator.residual
-        self._state.model_learning = self._estimator.learned
-        self._state.learning_window = self._estimator.window
-        floor_temperatures = planned_states[1] if model.states > 1 else None
-
-        self._state.projected_indoor_temperature = []
-        self._state.projected_floor_temperature = (
-            [] if floor_temperatures is not None else None
-        )
-        self._state.projected_thermal_power = []
-        self._state.simulated_outdoor_temperatures = []
-        self._state.outdoor_temperature_offsets = []
-        self._state.projected_outdoor_temperature = [] if forecast_used else None
-
+    def _write_plan(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self,
+        now: float,
+        horizon: int,
+        result: dict[str, Any],
+        outdoor_temperatures: np.ndarray,
+        forecast_used: bool,
+    ) -> None:
+        state = self._state
+        sent = result["sent"]
+        states = result["states"]
+        state.projected_indoor_temperature = []
+        state.projected_emitter_temperature = []
+        state.projected_supply_temperature = []
+        state.projected_heat = []
+        state.simulated_outdoor_temperatures = []
+        state.outdoor_temperature_offsets = []
+        state.projected_outdoor_temperature = [] if forecast_used else None
+        sends_real = result["sends_real"]
         for step in range(horizon):
             period = {
                 "start_time": datetime.fromtimestamp(
-                    now + step * self._parameters.time_step, tz=UTC
+                    now + step * self.time_step, tz=UTC
                 ).isoformat(),
                 "end_time": datetime.fromtimestamp(
-                    now + (step + 1) * self._parameters.time_step, tz=UTC
+                    now + (step + 1) * self.time_step, tz=UTC
                 ).isoformat(),
             }
-            self._state.projected_indoor_temperature.append(
-                {**period, "temperature": float(indoor_temperatures[step])}
+            state.projected_indoor_temperature.append(
+                {**period, "temperature": float(states[ROOM, step])}
             )
-            if floor_temperatures is not None:
-                self._state.projected_floor_temperature.append(
-                    {**period, "temperature": float(floor_temperatures[step])}
-                )
-            self._state.projected_thermal_power.append(
-                {**period, "temperature": round(float(heat[step]))}
+            state.projected_emitter_temperature.append(
+                {**period, "temperature": float(states[EMITTER, step])}
             )
-            self._state.simulated_outdoor_temperatures.append(
-                {**period, "temperature": float(simulated_outdoor[step])}
+            state.projected_supply_temperature.append(
+                {**period, "temperature": float(result["supply"][step])}
             )
-            # The offset is against the outdoor temperature expected then, so
-            # it still says how much more or less the heat pump heats. Sending
-            # the real temperature is no offset.
+            state.projected_heat.append(
+                {**period, "temperature": round(float(result["heat"][step]), 1)}
+            )
+            state.simulated_outdoor_temperatures.append(
+                {**period, "temperature": float(sent[step])}
+            )
             offset = (
                 0.0
-                if real_steps[0][step]
-                else float(simulated_outdoor[step] - outdoor_temperatures[step])
+                if sends_real[step]
+                else float(sent[step] - outdoor_temperatures[step])
             )
-            self._state.outdoor_temperature_offsets.append(
-                {**period, "temperature": offset}
-            )
-            if self._state.projected_outdoor_temperature is not None:
-                self._state.projected_outdoor_temperature.append(
+            state.outdoor_temperature_offsets.append({**period, "temperature": offset})
+            if state.projected_outdoor_temperature is not None:
+                state.projected_outdoor_temperature.append(
                     {**period, "temperature": float(outdoor_temperatures[step])}
                 )
-
-        self._state.computation_time = (time.perf_counter() - start_time) * 1000

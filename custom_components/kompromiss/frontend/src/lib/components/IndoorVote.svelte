@@ -73,7 +73,9 @@
   <h3 id="kmp-vote-title">{t("vote_title")}</h3>
   <p class="kmp-vote-intro">
     {t("vote_middle", { value: formatTemperature(middle, locale) })}
-    {t(reporting === 2 ? "vote_two" : "vote_many")}
+    {#if reporting === 2}
+      {t("vote_two")}
+    {/if}
   </p>
   {#if coldRooms.length > 0 && minimum !== null}
     <p class="kmp-vote-alert" role="alert">

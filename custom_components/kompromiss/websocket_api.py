@@ -31,14 +31,13 @@ from .const import (
     WEATHER_ENTITY,
 )
 from .controller import TemperatureController
-from .history import LEADS, accuracy
+from .history import LEADS, RETENTION, accuracy
 from .indoor import entity_ids
 from .models import PriceSource
 from .repositories import EntityRepository, WeatherRepository
 from .settings import current_settings, describe_settings, validate_settings
 from .state import ControllerState
 from .status import report, summary
-from .supply import heat_curve
 
 _REGISTERED = "websocket_registered"
 # The 3-hour forecast is the one the card shows against the measurement.
@@ -60,7 +59,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_save_sensors,
-        _ws_clear_learned_heat,
+        _ws_clear_learned,
     ):
         websocket_api.async_register_command(hass, command)
     data[_REGISTERED] = True
@@ -71,15 +70,19 @@ def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | N
     return controller if isinstance(controller, TemperatureController) else None
 
 
-def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, Any]]:
+def _plan(state: ControllerState) -> list[dict[str, Any]]:
     """Merge the regulator's projections into one row per time step.
 
-    The supply water is what the heat curve gives for the temperature sent.
+    The supply water is what the learned supply curve gives for the
+    temperature sent, or the emitter's temperature when the heat pump idles.
+    Heat is in percent of what holds the target at today's outdoor
+    temperature.
     """
     series = {
         "indoor": state.projected_indoor_temperature,
-        "floor": state.projected_floor_temperature,
-        "power": state.projected_thermal_power,
+        "emitter": state.projected_emitter_temperature,
+        "heat": state.projected_heat,
+        "supply": state.projected_supply_temperature,
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
         # Only when the plan followed a weather forecast.
@@ -94,8 +97,6 @@ def _plan(state: ControllerState, curve: tuple[float, float]) -> list[dict[str, 
                 values[index]["temperature"] if values and index < len(values) else None
             )
             row[name] = None if value is None else float(value)
-        sent = row["simulated_outdoor"]
-        row["supply"] = None if sent is None else heat_curve(*curve, sent)
         rows.append(row)
     return rows
 
@@ -109,6 +110,21 @@ def _offset(row: dict[str, Any]) -> float | None:
 
 def _first(values: list[dict[str, Any]] | None) -> float | None:
     return float(values[0]["temperature"]) if values else None
+
+
+def learning(controller: TemperatureController) -> dict[str, Any]:
+    """What the plan knows about the house, and how far it may act on it."""
+    judged = controller.learning.trust
+    return controller.planning.learning() | {
+        "accuracy": judged["accuracy"],
+        "swing": judged["swing"],
+        # Trust from the plans' own forecasts, and from the fit's.
+        "live_trust": judged.get("live_trust"),
+        "fit_trust": judged.get("fit_trust"),
+        # The most trust the last day's forecasts allow, None with too few.
+        "recent_cap": judged.get("recent_cap"),
+        "progress": controller.learning.progress(),
+    }
 
 
 def snapshot(
@@ -139,9 +155,12 @@ def snapshot(
             "outdoor": state.actual_outdoor_temperature,
             "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
             "offset": _first(state.outdoor_temperature_offsets),
-            "power": _first(state.projected_thermal_power),
+            "heat": _first(state.projected_heat),
         },
-        "plan": _plan(state, controller.planning.supply.curve),
+        "plan": _plan(state),
+        # How much the plan saves against one for comfort alone; None
+        # without prices.
+        "savings": state.plan_savings,
         "supply": {
             "entity_id": controller.planning.supply_temperature_entity_id,
             "status": str(controller.planning.supply_status()),
@@ -152,13 +171,9 @@ def snapshot(
             "setpoint_entity_id": controller.planning.heating_setpoint_entity_id,
             "setpoint": controller.planning.heating_setpoint,
         },
-        "model": {
-            "unexplained_heat": state.unexplained_heat,
-            "residual": state.prediction_residual,
-            "learning": state.model_learning,
-        },
-        # Thermal settings fitted to the history; see suggestions.py.
-        "suggested_settings": controller.suggestions.result,
+        # What is known about the house and how far the plan may act; see
+        # learning.py.
+        "learning": learning(controller),
         "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
@@ -295,7 +310,7 @@ def overview(
             "indoor": state.indoor_temperature,
             "outdoor": state.actual_outdoor_temperature,
             "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
-            "power": _first(state.projected_thermal_power),
+            "heat": _first(state.projected_heat),
         },
         "comfort": {
             "target": settings[TARGET_TEMPERATURE],
@@ -307,14 +322,14 @@ def overview(
                 "start": row["start"],
                 "end": row["end"],
                 "indoor": row["indoor"],
-                "power": row["power"],
+                "heat": row["heat"],
                 "simulated_outdoor": row["simulated_outdoor"],
                 # Positive when the heat pump is told it is warmer than it is.
                 "offset": row["offset"],
                 # Only when the plan followed a weather forecast.
                 "outdoor": row["outdoor"],
             }
-            for row in _plan(state, controller.planning.supply.curve)
+            for row in _plan(state)
         ],
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
@@ -383,12 +398,12 @@ async def _async_forward(forward) -> None:
 def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
     """What was measured, told the heat pump and forecast over the last hours."""
     rows = controller.history.rows(time.time(), hours)
-    curve = controller.planning.supply.curve
+    curve = controller.planning.regulator.base_curve
     for row in rows:
-        # What the heat curve gives for what the heat pump was told, to set
-        # the measured supply water against.
+        # What the supply curve gives for what the heat pump was told, to
+        # set the measured supply water against.
         told = row["told"]
-        row["supply_expected"] = None if told is None else heat_curve(*curve, told)
+        row["supply_expected"] = None if told is None else float(curve(told))
     return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
 
 
@@ -397,7 +412,7 @@ def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
         vol.Required("type"): "kompromiss/history",
         vol.Required("entry_id"): str,
         vol.Optional("hours", default=24): vol.All(
-            vol.Coerce(float), vol.Range(min=1, max=48)
+            vol.Coerce(float), vol.Range(min=1, max=RETENTION / 3600)
         ),
     }
 )
@@ -525,13 +540,13 @@ async def _ws_save_sensors(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "kompromiss/clear_learned_heat",
+        vol.Required("type"): "kompromiss/clear_learned",
         vol.Required("entry_id"): str,
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
-async def _ws_clear_learned_heat(
+async def _ws_clear_learned(
     hass: HomeAssistant, connection, msg: dict[str, Any]
 ) -> None:
     controller = _controller(hass, msg["entry_id"])
@@ -539,7 +554,7 @@ async def _ws_clear_learned_heat(
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
 
-    await controller.async_clear_learned_heat()
+    await controller.async_clear_learned()
     connection.send_result(msg["id"])
 
 

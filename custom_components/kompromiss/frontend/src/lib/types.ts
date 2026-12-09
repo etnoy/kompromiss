@@ -21,6 +21,8 @@ export const SettingKind = Schema.Literals([
   "output",
   // A weather entity with an hourly forecast, or an empty string for none.
   "weather",
+  // A number shown as a slider between its minimum and maximum.
+  "slider",
 ]);
 
 export type SettingKind = typeof SettingKind.Type;
@@ -83,14 +85,16 @@ export const PlanStep = Schema.Struct({
   start: Schema.String,
   end: Schema.String,
   indoor: NullableNumber,
-  power: NullableNumber,
+  heat: NullableNumber,
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
   // Forecast outdoor temperature. Absent unless a weather forecast is set up.
   outdoor: Schema.optional(NullableNumber),
-  // Floor slab temperature. Null unless the house has floor heating.
-  floor: Schema.optional(NullableNumber),
-  // Supply water the heat curve gives for the temperature sent.
+  // The radiators' or the floor slab's temperature, as the filter estimates
+  // it. Absent from older versions.
+  emitter: Schema.optional(NullableNumber),
+  // Supply water the plan expects: the learned supply curve for the
+  // temperature sent, or the emitter's temperature while the heat pump idles.
   supply: Schema.optional(NullableNumber),
 });
 
@@ -167,17 +171,95 @@ export const Reported = Schema.Struct({
 
 export type Reported = typeof Reported.Type;
 
-// What the estimator has learned about the house.
-export const ModelCheck = Schema.Struct({
-  // Heat the model does not explain, in W: sun, people, model error.
-  unexplained_heat: NullableNumber,
-  // Measured minus predicted indoor temperature over the last hour.
-  residual: NullableNumber,
-  // False while the heat pump follows neither input, so nothing is learned.
-  learning: Schema.NullOr(Schema.Boolean),
+// How the plans' forecasts did at one lead, against assuming nothing changes.
+// The error is measured minus predicted, so a positive bias means warmer than
+// expected.
+export const Accuracy = Schema.Struct({
+  lead: Schema.Number,
+  count: Schema.Number,
+  bias: NullableNumber,
+  mean_abs: NullableNumber,
+  // The mean error of assuming the reading `lead` hours earlier holds, and
+  // one minus the ratio of the two. Older backends leave them out.
+  no_change_mean_abs: Schema.optional(NullableNumber),
+  skill: Schema.optional(NullableNumber),
 });
 
-export type ModelCheck = typeof ModelCheck.Type;
+export type Accuracy = typeof Accuracy.Type;
+
+// How the house model describes the house.
+export const HouseDescription = Schema.Struct({
+  // How far the room settles per degree of supply water, 0 to 1.
+  supply_gain: Schema.Number,
+  // The two time constants with the supply held, in hours.
+  fast_hours: Schema.Number,
+  slow_hours: Schema.Number,
+});
+
+export type HouseDescription = typeof HouseDescription.Type;
+
+// One fit of the house to its history.
+export const Fit = Schema.Struct({
+  status: Schema.String,
+  fitted_at: Schema.optional(NullableNumber),
+  hours: Schema.optional(Schema.Number),
+  confidence: Schema.optional(Schema.String),
+  model: Schema.optional(HouseDescription),
+  skill: Schema.optional(Schema.Array(Accuracy)),
+  prior_skill: Schema.optional(Schema.Array(Accuracy)),
+});
+
+export type Fit = typeof Fit.Type;
+
+// How far each thing trust needs has come, next to what it needs.
+export const LearningProgress = Schema.Struct({
+  // Hours with indoor and outdoor readings; a fit needs history_needed.
+  history_hours: Schema.Number,
+  history_needed: Schema.Number,
+  // Spread of what the heat pump was told over two days, in K.
+  swing: NullableNumber,
+  swing_needed: Schema.Number,
+  // Six-hour forecasts checked against what was measured, and their skill.
+  forecasts: Schema.Number,
+  forecasts_needed: Schema.Number,
+  skill: NullableNumber,
+  skill_needed: Schema.Number,
+  // When the house is fitted next; null before the timers start.
+  next_fit_at: NullableNumber,
+});
+
+export type LearningProgress = typeof LearningProgress.Type;
+
+// What the plan knows about the house and how far it may act on it.
+export const Learning = Schema.Struct({
+  // Whether the plan uses rates fitted to this house, or still the prior.
+  fitted: Schema.Boolean,
+  model: HouseDescription,
+  supply_curve: Schema.Struct({
+    slope: Schema.Number,
+    intercept: Schema.Number,
+    // What it was fitted to.
+    source: Schema.Literals(["measured", "setpoint", "settings"]),
+  }),
+  // 0 to 1, earned by the plans' forecasts.
+  trust: Schema.Number,
+  // How far the plan may move from the real outdoor temperature, in °C;
+  // null when unlimited.
+  authority: NullableNumber,
+  // Whether the plan adds a slow square wave so the fit has data.
+  probing: Schema.Boolean,
+  filter: Schema.Struct({
+    emitter: NullableNumber,
+    // K/h the room warms from what the model does not explain.
+    disturbance: Schema.Number,
+  }),
+  fit: Schema.NullOr(Fit),
+  // The plans' own forecasts over the last week.
+  accuracy: Schema.NullOr(Schema.Array(Accuracy)),
+  progress: LearningProgress,
+});
+
+export type Learning = typeof Learning.Type;
 
 export const IndoorSensor = Schema.Struct({
   entity_id: Schema.String,
@@ -215,12 +297,15 @@ export const Snapshot = Schema.Struct({
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
     offset: NullableNumber,
-    power: NullableNumber,
+    heat: NullableNumber,
   }),
   plan: Schema.Array(PlanStep),
   supply: Supply,
   reported: Reported,
-  model: ModelCheck,
+  learning: Learning,
+  // How much cheaper the plan is than one for comfort alone, as a share;
+  // null without prices.
+  savings: Schema.optional(NullableNumber),
   readiness: Schema.Array(ReadinessStep),
   prices: Schema.Array(PricePoint),
   price: Schema.Struct({
@@ -266,8 +351,9 @@ export const HistoryRow = Schema.Struct({
   // The temperature the heat pump was told: the plan's, or the real outdoor
   // temperature without a plan or while paused.
   told: NullableNumber,
-  // The heat the model expects for that, in W. There is no heat meter.
-  power: NullableNumber,
+  // The heat the model expects for that, in percent of what holds the target
+  // at the outdoor temperature then. There is no heat meter.
+  heat: NullableNumber,
   // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Schema.Boolean,
@@ -277,7 +363,7 @@ export const HistoryRow = Schema.Struct({
   // The heat pump's reported heating setpoint, averaged over time. Null
   // without a setpoint sensor.
   setpoint: Schema.optional(NullableNumber),
-  // What the heat curve gives for `told`, only from kompromiss/history.
+  // What the supply curve gives for `told`, only from kompromiss/history.
   supply_expected: Schema.optional(NullableNumber),
   // Keyed by lead in hours, as a string.
   predicted: Schema.Record(Schema.String, NullableNumber),
@@ -285,16 +371,14 @@ export const HistoryRow = Schema.Struct({
 
 export type HistoryRow = typeof HistoryRow.Type;
 
-// How far forecasts at one lead were from the measurement. The error is
-// measured minus predicted, so a positive bias means warmer than expected.
-export const Accuracy = Schema.Struct({
-  lead: Schema.Number,
-  count: Schema.Number,
-  bias: NullableNumber,
-  mean_abs: NullableNumber,
-});
+// Home Assistant's recorded states, as history/history_during_period sends
+// them with minimal_response: the state and when it began, in Unix seconds.
+export const RecordedStates = Schema.Record(
+  Schema.String,
+  Schema.Array(Schema.Struct({ s: Schema.String, lu: Schema.Number })),
+);
 
-export type Accuracy = typeof Accuracy.Type;
+export type RecordedStates = typeof RecordedStates.Type;
 
 export const History = Schema.Struct({
   leads: Schema.Array(Schema.Number),
@@ -356,6 +440,12 @@ export interface OutgoingMessage {
   hours?: number;
   // Hours of history kompromiss/overview sends with the plan.
   history_hours?: number;
+  // For Home Assistant's history/history_during_period.
+  start_time?: string;
+  entity_ids?: readonly string[];
+  minimal_response?: boolean;
+  no_attributes?: boolean;
+  significant_changes_only?: boolean;
 }
 
 // The parts of Home Assistant's websocket connection the panel uses. Replies

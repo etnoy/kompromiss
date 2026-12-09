@@ -8,15 +8,18 @@ moment. The history therefore keeps two things:
 - Quarter-hour buckets, aligned to the clock, with the mean of what each
   regulation saw: indoor and outdoor temperature, the temperature the heat
   pump was told, the heat the model says that gives, the price, the outdoor
-  temperature the heat pump says it reads and the estimated floor slab
-  temperature. The supply water temperature and the heat pump's reported
-  heating setpoint are averaged over time instead, since their sensors report
-  far more often, or far less often, than Kompromiss plans. Each bucket also
-  keeps the verdicts of the supply and reported checks, and how the hourly
-  learning of the unexplained heat went, so a learned value that does not
-  move can be explained.
+  temperature the heat pump says it reads, and the filter's estimates of the
+  emitter temperature and the disturbance. The supply water temperature and
+  the heat pump's reported heating setpoint are averaged over time instead,
+  since their sensors report far more often, or far less often, than
+  Kompromiss plans. Each bucket also keeps the verdicts of the supply and
+  reported checks.
 - The first carried-out plan of each bucket, with its projected indoor
   temperatures as far as the longest lead needs.
+
+The buckets reach back a month: that is what the house is learned from (see
+learning.py), and the more of it, the better. Plans are kept a week, enough to
+judge the forecasts.
 
 Plans made while paused are not kept: the heat pump got the real outdoor
 temperature, not the plan, so their forecasts say nothing about the model.
@@ -42,7 +45,9 @@ _LOGGER: Final = logging.getLogger(__name__)
 # One bucket per quarter hour, the same resolution as the plan and the prices.
 BUCKET: Final = 900
 # How far back the history reaches.
-RETENTION: Final = 48 * 3600
+RETENTION: Final = 30 * 24 * 3600
+# How far back carried-out plans are kept, to judge their forecasts.
+PLAN_RETENTION: Final = 7 * 24 * 3600
 # Lead times, in hours, that forecasts are compared at.
 LEADS: Final = (1, 3, 6)
 LONGEST_LEAD: Final = max(LEADS) * 3600
@@ -50,7 +55,16 @@ LONGEST_LEAD: Final = max(LEADS) * 3600
 SAVE_DELAY: Final = 300
 STORAGE_VERSION: Final = 1
 # The averaged quantities, in the order rows list them.
-_MEANS: Final = ("indoor", "outdoor", "told", "power", "price", "reported", "floor")
+_MEANS: Final = (
+    "indoor",
+    "outdoor",
+    "told",
+    "heat",
+    "price",
+    "reported",
+    "emitter",
+    "disturbance",
+)
 # Averaged over time: [sum of value times seconds, seconds].
 _SUPPLY: Final = "supply"
 _SETPOINT: Final = "setpoint"
@@ -67,14 +81,17 @@ class Sample:
     outdoor: float | None
     # The temperature the heat pump was told.
     told: float | None
-    # The heat the model expects for that, in W.
-    power: float | None
+    # The heat the model expects for that, in percent of what holds the
+    # target at the outdoor temperature then.
+    heat: float | None
     price: float | None
     paused: bool
     # The outdoor temperature the heat pump says it reads.
     reported: float | None = None
-    # The model's floor slab temperature, only with floor heating.
-    floor: float | None = None
+    # The filter's estimate of the emitter (radiators or floor slab).
+    emitter: float | None = None
+    # The filter's estimate of the disturbance, in K/h.
+    disturbance: float | None = None
     # Verdicts of the supply and reported checks.
     supply_status: str | None = None
     reported_status: str | None = None
@@ -100,7 +117,7 @@ def _mean(pair: list[float] | None) -> float | None:
 
 
 class PlanHistory:
-    """The last two days of measurements, inputs and forecasts."""
+    """The last month of measurements and inputs, and a week of forecasts."""
 
     def __init__(self, store: Store | None = None) -> None:
         self._store = store
@@ -149,17 +166,6 @@ class PlanHistory:
             for name in _STATUSES:
                 if name in values:
                     bucket[name] = [str(status) for status in values[name]]
-            if "learned" in values:
-                bucket["learned"] = bool(values["learned"])
-            if "update" in values:
-                update = values["update"]
-                bucket["update"] = _update(
-                    update["from"],
-                    update["at"],
-                    update["learned"],
-                    update.get("residual"),
-                    update.get("unexplained_heat"),
-                )
             buckets[int(start)] = bucket
         plans = [
             (float(made_at), float(step), [float(value) for value in indoor])
@@ -213,36 +219,6 @@ class PlanHistory:
         if self._store is not None:
             self._store.async_delay_save(self._serialize, SAVE_DELAY)
 
-    def record_learning(  # pylint: disable=too-many-arguments
-        self,
-        start: float,
-        end: float,
-        *,
-        learned: bool,
-        residual: float | None,
-        unexplained_heat: float | None,
-    ) -> None:
-        """Note that the estimator closed the window from `start` to `end`.
-
-        Every bucket the window touched is marked learned from or not; a
-        bucket two windows touched counts as learned only if both were. The
-        bucket the window ended in keeps the residual and the unexplained heat
-        after the update. Noting the same window again changes nothing.
-        """
-        last = self._buckets.get(_bucket(end), {}).get("update")
-        if last is not None and last["at"] == end:
-            return
-        since = max(_bucket(start), _bucket(end - RETENTION))
-        while since < end:
-            bucket = self._buckets.setdefault(since, {"paused": False})
-            bucket["learned"] = bucket.get("learned", True) and learned
-            since += BUCKET
-        self._buckets.setdefault(_bucket(end), {"paused": False})["update"] = _update(
-            start, end, learned, residual, unexplained_heat
-        )
-        if self._store is not None:
-            self._store.async_delay_save(self._serialize, SAVE_DELAY)
-
     def record_supply(self, now: float, value: float | None) -> None:
         """Note a supply water reading. It holds until the next one.
 
@@ -284,8 +260,8 @@ class PlanHistory:
         oldest = _bucket(now - RETENTION)
         for start in [start for start in self._buckets if start < oldest]:
             del self._buckets[start]
-        # Plans are kept a lead longer than the buckets they forecast.
-        keep_from = oldest - LONGEST_LEAD - BUCKET
+        # Plans are kept a lead longer than the forecasts that are judged.
+        keep_from = _bucket(now - PLAN_RETENTION) - LONGEST_LEAD - BUCKET
         self._plans = [plan for plan in self._plans if plan[0] >= keep_from]
 
     def predicted(self, at: float, lead: float) -> float | None:
@@ -337,10 +313,6 @@ class PlanHistory:
                 for name in _STATUSES:
                     row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))
-                update = bucket.get("update") or {}
-                row["learned"] = bucket.get("learned")
-                row["residual"] = update.get("residual")
-                row["unexplained_heat"] = update.get("unexplained_heat")
                 row["predicted"] = {
                     str(lead): self.predicted(middle, lead * 3600) for lead in LEADS
                 }
@@ -348,80 +320,69 @@ class PlanHistory:
             start += BUCKET
         return rows
 
-    def learning(self, now: float, hours: float) -> list[dict[str, Any]]:
-        """Each window the estimator closed over the last `hours`, oldest first.
+    def columns(self, now: float) -> dict[str, Any]:
+        """The whole history as one list per quantity, oldest first.
 
-        With the check verdicts seen while it was open, so a window that was
-        not learned from shows why.
+        Much smaller than rows, so the diagnostics can carry a month of it
+        for replaying the learning elsewhere (scripts/replay.py). Leaves out
+        the forecasts and check verdicts.
         """
-        oldest = _bucket(now - min(hours * 3600, RETENTION))
-        result = []
-        for start in sorted(self._buckets):
-            update = self._buckets[start].get("update")
-            if start < oldest or update is None:
-                continue
-            touched = [
-                self._buckets[since]
-                for since in sorted(self._buckets)
-                if since < update["at"] and since + BUCKET > update["from"]
-            ]
-            entry: dict[str, Any] = {
-                "from": _iso(update["from"]),
-                "to": _iso(update["at"]),
-                "learned": update["learned"],
-                "residual": update["residual"],
-                "unexplained_heat": update["unexplained_heat"],
-            }
-            for name in _STATUSES:
-                seen: list[str] = []
-                for bucket in touched:
-                    seen += [s for s in bucket.get(name, []) if s not in seen]
-                entry[name] = seen or None
-            entry["paused"] = any(bucket.get("paused") for bucket in touched)
-            result.append(entry)
-        return result
-
-
-def _update(
-    start: float,
-    end: float,
-    learned: bool,
-    residual: float | None,
-    unexplained_heat: float | None,
-) -> dict[str, Any]:
-    """One closed estimator window, as kept in the bucket it ended in."""
-    return {
-        "from": float(start),
-        "at": float(end),
-        "learned": bool(learned),
-        "residual": None if residual is None else float(residual),
-        "unexplained_heat": (
-            None if unexplained_heat is None else float(unexplained_heat)
-        ),
-    }
+        rows = self.rows(now, RETENTION / 3600)
+        names = (*_MEANS, *_HELD)
+        return {
+            "start": rows[0]["start"] if rows else None,
+            "step": BUCKET,
+            "paused": [row["paused"] for row in rows],
+            **{
+                name: [
+                    None if row[name] is None else round(row[name], 3) for row in rows
+                ]
+                for name in names
+            },
+        }
 
 
 def accuracy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """How far the forecasts at each lead were from what was measured.
 
     The error is measured minus predicted, so a positive bias means the house
-    ended up warmer than the plan expected.
+    ended up warmer than the plan expected. Each forecast is also compared
+    with assuming nothing changes: the reading `lead` hours earlier. Skill is
+    one minus the ratio of the two mean errors, so 0 is no better than that
+    and 1 is perfect. A slow house barely moves in an hour, which makes no
+    change hard to beat, so skill says more than the error alone.
+
+    `rows` must be consecutive quarter hours, as PlanHistory.rows gives.
     """
     result = []
     for lead in LEADS:
-        errors = [
-            row["indoor"] - row["predicted"][str(lead)]
-            for row in rows
-            if row["indoor"] is not None and row["predicted"][str(lead)] is not None
-        ]
+        steps = round(lead * 3600 / BUCKET)
+        errors = []
+        # Forecast and no-change errors for the rows that have both, so skill
+        # compares the two on the same hours.
+        paired = []
+        for index, row in enumerate(rows):
+            predicted = row["predicted"][str(lead)]
+            if row["indoor"] is None or predicted is None:
+                continue
+            errors.append(row["indoor"] - predicted)
+            earlier = rows[index - steps]["indoor"] if index >= steps else None
+            if earlier is not None:
+                paired.append((abs(errors[-1]), abs(row["indoor"] - earlier)))
+        forecast = sum(a for a, _ in paired) / len(paired) if paired else None
+        no_change = sum(b for _, b in paired) / len(paired) if paired else None
         result.append(
             {
                 "lead": lead,
                 "count": len(errors),
                 "bias": sum(errors) / len(errors) if errors else None,
                 "mean_abs": (
-                    sum(abs(error) for error in errors) / len(errors)
-                    if errors
+                    sum(abs(e) for e in errors) / len(errors) if errors else None
+                ),
+                "no_change_mean_abs": no_change,
+                "skill": (
+                    1.0 - forecast / no_change
+                    if forecast is not None and no_change
                     else None
                 ),
             }

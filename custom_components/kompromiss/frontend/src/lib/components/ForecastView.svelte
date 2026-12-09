@@ -4,19 +4,28 @@
   import ForecastTable from "./ForecastTable.svelte";
   import IndoorVote from "./IndoorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
-  import { adjustment } from "../chart.js";
   import {
     formatClock,
     formatCountdown,
     formatNumber,
-    formatPower,
+    formatHeat,
     formatSigned,
     formatTemperature,
   } from "../format.js";
   import type { MessageKey, Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
-  import type { History, Snapshot, SupplyStatus } from "../types.js";
-  import { forecastTrend } from "../weather.js";
+  import {
+    checksHoursLeft,
+    historyHoursLeft,
+    learningSteps,
+  } from "../learning.js";
+  import { recordedPoints } from "../chart.js";
+  import type {
+    History,
+    RecordedStates,
+    Snapshot,
+    SupplyStatus,
+  } from "../types.js";
 
   let {
     snapshot,
@@ -73,6 +82,10 @@
   let history = $state<History | null>(null);
   let historyError = $state<string | null>(null);
 
+  // The supply and setpoint sensors as Home Assistant recorded them, finer
+  // than the history's quarter hours. Null without a recorder.
+  let recorded = $state<RecordedStates | null>(null);
+
   function choosePast(hours: number) {
     pastHours = hours;
     remember("kompromiss.past", hours);
@@ -94,6 +107,7 @@
     if (entryId !== loadedEntry) {
       history = null;
       historyError = null;
+      recorded = null;
       loadedAt = 0;
     }
 
@@ -108,7 +122,35 @@
     return () => clearTimeout(timer);
   });
 
+  async function loadRecorded(entryId: string, entityIds: string[]) {
+    try {
+      const reply =
+        entityIds.length > 0
+          ? await session.recorded(
+              entityIds,
+              new Date(Date.now() - HISTORY_HOURS * 3_600_000),
+            )
+          : null;
+
+      if (loadedEntry === entryId) {
+        recorded = reply;
+      }
+    } catch {
+      // Without the recorder the chart draws the quarter hours.
+      if (loadedEntry === entryId) {
+        recorded = null;
+      }
+    }
+  }
+
   async function loadHistory(entryId: string) {
+    void loadRecorded(
+      entryId,
+      [supply.entity_id, supply.setpoint_entity_id ?? null].filter(
+        (entityId): entityId is string => entityId !== null,
+      ),
+    );
+
     try {
       const reply = await session.history(entryId, HISTORY_HOURS);
 
@@ -145,11 +187,22 @@
       return t("accuracy_collecting", { lead });
     }
 
-    const sentence = t("accuracy", {
+    const measured = t("accuracy", {
       hours: HISTORY_HOURS,
       lead,
       error: formatTemperature(accuracy.mean_abs, locale),
     });
+
+    // Against assuming the temperature stays where it was, which is hard to
+    // beat in a slow house.
+    const still = accuracy.no_change_mean_abs;
+
+    const sentence =
+      still === null || still === undefined
+        ? measured
+        : `${measured} ${t("accuracy_no_change", {
+            still: formatTemperature(still, locale),
+          })}`;
 
     // A lean smaller than a sensor's resolution is not worth a sentence.
     if (Math.abs(accuracy.bias) < 0.05) {
@@ -203,7 +256,7 @@
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
   }
 
-  // The value sent to the heat pump wears the colour of the adjustment panel.
+  // The adjustment wears the colour of the adjustment panel.
   const sentMark = $derived.by(() => {
     if (heroKey === "hero_colder") {
       return "more";
@@ -213,7 +266,9 @@
   });
 
   const supply = $derived(snapshot.supply);
-  const unexplained = $derived(snapshot.model.unexplained_heat);
+
+  // K/h the room warms from what the model does not explain.
+  const disturbance = $derived(snapshot.learning.filter.disturbance);
 
   // Statuses that need explaining: the heat pump is not, or not yet, doing
   // what it is sent.
@@ -312,42 +367,64 @@
       : null,
   );
 
-  // Where the weather is heading, when the plan follows a forecast.
-  const trend = $derived(forecastTrend(snapshot.plan));
-
-  const trendParts = $derived(trend ? parts(t(`forecast_${trend.kind}`)) : []);
-
-  const planHours = $derived(
-    Math.round(
-      (Date.parse(snapshot.plan.at(-1)?.end ?? "") -
-        Date.parse(snapshot.plan[0]?.start ?? "")) /
-        3_600_000,
-    ),
-  );
-
   const heroParts = $derived(parts(t(heroKey)));
-  const indoorParts = $derived(parts(t("hero_indoor")));
+
+  // What trust waits for now, in a few words; null at full trust.
+  const learningFact = $derived.by(() => {
+    const learning = snapshot.learning;
+
+    if (learning.authority === null) {
+      return null;
+    }
+
+    const waiting = learningSteps(learning).find(
+      (item) => item.phase !== "done",
+    );
+
+    switch (waiting?.step) {
+      case "history": {
+        return t("learning_short_history", {
+          left: formatNumber(historyHoursLeft(learning), locale, 0),
+        });
+      }
+
+      case "variation": {
+        return t("learning_short_variation");
+      }
+
+      case "fit": {
+        const at = learning.progress.next_fit_at;
+
+        if (at !== null) {
+          return t("learning_short_fit", {
+            time: formatClock(at * 1000, locale, hour12),
+          });
+        }
+
+        break;
+      }
+
+      case "forecasts": {
+        return t("learning_short_forecasts", {
+          left: formatNumber(checksHoursLeft(learning), locale, 0),
+        });
+      }
+
+      default: {
+        break;
+      }
+    }
+
+    return t("learning_short_trust", {
+      trust: formatNumber(learning.trust * 100, locale, 0),
+    });
+  });
 
   const values = $derived<Record<string, { text: string; mark: string }>>({
-    "{sent}": {
-      text: formatTemperature(now.simulated_outdoor, locale),
+    "{offset}": {
+      text: formatTemperature(Math.abs(now.offset ?? 0), locale),
       mark: sentMark,
     },
-    "{actual}": {
-      text: formatTemperature(now.outdoor, locale),
-      mark: "measured",
-    },
-    "{indoor}": { text: formatTemperature(now.indoor, locale), mark: "indoor" },
-    "{target}": { text: formatTemperature(target, locale), mark: "" },
-    "{forecast}": {
-      text: formatTemperature(trend?.value ?? null, locale),
-      mark: "outdoor",
-    },
-    "{time}": {
-      text: trend ? formatClock(trend.start, locale, hour12) : "",
-      mark: "",
-    },
-    "{hours}": { text: String(planHours), mark: "" },
   });
 </script>
 
@@ -368,20 +445,16 @@
 {#if hasPlan}
   <section class="kmp-hero" aria-live="polite">
     <p>{@render sentence(heroParts)}</p>
-    <p>{@render sentence(indoorParts)}</p>
-    {#if trend && !paused}
-      <p>{@render sentence(trendParts)}</p>
-    {/if}
   </section>
 
   <dl class="kmp-facts">
     <div>
-      <dt>{t("fact_change")}</dt>
-      <dd>{formatSigned(adjustment(now.offset), locale)}&nbsp;°C</dd>
+      <dt>{t("fact_outdoor")}</dt>
+      <dd>{formatTemperature(now.outdoor, locale)}</dd>
     </div>
     <div>
-      <dt>{t("fact_power")}</dt>
-      <dd>{formatPower(now.power, locale)}</dd>
+      <dt>{t("fact_heat")}</dt>
+      <dd>{formatHeat(now.heat, locale)}</dd>
     </div>
     <div>
       <dt>{t("fact_output")}</dt>
@@ -405,10 +478,20 @@
         <dd>{t(`supply_${supply.status}`)}</dd>
       </div>
     {/if}
-    {#if unexplained !== null}
+    <div>
+      <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
+      <dd>{formatSigned(disturbance, locale)}&nbsp;°C/h</dd>
+    </div>
+    {#if learningFact}
       <div>
-        <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
-        <dd>{formatSigned(unexplained / 1000, locale)}&nbsp;kW</dd>
+        <dt title={t("fact_learning_help")}>{t("fact_learning")}</dt>
+        <dd>{learningFact}</dd>
+      </div>
+    {/if}
+    {#if snapshot.savings !== null && snapshot.savings !== undefined}
+      <div>
+        <dt title={t("fact_savings_help")}>{t("fact_savings")}</dt>
+        <dd>{formatNumber(snapshot.savings * 100, locale, 0)}&nbsp;%</dd>
       </div>
     {/if}
     <p class="kmp-solved">
@@ -421,7 +504,7 @@
         {t("fact_not_solved")}
       {/if}
       {#if nextPlan}
-        <span class="kmp-next" title={t("fact_next_help")}>{nextPlan}</span>
+        <span class="kmp-next">{nextPlan}</span>
       {/if}
     </p>
   </dl>
@@ -435,8 +518,8 @@
   {#if supplyNote}
     <p class="kmp-check" role="status">{supplyNote}</p>
   {/if}
-  {#if snapshot.model.learning === false && !supplyNote}
-    <p class="kmp-check" role="status">{t("model_paused")}</p>
+  {#if snapshot.learning.probing}
+    <p class="kmp-check" role="status">{t("learning_probing")}</p>
   {/if}
   {#if snapshot.price.enabled && snapshot.price.followed === false}
     <p class="kmp-check" role="status">{t("prices_missing_plan")}</p>
@@ -451,6 +534,14 @@
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
     supplyNow={supply.measured}
+    recordedSupply={recordedPoints(
+      supply.entity_id === null ? undefined : recorded?.[supply.entity_id],
+    )}
+    recordedSetpoint={recordedPoints(
+      supply.setpoint_entity_id
+        ? recorded?.[supply.setpoint_entity_id]
+        : undefined,
+    )}
     {target}
     {minimum}
     {maximum}
@@ -507,7 +598,6 @@
       {:else if accuracyText}
         <p class="kmp-accuracy">
           {accuracyText}
-          <small>{t("accuracy_help")}</small>
         </p>
       {/if}
     {/snippet}

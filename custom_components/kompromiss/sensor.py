@@ -47,7 +47,7 @@ async def async_setup_entry(
         ActualOutdoorTemperatureSensor(config_entry, device.id),
         IndoorTemperatureSensor(config_entry, device.id, controller),
         ProjectedIndoorTemperatureSensor(config_entry, device.id, controller),
-        ProjectedThermalPowerSensor(config_entry, device.id, controller),
+        ProjectedHeatSensor(config_entry, device.id, controller),
         TemperatureOffsetSensor(config_entry, device.id, controller),
         MPCComputationTimeSensor(config_entry, device.id, controller),
         StatusSensor(config_entry, device.id, controller),
@@ -265,15 +265,19 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
         return "projected_indoor_temperature"
 
 
-class ProjectedThermalPowerSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for the MPC-projected thermal power trajectory."""
+class ProjectedHeatSensor(_ControllerBoundSensor):
+    """Diagnostic sensor for the heat the plan expects, step by step.
 
-    _attr_device_class = SensorDeviceClass.POWER
+    In percent of what holds the target at today's outdoor temperature: the
+    house model has no watts, so this is how hard the heat pump works
+    compared with keeping things as they are.
+    """
+
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "W"
+    _attr_native_unit_of_measurement = "%"
     _attr_has_entity_name = True
-    _attr_name = "Projected Thermal Power"
-    _attr_unique_id = "kompromiss_projected_thermal_power"
+    _attr_name = "Projected Heat"
+    _attr_unique_id = "kompromiss_projected_heat"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
@@ -284,29 +288,25 @@ class ProjectedThermalPowerSensor(_ControllerBoundSensor):
     ):
         super().__init__(config_entry, device_id, controller)
         self._extract_value = lambda s: (
-            s.projected_thermal_power[0]["temperature"]
-            if s.projected_thermal_power
-            else None
+            s.projected_heat[0]["temperature"] if s.projected_heat else None
         )
 
         self._data: list[dict[str, any]] | None = None
 
     def _on_update(self, state: ControllerState) -> None:
         """Store full projection and extract next step value."""
-        if not state.projected_thermal_power:
+        if not state.projected_heat:
             self._native_value = None
             self.schedule_update_ha_state()
             return
 
-        self._native_value = state.projected_thermal_power[0]["temperature"]
-
-        self._data = state.projected_thermal_power
-
+        self._native_value = state.projected_heat[0]["temperature"]
+        self._data = state.projected_heat
         self.schedule_update_ha_state()
 
     @property
     def extra_state_attributes(self) -> dict[str, any] | None:
-        """Return all projected thermal power values as attributes."""
+        """Return all projected heat values as attributes."""
         if not self._data:
             return None
 
@@ -314,7 +314,7 @@ class ProjectedThermalPowerSensor(_ControllerBoundSensor):
 
     @property
     def translation_key(self) -> str:
-        return "projected_thermal_power"
+        return "projected_heat"
 
 
 class TemperatureOffsetSensor(_ControllerBoundSensor):
