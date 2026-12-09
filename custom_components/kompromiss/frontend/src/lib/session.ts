@@ -20,6 +20,7 @@ import { get, writable, type Writable } from "svelte/store";
 import {
   EntrySummary,
   History,
+  RecordedStates,
   SaveResult,
   SaveSensorsResult,
   Snapshot,
@@ -371,6 +372,31 @@ export class PanelSession {
               connection,
               { type: "kompromiss/history", entry_id: entryId, hours },
               History,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+
+  // What Home Assistant recorded for these entities since `start`, every
+  // change, without attributes.
+  recorded(entityIds: readonly string[], start: Date) {
+    const connection = this.connection;
+
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              {
+                type: "history/history_during_period",
+                start_time: start.toISOString(),
+                entity_ids: entityIds,
+                minimal_response: true,
+                no_attributes: true,
+                significant_changes_only: false,
+              },
+              RecordedStates,
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

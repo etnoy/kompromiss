@@ -371,6 +371,15 @@ export const HistoryRow = Schema.Struct({
 
 export type HistoryRow = typeof HistoryRow.Type;
 
+// Home Assistant's recorded states, as history/history_during_period sends
+// them with minimal_response: the state and when it began, in Unix seconds.
+export const RecordedStates = Schema.Record(
+  Schema.String,
+  Schema.Array(Schema.Struct({ s: Schema.String, lu: Schema.Number })),
+);
+
+export type RecordedStates = typeof RecordedStates.Type;
+
 export const History = Schema.Struct({
   leads: Schema.Array(Schema.Number),
   rows: Schema.Array(HistoryRow),
@@ -431,6 +440,12 @@ export interface OutgoingMessage {
   hours?: number;
   // Hours of history kompromiss/overview sends with the plan.
   history_hours?: number;
+  // For Home Assistant's history/history_during_period.
+  start_time?: string;
+  entity_ids?: readonly string[];
+  minimal_response?: boolean;
+  no_attributes?: boolean;
+  significant_changes_only?: boolean;
 }
 
 // The parts of Home Assistant's websocket connection the panel uses. Replies

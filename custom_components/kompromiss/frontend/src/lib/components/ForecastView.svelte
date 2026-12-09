@@ -19,7 +19,13 @@
     historyHoursLeft,
     learningSteps,
   } from "../learning.js";
-  import type { History, Snapshot, SupplyStatus } from "../types.js";
+  import { recordedPoints } from "../chart.js";
+  import type {
+    History,
+    RecordedStates,
+    Snapshot,
+    SupplyStatus,
+  } from "../types.js";
 
   let {
     snapshot,
@@ -76,6 +82,10 @@
   let history = $state<History | null>(null);
   let historyError = $state<string | null>(null);
 
+  // The supply and setpoint sensors as Home Assistant recorded them, finer
+  // than the history's quarter hours. Null without a recorder.
+  let recorded = $state<RecordedStates | null>(null);
+
   function choosePast(hours: number) {
     pastHours = hours;
     remember("kompromiss.past", hours);
@@ -97,6 +107,7 @@
     if (entryId !== loadedEntry) {
       history = null;
       historyError = null;
+      recorded = null;
       loadedAt = 0;
     }
 
@@ -111,7 +122,35 @@
     return () => clearTimeout(timer);
   });
 
+  async function loadRecorded(entryId: string, entityIds: string[]) {
+    try {
+      const reply =
+        entityIds.length > 0
+          ? await session.recorded(
+              entityIds,
+              new Date(Date.now() - HISTORY_HOURS * 3_600_000),
+            )
+          : null;
+
+      if (loadedEntry === entryId) {
+        recorded = reply;
+      }
+    } catch {
+      // Without the recorder the chart draws the quarter hours.
+      if (loadedEntry === entryId) {
+        recorded = null;
+      }
+    }
+  }
+
   async function loadHistory(entryId: string) {
+    void loadRecorded(
+      entryId,
+      [supply.entity_id, supply.setpoint_entity_id ?? null].filter(
+        (entityId): entityId is string => entityId !== null,
+      ),
+    );
+
     try {
       const reply = await session.history(entryId, HISTORY_HOURS);
 
@@ -495,6 +534,14 @@
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
     supplyNow={supply.measured}
+    recordedSupply={recordedPoints(
+      supply.entity_id === null ? undefined : recorded?.[supply.entity_id],
+    )}
+    recordedSetpoint={recordedPoints(
+      supply.setpoint_entity_id
+        ? recorded?.[supply.setpoint_entity_id]
+        : undefined,
+    )}
     {target}
     {minimum}
     {maximum}

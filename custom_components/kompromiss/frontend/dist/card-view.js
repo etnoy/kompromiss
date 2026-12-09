@@ -13659,6 +13659,10 @@ var HistoryRow = Struct({
   // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });
+var RecordedStates = Record(
+  String5,
+  ArraySchema(Struct({ s: String5, lu: Number4 })),
+);
 var History = Struct({
   leads: ArraySchema(Number4),
   rows: ArraySchema(HistoryRow),

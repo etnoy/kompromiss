@@ -9,6 +9,7 @@
     linePath,
     niceDomain,
     priceSegments,
+    recordedSegments,
     segmentAt,
     segments,
     stepArea,
@@ -16,6 +17,7 @@
     tickDigits,
     timeline,
     timeWeightedMean,
+    type RecordedPoint,
     type Segment,
     type TimelineStep,
   } from "../chart.js";
@@ -38,6 +40,8 @@
     priceEnabled,
     currency,
     supplyNow = null,
+    recordedSupply = [],
+    recordedSetpoint = [],
     target,
     minimum,
     maximum,
@@ -59,6 +63,10 @@
     currency: string | null;
     // The supply water measured now, where the planned supply starts.
     supplyNow?: number | null;
+    // Every reading Home Assistant recorded of the supply and setpoint
+    // sensors. Without them the quarter hours' means are drawn.
+    recordedSupply?: readonly RecordedPoint[];
+    recordedSetpoint?: readonly RecordedPoint[];
     target: number;
     minimum: number;
     maximum: number;
@@ -164,13 +172,24 @@
     ),
   ]);
 
+  // The past at the sensors' own resolution where Home Assistant recorded
+  // it, in minutes; otherwise in quarter hours.
+  function pastSupply(
+    recorded: readonly RecordedPoint[],
+    pick: (step: TimelineStep) => number | null,
+  ) {
+    return hasPast && recorded.length > 0
+      ? recordedSegments(recorded, start, now)
+      : segments(steps, (step) => (step.past ? pick(step) : null));
+  }
+
   const measuredSupply = $derived(
-    segments(steps, (step) => (step.past ? step.supply_measured : null)),
+    pastSupply(recordedSupply, (step) => step.supply_measured),
   );
 
   // What the heat pump reported it aimed for before now, with that sensor.
   const setpointSupply = $derived(
-    segments(steps, (step) => (step.past ? step.supply_setpoint : null)),
+    pastSupply(recordedSetpoint, (step) => step.supply_setpoint),
   );
 
   const price = $derived([

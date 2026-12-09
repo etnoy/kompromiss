@@ -8,6 +8,8 @@ import {
   niceDomain,
   niceStep,
   priceSegments,
+  recordedPoints,
+  recordedSegments,
   segmentAt,
   stepArea,
   stepPath,
@@ -263,4 +265,62 @@ void test("the average price weighs each price by how long it lasts", () => {
 void test("without prices there is no average", () => {
   assert.equal(timeWeightedMean([]), null);
   assert.equal(timeWeightedMean([{ start: 0, end: 1, value: null }]), null);
+});
+
+const MINUTE = 60_000;
+
+void test("recorded states become numbers, and the rest gaps", () => {
+  assert.deepEqual(
+    recordedPoints([
+      { s: "31.5", lu: 60 },
+      { s: "unavailable", lu: 120 },
+      { s: "", lu: 180 },
+    ]),
+    [
+      { time: 60 * 1000, value: 31.5 },
+      { time: 120 * 1000, value: null },
+      { time: 180 * 1000, value: null },
+    ],
+  );
+  assert.deepEqual(recordedPoints(undefined), []);
+});
+
+void test("recorded states are averaged over each minute by how long they held", () => {
+  const points = [
+    // Held from before the window.
+    { time: -5 * MINUTE, value: 30 },
+    { time: 1.5 * MINUTE, value: 40 },
+    { time: 3 * MINUTE, value: 35 },
+  ];
+
+  const minutes = recordedSegments(points, 0, 4 * MINUTE);
+
+  assert.deepEqual(
+    minutes.map((minute) => minute.value),
+    [30, 35, 40, 35],
+  );
+  assert.equal(minutes[0]!.start, 0);
+  assert.equal(minutes.at(-1)!.end, 4 * MINUTE);
+});
+
+void test("a recorded sensor that is mostly unavailable breaks the line", () => {
+  const points = [
+    { time: 0, value: 30 },
+    { time: 0.2 * MINUTE, value: null },
+    { time: 1.9 * MINUTE, value: 32 },
+  ];
+
+  assert.deepEqual(
+    recordedSegments(points, 0, 3 * MINUTE).map((minute) => minute.value),
+    [null, null, 32],
+  );
+});
+
+void test("before the first recorded state there is nothing to draw", () => {
+  assert.deepEqual(
+    recordedSegments([{ time: 2 * MINUTE, value: 30 }], 0, 3 * MINUTE).map(
+      (minute) => minute.value,
+    ),
+    [null, null, 30],
+  );
 });

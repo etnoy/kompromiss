@@ -305,6 +305,12 @@ export const HistoryRow = Schema.Struct({
   // Keyed by lead in hours, as a string.
   predicted: Schema.Record(Schema.String, NullableNumber),
 });
+// Home Assistant's recorded states, as history/history_during_period sends
+// them with minimal_response: the state and when it began, in Unix seconds.
+export const RecordedStates = Schema.Record(
+  Schema.String,
+  Schema.Array(Schema.Struct({ s: Schema.String, lu: Schema.Number })),
+);
 export const History = Schema.Struct({
   leads: Schema.Array(Schema.Number),
   rows: Schema.Array(HistoryRow),

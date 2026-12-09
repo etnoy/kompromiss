@@ -10315,6 +10315,51 @@ function segments(plan, pick) {
     value: pick(step),
   }));
 }
+var MINUTE = 6e4;
+function recordedPoints(states) {
+  return (states ?? []).map(({ s, lu }) => {
+    const value = Number(s);
+    return {
+      time: lu * 1e3,
+      value: s.trim() !== "" && Number.isFinite(value) ? value : null,
+    };
+  });
+}
+function recordedSegments(points, from, until, width = MINUTE) {
+  const result2 = [];
+  let index2 = 0;
+  for (
+    let slot2 = Math.floor(from / width) * width;
+    slot2 < until;
+    slot2 += width
+  ) {
+    const start = Math.max(slot2, from);
+    const end = Math.min(slot2 + width, until);
+    while (index2 + 1 < points.length && points[index2 + 1].time <= start) {
+      index2++;
+    }
+    let sum2 = 0;
+    let covered = 0;
+    for (let at = index2; at < points.length && points[at].time < end; at++) {
+      const point = points[at];
+      const held =
+        Math.min(points[at + 1]?.time ?? until, end) -
+        Math.max(point.time, start);
+      if (point.value === null || held <= 0) {
+        continue;
+      }
+      sum2 += point.value * held;
+      covered += held;
+    }
+    result2.push({
+      start,
+      end,
+      value:
+        covered > 0 && covered >= (end - start) / 2 ? sum2 / covered : null,
+    });
+  }
+  return result2;
+}
 function priceSegments(prices, windowStart, windowEnd) {
   const result2 = [];
   for (const [index2, point] of prices.entries()) {
@@ -10765,7 +10810,9 @@ function ForecastChart($$anchor, $$props) {
   let history = prop($$props, "history", 19, () => []),
     lead = prop($$props, "lead", 3, 3),
     pastHours = prop($$props, "pastHours", 3, 0),
-    supplyNow = prop($$props, "supplyNow", 3, null);
+    supplyNow = prop($$props, "supplyNow", 3, null),
+    recordedSupply = prop($$props, "recordedSupply", 19, () => []),
+    recordedSetpoint = prop($$props, "recordedSetpoint", 19, () => []);
   const GUTTER = 48;
   const RIGHT = 8;
   const TALL = 128;
@@ -10843,11 +10890,16 @@ function ForecastChart($$anchor, $$props) {
       (step) => step.supply ?? null,
     ),
   ]);
+  function pastSupply(recorded, pick) {
+    return get(hasPast) && recorded.length > 0
+      ? recordedSegments(recorded, get(start), get(now))
+      : segments(get(steps), (step) => (step.past ? pick(step) : null));
+  }
   const measuredSupply = user_derived(() =>
-    segments(get(steps), (step) => (step.past ? step.supply_measured : null)),
+    pastSupply(recordedSupply(), (step) => step.supply_measured),
   );
   const setpointSupply = user_derived(() =>
-    segments(get(steps), (step) => (step.past ? step.supply_setpoint : null)),
+    pastSupply(recordedSetpoint(), (step) => step.supply_setpoint),
   );
   const price = user_derived(() => [
     ...segments(
@@ -13267,6 +13319,7 @@ function ForecastView($$anchor, $$props) {
   let lead = state(proxy(remembered("kompromiss.lead", LEAD_CHOICES, 3)));
   let history = state(null);
   let historyError = state(null);
+  let recorded = state(null);
   function choosePast(hours) {
     set(pastHours, hours, true);
     remember("kompromiss.past", hours);
@@ -13283,6 +13336,7 @@ function ForecastView($$anchor, $$props) {
     if (entryId !== loadedEntry) {
       set(history, null);
       set(historyError, null);
+      set(recorded, null);
       loadedAt = 0;
     }
     const wait2 = Math.max(0, loadedAt + REFRESH - Date.now());
@@ -13293,7 +13347,31 @@ function ForecastView($$anchor, $$props) {
     }, wait2);
     return () => clearTimeout(timer);
   });
+  async function loadRecorded(entryId, entityIds) {
+    try {
+      const reply =
+        entityIds.length > 0
+          ? await $$props.session.recorded(
+              entityIds,
+              new Date(Date.now() - HISTORY_HOURS * 36e5),
+            )
+          : null;
+      if (loadedEntry === entryId) {
+        set(recorded, reply, true);
+      }
+    } catch {
+      if (loadedEntry === entryId) {
+        set(recorded, null);
+      }
+    }
+  }
   async function loadHistory(entryId) {
+    void loadRecorded(
+      entryId,
+      [get(supply).entity_id, get(supply).setpoint_entity_id ?? null].filter(
+        (entityId) => entityId !== null,
+      ),
+    );
     try {
       const reply = await $$props.session.history(entryId, HISTORY_HOURS);
       if (loadedEntry !== entryId) {
@@ -13848,11 +13926,11 @@ function ForecastView($$anchor, $$props) {
           reset(div_11);
           reset(div_8);
           template_effect(
-            ($02, $12, $2, $3) => {
+            ($02, $12, $22, $32) => {
               set_text(text_26, $02);
               set_text(text_28, $12);
-              set_attribute2(div_12, "aria-label", $2);
-              set_text(text_30, $3);
+              set_attribute2(div_12, "aria-label", $22);
+              set_text(text_30, $32);
             },
             [
               () => $$props.t("history_past"),
@@ -13896,6 +13974,20 @@ function ForecastView($$anchor, $$props) {
         let $1 = user_derived(
           () => $$props.snapshot.price.source?.currency ?? null,
         );
+        let $2 = user_derived(() =>
+          recordedPoints(
+            get(supply).entity_id === null
+              ? void 0
+              : get(recorded)?.[get(supply).entity_id],
+          ),
+        );
+        let $3 = user_derived(() =>
+          recordedPoints(
+            get(supply).setpoint_entity_id
+              ? get(recorded)?.[get(supply).setpoint_entity_id]
+              : void 0,
+          ),
+        );
         ForecastChart(node_15, {
           get plan() {
             return $$props.snapshot.plan;
@@ -13920,6 +14012,12 @@ function ForecastView($$anchor, $$props) {
           },
           get supplyNow() {
             return get(supply).measured;
+          },
+          get recordedSupply() {
+            return get($2);
+          },
+          get recordedSetpoint() {
+            return get($3);
           },
           get target() {
             return get(target);
@@ -32502,6 +32600,10 @@ var HistoryRow = Struct({
   // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });
+var RecordedStates = Record(
+  String5,
+  ArraySchema(Struct({ s: String5, lu: Number5 })),
+);
 var History = Struct({
   leads: ArraySchema(Number5),
   rows: ArraySchema(HistoryRow),
@@ -32766,6 +32868,29 @@ var PanelSession = class {
               connection,
               { type: "kompromiss/history", entry_id: entryId, hours },
               History,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  // What Home Assistant recorded for these entities since `start`, every
+  // change, without attributes.
+  recorded(entityIds, start) {
+    const connection = this.connection;
+    return runPromise2(
+      gen2(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              {
+                type: "history/history_during_period",
+                start_time: start.toISOString(),
+                entity_ids: entityIds,
+                minimal_response: true,
+                no_attributes: true,
+                significant_changes_only: false,
+              },
+              RecordedStates,
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),
