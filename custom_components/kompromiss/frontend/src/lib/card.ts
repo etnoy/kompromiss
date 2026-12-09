@@ -1,6 +1,7 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { PricePoint, type Connection } from "./types.js";
+import { PricePoint } from "./types.js";
+import type { Connection } from "./types.js";
 
 export const THRESHOLD = 0.2;
 
@@ -132,10 +133,10 @@ export interface PlanPoint {
 }
 
 export function series<Step extends { start: string; end: string }>(
-  plan: readonly Step[],
+  plan: ReadonlyArray<Step>,
   pick: (step: Step) => number | null,
 ) {
-  const points: PlanPoint[] = [];
+  const points: Array<PlanPoint> = [];
 
   for (const step of plan) {
     const value = pick(step);
@@ -151,7 +152,7 @@ export function series<Step extends { start: string; end: string }>(
 }
 
 export function upcoming(
-  points: readonly PlanPoint[],
+  points: ReadonlyArray<PlanPoint>,
   now: number,
   hours: number,
 ) {
@@ -161,7 +162,7 @@ export function upcoming(
 }
 
 export function recent(
-  points: readonly PlanPoint[],
+  points: ReadonlyArray<PlanPoint>,
   now: number,
   hours: number,
 ) {

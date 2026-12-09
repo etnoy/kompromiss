@@ -4,10 +4,12 @@
   import { Loader } from "kumo-svelte/components/loader";
   import IndoorVote from "./IndoorVote.svelte";
   import { formatNumber } from "../format.js";
-  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { isMessageKey } from "../i18n/translations.js";
+  import type { Translate } from "../i18n/translations.js";
   import { vote } from "../indoor.js";
   import type { PanelSession } from "../session.js";
-  import { candidates, reading, type Role } from "../setup.js";
+  import { candidates, reading } from "../setup.js";
+  import type { Role } from "../setup.js";
   import type { TemperatureSensor } from "../types.js";
 
   let {
@@ -22,11 +24,11 @@
 
   const SEARCH_FROM = 7;
 
-  let sensors = $state<readonly TemperatureSensor[] | null>(null);
+  let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
   let loadError = $state<string | null>(null);
 
   let outdoor = $state<string | null>(null);
-  let indoor = $state<readonly string[]>([]);
+  let indoor = $state<ReadonlyArray<string>>([]);
 
   let search = $state<Record<Role, string>>({ outdoor: "", indoor: "" });
   let editingOutdoor = $state(false);
@@ -55,8 +57,8 @@
   onMount(async () => {
     try {
       sensors = await session.temperatureSensors();
-    } catch (cause) {
-      loadError = cause instanceof Error ? cause.message : String(cause);
+    } catch (error) {
+      loadError = error instanceof Error ? error.message : String(error);
     }
   });
 
@@ -121,9 +123,9 @@
         const key = `setup_error_${result.error}`;
         saveError = isMessageKey(key) ? t(key) : result.error;
       }
-    } catch (cause) {
+    } catch (error) {
       saveError = t("save_failed", {
-        error: cause instanceof Error ? cause.message : String(cause),
+        error: error instanceof Error ? error.message : String(error),
       });
     } finally {
       saving = false;

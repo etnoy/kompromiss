@@ -4,7 +4,8 @@ import { readFile, readdir, writeFile, mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
-import { build, type Plugin } from "esbuild";
+import { build } from "esbuild";
+import type { Plugin } from "esbuild";
 import { compile, compileModule } from "svelte/compiler";
 import { compile as compileTailwind, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
@@ -90,7 +91,7 @@ const sveltePlugin: Plugin = {
   },
 };
 
-const bundles = new Map<string, string[]>([
+const bundles = new Map<string, Array<string>>([
   ["kompromiss-panel.ts", []],
   ["kompromiss-card.ts", ["./card-view.js"]],
   ["card-view.ts", []],
@@ -124,7 +125,7 @@ execFileSync(
   { cwd: root, stdio: "inherit" },
 );
 
-const stale: string[] = [];
+const stale: Array<string> = [];
 
 for (const directory of [
   "custom_components/kompromiss/frontend/src",
@@ -205,7 +206,7 @@ for (const directory of [
         plugins: [sveltePlugin],
       });
 
-      emitted = bundle.outputFiles![0].text;
+      emitted = bundle.outputFiles[0].text;
     }
 
     if (tests) {

@@ -6,8 +6,8 @@
     checksHoursLeft,
     historyHoursLeft,
     learningSteps,
-    type LearningStepName,
   } from "../learning.js";
+  import type { LearningStepName } from "../learning.js";
   import type { PanelSession } from "../session.js";
   import type { Learning } from "../types.js";
 
@@ -121,9 +121,9 @@
 
     try {
       await session.clearLearned();
-    } catch (cause) {
+    } catch (error_) {
       error = t("learned_failed", {
-        error: cause instanceof Error ? cause.message : String(cause),
+        error: error_ instanceof Error ? error_.message : String(error_),
       });
     } finally {
       clearing = false;

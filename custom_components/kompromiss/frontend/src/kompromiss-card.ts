@@ -26,7 +26,7 @@ interface CustomCardEntry {
 }
 
 declare global {
-  var customCards: CustomCardEntry[] | undefined;
+  var customCards: Array<CustomCardEntry> | undefined;
 }
 
 export class KompromissCard extends HTMLElement {

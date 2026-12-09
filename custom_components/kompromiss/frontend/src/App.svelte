@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fromStore, type Readable } from "svelte/store";
+  import { fromStore } from "svelte/store";
+  import type { Readable } from "svelte/store";
   import { Banner } from "kumo-svelte/components/banner";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";

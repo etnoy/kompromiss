@@ -9,7 +9,7 @@ export interface IndoorReading {
   too_cold?: boolean;
 }
 
-export function median(values: readonly number[]) {
+export function median(values: ReadonlyArray<number>) {
   if (values.length === 0) {
     return null;
   }
@@ -22,7 +22,7 @@ export function median(values: readonly number[]) {
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
 
-export function vote(sensors: readonly IndoorReading[]) {
+export function vote(sensors: ReadonlyArray<IndoorReading>) {
   return {
     middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
     readings: sensors,
@@ -30,7 +30,7 @@ export function vote(sensors: readonly IndoorReading[]) {
 }
 
 export function nearMinimum(
-  readings: readonly IndoorReading[],
+  readings: ReadonlyArray<IndoorReading>,
   minimum: number | null,
 ) {
   return (
@@ -49,9 +49,9 @@ export interface Scale {
 }
 
 export function scale(
-  readings: readonly IndoorReading[],
+  readings: ReadonlyArray<IndoorReading>,
   middle: number,
-  limits: readonly number[] = [],
+  limits: ReadonlyArray<number> = [],
 ): Scale {
   const values = [
     ...readings.flatMap((reading) => reading.value ?? []),
@@ -69,7 +69,7 @@ export function scale(
   };
 }
 
-export function joinSensors(entityIds: readonly string[]) {
+export function joinSensors(entityIds: ReadonlyArray<string>) {
   return [...new Set(entityIds.filter((entityId) => entityId !== ""))].join(
     ",",
   );

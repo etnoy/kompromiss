@@ -1,12 +1,8 @@
 <script lang="ts">
   import { formatTemperature } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import {
-    checklist,
-    explain,
-    priceHours,
-    type ChecklistItem,
-  } from "../readiness.js";
+  import { checklist, explain, priceHours } from "../readiness.js";
+  import type { ChecklistItem } from "../readiness.js";
   import type { Snapshot } from "../types.js";
 
   let {

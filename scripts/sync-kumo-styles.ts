@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import * as Schema from "effect/Schema";
 
 const packageRoot = new URL("../node_modules/kumo-svelte/", import.meta.url);
 
-// SAFETY: package.json is the published kumo-svelte manifest.
-const { version } = JSON.parse(
-  await readFile(new URL("package.json", packageRoot), "utf8"),
-) as { version: string };
+const { version } = Schema.decodeUnknownSync(
+  Schema.Struct({ version: Schema.String }),
+)(JSON.parse(await readFile(new URL("package.json", packageRoot), "utf8")));
 
 const source = await readFile(
   new URL("src/lib/styles.css", packageRoot),

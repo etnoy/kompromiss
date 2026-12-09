@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { gapScale, type Direction } from "../card.js";
+  import { gapScale } from "../card.js";
+  import type { Direction } from "../card.js";
   import { formatTemperature } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
 

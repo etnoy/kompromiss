@@ -2,7 +2,8 @@
   import EntityPicker from "./EntityPicker.svelte";
   import IndoorSensorsField from "./IndoorSensorsField.svelte";
   import { formatNumber } from "../format.js";
-  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { isMessageKey } from "../i18n/translations.js";
+  import type { Translate } from "../i18n/translations.js";
   import type { DraftValue } from "../settings.js";
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
@@ -30,7 +31,7 @@
     error: string | null;
     t: Translate;
     locale: string;
-    sensors?: readonly TemperatureSensor[] | null;
+    sensors?: ReadonlyArray<TemperatureSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
     onchange: (value: DraftValue) => void;

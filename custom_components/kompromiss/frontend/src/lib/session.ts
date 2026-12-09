@@ -8,7 +8,8 @@ import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { get, writable, type Writable } from "svelte/store";
+import { get, writable } from "svelte/store";
+import type { Writable } from "svelte/store";
 import {
   EntrySummary,
   History,
@@ -17,17 +18,15 @@ import {
   SaveSensorsResult,
   Snapshot,
   TemperatureSensor,
-  type Connection,
-  type OutgoingMessage,
-  type Settings,
 } from "./types.js";
+import type { Connection, OutgoingMessage, Settings } from "./types.js";
 
 export type SessionStatus =
   "loading" | "ready" | "empty" | "error" | "outdated";
 
 export interface SessionState {
   status: SessionStatus;
-  entries: readonly EntrySummary[];
+  entries: ReadonlyArray<EntrySummary>;
   selected: string | null;
   snapshot: Snapshot | null;
   error: string | null;
@@ -345,7 +344,7 @@ export class PanelSession {
     );
   }
 
-  recorded(entityIds: readonly string[], start: Date) {
+  recorded(entityIds: ReadonlyArray<string>, start: Date) {
     const connection = this.connection;
 
     return Effect.runPromise(
@@ -368,7 +367,7 @@ export class PanelSession {
     );
   }
 
-  saveSensors(outdoor: string, indoor: readonly string[]) {
+  saveSensors(outdoor: string, indoor: ReadonlyArray<string>) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
 

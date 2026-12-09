@@ -2,7 +2,7 @@ import * as Result from "effect/Result";
 import { joinSensors, splitSensors } from "./indoor.js";
 import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
 
-export const GROUPS: readonly SettingGroup[] = [
+export const GROUPS: ReadonlyArray<SettingGroup> = [
   "sensors",
   "output",
   "comfort",
@@ -17,7 +17,7 @@ export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
 
-export const SENSOR_DEFINITIONS: readonly SettingDefinition[] = (
+export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
   [
     [OUTDOOR_SENSOR, "sensor"],
     [INDOOR_SENSOR, "sensors"],
@@ -35,7 +35,7 @@ export const SENSOR_DEFINITIONS: readonly SettingDefinition[] = (
 
 export function withSensors(
   settings: Readonly<Record<string, SettingValue>>,
-  sensors: { outdoor: string | null; indoor: readonly string[] },
+  sensors: { outdoor: string | null; indoor: ReadonlyArray<string> },
 ) {
   return {
     ...settings,
@@ -89,7 +89,7 @@ export type Parsed = Result.Result<SettingValue, FieldError>;
 
 export function toDraft(
   settings: Readonly<Record<string, SettingValue>>,
-  definitions: readonly SettingDefinition[],
+  definitions: ReadonlyArray<SettingDefinition>,
 ): Draft {
   const draft: Draft = {};
 
@@ -155,7 +155,7 @@ export interface DraftReview {
 export function reviewDraft(
   draft: Draft,
   saved: Readonly<Record<string, SettingValue>>,
-  definitions: readonly SettingDefinition[],
+  definitions: ReadonlyArray<SettingDefinition>,
 ): DraftReview {
   const changes: Record<string, SettingValue> = {};
   const errors: Record<string, FieldError> = {};
@@ -259,7 +259,7 @@ export function coldestForSupply(
 }
 
 export function inGroup(
-  definitions: readonly SettingDefinition[],
+  definitions: ReadonlyArray<SettingDefinition>,
   group: SettingGroup,
 ) {
   return definitions.filter((definition) => definition.group === group);

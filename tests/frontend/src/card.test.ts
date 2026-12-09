@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import {
   decodeOverview,
   direction,
@@ -10,8 +10,8 @@ import {
   recent,
   series,
   upcoming,
-  type Overview,
 } from "@kompromiss/lib/card.js";
+import type { Overview } from "@kompromiss/lib/card.js";
 import type { Connection, OutgoingMessage } from "@kompromiss/lib/types.js";
 
 const HOUR = 3_600_000;
@@ -76,10 +76,10 @@ void test("a plan series skips steps without the value", () => {
 });
 
 function fakeConnection(
-  replies: Schema.Json[],
+  replies: Array<Schema.Json>,
   fail = false,
-): Connection & { sent: OutgoingMessage[]; released: number } {
-  const sent: OutgoingMessage[] = [];
+): Connection & { sent: Array<OutgoingMessage>; released: number } {
+  const sent: Array<OutgoingMessage> = [];
 
   const connection = {
     sent,
@@ -114,7 +114,7 @@ function fakeConnection(
 
 void test("following the overview asks in the user's language and releases", async () => {
   const connection = fakeConnection([OVERVIEW, { status: "garbled" }]);
-  const seen: (Overview | null)[] = [];
+  const seen: Array<Overview | null> = [];
 
   const stop = followOverview(connection, "sv", (value) => {
     seen.push(value);
@@ -132,12 +132,14 @@ void test("following the overview asks in the user's language and releases", asy
 });
 
 void test("a refused subscription reads as nothing to show", async () => {
-  const seen: (Overview | null)[] = [];
+  const seen: Array<Overview | null> = [];
   followOverview(fakeConnection([], true), "en", (value) => {
     seen.push(value);
   });
 
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
   assert.deepEqual(seen, [null]);
 });

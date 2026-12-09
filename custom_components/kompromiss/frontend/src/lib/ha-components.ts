@@ -8,7 +8,7 @@ interface CardClass {
 interface CardHelpers {
   createCardElement: (config: {
     type: string;
-    entities: string[];
+    entities: Array<string>;
   }) => HTMLElement & { constructor: CardClass };
 }
 

@@ -15,9 +15,9 @@
     locale,
     hour12,
   }: {
-    adjustment: PlanPoint[];
-    prices: PlanPoint[];
-    past?: PlanPoint[];
+    adjustment: Array<PlanPoint>;
+    prices: Array<PlanPoint>;
+    past?: Array<PlanPoint>;
     pastHours?: number;
     now: number;
     hours: number;
@@ -72,7 +72,7 @@
   }
 
   function trace(
-    points: readonly PlanPoint[],
+    points: ReadonlyArray<PlanPoint>,
     level: (value: number) => number,
     base: number,
   ) {

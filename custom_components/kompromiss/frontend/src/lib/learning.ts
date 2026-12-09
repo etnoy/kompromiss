@@ -15,16 +15,16 @@ function clamp(value: number) {
   return Math.min(Math.max(value, 0), 1);
 }
 
-export function learningSteps(learning: Learning): LearningStep[] {
+export function learningSteps(learning: Learning): Array<LearningStep> {
   const progress = learning.progress;
   const swing = progress.swing ?? 0;
   const error = progress.error ?? null;
 
-  const steps: {
+  const steps: Array<{
     step: LearningStepName;
     done: boolean;
     share: number | null;
-  }[] = [
+  }> = [
     {
       step: "history",
       done: progress.history_hours >= progress.history_needed,

@@ -18,6 +18,8 @@ The details, by the code they apply to:
 - `antiSlopExtras`: The preset's nkzw `quality` plugin carries most anti-slop rules. These are the vendored ones it leaves out.
 - Module: Effect is imported one module at a time (`import * as Effect from "effect/Effect"`). Its `effect` barrel defeats tree shaking and would add most of the library to the panel bundle.
 - Module: ESLint runs Unicorn's version; this port also reports closures over Svelte component state.
+- `unicorn/prefer-number-properties`: Runs with `checkNaN: false`. ESLint's newer Unicorn asks for the global `NaN` (`prefer-global-number-constants`), and the two linters must agree.
+- `prefer-promise-reject-errors`: Off under `tests/`, like `only-throw-error`. The fake Home Assistant connection rejects with `{ code, message }` objects, as Home Assistant does, and the session code is tested against that shape.
 - `files`: Helpers under tests/ are test code too, so they get the preset's test relaxations.
 - `files`: Build scripts print what they did.
 - `files`: Svelte compiles runes and store subscriptions such as $updates away, so they are not imported.

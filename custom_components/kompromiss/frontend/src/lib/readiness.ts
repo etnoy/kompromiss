@@ -13,7 +13,9 @@ export interface Message {
   values?: Record<string, string | number>;
 }
 
-export function checklist(steps: readonly ReadinessStep[]): ChecklistItem[] {
+export function checklist(
+  steps: ReadonlyArray<ReadinessStep>,
+): Array<ChecklistItem> {
   const current = steps.findIndex((step) => step.status !== "done");
 
   return steps.map((step, index) => {
@@ -53,7 +55,7 @@ function sensorMessage(step: ReadinessStep): Message {
   }
 }
 
-export function explain(step: ReadinessStep, source: string): Message[] {
+export function explain(step: ReadinessStep, source: string): Array<Message> {
   switch (step.step) {
     case "outdoor_sensor":
     case "indoor_sensor": {
@@ -84,7 +86,7 @@ export function explain(step: ReadinessStep, source: string): Message[] {
   }
 }
 
-export function priceHours(prices: readonly PricePoint[]) {
+export function priceHours(prices: ReadonlyArray<PricePoint>) {
   const first = prices[0];
   const last = prices.at(-1);
 

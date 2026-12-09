@@ -16,8 +16,8 @@ import {
   tickDigits,
   timeline,
   timeWeightedMean,
-  type Segment,
 } from "@kompromiss/lib/chart.js";
+import type { Segment } from "@kompromiss/lib/chart.js";
 import type { HistoryRow, PlanStep } from "@kompromiss/lib/types.js";
 
 const identity = (value: number) => value;
@@ -44,7 +44,7 @@ void test("tick decimals follow the tick step", () => {
 });
 
 void test("step paths join neighbours and break at gaps", () => {
-  const items: Segment[] = [
+  const items: Array<Segment> = [
     { start: 0, end: 10, value: 5 },
     { start: 10, end: 20, value: 7 },
     { start: 20, end: 30, value: null },
@@ -58,7 +58,7 @@ void test("step paths join neighbours and break at gaps", () => {
 });
 
 void test("line paths pass through segment midpoints", () => {
-  const items: Segment[] = [
+  const items: Array<Segment> = [
     { start: 0, end: 10, value: 1 },
     { start: 10, end: 20, value: 2 },
   ];
@@ -99,7 +99,7 @@ void test("hour ticks land on whole hours", () => {
 });
 
 void test("step areas close to the baseline and break at gaps", () => {
-  const items: Segment[] = [
+  const items: Array<Segment> = [
     { start: 0, end: 10, value: 5 },
     { start: 10, end: 20, value: -3 },
     { start: 20, end: 30, value: null },
@@ -221,7 +221,7 @@ void test("without a past window the timeline is the plan", () => {
 });
 
 void test("the gap between two lines is one shape per run where both exist", () => {
-  const upper: Segment[] = [
+  const upper: Array<Segment> = [
     { start: 0, end: 2, value: 3 },
     { start: 2, end: 4, value: 4 },
     { start: 4, end: 6, value: null },
@@ -229,7 +229,7 @@ void test("the gap between two lines is one shape per run where both exist", () 
     { start: 8, end: 10, value: 6 },
   ];
 
-  const lower: Segment[] = [
+  const lower: Array<Segment> = [
     { start: 0, end: 2, value: 1 },
     { start: 2, end: 4, value: 2 },
     { start: 4, end: 6, value: 2 },
@@ -291,7 +291,7 @@ void test("recorded states are averaged over each minute by how long they held",
     minutes.map((minute) => minute.value),
     [30, 35, 40, 35],
   );
-  assert.equal(minutes[0]!.start, 0);
+  assert.equal(minutes[0].start, 0);
   assert.equal(minutes.at(-1)!.end, 4 * MINUTE);
 });
 

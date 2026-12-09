@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as Predicate from "effect/Predicate";
 import type * as Schema from "effect/Schema";
 import { get } from "svelte/store";
-import {
-  NotConnected,
-  PanelSession,
-  type SessionState,
-} from "@kompromiss/lib/session.js";
+import { PanelSession } from "@kompromiss/lib/session.js";
+import type { SessionState } from "@kompromiss/lib/session.js";
 import type { Connection, OutgoingMessage } from "@kompromiss/lib/types.js";
 
 function snapshot(entryId: string) {
@@ -88,10 +86,10 @@ function snapshot(entryId: string) {
 }
 
 class FakeConnection implements Connection {
-  readonly log: string[] = [];
+  readonly log: Array<string> = [];
   readonly listeners = new Map<string, (message: Schema.Json) => void>();
   readonly replies = new Map<string, Schema.Json | Error>();
-  readonly rejections: unknown[] = [];
+  readonly rejections: Array<unknown> = [];
   readonly ready = new Set<() => void>();
 
   sendMessagePromise(message: OutgoingMessage) {
@@ -399,7 +397,9 @@ void test("saving without a connection fails", async () => {
   await assert.rejects(
     session.save({}),
     (error) =>
-      error instanceof NotConnected && error.message === "Not connected",
+      Predicate.isTagged(error, "NotConnected") &&
+      Predicate.hasProperty(error, "message") &&
+      error.message === "Not connected",
   );
 });
 
@@ -436,9 +436,8 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
 void test("choosing sensors without a connection fails", async () => {
   const session = new PanelSession();
 
-  await assert.rejects(
-    session.saveSensors("sensor.a", ["sensor.b"]),
-    (error) => error instanceof NotConnected,
+  await assert.rejects(session.saveSensors("sensor.a", ["sensor.b"]), (error) =>
+    Predicate.isTagged(error, "NotConnected"),
   );
 });
 

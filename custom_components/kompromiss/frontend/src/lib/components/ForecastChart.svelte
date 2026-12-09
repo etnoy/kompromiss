@@ -17,10 +17,8 @@
     tickDigits,
     timeline,
     timeWeightedMean,
-    type RecordedPoint,
-    type Segment,
-    type TimelineStep,
   } from "../chart.js";
+  import type { RecordedPoint, Segment, TimelineStep } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -51,16 +49,16 @@
     tools,
     lede,
   }: {
-    plan: readonly PlanStep[];
-    history?: readonly HistoryRow[];
+    plan: ReadonlyArray<PlanStep>;
+    history?: ReadonlyArray<HistoryRow>;
     lead?: number;
     pastHours?: number;
-    prices: readonly PricePoint[];
+    prices: ReadonlyArray<PricePoint>;
     priceEnabled: boolean;
     currency: string | null;
     supplyNow?: number | null;
-    recordedSupply?: readonly RecordedPoint[];
-    recordedSetpoint?: readonly RecordedPoint[];
+    recordedSupply?: ReadonlyArray<RecordedPoint>;
+    recordedSetpoint?: ReadonlyArray<RecordedPoint>;
     target: number;
     minimum: number;
     maximum: number;
@@ -154,7 +152,7 @@
   ]);
 
   function pastSupply(
-    recorded: readonly RecordedPoint[],
+    recorded: ReadonlyArray<RecordedPoint>,
     pick: (step: TimelineStep) => number | null,
   ) {
     return hasPast && recorded.length > 0
@@ -193,7 +191,7 @@
       hasSetpoint,
   );
 
-  function scale(values: number[], minSpan: number, height: number) {
+  function scale(values: Array<number>, minSpan: number, height: number) {
     const { domain, ticks: yTicks } = niceDomain(values, minSpan);
 
     return { y: linear(domain, [height - 1, 6]), ticks: yTicks, domain };
@@ -226,14 +224,14 @@
   );
 
   const gaps = $derived.by(() => {
-    const bands: {
+    const bands: Array<{
       index: number;
       way: "more" | "less";
       x: number;
       y: number;
       width: number;
       height: number;
-    }[] = [];
+    }> = [];
 
     for (const [index, step] of steps.entries()) {
       const reference = outdoorAt(step);
@@ -298,7 +296,7 @@
 
   const selectedChange = $derived(adjustment(selected?.offset ?? null));
 
-  function pastAt(items: readonly Segment[], stepValue: number | null) {
+  function pastAt(items: ReadonlyArray<Segment>, stepValue: number | null) {
     if (hoveredTime === null) {
       return stepValue;
     }

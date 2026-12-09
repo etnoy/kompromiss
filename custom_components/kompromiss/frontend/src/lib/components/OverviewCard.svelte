@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fromStore, type Readable } from "svelte/store";
+  import { fromStore } from "svelte/store";
+  import type { Readable } from "svelte/store";
   import OutdoorGap from "./OutdoorGap.svelte";
   import PlanStrip from "./PlanStrip.svelte";
   import {
@@ -8,10 +9,8 @@
     recent,
     series,
     upcoming,
-    type CardHass,
-    type Overview,
-    type PlanPoint,
   } from "../card.js";
+  import type { CardHass, Overview, PlanPoint } from "../card.js";
   import { adjustment, priceSegments } from "../chart.js";
   import {
     formatNumber,
@@ -185,7 +184,7 @@
   );
 
   const prices = $derived.by(() => {
-    const points: PlanPoint[] = [];
+    const points: Array<PlanPoint> = [];
 
     for (const segment of priceSegments(
       overview?.prices ?? [],
@@ -205,7 +204,7 @@
       pastForecast.map((point) => [point.start, point.value]),
     );
 
-    const misses: number[] = [];
+    const misses: Array<number> = [];
 
     for (const point of pastIndoor) {
       const forecast = forecastAt.get(point.start);

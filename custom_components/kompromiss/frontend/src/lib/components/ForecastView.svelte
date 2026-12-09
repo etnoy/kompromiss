@@ -51,7 +51,7 @@
 
   const REFRESH = 60_000;
 
-  function remembered(key: string, choices: number[], fallback: number) {
+  function remembered(key: string, choices: Array<number>, fallback: number) {
     try {
       const stored = globalThis.localStorage.getItem(key);
 
@@ -111,7 +111,7 @@
     return () => clearTimeout(timer);
   });
 
-  async function loadRecorded(entryId: string, entityIds: string[]) {
+  async function loadRecorded(entryId: string, entityIds: Array<string>) {
     try {
       const reply =
         entityIds.length > 0
@@ -148,12 +148,12 @@
 
       history = reply;
       historyError = null;
-    } catch (cause) {
+    } catch (error) {
       if (loadedEntry !== entryId) {
         return;
       }
 
-      historyError = cause instanceof Error ? cause.message : String(cause);
+      historyError = error instanceof Error ? error.message : String(error);
     }
   }
 

@@ -7,7 +7,8 @@
   import SettingField from "./SettingField.svelte";
   import { formatClock, formatNumber, hour12Preference } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
-  import { isMessageKey, type Translate } from "../i18n/translations.js";
+  import { isMessageKey } from "../i18n/translations.js";
+  import type { Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import {
     GROUPS,
@@ -20,10 +21,8 @@
     splitChanges,
     toDraft,
     withSensors,
-    type Draft,
-    type DraftValue,
-    type FieldError,
   } from "../settings.js";
+  import type { Draft, DraftValue, FieldError } from "../settings.js";
   import type {
     HomeAssistant,
     SettingDefinition,
@@ -54,7 +53,7 @@
   let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
-  let sensors = $state<readonly TemperatureSensor[] | null>(null);
+  let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
   let picker = $state(false);
 
@@ -207,9 +206,9 @@
       baseline = withSensors(settings, chosen ?? snapshot.sensors);
       draft = toDraft(baseline, definitions);
       savedNotice = true;
-    } catch (cause) {
+    } catch (error) {
       saveError = t("save_failed", {
-        error: cause instanceof Error ? cause.message : String(cause),
+        error: error instanceof Error ? error.message : String(error),
       });
     } finally {
       saving = false;

@@ -18,8 +18,8 @@
     locale,
     hour12,
   }: {
-    plan: readonly PlanStep[];
-    prices: readonly PricePoint[];
+    plan: ReadonlyArray<PlanStep>;
+    prices: ReadonlyArray<PricePoint>;
     priceEnabled: boolean;
     t: Translate;
     locale: string;

@@ -40,11 +40,11 @@ export function niceStep(span: number, count: number) {
 
 export interface NiceDomain {
   domain: [number, number];
-  ticks: number[];
+  ticks: Array<number>;
 }
 
 export function niceDomain(
-  values: readonly number[],
+  values: ReadonlyArray<number>,
   minSpan: number,
   count = 3,
 ): NiceDomain {
@@ -64,7 +64,7 @@ export function niceDomain(
   const step = niceStep(high - low, count);
   const start = Math.floor(low / step) * step;
   const end = Math.ceil(high / step) * step;
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
 
   for (let tick = start; tick <= end + step / 2; tick += step) {
     ticks.push(Number(tick.toFixed(10)));
@@ -73,7 +73,7 @@ export function niceDomain(
   return { domain: [start, end], ticks };
 }
 
-export function tickDigits(ticks: readonly number[]) {
+export function tickDigits(ticks: ReadonlyArray<number>) {
   const step =
     ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
 
@@ -83,9 +83,9 @@ export function tickDigits(ticks: readonly number[]) {
 }
 
 export function segments<Step extends { start: string; end: string }>(
-  plan: readonly Step[],
+  plan: ReadonlyArray<Step>,
   pick: (step: Step) => number | null,
-): Segment[] {
+): Array<Segment> {
   return plan.map((step) => ({
     start: Date.parse(step.start),
     end: Date.parse(step.end),
@@ -101,8 +101,8 @@ export interface RecordedPoint {
 const MINUTE = 60_000;
 
 export function recordedPoints(
-  states: readonly { s: string; lu: number }[] | undefined,
-): RecordedPoint[] {
+  states: ReadonlyArray<{ s: string; lu: number }> | undefined,
+): Array<RecordedPoint> {
   return (states ?? []).map(({ s, lu }) => {
     const value = Number(s);
 
@@ -114,12 +114,12 @@ export function recordedPoints(
 }
 
 export function recordedSegments(
-  points: readonly RecordedPoint[],
+  points: ReadonlyArray<RecordedPoint>,
   from: number,
   until: number,
   width = MINUTE,
-): Segment[] {
-  const result: Segment[] = [];
+): Array<Segment> {
+  const result: Array<Segment> = [];
   let index = 0;
 
   for (
@@ -130,15 +130,15 @@ export function recordedSegments(
     const start = Math.max(slot, from);
     const end = Math.min(slot + width, until);
 
-    while (index + 1 < points.length && points[index + 1]!.time <= start) {
+    while (index + 1 < points.length && points[index + 1].time <= start) {
       index++;
     }
 
     let sum = 0;
     let covered = 0;
 
-    for (let at = index; at < points.length && points[at]!.time < end; at++) {
-      const point = points[at]!;
+    for (let at = index; at < points.length && points[at].time < end; at++) {
+      const point = points[at];
 
       const held =
         Math.min(points[at + 1]?.time ?? until, end) -
@@ -163,11 +163,11 @@ export function recordedSegments(
 }
 
 export function priceSegments(
-  prices: readonly PricePoint[],
+  prices: ReadonlyArray<PricePoint>,
   windowStart: number,
   windowEnd: number,
-): Segment[] {
-  const result: Segment[] = [];
+): Array<Segment> {
+  const result: Array<Segment> = [];
 
   for (const [index, point] of prices.entries()) {
     const start = Date.parse(point.start);
@@ -199,7 +199,7 @@ export function adjustment(offset: number | null) {
   return offset === null ? null : 0 - offset;
 }
 
-export function timeWeightedMean(items: readonly Segment[]) {
+export function timeWeightedMean(items: ReadonlyArray<Segment>) {
   let total = 0;
   let duration = 0;
 
@@ -215,8 +215,8 @@ export function timeWeightedMean(items: readonly Segment[]) {
   return duration > 0 ? total / duration : null;
 }
 
-export function definedValues(items: readonly Segment[]) {
-  const values: number[] = [];
+export function definedValues(items: ReadonlyArray<Segment>) {
+  const values: Array<number> = [];
 
   for (const item of items) {
     if (item.value !== null && Number.isFinite(item.value)) {
@@ -228,7 +228,7 @@ export function definedValues(items: readonly Segment[]) {
 }
 
 export function stepPath(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
@@ -256,7 +256,7 @@ export function stepPath(
 }
 
 export function stepArea(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
   baseline: number,
@@ -296,7 +296,7 @@ export function stepArea(
 }
 
 export function linePath(
-  items: readonly Segment[],
+  items: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
@@ -319,13 +319,13 @@ export function linePath(
 }
 
 export function gapArea(
-  upper: readonly Segment[],
-  lower: readonly Segment[],
+  upper: ReadonlyArray<Segment>,
+  lower: ReadonlyArray<Segment>,
   x: (time: number) => number,
   y: (value: number) => number,
 ) {
   let path = "";
-  let run: { px: string; top: string; bottom: string }[] = [];
+  let run: Array<{ px: string; top: string; bottom: string }> = [];
 
   const close = () => {
     if (run.length > 1) {
@@ -366,13 +366,13 @@ export function gapArea(
   return path;
 }
 
-export function segmentAt(items: readonly Segment[], time: number) {
+export function segmentAt(items: ReadonlyArray<Segment>, time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
 
 export function hourTicks(start: number, end: number, every: number) {
   const hour = 60 * 60 * 1000;
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   const first = Math.ceil(start / hour) * hour;
 
   for (let tick = first; tick <= end; tick += hour) {
@@ -400,14 +400,14 @@ function iso(time: number) {
 }
 
 export function timeline(
-  history: readonly HistoryRow[],
-  plan: readonly PlanStep[],
+  history: ReadonlyArray<HistoryRow>,
+  plan: ReadonlyArray<PlanStep>,
   lead: number,
   pastHours: number,
-): TimelineStep[] {
+): Array<TimelineStep> {
   const now = Date.parse(plan[0]?.start ?? "");
   const from = now - pastHours * HOUR;
-  const steps: TimelineStep[] = [];
+  const steps: Array<TimelineStep> = [];
 
   if (pastHours > 0 && Number.isFinite(now)) {
     for (const row of history) {

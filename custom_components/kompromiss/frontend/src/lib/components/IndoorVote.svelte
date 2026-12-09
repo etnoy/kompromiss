@@ -1,12 +1,8 @@
 <script lang="ts">
   import { formatTemperature } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import {
-    COLD_ROOM_RECOVERY,
-    nearMinimum,
-    scale,
-    type IndoorReading,
-  } from "../indoor.js";
+  import { COLD_ROOM_RECOVERY, nearMinimum, scale } from "../indoor.js";
+  import type { IndoorReading } from "../indoor.js";
 
   let {
     readings,
@@ -16,7 +12,7 @@
     t,
     locale,
   }: {
-    readings: readonly IndoorReading[];
+    readings: ReadonlyArray<IndoorReading>;
     middle: number;
     minimum?: number | null;
     maximum?: number | null;

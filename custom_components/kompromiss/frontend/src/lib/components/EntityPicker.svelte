@@ -19,9 +19,9 @@
     value: string;
     label: string;
     helper: string;
-    domains: readonly string[];
-    deviceClasses?: readonly string[] | undefined;
-    entities?: readonly string[] | null;
+    domains: ReadonlyArray<string>;
+    deviceClasses?: ReadonlyArray<string> | undefined;
+    entities?: ReadonlyArray<string> | null;
     filter?: ((state: EntityState) => boolean) | undefined;
     onchange: (value: string) => void;
   } = $props();

@@ -13391,13 +13391,13 @@ function ForecastView($$anchor, $$props) {
       }
       set(history, reply, true);
       set(historyError, null);
-    } catch (cause) {
+    } catch (error) {
       if (loadedEntry !== entryId) {
         return;
       }
       set(
         historyError,
-        cause instanceof Error ? cause.message : String(cause),
+        error instanceof Error ? error.message : String(error),
         true,
       );
     }
@@ -16412,11 +16412,11 @@ function LearnedModel($$anchor, $$props) {
     set(error, null);
     try {
       await $$props.session.clearLearned();
-    } catch (cause) {
+    } catch (error_) {
       set(
         error,
         $$props.t("learned_failed", {
-          error: cause instanceof Error ? cause.message : String(cause),
+          error: error_ instanceof Error ? error_.message : String(error_),
         }),
         true,
       );
@@ -26459,11 +26459,11 @@ function SettingsView($$anchor, $$props) {
       );
       set(draft, toDraft(get(baseline), get(definitions)), true);
       set(savedNotice, true);
-    } catch (cause) {
+    } catch (error) {
       set(
         saveError,
         $$props.t("save_failed", {
-          error: cause instanceof Error ? cause.message : String(cause),
+          error: error instanceof Error ? error.message : String(error),
         }),
         true,
       );
@@ -27006,10 +27006,10 @@ function SetupView($$anchor, $$props) {
   onMount(async () => {
     try {
       set(sensors, await $$props.session.temperatureSensors(), true);
-    } catch (cause) {
+    } catch (error) {
       set(
         loadError,
-        cause instanceof Error ? cause.message : String(cause),
+        error instanceof Error ? error.message : String(error),
         true,
       );
     }
@@ -27077,11 +27077,11 @@ function SetupView($$anchor, $$props) {
           true,
         );
       }
-    } catch (cause) {
+    } catch (error) {
       set(
         saveError,
         $$props.t("save_failed", {
-          error: cause instanceof Error ? cause.message : String(cause),
+          error: error instanceof Error ? error.message : String(error),
         }),
         true,
       );

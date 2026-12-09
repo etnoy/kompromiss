@@ -352,12 +352,12 @@ export interface OutgoingMessage {
   entry_id?: string;
   settings?: Settings;
   outdoor?: string;
-  indoor?: readonly string[];
+  indoor?: ReadonlyArray<string>;
   language?: string;
   hours?: number;
   history_hours?: number;
   start_time?: string;
-  entity_ids?: readonly string[];
+  entity_ids?: ReadonlyArray<string>;
   minimal_response?: boolean;
   no_attributes?: boolean;
   significant_changes_only?: boolean;

@@ -28,7 +28,7 @@
     error: string | null;
     t: Translate;
     locale: string;
-    sensors: readonly TemperatureSensor[] | null;
+    sensors: ReadonlyArray<TemperatureSensor> | null;
     hass: unknown;
     onchange: (value: string) => void;
   } = $props();

@@ -30,7 +30,7 @@ export function soundsOutdoor(sensor: TemperatureSensor) {
 }
 
 export function candidates(
-  sensors: readonly TemperatureSensor[],
+  sensors: ReadonlyArray<TemperatureSensor>,
   role: Role,
   search: string,
   exclude: string | null,
