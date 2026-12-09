@@ -4,7 +4,11 @@ import numpy as np
 import pytest
 
 from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
-from custom_components.kompromiss.regulator.house import HouseModel, prior
+from custom_components.kompromiss.regulator.house import (
+    HouseModel,
+    HouseParameters,
+    prior,
+)
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from tests.simulated_house import HeatPump, SimulatedHouse
 
@@ -611,3 +615,75 @@ def test_without_a_cold_room_the_plan_may_send_up_to_the_top_of_the_range():
 
     _, top = regulator._bounds()  # pylint: disable=protected-access
     np.testing.assert_allclose(highest, top)
+
+
+async def test_low_trust_does_not_plan_the_house_down_to_what_it_allows():
+    """A slow house losing more heat than the authority can make up.
+
+    The authority limits how hard the plan may heat for now, not the heat
+    pump, so the plan still aims to end at the target: it heats as hard as it
+    may and never holds back while it expects the house to fall below it.
+    """
+    regulator = _regulator(
+        learning_gate=True,
+        floor_heating=True,
+        prediction_horizon=48,
+        minimum_indoor_temperature=19.5,
+        target_temperature=21.5,
+    )
+    slow = HouseParameters(
+        water=0.025, emitter_room=0.16, room_emitter=0.7, room_outdoor=0.07
+    )
+    regulator._fitted = slow  # pylint: disable=protected-access
+    regulator._fitted_for = True  # pylint: disable=protected-access
+    regulator.set_trust(0.4, False)
+    await _plan(regulator, 21.7, outdoor=0.0)
+    # A warmer floor and more heat loss than the model explains, which
+    # cancel while the room holds steady.
+    regulator._filter.mean[1] += 1.0  # pylint: disable=protected-access
+    regulator._filter.mean[2] = -0.75  # pylint: disable=protected-access
+
+    simulated, indoor, _ = await _plan(regulator, 21.7, outdoor=0.0)
+
+    below = indoor < 21.5
+    assert below.any()
+    assert np.all(simulated[below] <= 0.0 + 1e-6)
+
+
+def _fit_result(parameters, confidence="medium"):
+    return {
+        "status": "ok",
+        "confidence": confidence,
+        "parameters": parameters.as_dict(),
+        "skill": [{"lead": 6, "count": 96, "mean_abs": 0.2, "skill": 0.3}],
+        "prior_skill": [{"lead": 6, "count": 96, "mean_abs": 0.5, "skill": -0.5}],
+        "emitter": 23.5,
+        "disturbance": 0.05,
+    }
+
+
+def test_a_fit_in_use_hands_the_live_filter_its_estimate():
+    regulator = _regulator(floor_heating=True)
+    house_filter = regulator._filter  # pylint: disable=protected-access
+    house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
+    result = _fit_result(prior(True))
+
+    assert regulator.apply_fit(result)
+    assert house_filter.room == 21.0
+    assert house_filter.emitter == 23.5
+    assert house_filter.disturbance == 0.05
+
+    # The same rates again change nothing, but the estimate is still taken.
+    house_filter.mean[2] = -0.8
+    assert not regulator.apply_fit(result)
+    assert house_filter.disturbance == 0.05
+
+
+def test_a_fit_the_plan_does_not_use_leaves_the_live_filter_alone():
+    regulator = _regulator(floor_heating=True)
+    house_filter = regulator._filter  # pylint: disable=protected-access
+    house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
+    before = house_filter.mean.copy()
+
+    assert not regulator.apply_fit(_fit_result(prior(True), confidence="low"))
+    np.testing.assert_array_equal(house_filter.mean, before)

@@ -2,12 +2,15 @@
 
 import pytest
 
+from custom_components.kompromiss import learning as learning_module
 from custom_components.kompromiss.history import PlanHistory, Sample
 from custom_components.kompromiss.learning import (
     FULL_TRUST_COUNT,
+    RECENT_MINIMUM_COUNT,
     HouseLearning,
     fit_trust,
     offset_swing,
+    recent_cap,
     trust_from,
 )
 from custom_components.kompromiss.regulator.mpc import MPCRegulator, authority
@@ -40,6 +43,30 @@ def test_a_fit_in_use_earns_trust_by_its_confidence():
     # A fit the plan does not use earns it nothing.
     assert fit_trust(skilled | {"confidence": "high"}, in_use=False) == 0.0
     assert fit_trust(None, in_use=True) == 0.0
+
+
+def test_the_last_days_forecasts_cap_trust_at_what_their_skill_earns():
+    assert recent_cap(_judged(0.15, RECENT_MINIMUM_COUNT)) == pytest.approx(0.5)
+    assert recent_cap(_judged(0.6, RECENT_MINIMUM_COUNT)) == 1.0
+    assert recent_cap(_judged(-0.2, RECENT_MINIMUM_COUNT)) == 0.0
+    # Too few to say anything.
+    assert recent_cap(_judged(-0.2, RECENT_MINIMUM_COUNT - 1)) is None
+    assert recent_cap(_judged(None, 0)) is None
+
+
+def test_a_fit_that_forecasts_badly_live_loses_its_trust(monkeypatch):
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(30), planning)
+    monkeypatch.setattr(learning_module, "fit_trust", lambda *_: 0.8)
+    monkeypatch.setattr(
+        learning_module, "accuracy", lambda _rows: _judged(-0.2, FULL_TRUST_COUNT)
+    )
+
+    judged = learning.update_trust(START + 30 * 3600)
+
+    assert judged["fit_trust"] == 0.8
+    assert judged["recent_cap"] == 0.0
+    assert planning.trust[0] == 0.0
 
 
 def test_authority_grows_from_a_few_degrees_to_unlimited():

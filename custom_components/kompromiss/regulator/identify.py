@@ -521,7 +521,7 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "skill": fitted_skill,
         "prior_skill": prior_skill,
         "confidence": confidence,
-        "disturbance": _last_disturbance(fitted_run),
+        **_last_estimate(fitted_run),
     }
 
 
@@ -532,11 +532,13 @@ def _rms(values: np.ndarray) -> float | None:
     return float(np.sqrt(np.mean(values**2)))
 
 
-def _last_disturbance(run: FilterRun) -> float | None:
+def _last_estimate(run: FilterRun) -> dict[str, float | None]:
+    """The emitter and disturbance the filter ended with, for the live one."""
     valid = ~np.isnan(run.states[:, 2])
     if not valid.any():
-        return None
-    return float(run.states[valid][-1, 2])
+        return {"emitter": None, "disturbance": None}
+    last = run.states[valid][-1]
+    return {"emitter": float(last[1]), "disturbance": float(last[2])}
 
 
 def better_than_prior(result: dict[str, Any]) -> bool:

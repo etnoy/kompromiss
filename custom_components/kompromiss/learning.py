@@ -13,7 +13,9 @@ Two things run on timers, off the event loop where they are heavy:
   the fit in use when replayed over the history, counted fully with high
   confidence and half with medium. The second lets a good fit act at once,
   instead of waiting a week for forecasts made with an older model to age
-  out of the first.
+  out of the first. The plans' forecasts of the last day cap both: once
+  there are enough of them, trust is no more than their skill earns, so a
+  fit that forecasts well on paper but not live loses its authority.
 
 While trust is low and the last two days hold too little variation in what
 the heat pump was told, the plan adds a slow square wave (see mpc.py), so the
@@ -49,6 +51,9 @@ FULL_TRUST_SKILL: Final = 0.3
 FULL_TRUST_COUNT: Final = 96
 # How far back forecasts are judged, and variation is looked for.
 TRUST_WINDOW_HOURS: Final = 7 * 24
+# The recent forecasts that cap trust, and how many of them it takes.
+RECENT_HOURS: Final = 24
+RECENT_MINIMUM_COUNT: Final = 48
 # How much of a fit's own forecast skill counts as trust, by its confidence.
 FIT_CONFIDENCE_SHARE: Final = {"high": 1.0, "medium": 0.5}
 PROBE_WINDOW_HOURS: Final = 48
@@ -63,6 +68,15 @@ def trust_from(judged: list[dict[str, Any]]) -> float:
     earned = min(max(skill / FULL_TRUST_SKILL, 0.0), 1.0)
     believed = min(longest["count"] / FULL_TRUST_COUNT, 1.0)
     return earned * believed
+
+
+def recent_cap(judged: list[dict[str, Any]]) -> float | None:
+    """The most trust the last day's forecasts allow, or None with too few."""
+    longest = judged[-1]
+    skill = longest.get("skill")
+    if skill is None or longest["count"] < RECENT_MINIMUM_COUNT:
+        return None
+    return min(max(skill / FULL_TRUST_SKILL, 0.0), 1.0)
 
 
 def fit_trust(result: dict[str, Any] | None, in_use: bool) -> float:
@@ -125,13 +139,17 @@ class HouseLearning:
         swing = offset_swing(recent)
         live = trust_from(judged)
         fitted = fit_trust(self.result, self._planning.regulator.fitted)
+        cap = recent_cap(accuracy(rows[-int(RECENT_HOURS * 3600 / BUCKET) :]))
         trust = max(live, fitted)
+        if cap is not None:
+            trust = min(trust, cap)
         confident = (self.result or {}).get("confidence") == "high"
         probe = swing < MINIMUM_SWING and not confident
         self.trust = {
             "trust": trust,
             "live_trust": live,
             "fit_trust": fitted,
+            "recent_cap": cap,
             "probe": probe,
             "accuracy": judged,
             "swing": swing,

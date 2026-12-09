@@ -270,12 +270,17 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         if not better_than_prior(result) or result.get("confidence") == "low":
             return False
         fitted = HouseParameters.from_dict(result["parameters"])
-        if fitted == self._fitted:
-            return False
-        self._fitted = fitted
-        self._fitted_for = bool(self._parameters.floor_heating)
-        self._filter.loosen()
-        return True
+        changed = fitted != self._fitted
+        if changed:
+            self._fitted = fitted
+            self._fitted_for = bool(self._parameters.floor_heating)
+            self._filter.loosen()
+        if self.fitted:
+            # The fit's filter ran over the same history with this model, so
+            # its emitter and disturbance replace what the live filter may
+            # still hold from an older model.
+            self._filter.adopt(result.get("emitter"), result.get("disturbance"))
+        return changed
 
     @property
     def fit(self) -> dict[str, Any] | None:
@@ -411,6 +416,19 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             )
         return lowest, highest
 
+    def _configured_bounds(self, real: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The coldest and warmest u the settings allow in each step: the
+        configured range, narrowed by the supply limit at the cold end."""
+        lowest, highest = self._bounds()
+        low = np.full(len(real), lowest)
+        high = np.full(len(real), highest)
+        supply_limit = self.curve.told_for(
+            float(self._parameters.maximum_supply_temperature)
+        )
+        if supply_limit is not None:
+            low = np.maximum(lowest, np.minimum(real, supply_limit))
+        return low, high
+
     def _per_step_bounds(
         self, real: np.ndarray, ramp_start: tuple[float, float]
     ) -> tuple[np.ndarray, np.ndarray]:
@@ -422,15 +440,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         are then relaxed to what the ramp can reach from `ramp_start`, so a
         plan always exists.
         """
-        lowest, highest = self._bounds()
+        _, highest = self._bounds()
+        low, high = self._configured_bounds(real)
         count = len(real)
-        low = np.full(count, lowest)
-        high = np.full(count, highest)
-        supply_limit = self.curve.told_for(
-            float(self._parameters.maximum_supply_temperature)
-        )
-        if supply_limit is not None:
-            low = np.maximum(lowest, np.minimum(real, supply_limit))
         reach = self.authority
         if math.isfinite(reach):
             low = np.maximum(low, real - reach)
@@ -650,11 +662,17 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         curve = self.curve
 
         final_outdoor = float(outdoor_temperatures[-1])
-        hand_back = min(
-            highest[-1],
-            max(lowest[-1], self._hand_back(model, final_outdoor, disturbance)),
+        holds_target = self._hand_back(model, final_outdoor, disturbance)
+        hand_back = min(highest[-1], max(lowest[-1], holds_target))
+        # The plan ends aimed at where the house settles with the u that holds
+        # the target. Low trust may keep u from that for now, but it limits
+        # the plan, not the heat pump: aimed at where u settles within the
+        # authority, the plan would steer the house down to it.
+        configured_low, configured_high = self._configured_bounds(real[-1:])
+        settling = min(
+            float(configured_high[0]), max(float(configured_low[0]), holds_target)
         )
-        final_supply = float(curve(real[-1] if sends_real[-1] else hand_back))
+        final_supply = float(curve(real[-1] if sends_real[-1] else settling))
         settles_at = self._settles_at(model, final_supply, final_outdoor, disturbance)
         real_supply = np.array([float(curve(value)) for value in real])
         probing = self.probing

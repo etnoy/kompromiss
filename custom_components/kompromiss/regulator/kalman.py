@@ -128,6 +128,20 @@ class HouseFilter:
         self.innovation = None
         self.innovation_variance = None
 
+    def adopt(self, emitter: float | None, disturbance: float | None) -> None:
+        """Take the emitter and disturbance of a filter that ran over the whole
+        history with the model in use, and keep the room.
+
+        While the room holds steady, a warmer emitter and a larger heat loss
+        cancel, so the readings cannot tell them apart. An estimate made with
+        an older model can then stay wrong for days.
+        """
+        if self.mean is None or emitter is None or disturbance is None:
+            return
+        self.mean = self.mean.copy()
+        self.mean[EMITTER] = emitter
+        self.mean[DISTURBANCE_STATE] = disturbance
+
     def loosen(self) -> None:
         """Be less sure of the emitter and disturbance, for a changed model."""
         if self.covariance is None:

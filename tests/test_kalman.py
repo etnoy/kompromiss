@@ -70,3 +70,17 @@ def test_saved_and_restored_it_carries_on_where_it_was():
 
     np.testing.assert_allclose(restored.mean, house_filter.mean)
     np.testing.assert_allclose(restored.covariance, house_filter.covariance)
+
+
+def test_it_takes_the_emitter_and_disturbance_of_a_longer_run():
+    house_filter = HouseFilter()
+    house_filter.start(MODEL, 21.0, 30.0, -2.0)
+
+    house_filter.adopt(23.5, -0.1)
+
+    assert house_filter.room == 21.0
+    assert house_filter.emitter == 23.5
+    assert house_filter.disturbance == -0.1
+    # A run without an estimate leaves it as it was.
+    house_filter.adopt(None, None)
+    assert house_filter.emitter == 23.5
