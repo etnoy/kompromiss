@@ -6,7 +6,7 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN
+from ..const import DOMAIN
 
 
 def _asset_version(frontend_path: Path) -> str:
@@ -29,7 +29,7 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
     if DOMAIN in hass.data.get(frontend.DATA_PANELS, {}):
         entries.add(entry_id)
         return
-    frontend_path = Path(__file__).parent / "frontend" / "dist"
+    frontend_path = Path(__file__).parent.parent / "frontend" / "dist"
     version = await hass.async_add_executor_job(_asset_version, frontend_path)
     data["panel_version"] = version
     asset_url = f"/kompromiss_static/{version}"

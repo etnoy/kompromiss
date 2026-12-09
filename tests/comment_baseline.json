@@ -4,5 +4,5 @@
   "custom_components/kompromiss/services/planning.py": 1,
   "scripts/ha_matrix.py": 4,
   "scripts/replay.py": 1,
-  "tests/test_weather.py": 1
+  "tests/test_forecast.py": 1
 }

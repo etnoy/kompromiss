@@ -122,7 +122,7 @@ The details, by the code they apply to:
 - `start_time`: For Home Assistant's history/history_during_period.
 - `Connection`: The parts of Home Assistant's websocket connection the panel uses. Replies arrive as parsed JSON and are decoded with the schemas above.
 
-### `custom_components/kompromiss/websocket_api.py`
+### `custom_components/kompromiss/api/websocket_api.py`
 
 - `_CARD_LEAD`: The 3-hour forecast is the one the card shows against the measurement.
 - `_CARD_HISTORY_HOURS`: How far back the card may ask to look.

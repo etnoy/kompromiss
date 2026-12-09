@@ -13,14 +13,14 @@ The supply check compares the smoothed supply with what the heat pump aims for (
 
 The details, by the code they apply to:
 
-### `custom_components/kompromiss/reported.py`
+### `custom_components/kompromiss/services/reported.py`
 
 - `TOLERANCE`: How far the heat pump's reading may be from what was sent, in °C. The device has coarse resistance steps and the heat pump rounds.
 - `PERSIST`: How long a difference must last before it is reported, in seconds.
 - `ReportedStatus` › `WAITING`: Nothing to compare with yet, or a difference too recent to judge.
 - `__init__` › `entity_id`: The sensor with the heat pump's reading, or None for no check.
 
-### `custom_components/kompromiss/supply.py`
+### `custom_components/kompromiss/services/supply.py`
 
 - `LAG`: How quickly the heat pump reaches a new supply temperature, in seconds.
 - `TOLERANCE`: How far the smoothed supply may be from the heat curve and still count as following it, in °C. Heat curves are rarely exact and supply sensors sit on the pipe, so a few degrees is normal.

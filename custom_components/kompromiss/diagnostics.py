@@ -12,12 +12,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import async_get_integration
 
 from . import const
+from .api.settings import SETTINGS, current_settings
+from .api.websocket_api import history, learning, snapshot
 from .controller import TemperatureController
 from .history import accuracy
-from .settings import SETTINGS, current_settings
+from .services.supply import coldest_for_supply, fit_heat_curve
 from .status import problems, report, summary
-from .supply import coldest_for_supply, fit_heat_curve
-from .websocket_api import history, learning, snapshot
 
 _MAX_ATTRIBUTE_ITEMS: Final = 24
 ROWS_HOURS: Final = 48

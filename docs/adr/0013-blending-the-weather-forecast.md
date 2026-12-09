@@ -23,7 +23,7 @@ The details, by the code they apply to:
 
 - `async_hourly` › `unit`: The action converts to the unit the entity shows, which follows the user's unit system unless they changed it for this entity.
 
-### `custom_components/kompromiss/weather.py`
+### `custom_components/kompromiss/services/forecast.py`
 
 - `FORECAST_BLEND_TIME`: How fast the plan moves from the outdoor sensor to the forecast, in seconds. The forecast is for a grid cell, the sensor for one wall of the house, so the two rarely agree now. Their difference now is carried into the plan and fades with this time constant: right away the plan trusts the sensor, a few hours out mostly the forecast.
 - `__init__` › `fetched_at`: Unix time of the last forecast fetched; None fetches on the next plan.

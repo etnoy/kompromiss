@@ -13,7 +13,11 @@ from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.models import NumberState
 from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
-from custom_components.kompromiss.reported import PERSIST, ReportedCheck, ReportedStatus
+from custom_components.kompromiss.services.reported import (
+    PERSIST,
+    ReportedCheck,
+    ReportedStatus,
+)
 from tests.helpers import INDOOR, OUTDOOR, end_sensor_cooldown, mock_entry
 
 if find_spec("pytest_homeassistant"):

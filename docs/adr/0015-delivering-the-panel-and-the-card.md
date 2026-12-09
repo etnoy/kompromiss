@@ -60,7 +60,7 @@ The details, by the code they apply to:
 - `load` › `loadEntityPicker`: Resolves to false when the picker cannot be loaded, for example outside Home Assistant or after it changes how its editors load. Callers then keep their own field.
 - `loadEntityPicker` › `ValueChanged`: Home Assistant fires its events as plain Events with detail set afterwards, not as CustomEvents, so read detail from any event. The entity picker reports a choice as value-changed with the entity ID in detail.value; clearing it gives an empty or missing value.
 
-### `custom_components/kompromiss/panel.py`
+### `custom_components/kompromiss/api/panel.py`
 
 - In `_async_register_panel`: Sent with every snapshot so a page still running an older bundle, as after an update and restart, knows to reload.
 - In `_async_register_panel`: HA's static-route API has no unregister operation. Keep each configuration-free, content-versioned asset route for panel reloads.

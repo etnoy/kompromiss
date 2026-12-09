@@ -37,7 +37,7 @@ The details, by the code they apply to:
 - `nearMinimum` › `scale`: One axis for every row, wide enough for each reading, the middle and any limits drawn on it, with some room at the ends.
 - `scale` › `joinSensors`: The settings form holds every field as text, so the indoor sensors travel through it as one comma-separated string. Entity IDs never contain commas.
 
-### `custom_components/kompromiss/indoor.py`
+### `custom_components/kompromiss/services/indoor.py`
 
 - `OUTLIER_DISTANCE`: A sensor this far from the median is shown as warmer or colder than the rest. The median leaves its exact value out either way; this only explains why.
 - `COLD_ROOM_DELAY`: Seconds a room has to stay below the lowest allowed before it counts as too cold, so airing it for a few minutes does not.

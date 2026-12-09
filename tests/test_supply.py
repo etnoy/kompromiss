@@ -1,6 +1,6 @@
 import pytest
 
-from custom_components.kompromiss.supply import (
+from custom_components.kompromiss.services.supply import (
     SETTLE,
     SupplyMonitor,
     SupplyStatus,

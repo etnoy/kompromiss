@@ -2,7 +2,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.settings import (
+from custom_components.kompromiss.api.settings import (
     SETTINGS,
     current_settings,
     describe_settings,

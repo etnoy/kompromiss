@@ -5,10 +5,10 @@ from typing import Any, Final
 
 import numpy as np
 
-from .const import WEATHER_UPDATE_INTERVAL
-from .contracts import WeatherReader
-from .error import WeatherError
-from .models import ForecastPoint
+from ..const import WEATHER_UPDATE_INTERVAL
+from ..contracts import WeatherReader
+from ..error import WeatherError
+from ..models import ForecastPoint
 
 _LOGGER: Final = logging.getLogger(__name__)
 

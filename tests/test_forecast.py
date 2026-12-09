@@ -11,7 +11,7 @@ from custom_components.kompromiss import const
 from custom_components.kompromiss.error import WeatherError
 from custom_components.kompromiss.models import ForecastPoint
 from custom_components.kompromiss.repositories import WeatherRepository
-from custom_components.kompromiss.weather import (
+from custom_components.kompromiss.services.forecast import (
     FORECAST_BLEND_TIME,
     outdoor_forecast,
 )

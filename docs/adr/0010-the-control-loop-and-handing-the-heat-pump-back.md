@@ -79,7 +79,7 @@ The details, by the code they apply to:
 - `_async_try_plan` › `_regulator`: The plan moves from what the heat pump was last told.
 - `_async_try_plan` › `_update_supply`: From now on the heat pump is expected to follow the new plan.
 
-### `custom_components/kompromiss/state.py`
+### `custom_components/kompromiss/models.py` (`ControllerState`)
 
 - `__init__` › `cold_rooms`: Indoor sensors that have stayed below the lowest allowed (see indoor.ColdRooms). While there are any, the plan holds back no heat.
 - `__init__` › `projected_heat`: The heat the plan expects from the heat pump in each step, in percent of what holds the target at today's outdoor temperature.

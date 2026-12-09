@@ -15,8 +15,8 @@ from custom_components.kompromiss.models import (
     PriceSource,
     TrackedEntities,
 )
-from custom_components.kompromiss.reported import PERSIST, ReportedStatus
 from custom_components.kompromiss.services.planning import PlanningService
+from custom_components.kompromiss.services.reported import PERSIST, ReportedStatus
 
 OUTDOOR = "sensor.outdoor"
 INDOOR = "sensor.indoor"

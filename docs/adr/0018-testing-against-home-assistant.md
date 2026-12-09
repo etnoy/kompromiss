@@ -92,7 +92,7 @@ The details, by the code they apply to:
 - `test_a_new_command_is_given_time_to_take_effect` › `BOOST`: Kompromiss asks for a lot of heat on a cold night. The heat curve wants 56 °C.
 - `test_without_readings_there_is_no_interval` › `OFFSET`: The heat pump's reported setpoint: its own heat curve, 2 °C above the heat curve setting, for the temperature it reads.
 
-### `tests/test_weather.py`
+### `tests/test_forecast.py`
 
 - `_register_forecast` › `get_forecasts`: Stands in for the weather integration's entity action, which answers per entity.
 

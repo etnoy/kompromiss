@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from .indoor import COLD_ROOM_RECOVERY
-from .reported import ReportedStatus
-from .supply import SupplyStatus
+from .services.indoor import COLD_ROOM_RECOVERY
+from .services.reported import ReportedStatus
+from .services.supply import SupplyStatus
 
 if TYPE_CHECKING:
     from .controller import TemperatureController
