@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 import numpy as np
@@ -49,8 +49,9 @@ CONFIDENT_HOURS: Final = 72.0
 CONFIDENT_SWING: Final = 4.0
 MINIMUM_SWING: Final = 1.5
 LEADS: Final = (1, 3, 6)
-# A supply reading this far above the supply curve is not space heating: hot
-# water, most likely, through a sensor before the diverter valve.
+# A quarter's supply this far above the supply curve is not space heating: hot
+# water, most likely, through a sensor before the diverter valve. The
+# radiators got no water then, so the quarter counts as one without heat.
 HOT_WATER_MARGIN: Final = 8.0
 # A supply curve fitted to measurements needs this many quarters, spanning
 # this many degrees of told.
@@ -198,6 +199,8 @@ class Series:
     outdoor: np.ndarray
     supply: np.ndarray
     trusted: np.ndarray
+    # True where the heat pump made hot water: the emitter got no water.
+    hot_water: np.ndarray
     # True where the filter has to start over: a gap or missing inputs.
     restart: np.ndarray
     # What the heat pump was told minus the real outdoor temperature.
@@ -212,7 +215,13 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
     """Turn history rows into the filter's inputs.
 
     The supply input is the measured supply where there is one, and what the
-    supply curve gives for what the heat pump was told otherwise.
+    supply curve gives for what the heat pump was told otherwise. A quarter
+    whose measured supply is far above the curve went to hot water: the
+    filter takes it as a quarter without heat, and trusts the model less for
+    it, since some minutes of it may have heated the house after all. Taken
+    as heat, its 55 °C would tell the filter the emitter got a boost when it
+    cooled, and the filter would carry the difference on as heat lost for
+    good.
     """
     count = len(rows)
     indoor = np.full(count, np.nan)
@@ -220,6 +229,7 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
     supply = np.full(count, np.nan)
     offset = np.full(count, np.nan)
     trusted = np.ones(count, dtype=bool)
+    hot_water = np.zeros(count, dtype=bool)
     restart = np.zeros(count, dtype=bool)
     usable_before = False
     for index, row in enumerate(rows):
@@ -236,10 +246,16 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
                 supply[index] = expected
             else:
                 supply[index] = float(measured)
-                trusted[index] = float(measured) <= expected + HOT_WATER_MARGIN
+                hot_water[index] = float(measured) > expected + HOT_WATER_MARGIN
+                trusted[index] = not hot_water[index]
         restart[index] = usable and not usable_before
         usable_before = usable
-    return Series(indoor, outdoor, supply, trusted, restart, offset)
+    return Series(indoor, outdoor, supply, trusted, hot_water, restart, offset)
+
+
+def _without_water(model: HouseModel) -> HouseModel:
+    """The house while the heat pump makes hot water: no water flows."""
+    return HouseModel(replace(model.parameters, water=0.0))
 
 
 @dataclass
@@ -265,9 +281,14 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     per call is far more than the arithmetic of three states. The
     covariance is symmetric, so six numbers hold it.
     """
-    transition, inputs = augmented(model, STEP_HOURS)
-    (t00, t01, t02), (t10, t11, t12) = transition[:2].tolist()
-    (i00, i01), (i10, i11) = inputs[:2].tolist()
+    # The step's coefficients while heating and while making hot water.
+    coefficients = {}
+    for hot, stepped in ((False, model), (True, _without_water(model))):
+        transition, inputs = augmented(stepped, STEP_HOURS)
+        coefficients[hot] = (
+            *transition[:2].ravel().tolist(),
+            *inputs[:2].ravel().tolist(),
+        )
     noises = {
         trusted: np.diag(noise.process(STEP_HOURS, trusted)).tolist()
         for trusted in (True, False)
@@ -278,6 +299,7 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     outdoor = data.outdoor.tolist()
     supply = data.supply.tolist()
     trusted = data.trusted.tolist()
+    hot_water = data.hot_water.tolist()
     restart = data.restart.tolist()
     count = data.length
     innovations = [math.nan] * count
@@ -308,6 +330,9 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
             since_start = 0
         else:
             previous = index - 1
+            t00, t01, t02, t10, t11, t12, i00, i01, i10, i11 = coefficients[
+                hot_water[previous]
+            ]
             effective = max(supply[previous], m1)
             drive = outdoor[previous]
             m0, m1 = (
@@ -366,13 +391,15 @@ def forecast_errors(
 
     Each forecast starts from the filtered state of a quarter and runs the
     model open loop with the inputs that really followed, as the plan does
-    with its own. Only quarters with an unbroken stretch ahead count.
+    with its own, hot water where there was some. Only quarters with an
+    unbroken stretch ahead count.
     """
     steps = round(lead_hours / STEP_HOURS)
     count = data.length
     if count <= steps:
         return np.array([]), np.array([])
     transition, inputs = augmented(model, STEP_HOURS)
+    idle_transition, idle_inputs = augmented(_without_water(model), STEP_HOURS)
     origins = np.arange(count - steps)
     valid = ~np.isnan(run.states[origins, 0])
     states = np.nan_to_num(run.states[origins].copy())
@@ -381,7 +408,11 @@ def forecast_errors(
         valid &= ~np.isnan(data.outdoor[at]) & ~data.restart[at + 1]
         effective = np.maximum(np.nan_to_num(data.supply[at]), states[:, 1])
         drive = np.stack([effective, np.nan_to_num(data.outdoor[at])], axis=1)
-        states = states @ transition.T + drive @ inputs.T
+        states = np.where(
+            data.hot_water[at, None],
+            states @ idle_transition.T + drive @ idle_inputs.T,
+            states @ transition.T + drive @ inputs.T,
+        )
     targets = data.indoor[origins + steps]
     starts = data.indoor[origins]
     valid &= ~np.isnan(targets) & ~np.isnan(starts)

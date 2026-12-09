@@ -31,6 +31,9 @@ linearizes again around the first priced plan. Electricity counts at its price
 less half the mean price (MEAN_SHARE, weights.py), so most of what the plan saves comes
 from moving heat to cheap hours rather than from a colder house.
 
+The emitter gets no water while the heat pump makes hot water. The plan
+expects that as often as lately, spread evenly (hot_water.py).
+
 Between fits, the supply sensor keeps the curve honest: the plan adds the
 slow mean of how far the measured supply sits from the curve while the heat
 pump heats, so a curve that is off by some degrees does not overheat the house
@@ -105,6 +108,7 @@ from ..state import ControllerState
 from ..weather import outdoor_forecast
 from . import Regulator
 from .efficiency import electricity_per_heat
+from .hot_water import HotWater
 from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
 from .identify import SupplyCurve, better_than_prior
 from .kalman import HouseFilter
@@ -204,6 +208,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._fitted_for: bool | None = None
         # °C the supply sensor shows above the curve, learned between fits.
         self._curve_correction = 0.0
+        self.hot_water = HotWater()
         self._trust = 0.0
         self._probe = False
         # The forecast error to plan above the lowest allowed, in K, uncapped.
@@ -356,6 +361,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 None if self._fitted_curve is None else self._fitted_curve.as_dict()
             ),
             "curve_correction": self._curve_correction,
+            "hot_water": self.hot_water.saved(),
             "filter": self._filter.saved(),
             "filtered_at": self._filtered_at,
             "fit": self._fit,
@@ -372,6 +378,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             if saved.get("supply_curve"):
                 self._fitted_curve = SupplyCurve.from_dict(saved["supply_curve"])
             self._curve_correction = float(saved.get("curve_correction") or 0.0)
+            self.hot_water.restore(saved.get("hot_water"))
             if saved.get("filter"):
                 self._filter.restore(saved["filter"])
                 self._filtered_at = saved.get("filtered_at")
@@ -386,6 +393,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._fitted_for = None
         self._fitted_curve = None
         self._curve_correction = 0.0
+        self.hot_water = HotWater()
         self._fit = None
         self._filter = HouseFilter()
         self._filtered_at = None
@@ -617,12 +625,16 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         else:
             if state.delivered_supply is not None and state.supply_trusted:
                 self._correct_curve(gap / 3600, float(state.delivered_supply))
+            hot_water = 0.0 if state.hot_water is None else float(state.hot_water)
+            if state.hot_water is not None:
+                self.hot_water.learn(gap / 3600, hot_water)
             self._filter.predict(
                 model,
                 gap / 3600,
                 supply,
                 self._held_outdoor if self._held_outdoor is not None else outdoor,
                 trusted=state.supply_trusted,
+                hot_water=hot_water,
             )
             self._filter.update(indoor)
         self._filtered_at = now
@@ -637,6 +649,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "model": model.describe(),
             "supply_curve": self.curve.as_dict(),
             "curve_correction": self._curve_correction,
+            "hot_water": self.hot_water.describe(),
             "trust": self.trust,
             "authority": None if math.isinf(self.authority) else self.authority,
             "margin": self.margin,
@@ -904,12 +917,14 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         real_steps = self._real_steps(outdoor_temperatures, outdoor_temperature)
         ramp_start = self._ramp_start(now, outdoor_temperature)
         prices = self._prices(horizon) if priced else None
+        # The filter knows when hot water was made; the plan expects it.
+        forecast_model = HouseModel(self.hot_water.expected(self.parameters))
 
         start_time = time.perf_counter()
         result = await asyncio.get_running_loop().run_in_executor(
             None,
             lambda: self._solve(
-                model,
+                forecast_model,
                 initial_state,
                 outdoor_temperatures,
                 real_steps,

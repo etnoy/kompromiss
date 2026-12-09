@@ -27,11 +27,13 @@ class ControllerState:
         self.projected_supply_temperature: list[dict[str, Any]] | None = None
         # Whether the heat pump follows its input, from the supply water.
         self.supply_status: str | None = None
-        # The mean measured supply water since the last plan, and whether it
-        # looked like space heating throughout. None without a supply sensor
-        # or readings.
+        # The mean measured supply water since the last plan while the heat
+        # pump heated the house, whether it looked like space heating
+        # throughout, and the share of that time that went to hot water
+        # instead. None without a supply sensor or readings.
         self.delivered_supply: float | None = None
         self.supply_trusted: bool = True
+        self.hot_water: float | None = None
         # What the filter and the fit know about the house now; see
         # MPCRegulator.learning.
         self.learning: dict[str, Any] | None = None

@@ -12,15 +12,20 @@ The disturbance is a random walk: it holds unless the readings say otherwise,
 so it removes a steady offset the way the old hourly estimate of unexplained
 heat did, but every reading counts and nothing waits for a whole hour.
 
-While the heat pump does something the model does not describe, such as hot
-water or a long defrost, the filter trusts the model less for that interval
+While the heat pump makes hot water, the emitter gets no water: that share of
+the interval is predicted with no heat, whatever the supply sensor before the
+diverter valve showed. Predicted with that hot water as heat, the room would
+come out warmer than it is after every run, and the disturbance would carry
+the difference as heat lost for good. While the heat pump does something else
+the model does not describe, such as a long defrost, or hot water whose exact
+minutes are unsure, the filter trusts the model less for that interval
 instead of throwing it away: its process noise grows tenfold, so the next
 readings decide more.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 import numpy as np
@@ -157,14 +162,36 @@ class HouseFilter:
         outdoor: float,
         *,
         trusted: bool = True,
+        hot_water: float = 0.0,
     ) -> None:
         """Move the estimate `hours` ahead with these inputs held.
 
         A supply colder than the emitter is the heat pump idling: the water
-        then neither warms nor cools the emitter.
+        then neither warms nor cools the emitter. The `hot_water` share of
+        the time, first, the heat pump heats the tank and the emitter gets no
+        water at all.
         """
         if self.mean is None or self.covariance is None or hours <= 0:
             return
+        share = min(max(hot_water, 0.0), 1.0)
+        self._advance(model, hours * share, None, outdoor, trusted)
+        self._advance(model, hours * (1 - share), supply, outdoor, trusted)
+
+    def _advance(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self,
+        model: HouseModel,
+        hours: float,
+        supply: float | None,
+        outdoor: float,
+        trusted: bool,
+    ) -> None:
+        """predict() for one stretch. Without a supply no water flows through
+        the emitter, so it cools towards the room alone."""
+        if self.mean is None or self.covariance is None or hours <= 0:
+            return
+        if supply is None:
+            model = HouseModel(replace(model.parameters, water=0.0))
+            supply = 0.0
         transition, inputs = augmented(model, hours)
         effective = max(supply, float(self.mean[EMITTER]))
         self.mean = transition @ self.mean + inputs @ np.array([effective, outdoor])

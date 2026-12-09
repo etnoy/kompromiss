@@ -20,6 +20,11 @@ prior for the kind of emitter and are then fitted to the house's own history
 The heat pump cannot cool. When the supply falls below the emitter the
 compressor stops and the water only circulates, so the water's pull on the
 emitter is never negative. The filter and the plan both keep to that.
+
+While the heat pump heats its hot water tank, no water reaches the emitter at
+all, and the emitter cools towards the room. The plan cannot know when that
+will happen, so it uses the water rate that gives the emitter the same heat on
+average (see hot_water.py).
 """
 
 from __future__ import annotations

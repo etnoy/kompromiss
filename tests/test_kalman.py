@@ -60,6 +60,82 @@ def test_untrusted_supply_lets_the_readings_count_for_more():
     assert doubting.spread()[1] > trusting.spread()[1]
 
 
+def _follow_hot_water(house, house_filter, model, quarters, as_heat=False):
+    """Like _follow, but the minutes of hot water are told apart, as the
+    supply monitor does, unless `as_heat`: then their 55 °C counts as supply.
+
+    Returns the disturbance after each quarter.
+    """
+    disturbances = []
+    for _ in range(quarters):
+        heating, hot = [], 0
+        for _minute in range(15):
+            house.step(0.0)
+            if house.hot_water():
+                hot += 1
+            else:
+                heating.append(house.measured_supply())
+        if as_heat:
+            supply = (sum(heating) + hot * house.pump.maximum_supply) / 15
+            share = 0.0
+        else:
+            supply = sum(heating) / len(heating) if heating else 0.0
+            share = hot / 15
+        house_filter.predict(
+            model,
+            0.25,
+            supply,
+            house.outdoor(),
+            trusted=hot == 0,
+            hot_water=share,
+        )
+        house_filter.update(house.reading())
+        disturbances.append(house_filter.disturbance)
+    return disturbances
+
+
+def test_hot_water_is_heat_the_radiators_missed_not_heat_lost_for_good():
+    """Half an hour of hot water every eight hours leaves the radiators cold.
+    Told when, the filter expects the dips and learns no extra heat loss;
+    with the hot water taken as supply it would."""
+    radiators = HouseModel(prior(False))
+    estimates = {}
+    for as_heat in (False, True):
+        house = SimulatedHouse(
+            prior(False),
+            pump=HeatPump(response=60.0, capacity=1e3, hot_water_every=8.0),
+            outdoor_swing=0.0,
+        )
+        house.settle(0.0, 96)
+        house_filter = HouseFilter()
+        house_filter.start(
+            radiators, house.reading(), house.measured_supply(), house.outdoor()
+        )
+        disturbances = _follow_hot_water(
+            house, house_filter, radiators, 4 * 96, as_heat
+        )
+        # The first day settles.
+        estimates[as_heat] = (np.mean(disturbances[96:]), house_filter, house)
+
+    disturbance, house_filter, house = estimates[False]
+    assert disturbance == pytest.approx(0.0, abs=0.01)
+    assert house_filter.emitter == pytest.approx(house.emitter, abs=0.5)
+    assert estimates[True][0] < -0.03
+
+
+def test_hot_water_time_gives_the_emitter_no_water():
+    house_filter, idle = HouseFilter(), HouseFilter()
+    for each in (house_filter, idle):
+        each.start(MODEL, 21.0, 30.0, outdoor=0.0)
+
+    # 55 °C from a sensor before the diverter valve warms nothing.
+    house_filter.predict(MODEL, 0.5, 55.0, 0.0, hot_water=1.0)
+    idle.predict(MODEL, 0.5, 0.0, 0.0)
+
+    assert house_filter.emitter < 30.0
+    assert house_filter.emitter < idle.emitter
+
+
 def test_saved_and_restored_it_carries_on_where_it_was():
     house_filter = HouseFilter()
     house_filter.start(MODEL, 21.0, 30.0, outdoor=0.0)

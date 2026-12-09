@@ -20,12 +20,15 @@ in the real outdoor temperature explain, is catching up, not ignoring its input.
 
 The supply water is also what drives the house model (see regulator/house.py).
 Between two plans the monitor keeps the mean measured supply, which the filter
-takes as the model's input, and whether any reading was far warmer than the
-heat pump aims for: hot water through a sensor before the diverter valve,
-which the radiators never see. The filter trusts the model less for such an
-interval. A supply colder than expected needs no such care: a heat pump that
-idles, defrosts or makes hot water behind the sensor delivers less, and the
-model sees exactly that.
+takes as the model's input, and how long the readings were far warmer than the
+heat pump aims for: hot water through a sensor before the diverter valve. The
+radiators get nothing while the tank is heated, so that time counts as no heat
+at all and stays out of the mean, and the filter trusts the model less for the
+interval. Counted in the mean, an hour of 55 °C would tell the filter the
+radiators got a boost when they in fact cooled, and the filter would explain
+the difference as heat lost for good. A supply colder than expected needs no
+such care: a heat pump that idles, defrosts or makes hot water behind the
+sensor delivers less, and the model sees exactly that.
 
 Many heat pumps also report their heating setpoint: the supply temperature
 their own heat curve asks for, for the outdoor temperature they read. With
@@ -43,7 +46,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from enum import StrEnum
-from typing import Any
+from typing import Any, NamedTuple
 
 from .const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
 
@@ -70,6 +73,19 @@ HOT_WATER_MARGIN = 8.0
 # slope means anything.
 FIT_ROWS = 8
 FIT_SPAN = 3.0
+
+
+class Interval(NamedTuple):
+    """What the supply sensor showed between two plans."""
+
+    # Mean measured supply while the heat pump heated the house, in °C. None
+    # without such readings.
+    supply: float | None
+    # Whether every reading looked like space heating.
+    plausible: bool
+    # Share of the time covered that went to hot water, from 0 to 1. None
+    # without readings.
+    hot_water: float | None
 
 
 class SupplyStatus(StrEnum):
@@ -209,11 +225,15 @@ class SupplyMonitor:
         # Times, smoothed supply readings and heat curve values for the real
         # outdoor temperature, from just before TREND ago until now.
         self._history: deque[tuple[float, float, float | None]] = deque()
+        # Whether the latest reading was hot water, until the next one.
+        self._latest_hot = False
         # The interval since the last take_interval(): the measured supply
-        # integrated over time, how long that covers, and whether every
-        # reading looked like space heating.
+        # integrated over the time it heated the house, how long that was,
+        # how long went to hot water instead, and whether every reading
+        # looked like space heating.
         self._supply_integral = 0.0
-        self._covered = 0.0
+        self._heating = 0.0
+        self._hot_water = 0.0
         self._plausible = True
 
     @property
@@ -258,8 +278,11 @@ class SupplyMonitor:
             ):
                 lag.advance(dt, self._lag)
             if dt > 0 and self.latest is not None:
-                self._supply_integral += self.latest * dt
-                self._covered += dt
+                if self._latest_hot:
+                    self._hot_water += dt
+                else:
+                    self._supply_integral += self.latest * dt
+                    self._heating += dt
         self._last = now
 
         if measured is None:
@@ -279,7 +302,8 @@ class SupplyMonitor:
         if outdoor is not None:
             self._expected_real.hold(heat_curve(*self.curve, outdoor))
         aimed = setpoint if setpoint is not None else computed
-        if aimed is not None and measured > aimed + HOT_WATER_MARGIN:
+        self._latest_hot = aimed is not None and measured > aimed + HOT_WATER_MARGIN
+        if self._latest_hot:
             self._plausible = False
 
         self._remember(now)
@@ -304,18 +328,24 @@ class SupplyMonitor:
         self._promote(now)
         return self._stable or SupplyStatus.WAITING
 
-    def take_interval(self) -> tuple[float | None, bool]:
-        """The mean measured supply since the last call, and whether every
-        reading in that time looked like space heating.
+    def take_interval(self) -> Interval:
+        """What the supply showed since the last call. Starts a new interval.
 
-        None without readings. Starts a new interval.
+        Each reading holds until the next. The time a reading looked like hot
+        water counts towards the hot water share, the rest towards the mean
+        supply.
         """
-        mean = self._supply_integral / self._covered if self._covered > 0 else None
-        plausible = self._plausible
+        covered = self._heating + self._hot_water
+        interval = Interval(
+            self._supply_integral / self._heating if self._heating > 0 else None,
+            self._plausible,
+            self._hot_water / covered if covered > 0 else None,
+        )
         self._supply_integral = 0.0
-        self._covered = 0.0
+        self._heating = 0.0
+        self._hot_water = 0.0
         self._plausible = True
-        return mean, plausible
+        return interval
 
     def _on_real(self) -> bool:
         """Whether the reported setpoint shows the heat pump ignores what is sent.
