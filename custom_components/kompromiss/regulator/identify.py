@@ -246,66 +246,108 @@ class FilterRun:
     counted: int
 
 
-def run_filter(
+def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     model: HouseModel, data: Series, noise: FilterNoise = NOISE
 ) -> FilterRun:
-    """Filter the whole series with one model."""
+    """Filter the whole series with one model.
+
+    The same filter as HouseFilter, written out with plain numbers: the fit
+    runs it a few hundred times over a month of quarters, and NumPy's cost
+    per call is far more than the arithmetic of three states. The
+    covariance is symmetric, so six numbers hold it.
+    """
     transition, inputs = augmented(model, STEP_HOURS)
-    process = {
-        True: noise.process(STEP_HOURS, True),
-        False: noise.process(STEP_HOURS, False),
+    (t00, t01, t02), (t10, t11, t12) = transition[:2].tolist()
+    (i00, i01), (i10, i11) = inputs[:2].tolist()
+    noises = {
+        trusted: np.diag(noise.process(STEP_HOURS, trusted)).tolist()
+        for trusted in (True, False)
     }
     reading = noise.reading**2
-    start_spread = np.diag(np.array([0.1, 3.0, 0.1]) ** 2)
+    s0, s1, s2 = (0.1**2, 3.0**2, 0.1**2)
+    indoor = data.indoor.tolist()
+    outdoor = data.outdoor.tolist()
+    supply = data.supply.tolist()
+    trusted = data.trusted.tolist()
+    restart = data.restart.tolist()
     count = data.length
-    innovations = np.full(count, np.nan)
-    variances = np.full(count, np.nan)
-    states = np.full((count, 3), np.nan)
+    innovations = [math.nan] * count
+    variances = [math.nan] * count
+    states = [(math.nan, math.nan, math.nan)] * count
+    log, isnan = math.log, math.isnan
     # Whether the filter is running; it starts over after a gap.
     running = False
-    mean = np.zeros(3)
-    covariance = start_spread
+    m0 = m1 = m2 = 0.0
+    p00 = p01 = p02 = p11 = p12 = p22 = 0.0
     since_start = 0
     cost = 0.0
     counted = 0
     for index in range(count):
-        if np.isnan(data.outdoor[index]):
+        out = outdoor[index]
+        if isnan(out):
             running = False
             continue
-        room = data.indoor[index]
-        if not running or data.restart[index]:
-            if np.isnan(room):
+        room = indoor[index]
+        missing = isnan(room)
+        if not running or restart[index]:
+            if missing:
                 running = False
                 continue
             running = True
-            emitter = balanced_emitter(model, room, data.supply[index])
-            mean = np.array([room, emitter, 0.0])
-            covariance = start_spread.copy()
+            m0, m1, m2 = room, balanced_emitter(model, room, supply[index]), 0.0
+            p00, p01, p02, p11, p12, p22 = s0, 0.0, 0.0, s1, 0.0, s2
             since_start = 0
         else:
             previous = index - 1
-            effective = max(data.supply[previous], mean[1])
-            mean = transition @ mean + inputs @ np.array(
-                [effective, data.outdoor[previous]]
+            effective = max(supply[previous], m1)
+            drive = outdoor[previous]
+            m0, m1 = (
+                t00 * m0 + t01 * m1 + t02 * m2 + i00 * effective + i01 * drive,
+                t10 * m0 + t11 * m1 + t12 * m2 + i10 * effective + i11 * drive,
             )
-            covariance = (
-                transition @ covariance @ transition.T
-                + process[bool(data.trusted[previous])]
-            )
+            # transition @ covariance @ transition.T + process noise
+            a00 = t00 * p00 + t01 * p01 + t02 * p02
+            a01 = t00 * p01 + t01 * p11 + t02 * p12
+            a02 = t00 * p02 + t01 * p12 + t02 * p22
+            a10 = t10 * p00 + t11 * p01 + t12 * p02
+            a11 = t10 * p01 + t11 * p11 + t12 * p12
+            a12 = t10 * p02 + t11 * p12 + t12 * p22
+            q0, q1, q2 = noises[trusted[previous]]
+            p00 = a00 * t00 + a01 * t01 + a02 * t02 + q0
+            p01 = a00 * t10 + a01 * t11 + a02 * t12
+            p11 = a10 * t10 + a11 * t11 + a12 * t12 + q1
+            p02, p12, p22 = a02, a12, p22 + q2
             since_start += 1
-            if not np.isnan(room):
-                innovation = room - mean[0]
-                variance = covariance[0, 0] + reading
-                gain = covariance[:, 0] / variance
-                mean = mean + gain * innovation
-                covariance = covariance - np.outer(gain, covariance[0, :])
+            if not missing:
+                innovation = room - m0
+                variance = p00 + reading
+                k0, k1, k2 = p00 / variance, p01 / variance, p02 / variance
+                m0, m1, m2 = (
+                    m0 + k0 * innovation,
+                    m1 + k1 * innovation,
+                    m2 + k2 * innovation,
+                )
+                p00, p01, p02, p11, p12, p22 = (
+                    p00 - k0 * p00,
+                    p01 - k0 * p01,
+                    p02 - k0 * p02,
+                    p11 - k1 * p01,
+                    p12 - k1 * p02,
+                    p22 - k2 * p02,
+                )
                 innovations[index] = innovation
                 variances[index] = variance
                 if since_start > BURN_IN:
-                    cost += 0.5 * (innovation**2 / variance + math.log(variance))
+                    cost += 0.5 * (innovation * innovation / variance + log(variance))
                     counted += 1
-        states[index] = mean
-    return FilterRun(cost, innovations, variances, states, counted)
+        states[index] = (m0, m1, m2)
+    return FilterRun(
+        cost,
+        np.array(innovations),
+        np.array(variances),
+        np.array(states).reshape(count, 3),
+        counted,
+    )
 
 
 def forecast_errors(

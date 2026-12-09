@@ -4,6 +4,7 @@ The history comes from a simulated house with a heat pump that lags, sun by
 day and a thermometer that reads tenths: things the model leaves out.
 """
 
+import numpy as np
 import pytest
 
 from custom_components.kompromiss.regulator.house import (
@@ -16,7 +17,10 @@ from custom_components.kompromiss.regulator.identify import (
     better_than_prior,
     fit_supply_curve,
     identify,
+    run_filter,
+    series,
 )
+from custom_components.kompromiss.regulator.kalman import HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
@@ -117,3 +121,44 @@ def test_a_fit_no_better_than_the_prior_is_not_used():
 
     assert not better_than_prior(result)
     assert not better_than_prior({"status": "not_enough_data"})
+
+
+def test_the_fit_filters_the_way_the_live_filter_does():
+    """run_filter is HouseFilter written out for speed: the same estimates,
+    through missing readings, hot water and a gap."""
+    rows = _history(FLOOR, days=2)
+    for index in range(20, 26):
+        rows[index]["indoor"] = None
+    for index in range(40, 44):
+        rows[index]["supply"] = 60.0
+    for index in range(80, 84):
+        rows[index]["told"] = None
+    model = HouseModel(prior(True))
+    data = series(rows, SETTINGS)
+
+    filtered = run_filter(model, data)
+
+    live = HouseFilter()
+    expected = np.full((data.length, 3), np.nan)
+    for index in range(data.length):
+        if np.isnan(data.outdoor[index]):
+            live = HouseFilter()
+            continue
+        room = data.indoor[index]
+        if not live.started or data.restart[index]:
+            live.start(model, room, data.supply[index])
+        else:
+            previous = index - 1
+            live.predict(
+                model,
+                0.25,
+                data.supply[previous],
+                data.outdoor[previous],
+                trusted=bool(data.trusted[previous]),
+            )
+            if not np.isnan(room):
+                live.update(room)
+        expected[index] = live.mean
+    np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
+    assert not data.trusted[40:44].any()
+    assert np.isnan(filtered.states[80:84]).all()
