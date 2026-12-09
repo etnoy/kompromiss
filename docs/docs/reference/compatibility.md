@@ -5,20 +5,22 @@ description: Which Home Assistant releases Kompromiss supports and how CI tests 
 
 # Compatibility
 
-Kompromiss supports the Home Assistant releases from the last twelve months, currently 2026.1 to 2026.12. CI runs the Python tests against each monthly release, installed from hashed requirements in `scripts/requirements`, and on the oldest Python the newest release accepts. Older releases might work but are not tested.
+Kompromiss supports the Home Assistant releases from the last 12 months. At this time, these are 2026.1 to 2026.12. Older releases can possibly operate, but CI does not test them.
 
-## Constraints per release
+CI runs the Python tests on each monthly release. It installs each release from the hashed requirements in `scripts/requirements`. CI also runs the tests on the oldest Python version that the newest release accepts.
 
-Each lane keeps Home Assistant's official package constraints for that release. Two kinds of change are made on top:
+## Constraints for each release
 
-- Security overrides, listed in the matrix policy in `.github/workflows/check.yml`, raise a vulnerable pin to a fixed release. Only the affected constraint is replaced, and the dependency check allows only those mismatches.
-- Compatibility pins hold back an unpinned transitive package that later broke an old release, such as `litellm<1.81` for Home Assistant 2026.1.
+Each lane keeps the official package constraints of Home Assistant for its release. CI makes 2 types of change to these constraints:
 
-Home Assistant 2026.11 replaced pytest-homeassistant-custom-component with its own pytest-homeassistant plugin. Lanes from 2026.11 onwards use the new plugin; the tests run unchanged on both.
+- Security overrides change a vulnerable pin to a fixed release. The matrix policy in `.github/workflows/check.yml` lists them. Each override replaces only the constraint with the vulnerability. The dependency check accepts only these differences.
+- Compatibility pins hold back a transitive package that has no pin. A later version of such a package broke an old release. An example is `litellm<1.81` for Home Assistant 2026.1.
 
-## Rolling the window
+Home Assistant 2026.11 replaced pytest-homeassistant-custom-component with its own plugin, pytest-homeassistant. The lanes from 2026.11 use the new plugin. The same tests run with the 2 plugins.
 
-Roll the window forward once a month:
+## Move the window forward
+
+Move the window forward one time each month:
 
 ```sh
 mise run ha:roll 2027.1   # rewrites the matrix, hacs.json, pyproject.toml, uv.lock and lane files

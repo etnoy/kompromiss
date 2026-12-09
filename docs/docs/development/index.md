@@ -5,7 +5,7 @@ description: Set up the toolchain, run the tests and keep translations in step.
 
 # Development
 
-The toolchain is pinned in `mise.toml`: Python, Node 26, pnpm and uv. The newest Home Assistant lane is locked in `uv.lock`.
+`mise.toml` sets the versions of the toolchain: Python, Node 26, pnpm and uv. `uv.lock` locks the newest Home Assistant lane.
 
 ```sh
 mise install
@@ -17,12 +17,19 @@ mise run ha:check    # the HA matrix, uv.lock and hacs.json agree
 mise run ha:test --lane ha-2026.1.0
 ```
 
-The panel is written in TypeScript and Svelte with Kumo components and Tailwind. The compiled JavaScript in `custom_components/kompromiss/frontend/dist` is committed, so HACS installs work without a build step. Run `mise run build` before every push; CI fails when `dist` does not match the sources. See [Frontend](frontend.md).
+The panel uses TypeScript and Svelte, with Kumo components and Tailwind. The compiled JavaScript in `custom_components/kompromiss/frontend/dist` is in the repository, so HACS can install Kompromiss without a build step. Run `mise run build` before each push. CI fails if `dist` is different from the sources. Refer to [Frontend](frontend.md).
 
 ## Translations
 
-Translations are checked in CI. The integration's `translations/sv.json` and the panel's `frontend/src/lib/i18n/sv.json` must have the same keys and placeholders as their English files, Home Assistant must load every catalog, and every entity needs a translated name. Add new keys to the English file first.
+CI does a check of the translations. These are the rules:
+
+- `translations/sv.json` of the integration must have the same keys and placeholders as its English file.
+- `frontend/src/lib/i18n/sv.json` of the panel must have the same keys and placeholders as its English file.
+- Home Assistant must load each catalog.
+- Each entity must have a translated name.
+
+Add new keys to the English file first.
 
 ## Home Assistant releases
 
-See [Compatibility](../reference/compatibility.md) for the release window and how to roll it forward.
+Refer to [Compatibility](../reference/compatibility.md) for the release window and how to move it forward.

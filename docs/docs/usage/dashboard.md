@@ -7,15 +7,15 @@ description: Kompromiss entities, its dashboard card and an overview built from 
 
 ## Entities
 
-- `sensor.kompromiss_status` is Active, Planning only (no device chosen), Paused, Waiting, Not set up or Error. Its `reason` attribute names the cause, such as `error_output_unavailable`, and `detail` holds any error text. `note` is `no_prices` while prices are missing.
-- `sensor.kompromiss_summary` says the same in a sentence, in English or Swedish.
-- `switch.kompromiss_enabled` pauses Kompromiss. While off, the heat pump gets the real outdoor temperature. The switch survives restarts.
-- `sensor.kompromiss_indoor_temperature` is the median of the indoor sensors. See [Indoor sensors](how-it-works.md#indoor-sensors).
-- `binary_sensor.kompromiss_room_below_lowest_allowed` is on while a room is held below the lowest allowed. See [The lowest allowed temperature](how-it-works.md#the-lowest-allowed-temperature).
+- `sensor.kompromiss_status` shows the status: Active, Planning only, Paused, Waiting, Not set up or Error. Planning only means that you did not select a device. The `reason` attribute gives the cause, for example `error_output_unavailable`. The `detail` attribute contains the error text, if there is one. The `note` attribute is `no_prices` when there are no prices.
+- `sensor.kompromiss_summary` gives the same data in one sentence, in English or Swedish.
+- `switch.kompromiss_enabled` pauses Kompromiss. When the switch is off, the heat pump gets the real outdoor temperature. The switch keeps its state after a restart.
+- `sensor.kompromiss_indoor_temperature` is the median of the indoor sensors. Refer to [Indoor sensors](how-it-works.md#indoor-sensors).
+- `binary_sensor.kompromiss_room_below_lowest_allowed` is on when a room is below the lowest allowed temperature for too long. Refer to [The lowest allowed temperature](how-it-works.md#the-lowest-allowed-temperature).
 
 ## The Kompromiss card
 
-Kompromiss has its own card. Look for it in the card picker, or add it in YAML:
+Kompromiss has its own card. Find it in the card picker, or add it in YAML:
 
 ```yaml
 type: custom:kompromiss-card
@@ -26,15 +26,20 @@ hours: 12
 history_hours: 3
 ```
 
-The card shows the heating adjustment, the outdoor and sent temperatures, the indoor temperature against the target, and small charts of the plan and the price.
+The card shows these items:
 
-It reads from `kompromiss/overview`, the one websocket command open to users who are not admins. That command is read-only and sends nothing the entities and the price source do not already show.
+- the change to the heat
+- the outdoor temperature and the sent temperature
+- the indoor temperature and the target
+- small charts of the plan and the price
 
-Refresh the browser once after installing or updating.
+The card reads data from `kompromiss/overview`. This is the only websocket command that users who are not admins can use. The command only reads data. It sends only data that the entities and the price source also show.
 
-## Built from Home Assistant's cards
+After you install or update Kompromiss, refresh the browser one time.
 
-Or build an overview from Home Assistant's own cards:
+## A card from Home Assistant cards
+
+You can also make an overview from the cards of Home Assistant:
 
 ```yaml
 type: vertical-stack

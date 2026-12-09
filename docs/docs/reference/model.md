@@ -5,23 +5,28 @@ description: The grey-box house model, how Kompromiss fits it and how each plan 
 
 # The house model
 
-The house is a two-state grey-box model driven by temperatures, not powers:
+The model of the house is a grey-box model with 2 states. The inputs of the model are temperatures, not power values. The model has these parts:
 
-1. the supply water warms the emitter (radiators or floor),
-2. the emitter warms the rooms,
-3. the rooms lose to the outdoors,
-4. and a disturbance in K/h stands for everything else, such as sun, people or an open window.
+1. The supply water gives heat to the emitter. The emitter is the radiators or the floor.
+2. The emitter gives heat to the rooms.
+3. The rooms lose heat to the outdoor air.
+4. A disturbance in K/h is all other effects, for example the sun, persons or an open window.
 
-## Fitting the house
+## How Kompromiss fits the model
 
-Kompromiss fits the model's four rates by maximum a posteriori estimation: the Kalman filter's innovation likelihood over the history plus a log-normal prior around a typical house, searched with Nelder–Mead in log-rate space.
+Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. The objective has 2 parts:
 
-The fit starts from a typical house with radiators or floor heating and is redone every six hours on up to a month of history. A fit is used only if it forecasts the indoor temperature better than the typical house.
+- the innovation likelihood of the Kalman filter over the history
+- a log-normal prior around a typical house
 
-## Solving the plan
+A Nelder–Mead search finds the rates in log-rate space.
 
-Each plan is a convex quadratic program, built once with CasADi and solved with OSQP in a worker thread, with IPOPT as the fallback.
+Kompromiss starts from a typical house with radiators or floor heating. Every 6 hours, it fits the model again to a maximum of 1 month of history. It uses the new rates only if their forecast of the indoor temperature is better than the forecast of the typical house.
 
-The default time step is 15 minutes, and a new plan is made every step. See [When it plans](../usage/how-it-works.md#when-it-plans).
+## How Kompromiss solves the plan
 
-Feedback from experts in this field is welcome. Open an issue or a discussion on [GitHub](https://github.com/etnoy/kompromiss).
+Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. OSQP solves the program in a worker thread. If OSQP cannot solve it, Kompromiss uses IPOPT.
+
+The default time step is 15 minutes. Kompromiss makes a new plan at each step. Refer to [When Kompromiss makes a plan](../usage/how-it-works.md#when-kompromiss-makes-a-plan).
+
+We want feedback from experts in this field. Open an issue or a discussion on [GitHub](https://github.com/etnoy/kompromiss).

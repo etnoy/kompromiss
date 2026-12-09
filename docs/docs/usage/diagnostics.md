@@ -5,24 +5,29 @@ description: What the Kompromiss diagnostics file holds and how to use it.
 
 # Diagnostics
 
-Download diagnostics from the menu (⋮) on Kompromiss's page under Settings, Devices & services. The file holds:
+To download the diagnostics, open the menu (⋮) on the Kompromiss page in Settings, Devices & services. The file contains:
 
-- every setting with its default and range
-- the status, faults and Repairs issues
-- what the panel shows now
-- what was learned: the house's four rates and what they mean, the supply curve and its source, the filter's estimates and the trust the forecasts earned
-- the last 48 hours of history with the 1, 3 and 6 hour forecasts, and the whole month as compact columns
-- with a heating setpoint sensor, the heat curve fitted to the setpoint
-- the state of every entity Kompromiss reads or sets
+- each setting, with its default value and its range
+- the status, the malfunctions and the Repairs issues
+- the data that the panel shows at this time
+- the data that Kompromiss learned:
+  - the 4 rates of the house and what they mean
+  - the supply curve and its source
+  - the estimates of the filter
+  - the trust that the forecasts got
+- the history of the last 48 hours, with the forecasts from 1, 3 and 6 hours before
+- the history of the full month, in compact columns
+- if you have a heating setpoint sensor: the heat curve that Kompromiss fitted to the setpoint
+- the state of each entity that Kompromiss reads or sets
 
-It starts with a guide to the model and the settings, so you can hand it to an AI assistant as is.
+The file starts with a guide to the model and the settings, so you can give the file to an AI assistant without changes.
 
 :::note[Privacy]
 
-The file contains your entity IDs and names, but not your location, passwords or tokens. Look through it before you share it.
+The file contains the IDs and the names of your entities. It does not contain your location, passwords or tokens. Read the file before you share it.
 
 :::
 
-## Replaying a diagnostics file
+## Fit the house to a diagnostics file
 
-`scripts/replay.py` in the repository fits the house to a diagnostics file outside Home Assistant.
+Use `scripts/replay.py` in the repository to fit the house to a diagnostics file outside Home Assistant.

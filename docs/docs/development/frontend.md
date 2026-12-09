@@ -5,11 +5,13 @@ description: How the admin panel and the dashboard card are built.
 
 # Frontend
 
-The admin panel is a Svelte 5 app inside a Home Assistant custom panel. It uses Kumo components and Tailwind, and talks to the integration over the websocket commands in `websocket_api.py`.
+The admin panel is a Svelte 5 app in a custom panel of Home Assistant. It uses Kumo components and Tailwind. It communicates with the integration through the websocket commands in `websocket_api.py`.
 
-The websocket code is written with [Effect](https://effect.website): replies are decoded with Effect schemas, and subscriptions are scoped so they close when the panel switches entry or goes away. Import Effect one module at a time (`import * as Effect from "effect/Effect"`); the `effect` barrel defeats tree shaking.
+The websocket code uses [Effect](https://effect.website). Effect schemas decode the replies. Each subscription has a scope, so it closes when the panel changes to a different entry or closes.
 
-## Layout
+Import Effect one module at a time, for example `import * as Effect from "effect/Effect"`. Do not import the `effect` barrel, because it stops tree shaking.
+
+## Files
 
 ```text
 src/
@@ -35,14 +37,14 @@ src/
 dist/                    Committed JavaScript that HACS installs
 ```
 
-All paths are under `custom_components/kompromiss/frontend/`.
+All paths are in `custom_components/kompromiss/frontend/`.
 
 ## The dashboard card
 
-The dashboard card is a smaller Svelte app with its own plain stylesheet. It subscribes to `kompromiss/overview`, the only websocket command open to users who are not admins. It is read-only and holds nothing the integration's entities do not already show, so everyone who can see a dashboard can see the card.
+The dashboard card is a smaller Svelte app with its own plain stylesheet. It subscribes to `kompromiss/overview`. This is the only websocket command that users who are not admins can use. The command only reads data. It sends only data that the entities of the integration also show, so all users who can see a dashboard can also see the card.
 
-## Building and testing
+## Build and test
 
-`pnpm run build` compiles `src` into `dist`. Svelte components are bundled into `kompromiss-panel.js` and `card-view.js`; the other TypeScript modules and the JSON catalogs are emitted next to them. `pnpm run build:check` fails when `dist` is stale.
+`pnpm run build` compiles `src` into `dist`. The bundler puts the Svelte components into `kompromiss-panel.js` and `card-view.js`. The other TypeScript modules and the JSON catalogs go next to these files. `pnpm run build:check` fails if `dist` is not up to date.
 
-Tests in `tests/frontend/src` run against the compiled modules with `node --test`.
+The tests in `tests/frontend/src` use the compiled modules. They run with `node --test`.

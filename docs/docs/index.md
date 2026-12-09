@@ -7,37 +7,37 @@ description: Kompromiss plans a heat pump's hours ahead in Home Assistant and mo
 
 # Kompromiss
 
-Kompromiss is a Home Assistant integration that plans the heating hours ahead with model predictive control. It steers the heat pump by changing the outdoor temperature it reads.
+Kompromiss is an integration for Home Assistant. It makes a plan for the heat pump for the subsequent hours. It uses model predictive control to make the plan. Kompromiss sends the plan to the heat pump as an outdoor temperature.
 
-**kompromiss** _(noun)_: the Swedish word for compromise, and close to **kompressor**, the Swedish word for the compressor that drives our heat pumps. Heating a house is always a compromise between comfort, cost and environmental impact, hence the name.
+In Swedish, **kompromiss** means compromise. The word is almost the same as **kompressor**, the Swedish word for compressor. The compressor drives the heat pump. The heat for a house is always a compromise between comfort, cost and the environment. That is the origin of the name.
 
-:::danger[Experimental]
+:::warning[Caution]
 
-Kompromiss is experimental and you use it at your own risk. An incorrect setup can damage your heat pump or your house.
+Kompromiss is experimental. Use it at your own risk. An incorrect configuration can cause damage to your heat pump or to your house.
 
-Your heating will also depend on Home Assistant and on the device that feeds the heat pump. Kompromiss sends the real outdoor temperature when it has no plan and when Home Assistant shuts down cleanly, but it cannot do anything if Home Assistant crashes or the device loses its connection. Find out what your device does then, and keep an eye on the indoor temperature.
+Your heat also depends on Home Assistant and on the device that sends the temperature to the heat pump. Kompromiss sends the real outdoor temperature when it has no plan. It also sends the real outdoor temperature when Home Assistant stops normally. If Home Assistant crashes, Kompromiss cannot send a temperature. If the device loses its connection, Kompromiss also cannot send a temperature. Find out what your device does in these conditions. Monitor the indoor temperature.
 
 :::
 
-## What it does
+## What Kompromiss does
 
-- One slider from comfort to savings. At comfort the plan holds the target and ignores prices. Towards savings it lets the house swing around the target, warmer ahead of dear hours and cooler through them, while the average stays at the target.
-- It learns the house from its history, so there are no thermal properties to enter.
-- It earns its control: the plan starts close to the real outdoor temperature and gets more room as its forecasts prove right.
-- It plans around electricity prices from Nord Pool, Tibber or any price sensor with today's and tomorrow's prices.
-- It keeps every room above the lowest allowed temperature.
+- A slider sets the balance between comfort and savings. At comfort, the plan keeps the target temperature and ignores prices. Toward savings, the house gets warmer before expensive hours and cooler during them. The average temperature stays at the target.
+- Kompromiss learns the house from its history. You do not enter thermal data.
+- At the start, the plan can change the outdoor temperature by a small range only. The range increases when the forecasts of the plan are correct.
+- Kompromiss uses electricity prices from Nord Pool, Tibber or a price sensor with the prices for today and tomorrow.
+- Kompromiss keeps each room above the lowest allowed temperature.
 
-[How it works](usage/how-it-works.md) covers each of these in detail.
+[How it works](usage/how-it-works.md) gives more data about each item.
 
 ## Where to go from here
 
 - [Requirements](install/requirements.md)
 - [Installation](install/installation.md)
 - [The admin panel](usage/panel.md) and [the dashboard card](usage/dashboard.md)
-- [Diagnostics](usage/diagnostics.md), when something looks wrong
+- [Diagnostics](usage/diagnostics.md), if there is a problem
 - [The house model](reference/model.md), for the technical details
 - [Kompromiss on GitHub](https://github.com/etnoy/kompromiss)
 
 ## Credits
 
-Kompromiss was inspired by the Ngenic Tune commercial product and by [PumpSteer](https://github.com/JohanAlvedal/PumpSteer) by Johan Älvedal.
+Two products gave the idea for Kompromiss: Ngenic Tune, a commercial product, and [PumpSteer](https://github.com/JohanAlvedal/PumpSteer) by Johan Älvedal.

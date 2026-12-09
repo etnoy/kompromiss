@@ -5,20 +5,29 @@ description: What Kompromiss needs before you install it.
 
 # Requirements
 
-- Home Assistant 2026.1 or newer. See [Compatibility](../reference/compatibility.md) for the tested releases.
+You must have these items:
+
+- Home Assistant 2026.1 or newer. [Compatibility](../reference/compatibility.md) gives the releases that CI tests.
 - [HACS](https://hacs.xyz/).
-- A device in place of the heat pump's outdoor sensor that shows up as a number entity, such as an Ohmigo Ohm on WiFi.
-- An outdoor temperature sensor and one or more indoor temperature sensors.
-- For price planning: the official Nord Pool or Tibber integration, or a price sensor.
+- A device that replaces the outdoor sensor of the heat pump. The device must show in Home Assistant as a number entity. An example is the Ohmigo Ohm on WiFi.
+- One outdoor temperature sensor.
+- One or more indoor temperature sensors.
+- For a plan that uses prices: the official Nord Pool or Tibber integration, or a price sensor.
 
 ## Optional sensors
 
-- A supply water sensor. It is optional but recommended: the model learns the heat pump's real curve from it, so a heat curve setting that is off does not overheat the house.
-- A heating setpoint sensor. It tells a heat pump at its limit from one that ignores the sent temperature.
-- The outdoor temperature the heat pump reports. Kompromiss warns when it stays more than 1 °C off for 10 minutes.
+- A supply water sensor. We recommend this sensor. The model learns the real curve of the heat pump from it. If the heat curve in Kompromiss is incorrect, the house then does not get too hot.
+- A heating setpoint sensor. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
+- A sensor for the outdoor temperature that the heat pump reports. Kompromiss gives a warning if this temperature is more than 1 °C from the sent temperature for 10 minutes.
 
 ## Price sources
 
-Kompromiss reads prices from the official Nord Pool or Tibber integration, or from any sensor with today's and tomorrow's prices in its attributes, such as Nordpool from HACS, Energi Data Service or ENTSO-e. Prices per hour or quarter hour, per kWh or MWh, in any currency all work.
+Kompromiss reads prices from these sources:
 
-With fewer than eight hours of prices, the plan aims for comfort alone.
+- The official Nord Pool integration.
+- The official Tibber integration.
+- A sensor that has the prices for today and tomorrow in its attributes. Examples are Nordpool from HACS, Energi Data Service and ENTSO-e.
+
+The prices can be for each hour or for each quarter hour. They can be per kWh or per MWh, in all currencies.
+
+If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices.

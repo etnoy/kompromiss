@@ -5,27 +5,32 @@ description: The Kompromiss admin panel, its forecast view and its settings.
 
 # Admin panel
 
-The panel opens from the integration's page under Settings, Devices & services. It has no sidebar entry.
+Open the panel from the page of the integration in Settings, Devices & services. The panel is not in the sidebar.
 
 ## Forecast
 
-The forecast view shows the plan: the expected indoor temperature, the temperature sent to the heat pump, the heat, and prices.
+The forecast view shows the plan:
 
-Left of now it shows what happened, with the measured indoor temperature next to what a plan made one, three or six hours earlier expected. Plans made while paused are left out.
+- the expected indoor temperature
+- the sent temperature
+- the heat
+- the prices
 
-A month of history is kept in Home Assistant's `.storage` folder.
+To the left of the current time, the view shows the history. It shows the measured indoor temperature and the forecasts that plans made 1, 3 and 6 hours before. The view does not show plans that Kompromiss made while it was paused.
+
+Kompromiss keeps 1 month of history in the `.storage` folder of Home Assistant.
 
 ## Settings
 
-The settings are grouped as follows.
+The settings have these groups:
 
-| Group | What it holds |
+| Group | Contents |
 | --- | --- |
 | Temperature sensors | The outdoor sensor and the indoor sensors. |
-| Comfort | The target, the lowest and highest allowed indoor temperature, and the slider from comfort to savings. |
-| Electricity price | Whether to plan around electricity prices, and where they come from. |
-| Heat pump input | The number entity Kompromiss sets, and optionally the outdoor temperature the heat pump reports. With no entity chosen, Kompromiss only plans. |
-| Weather forecast | A weather entity with an hourly forecast, such as Met.no or SMHI. |
-| Heat pump | The optional supply water and heating setpoint sensors, the heat curve, the warmest supply water, and the coldest and warmest temperature to send. Copy these from the heat pump's own settings. |
-| House model | Floor heating or radiators, and what was learned from the house's history: the rates, how far the plan has earned control, and "Forget and start over". |
-| Planner | The steps to plan ahead, the step length, the largest change per step, and "Grow into control". |
+| Comfort | The target temperature. The lowest and the highest allowed indoor temperature. The slider between comfort and savings. |
+| Electricity price | An option to use electricity prices in the plan. The source of the prices. |
+| Heat pump input | The number entity that Kompromiss sets. An optional sensor for the outdoor temperature that the heat pump reports. If you do not select an entity, Kompromiss only makes plans. |
+| Weather forecast | A weather entity with a forecast for each hour, for example Met.no or SMHI. |
+| Heat pump | The optional supply water sensor and heating setpoint sensor. The heat curve. The warmest supply water. The coldest and the warmest sent temperature. Copy the values from the settings of the heat pump. |
+| House model | Floor heating or radiators. The data that Kompromiss learned from the history of the house: the rates, the control that the plan has at this time, and "Forget and start over". |
+| Planner | The number of steps in the plan, the step length, the largest change for each step, and "Grow into control". |
