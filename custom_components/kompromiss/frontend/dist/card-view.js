@@ -13525,11 +13525,12 @@ var LearningProgress = Struct({
   // Spread of what the heat pump was told over two days, in K.
   swing: NullableNumber,
   swing_needed: Number4,
-  // Six-hour forecasts checked against what was measured, and their skill.
+  // Six-hour forecasts checked against what was measured, and their mean
+  // absolute error in K, which earns full trust at error_needed.
   forecasts: Number4,
   forecasts_needed: Number4,
-  skill: NullableNumber,
-  skill_needed: Number4,
+  error: NullableNumber,
+  error_needed: Number4,
   // When the house is fitted next; null before the timers start.
   next_fit_at: NullableNumber,
 });
@@ -13543,7 +13544,7 @@ var Learning = Struct({
     // What it was fitted to.
     source: Literals(["measured", "setpoint", "settings"]),
   }),
-  // 0 to 1, earned by the plans' forecasts.
+  // 0 to 1, earned by how close the plans' forecasts come.
   trust: Number4,
   // How far the plan may move from the real outdoor temperature, in °C;
   // null when unlimited.
@@ -14714,7 +14715,7 @@ var en_default = {
   learned_step_variation: "Varied heating",
   learned_step_fit: "Fitted to this house",
   learned_step_forecasts: "Forecasts checked",
-  learned_step_skill: "Forecasts beat assuming no change",
+  learned_step_error: "Forecasts close enough",
   learned_history_left: "{have} of {need} h, about {left} h left.",
   learned_variation_left:
     "The sent temperature varied {have} of {need} \xB0C over the last two days.",
@@ -14723,8 +14724,9 @@ var en_default = {
   learned_fit_rejected:
     "The typical house still forecasts better. Next try at {time}.",
   learned_forecasts_left: "{have} of {need}, about {left} h left.",
-  learned_skill_left: "{have} % better so far. {need} % earns full trust.",
-  learned_skill_waiting: "Not checked yet.",
+  learned_error_left:
+    "Off by {have} \xB0C on average six hours ahead. {need} \xB0C earns full trust.",
+  learned_error_waiting: "Not checked yet.",
   learned_clear_title: "Forget what was learned?",
   learned_clear_text:
     "Kompromiss drops the fitted house model and supply curve and plans from a typical house. The history stays, and the next fit learns from it again.",
@@ -15088,7 +15090,7 @@ var sv_default = {
   learned_step_variation: "Varierad v\xE4rme",
   learned_step_fit: "Anpassad till huset",
   learned_step_forecasts: "Kontrollerade prognoser",
-  learned_step_skill: "Prognoserna sl\xE5r att anta att inget \xE4ndras",
+  learned_step_error: "Prognoserna tr\xE4ffar n\xE4ra nog",
   learned_history_left: "{have} av {need} h, ungef\xE4r {left} h kvar.",
   learned_variation_left:
     "Den skickade temperaturen har varierat {have} av {need} \xB0C de senaste tv\xE5 dygnen.",
@@ -15098,9 +15100,9 @@ var sv_default = {
   learned_fit_rejected:
     "Det typiska huset ger fortfarande b\xE4ttre prognoser. Nytt f\xF6rs\xF6k {time}.",
   learned_forecasts_left: "{have} av {need}, ungef\xE4r {left} h kvar.",
-  learned_skill_left:
-    "{have} % b\xE4ttre hittills. {need} % ger fullt f\xF6rtroende.",
-  learned_skill_waiting: "Inte kontrollerat \xE4n.",
+  learned_error_left:
+    "I snitt {have} \xB0C fel sex timmar fram. {need} \xB0C ger fullt f\xF6rtroende.",
+  learned_error_waiting: "Inte kontrollerat \xE4n.",
   learned_clear_title: "Gl\xF6mma det inl\xE4rda?",
   learned_clear_text:
     "Kompromiss sl\xE4pper den anpassade husmodellen och framledningskurvan och planerar utifr\xE5n ett typiskt hus. Historiken finns kvar, och n\xE4sta anpassning l\xE4r sig av den igen.",
