@@ -6,14 +6,20 @@ from custom_components.kompromiss import learning as learning_module
 from custom_components.kompromiss.history import PlanHistory, Sample
 from custom_components.kompromiss.learning import (
     FULL_TRUST_COUNT,
+    MARGIN_MINIMUM_COUNT,
     RECENT_MINIMUM_COUNT,
     HouseLearning,
     fit_trust,
+    margin_from,
     offset_swing,
     recent_cap,
     trust_from,
 )
-from custom_components.kompromiss.regulator.mpc import MPCRegulator, authority
+from custom_components.kompromiss.regulator.mpc import (
+    DEFAULT_MARGIN,
+    MPCRegulator,
+    authority,
+)
 
 START = 1_800_000_000.0
 
@@ -69,6 +75,37 @@ def test_a_fit_that_forecasts_badly_live_loses_its_trust(monkeypatch):
     assert planning.trust[0] == 0.0
 
 
+def _erred(mean_abs, count):
+    return [
+        {"lead": 1, "count": count, "mean_abs": None if mean_abs is None else 0.1},
+        {"lead": 6, "count": count, "mean_abs": mean_abs},
+    ]
+
+
+def test_the_margin_is_the_forecast_error_six_hours_ahead():
+    # Small until there are enough forecasts to judge.
+    assert margin_from([]) == DEFAULT_MARGIN
+    assert margin_from(_erred(None, 0)) == DEFAULT_MARGIN
+    assert margin_from(_erred(0.4, MARGIN_MINIMUM_COUNT - 1)) == DEFAULT_MARGIN
+    # Then it grows with the error; the plan caps it.
+    assert margin_from(_erred(0.1, MARGIN_MINIMUM_COUNT)) == pytest.approx(0.1)
+    assert margin_from(_erred(0.4, MARGIN_MINIMUM_COUNT)) == pytest.approx(0.4)
+    assert margin_from(_erred(2.0, MARGIN_MINIMUM_COUNT)) == pytest.approx(2.0)
+
+
+def test_judging_the_forecasts_tells_the_plan_the_margin(monkeypatch):
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(30), planning)
+    monkeypatch.setattr(
+        learning_module, "accuracy", lambda _rows: _erred(0.3, FULL_TRUST_COUNT)
+    )
+
+    judged = learning.update_trust(START + 30 * 3600)
+
+    assert judged["margin"] == pytest.approx(0.3)
+    assert planning.margin == pytest.approx(0.3)
+
+
 def test_authority_grows_from_a_few_degrees_to_unlimited():
     assert authority(0.0) == pytest.approx(3.0)
     assert authority(0.5) == pytest.approx(3.0 * 10**0.5)
@@ -86,10 +123,14 @@ class FakePlanning:
     def __init__(self) -> None:
         self.regulator = MPCRegulator()
         self.trust = None
+        self.margin = None
         self.applied = []
 
     def set_trust(self, trust, probe):
         self.trust = (trust, probe)
+
+    def set_margin(self, margin):
+        self.margin = margin
 
     async def async_apply_fit(self, result):
         self.applied.append(result)

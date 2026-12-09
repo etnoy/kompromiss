@@ -679,6 +679,28 @@ async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back()
     ]
 
 
+async def test_a_room_within_the_margin_above_the_lowest_allowed_is_not_cold():
+    """The plan keeps a margin above the lowest allowed; rooms are still
+    judged against the lowest allowed itself."""
+    clock = Clock()
+    rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]
+    entities = FakeEntities(outdoor=2.0, living=21.0, bed=21.0, laundry=20.2)
+    service = _service(
+        entities,
+        indoor=rooms,
+        clock=clock,
+        **{const.MINIMUM_INDOOR_TEMPERATURE: 20.0},
+    )
+    service.set_margin(0.4)
+    await service.async_plan()
+
+    clock.now += 30 * 60
+    await service.async_plan()
+
+    assert service.learning()["margin"] == pytest.approx(0.4)
+    assert service.state.cold_rooms == ()
+
+
 async def test_readings_say_when_they_change_what_to_do():
     clock = Clock()
     rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]

@@ -17,6 +17,10 @@ Two things run on timers, off the event loop where they are heavy:
   there are enough of them, trust is no more than their skill earns, so a
   fit that forecasts well on paper but not live loses its authority.
 
+With trust, the plan is told how far its forecasts six hours ahead have
+erred over the last week, on average, so it keeps the room that far above
+the lowest allowed temperature (see mpc.MPCRegulator.margin).
+
 While trust is low and the last two days hold too little variation in what
 the heat pump was told, the plan adds a slow square wave (see mpc.py), so the
 fit gets the data it needs.
@@ -37,6 +41,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .regulator.house import prior
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
+from .regulator.mpc import DEFAULT_MARGIN
 from .services.planning import PlanningService
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -57,6 +62,9 @@ RECENT_MINIMUM_COUNT: Final = 48
 # How much of a fit's own forecast skill counts as trust, by its confidence.
 FIT_CONFIDENCE_SHARE: Final = {"high": 1.0, "medium": 0.5}
 PROBE_WINDOW_HOURS: Final = 48
+# How many forecasts at the longest lead it takes before their error, rather
+# than mpc.DEFAULT_MARGIN, sets the margin above the lowest allowed.
+MARGIN_MINIMUM_COUNT: Final = 48
 
 
 def trust_from(judged: list[dict[str, Any]]) -> float:
@@ -77,6 +85,20 @@ def recent_cap(judged: list[dict[str, Any]]) -> float | None:
     if skill is None or longest["count"] < RECENT_MINIMUM_COUNT:
         return None
     return min(max(skill / FULL_TRUST_SKILL, 0.0), 1.0)
+
+
+def margin_from(judged: list[dict[str, Any]]) -> float:
+    """The margin to plan above the lowest allowed, in K: the mean absolute
+    error of the forecasts at the longest lead, or the default with too few.
+
+    The longest lead, because a plan that lets the room fall to the lowest
+    allowed decides so hours ahead, and a slow house cannot catch up once the
+    forecast turns out wrong. The plan caps the margin."""
+    longest = judged[-1] if judged else {}
+    error = longest.get("mean_abs")
+    if error is None or longest.get("count", 0) < MARGIN_MINIMUM_COUNT:
+        return DEFAULT_MARGIN
+    return float(error)
 
 
 def fit_trust(result: dict[str, Any] | None, in_use: bool) -> float:
@@ -145,6 +167,7 @@ class HouseLearning:
             trust = min(trust, cap)
         confident = (self.result or {}).get("confidence") == "high"
         probe = swing < MINIMUM_SWING and not confident
+        margin = margin_from(judged)
         self.trust = {
             "trust": trust,
             "live_trust": live,
@@ -154,8 +177,10 @@ class HouseLearning:
             "accuracy": judged,
             "swing": swing,
             "history_hours": readable_hours(rows),
+            "margin": margin,
         }
         self._planning.set_trust(trust, probe)
+        self._planning.set_margin(margin)
         return self.trust
 
     def next_fit_at(self, now: float | None = None) -> float | None:

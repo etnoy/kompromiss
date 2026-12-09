@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
-from custom_components.kompromiss.regulator import planner
+from custom_components.kompromiss.regulator import mpc, planner
 from custom_components.kompromiss.regulator.house import (
     HouseModel,
     HouseParameters,
@@ -287,6 +287,68 @@ async def test_a_price_peak_never_pushes_the_house_out_of_the_band():
     assert indoor.min() >= 19.5 - 0.02
     assert indoor.max() <= 22.0 + 0.02
     assert power[8:24].mean() < power[:8].mean()
+
+
+# Dear for four hours, then cheap: worth letting the house cool to the band.
+DEAR_FIRST = [3.0] * 16 + [0.5] * 16
+
+
+async def test_prices_push_the_forecast_no_lower_than_the_margin_above_the_minimum():
+    """Forecasts err, so the plan cools the house to the lowest allowed plus
+    the margin, not to the lowest allowed itself."""
+    without = _priced(DEAR_FIRST, savings=100.0)
+    without.set_margin(0.0)
+    _, bare, _ = await _plan(without, 20.0)
+
+    regulator = _priced(DEAR_FIRST, savings=100.0)
+    regulator.set_margin(0.3)
+    _, indoor, _ = await _plan(regulator, 20.0)
+
+    # The prices push the house to the edge of what is allowed.
+    assert bare.min() == pytest.approx(19.5, abs=0.02)
+    assert indoor.min() >= 19.5 + 0.3 - 0.02
+    assert indoor.min() < 19.5 + 0.3 + 0.05
+
+
+def test_the_margin_starts_small_and_is_capped():
+    regulator = _regulator(minimum_indoor_temperature=19.5)
+    assert regulator.margin == mpc.DEFAULT_MARGIN
+    assert regulator.learning()["margin"] == mpc.DEFAULT_MARGIN
+
+    regulator.set_margin(0.3)
+    assert regulator.margin == pytest.approx(0.3)
+
+    # A bad week cannot widen it past the cap,
+    regulator.set_margin(5.0)
+    assert regulator.margin == mpc.HIGHEST_MARGIN
+    # nor squeeze the band between the minimum and the target shut.
+    regulator.update_parameters_from_options({"minimum_indoor_temperature": 20.8})
+    assert regulator.margin == pytest.approx(0.2 * mpc.MARGIN_BAND_SHARE)
+    regulator.update_parameters_from_options({"minimum_indoor_temperature": 21.5})
+    assert regulator.margin == 0.0
+
+    regulator.set_margin(-1.0)
+    regulator.update_parameters_from_options({"minimum_indoor_temperature": 19.5})
+    assert regulator.margin == 0.0
+
+
+async def test_a_new_margin_solves_without_building_the_plan_again(monkeypatch):
+    built = []
+    build = planner.build_planner
+
+    def counting(*args, **kwargs):
+        built.append(args)
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(planner, "build_planner", counting)
+    regulator = _priced(DEAR_FIRST, savings=100.0)
+    regulator.set_margin(0.0)
+    await _plan(regulator, 20.0)
+    regulator.set_margin(0.3)
+    _, indoor, _ = await _plan(regulator, 20.0)
+
+    assert len(built) == 2  # one comfort plan and one priced, each once
+    assert indoor.min() >= 19.5 + 0.3 - 0.02
 
 
 # Cheap for two hours, dear for two, then cheap again.
