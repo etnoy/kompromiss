@@ -41,10 +41,11 @@ keeps it from being used as free heat.
 How far the plan may move u from the real outdoor temperature grows with how
 well its forecasts have done (`trust`, see learning.py): 6 °C while the
 house is being learned, enough to move heat between hours, and the full range
-once the forecasts beat assuming nothing changes. While trust is low and the
-history holds too little variation to learn from, the plan is pulled towards
-a slow square wave around the outdoor temperature: small steps held for
-hours, which move the house little but show the fit what it needs.
+once the forecasts six hours ahead miss by no more than a quarter of the way
+from the target to the lowest allowed indoor temperature. While trust is low
+and the history holds too little variation to learn from, the plan is pulled
+towards a slow square wave around the outdoor temperature: small steps held
+for hours, which move the house little but show the fit what it needs.
 
 The highest simulated temperature keeps the heat pump out of its summer mode.
 Once the real outdoor temperature is above it, there is no fake temperature
@@ -331,6 +332,15 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._pending_trust = value
             return
         self._trust, self._probe = value
+
+    @property
+    def comfort_margin(self) -> float:
+        """How far the room may fall below the target before it is too cold,
+        in K. Trust judges the forecasts' error against it."""
+        p = self._parameters
+        return max(
+            float(p.target_temperature) - float(p.minimum_indoor_temperature), 0.0
+        )
 
     @property
     def trust(self) -> float:

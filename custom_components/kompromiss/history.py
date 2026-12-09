@@ -349,8 +349,10 @@ def accuracy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ended up warmer than the plan expected. Each forecast is also compared
     with assuming nothing changes: the reading `lead` hours earlier. Skill is
     one minus the ratio of the two mean errors, so 0 is no better than that
-    and 1 is perfect. A slow house barely moves in an hour, which makes no
-    change hard to beat, so skill says more than the error alone.
+    and 1 is perfect. Skill says whether the model forecasts anything at
+    all; trust comes from mean_abs instead (see learning.py), since a room
+    held steady barely moves, and no change is then hard to beat however
+    good the model.
 
     `rows` must be consecutive quarter hours, as PlanHistory.rows gives.
     """

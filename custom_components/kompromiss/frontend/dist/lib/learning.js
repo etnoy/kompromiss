@@ -6,13 +6,14 @@ function clamp(value) {
 }
 // What trust still waits for, in the order it usually arrives: enough
 // history, enough variation in what the heat pump was told, a fit that beats
-// the typical house, and forecasts that, checked often enough, beat assuming
-// nothing changes. The forecasts are checked whether or not the house is
-// fitted, so a later step can move while an earlier one is unfinished.
+// the typical house, and forecasts that, checked often enough, come close
+// enough to what was measured. The forecasts are checked whether or not the
+// house is fitted, so a later step can move while an earlier one is
+// unfinished.
 export function learningSteps(learning) {
   const progress = learning.progress;
   const swing = progress.swing ?? 0;
-  const skill = progress.skill ?? null;
+  const error = progress.error ?? null;
   const steps = [
     {
       step: "history",
@@ -33,9 +34,10 @@ export function learningSteps(learning) {
       share: progress.forecasts / progress.forecasts_needed,
     },
     {
-      step: "skill",
-      done: skill !== null && skill >= progress.skill_needed,
-      share: skill === null ? 0 : skill / progress.skill_needed,
+      step: "error",
+      done: error !== null && error <= progress.error_needed,
+      // As trust earns it: full at error_needed, nothing at twice that.
+      share: error === null ? 0 : 2 - error / progress.error_needed,
     },
   ];
   let first = true;

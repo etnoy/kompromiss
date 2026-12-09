@@ -98,12 +98,12 @@
         });
       }
 
-      case "skill": {
-        return progress.skill === null
-          ? t("learned_skill_waiting")
-          : t("learned_skill_left", {
-              have: percent(Math.max(progress.skill, 0)),
-              need: percent(progress.skill_needed),
+      case "error": {
+        return progress.error === null
+          ? t("learned_error_waiting")
+          : t("learned_error_left", {
+              have: formatNumber(progress.error, locale, 2),
+              need: formatNumber(progress.error_needed, locale, 2),
             });
       }
     }

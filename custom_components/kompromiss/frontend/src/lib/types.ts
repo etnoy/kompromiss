@@ -219,11 +219,12 @@ export const LearningProgress = Schema.Struct({
   // Spread of what the heat pump was told over two days, in K.
   swing: NullableNumber,
   swing_needed: Schema.Number,
-  // Six-hour forecasts checked against what was measured, and their skill.
+  // Six-hour forecasts checked against what was measured, and their mean
+  // absolute error in K, which earns full trust at error_needed.
   forecasts: Schema.Number,
   forecasts_needed: Schema.Number,
-  skill: NullableNumber,
-  skill_needed: Schema.Number,
+  error: NullableNumber,
+  error_needed: Schema.Number,
   // When the house is fitted next; null before the timers start.
   next_fit_at: NullableNumber,
 });
@@ -241,7 +242,7 @@ export const Learning = Schema.Struct({
     // What it was fitted to.
     source: Schema.Literals(["measured", "setpoint", "settings"]),
   }),
-  // 0 to 1, earned by the plans' forecasts.
+  // 0 to 1, earned by how close the plans' forecasts come.
   trust: Schema.Number,
   // How far the plan may move from the real outdoor temperature, in °C;
   // null when unlimited.

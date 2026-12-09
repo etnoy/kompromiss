@@ -121,8 +121,13 @@ def learning(controller: TemperatureController) -> dict[str, Any]:
         # Trust from the plans' own forecasts, and from the fit's.
         "live_trust": judged.get("live_trust"),
         "fit_trust": judged.get("fit_trust"),
-        # The most trust the last day's forecasts allow, None with too few.
+        # The most trust the last day's forecasts allow, None with too few:
+        # it falls at once to what they earn and rises slowly towards it.
         "recent_cap": judged.get("recent_cap"),
+        "recent_earned": judged.get("recent_earned"),
+        # Target less the lowest allowed indoor temperature, in K, which the
+        # forecasts' error is judged against.
+        "comfort_margin": judged.get("comfort_margin"),
         "progress": controller.learning.progress(),
     }
 

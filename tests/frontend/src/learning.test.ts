@@ -32,8 +32,8 @@ function learning(
       swing_needed: 1.5,
       forecasts: 0,
       forecasts_needed: 96,
-      skill: null,
-      skill_needed: 0.3,
+      error: null,
+      error_needed: 0.375,
       next_fit_at: null,
       ...progress,
     },
@@ -51,14 +51,14 @@ void test("a fresh house waits for history first", () => {
       ["variation", "pending", 0],
       ["fit", "pending", null],
       ["forecasts", "pending", 0],
-      ["skill", "pending", 0],
+      ["error", "pending", 0],
     ],
   );
 });
 
 void test("forecasts are checked while the fit still waits", () => {
   const steps = learningSteps(
-    learning({ history_hours: 30, swing: 2, forecasts: 48, skill: 0.1 }),
+    learning({ history_hours: 30, swing: 2, forecasts: 48, error: 0.5 }),
   );
 
   assert.deepEqual(
@@ -66,7 +66,8 @@ void test("forecasts are checked while the fit still waits", () => {
     ["done", "done", "current", "current", "current"],
   );
   assert.equal(steps[3]?.share, 0.5);
-  assert.ok(Math.abs((steps[4]?.share ?? 0) - 1 / 3) < 1e-9);
+  // A third of the way from twice error_needed down to it.
+  assert.ok(Math.abs((steps[4]?.share ?? 0) - 2 / 3) < 1e-9);
 });
 
 void test("a confident fit has seen enough variation", () => {
@@ -81,14 +82,21 @@ void test("a confident fit has seen enough variation", () => {
   assert.equal(steps[2]?.phase, "done");
 });
 
-void test("worse than no change fills nothing, and shares stop at full", () => {
+void test("twice the error needed fills nothing, and shares stop at full", () => {
   const steps = learningSteps(
-    learning({ history_hours: 100, forecasts: 500, skill: -0.4 }),
+    learning({ history_hours: 100, forecasts: 500, error: 0.9 }),
   );
 
   assert.equal(steps[0]?.share, 1);
   assert.equal(steps[3]?.phase, "done");
   assert.equal(steps[4]?.share, 0);
+});
+
+void test("forecasts within the error needed are close enough", () => {
+  const steps = learningSteps(learning({ forecasts: 500, error: 0.2 }));
+
+  assert.equal(steps[4]?.phase, "done");
+  assert.equal(steps[4]?.share, 1);
 });
 
 void test("hours left round up", () => {
