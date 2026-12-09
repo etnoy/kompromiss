@@ -197,6 +197,53 @@ async def test_closed_loop_settles_at_target():
     assert max(rooms) < TARGET + 0.7
 
 
+async def test_hot_water_of_late_is_made_up_for():
+    """While the tank heats, the radiators get nothing. A heat pump that has
+    spent a sixteenth of its time on hot water needs more heat the rest of
+    the time to hold the target."""
+    plain = _regulator()
+    simulated_plain, _, _ = await _plan(plain, TARGET)
+    hot = _regulator()
+    hot.restore_learned(
+        {"version": 2, "hot_water": {"share": 0.5 / 8, "run_hours": 0.5}}
+    )
+
+    simulated_hot, indoor_hot, _ = await _plan(hot, TARGET)
+
+    assert simulated_hot.mean() < simulated_plain.mean() - 0.3
+    assert indoor_hot[-8:].mean() == pytest.approx(TARGET, abs=0.1)
+
+
+async def test_hot_water_between_plans_is_learned_and_kept():
+    clock = [0.0]
+    regulator = _regulator(clock=lambda: clock[0])
+    # The first plan starts the filter; then an hour of hot water.
+    for share in (0.0, 1.0, 1.0, 1.0, 1.0, 0.0):
+        regulator.get_state().hot_water = share
+        await _plan(regulator, TARGET)
+        clock[0] += 900.0
+
+    learned = regulator.learning()["hot_water"]
+    assert learned["share"] > 0.03
+    assert learned["run_hours"] == pytest.approx(0.625)
+
+    restored = _regulator()
+    restored.restore_learned(regulator.learned())
+    assert restored.learning()["hot_water"] == pytest.approx(learned)
+    restored.clear_learned()
+    assert restored.learning()["hot_water"]["share"] == 0.0
+
+
+async def test_without_a_supply_sensor_no_hot_water_is_expected():
+    clock = [0.0]
+    regulator = _regulator(clock=lambda: clock[0])
+    for _ in range(3):
+        await _plan(regulator, TARGET)
+        clock[0] += 900.0
+
+    assert regulator.learning()["hot_water"]["share"] == 0.0
+
+
 async def test_cheap_hours_get_more_heat():
     def prices(cheap_first: bool) -> list[ElectricityPriceData]:
         return [

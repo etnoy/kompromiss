@@ -597,9 +597,10 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         # Judge the heat pump on the interval that just ended, before the
         # estimator learns from it.
         self._update_supply(now)
-        delivered, plausible = self._supply.take_interval()
-        self._state.delivered_supply = delivered
-        self._state.supply_trusted = plausible
+        interval = self._supply.take_interval()
+        self._state.delivered_supply = interval.supply
+        self._state.supply_trusted = interval.plausible
+        self._state.hot_water = interval.hot_water
         self._regulator.set_state(self._state)
         # The plan moves from what the heat pump was last told.
         self._regulator.set_told(self._told)

@@ -180,10 +180,35 @@ def test_the_fit_filters_the_way_the_live_filter_does():
                 data.supply[previous],
                 data.outdoor[previous],
                 trusted=bool(data.trusted[previous]),
+                hot_water=float(data.hot_water[previous]),
             )
             if not np.isnan(room):
                 live.update(room)
         expected[index] = live.mean
     np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
     assert not data.trusted[40:44].any()
+    assert data.hot_water[40:44].all()
     assert np.isnan(filtered.states[80:84]).all()
+
+
+@pytest.mark.parametrize("floor_heating", [False, True])
+def test_quarters_of_hot_water_are_quarters_without_heat(floor_heating):
+    """Half an hour of 55 °C every eight hours from a sensor before the
+    diverter valve: the fit's filter takes it as no heat, and finds no extra
+    heat loss. Taken as heat it would find one."""
+    parameters = prior(floor_heating)
+    pump = HeatPump(slope=-0.7, intercept=35.0, hot_water_every=8.0)
+    house = SimulatedHouse(parameters, pump=pump, outdoor_mean=-2.0)
+    house.outdoor_swing = 0.0
+    house.settle(-2.0, 240)
+    rows = run(house, lambda _house: -2.0, 4 * 96)
+    data = series(rows, SETTINGS)
+    model = HouseModel(parameters)
+
+    learned = np.nanmean(run_filter(model, data).states[96:, 2])
+    data.hot_water[:] = False
+    as_heat = np.nanmean(run_filter(model, data).states[96:, 2])
+
+    assert data.trusted.sum() == len(rows) - 12 * 2
+    assert learned == pytest.approx(0.0, abs=0.02)
+    assert as_heat < -0.04

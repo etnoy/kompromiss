@@ -318,6 +318,9 @@ async def test_hot_water_is_not_taken_for_space_heating():
     await service.async_plan()
 
     assert not service.state.supply_trusted
+    # The radiators got nothing for those minutes, not 60 °C.
+    assert service.state.delivered_supply == pytest.approx(36.0)
+    assert service.state.hot_water == pytest.approx(5 / 15)
 
 
 async def test_until_trusted_the_plan_stays_near_the_real_outdoor_temperature():
