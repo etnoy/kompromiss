@@ -106,9 +106,11 @@ def test_judging_the_forecasts_tells_the_plan_the_margin(monkeypatch):
     assert planning.margin == pytest.approx(0.3)
 
 
-def test_authority_grows_from_a_few_degrees_to_unlimited():
-    assert authority(0.0) == pytest.approx(3.0)
-    assert authority(0.5) == pytest.approx(3.0 * 10**0.5)
+def test_authority_grows_from_six_degrees_to_unlimited():
+    assert authority(0.0) == pytest.approx(6.0)
+    assert authority(-0.5) == pytest.approx(6.0)
+    assert authority(0.5) == pytest.approx(6.0 * 5**0.5)
+    assert authority(0.999) == pytest.approx(30.0, rel=1e-2)
     assert authority(1.0) == float("inf")
 
 

@@ -785,3 +785,20 @@ async def test_without_osqp_ipopt_plans(monkeypatch):
     simulated, _, _ = await _plan(_regulator(), TARGET - 1.0)
 
     np.testing.assert_allclose(simulated, expected, atol=1e-3)
+
+
+async def test_the_learning_square_wave_stays_small_with_more_authority():
+    """Untrusted, the plan may move u 6 °C, but the square wave it is pulled
+    towards while learning stays ±3 °C: enough for the fit to learn from,
+    little enough to leave the house almost alone."""
+    regulator = _regulator(learning_gate=True)
+    regulator.set_trust(0.0, True)
+    assert regulator.authority == pytest.approx(6.0)
+
+    targets = regulator._probe_targets(0.0, np.full(24, OUTDOOR))  # pylint: disable=protected-access
+    np.testing.assert_allclose(np.abs(targets - OUTDOOR), 3.0)
+    assert targets.min() < OUTDOOR < targets.max()
+
+    simulated, _, _ = await _plan(regulator, TARGET)
+    assert np.abs(simulated - OUTDOOR).max() <= 3.0 + 0.05
+    assert np.ptp(simulated) > 1.0

@@ -84,7 +84,7 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     learning = result["learning"]
     assert learning["fitted"] is False
     assert learning["model"]["fast_hours"] > 0
-    assert learning["authority"] == pytest.approx(3.0)
+    assert learning["authority"] == pytest.approx(6.0)
     assert len(learning["accuracy"]) == 3
     # Without a setpoint sensor there is nothing to fit.
     assert result["heat_curve_fit"]["count"] == 0

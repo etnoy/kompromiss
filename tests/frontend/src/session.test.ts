@@ -52,7 +52,7 @@ function snapshot(entryId: string) {
       model: { supply_gain: 0.5, fast_hours: 0.3, slow_hours: 14 },
       supply_curve: { slope: -0.7, intercept: 35, source: "settings" },
       trust: 0,
-      authority: 3,
+      authority: 6,
       probing: false,
       filter: { emitter: 30, disturbance: 0 },
       fit: null,
