@@ -9,7 +9,7 @@ The plan needs a model of how the supply water warms the emitter (radiators or a
 
 ## Decision
 
-The house is a small linear model with four rates. It starts from a prior for radiators or floor heating, and fits move it only as far as the data supports. The electricity a kWh of heat takes follows the supply temperature, and hot water runs are modelled as time the emitter gets no water.
+The house is a small linear model with four rates. Its prior has two parts, a typical house with radiators and one with floor heating, and fits move it only as far as the data supports. Kompromiss learns which kind of house it has from the history. The user does not choose. The electricity a kWh of heat takes follows the supply temperature, and hot water runs are modelled as time the emitter gets no water.
 
 The details, by the code they apply to:
 
@@ -35,7 +35,10 @@ The details, by the code they apply to:
 - `HouseParameters` › `room_emitter`: How fast the emitter moves the room towards it.
 - `HouseParameters` › `room_outdoor`: How fast the outdoors moves the room towards it.
 - `from_dict` › `PRIORS`: What a house with each kind of emitter typically looks like. Radiators: about 1 MJ/K of water and steel, warmed by some 800 W/K of flow and giving off about 250 W/K; a house of 20 MJ/K losing 200 W/K. One degree of supply then moves the room about half a degree in the long run. Floor heating: a slab of about 35 MJ/K (10 cm of concrete over 150 m²), warmed by some 800 W/K from its pipes, giving 1600 W/K to a room of 10 MJ/K that loses 200 W/K. The slab takes many hours to follow, and moves the room about three quarters of a degree per degree.
+- `from_dict` › `HEATING`: The kinds of heating there is a prior for. Until a fit has chosen one, the plan assumes radiators: the faster house, which reacts to the plan's mistakes within hours.
 - `from_dict` › `PRIOR_SPREAD`: How far from the prior a house is expected to be: a standard deviation of the natural logarithm of each rate, so 0.7 is about a factor of two.
+- `prior_penalty`: A mixture of the two typical houses, equally likely: near one of them it is that one's log-normal penalty, so a fit is never pulled towards a house halfway between a slab and radiators.
+- `nearest_heating`: Which typical house fitted rates are closest to, for when no forecast could tell them apart.
 
 ### `custom_components/kompromiss/regulator/model.py`
 
@@ -43,4 +46,4 @@ The details, by the code they apply to:
 
 ## Consequences
 
-Fits stay within physical bounds even on poor data. Changing the emitter kind starts the learning over.
+Fits stay within physical bounds even on poor data. A house with floor heating is planned as one with radiators for its first day, until the first fit has history to tell them apart.

@@ -5,7 +5,7 @@
 
 ## Context
 
-Kompromiss keeps its settings in the config entry's options. The options have changed shape several times: one indoor sensor became a list, Nord Pool became one of several price sources, and the learned house model replaced the thermal settings and the four optimizer weights.
+Kompromiss keeps its settings in the config entry's options. The options have changed shape several times: one indoor sensor became a list, Nord Pool became one of several price sources, the learned house model replaced the thermal settings and the four optimizer weights, and the house model learned radiators from floor heating on its own.
 
 ## Decision
 
@@ -17,7 +17,7 @@ The details, by the code they apply to:
 
 - In `async_migrate_entry`: The indoor sensor became a list of sensors.
 - In `async_migrate_entry`: Prices can come from other providers than Nord Pool, and the user chooses the source instead of Kompromiss taking the first Nord Pool area.
-- In `async_migrate_entry`: The house model is learned and one savings slider replaces the optimizer's weights, so the thermal settings, the heat pump's power and the weights go. Whatever older versions changed about them goes too.
+- In `async_migrate_entry`: The house model is learned and one savings slider replaces the optimizer's weights, so the thermal settings, the heat pump's power and the weights go. Whatever older versions changed about them goes too. Version 7 also drops the floor heating switch: the fit tells radiators from a slab itself.
 - In `async_unload_entry`: Nothing updates the heat pump once Kompromiss is gone.
 - In `async_unload_entry`: Kompromiss no longer watches for these faults, so nothing would delete them.
 
@@ -28,7 +28,6 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/const.py`
 
-- `FLOOR_HEATING`: Radiators or floor heating: which prior the house model starts from (see regulator/house.py). Everything else about the house is learned.
 - `ELECTRICITY_PRICE_SOURCE`: Where prices come from: "nordpool:<area>", "tibber" or a price sensor's entity ID. Empty until the user chooses; Kompromiss never picks one itself.
 - `ELECTRICITY_PRICE_AREA`: Before options version 5 only Nord Pool was supported, and this held its area, with empty meaning the first. The migration turns it into a source.
 - `SUPPLY_TEMPERATURE_SENSOR`: Optional sensor on the supply water, used to check that the heat pump follows the temperature Kompromiss sends. The model's input when set (see ADR 0020).
@@ -45,7 +44,7 @@ The details, by the code they apply to:
 - `DEFAULT_HIGHEST_SIMULATED_TEMPERATURE`: 20 degrees is often where summer mode kicks in, so let's put 19 as the max
 - `SAVINGS`: One slider from comfort (0) to savings (100): how much distance from the target the plan accepts to move heat to cheaper hours. Replaces the four optimizer weights of options version 5.
 - `LEARNING_GATE`: Let the plan move the heat pump only as far as its forecasts have earned. Off gives the plan the full range from the start.
-- `REMOVED_OPTIONS`: Options that options version 6 replaced with the learned house model and the savings slider. Kept by name for the migrations that remove them.
+- `REMOVED_OPTIONS`: Options that options version 6 replaced with the learned house model and the savings slider, and the floor heating switch that version 7 replaced with a learned kind of heating. Kept by name for the migrations that remove them.
 
 ### `custom_components/kompromiss/repositories/learned_model.py`
 
@@ -62,7 +61,6 @@ The details, by the code they apply to:
 - In `validator`: An entity ID or another choice of this kind, or empty for none.
 - `validator` › `price_source`: "nordpool:<area>", "tibber" or a price sensor.
 - In `validator`: The user always chooses; empty plans without prices until they do.
-- In `validator`: The house: which kind of emitter the learning starts from.
 - In `validate_settings`: The curve asks for more than the heat pump makes even at the warmest temperature the plan may send, so no temperature is left to send.
 
 ## Consequences

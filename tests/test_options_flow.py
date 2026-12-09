@@ -10,7 +10,7 @@ DEVICE = "number.ohmigo_temperature_set"
 @pytest.mark.parametrize(
     ("step", "changes"),
     [
-        ("comfort", {const.SAVINGS: 80.0, const.FLOOR_HEATING: True}),
+        ("comfort", {const.SAVINGS: 80.0}),
         ("advanced", {const.PREDICTION_HORIZON: 8, const.LEARNING_GATE: False}),
         ("output", {const.HIGHEST_SIMULATED_TEMPERATURE: 18.0}),
         ("pricing", {const.ELECTRICITY_PRICE_ENABLED: False}),
@@ -58,7 +58,7 @@ async def test_migration_drops_the_settings_the_model_now_learns(hass):
             "heater_thermal_power": 6000.0,
             "energy_cost_penalty": 200.0,
             const.TARGET_TEMPERATURE: 22.0,
-            const.FLOOR_HEATING: True,
+            "floor_heating": True,
         },
         minor_version=5,
     )
@@ -69,12 +69,10 @@ async def test_migration_drops_the_settings_the_model_now_learns(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 6
-    assert dict(entry.options) == {
-        const.TARGET_TEMPERATURE: 22.0,
-        const.FLOOR_HEATING: True,
-    }
+    assert entry.minor_version == 7
+    assert dict(entry.options) == {const.TARGET_TEMPERATURE: 22.0}
     assert set(const.REMOVED_OPTIONS) >= {
+        "floor_heating",
         "thermal_resistance",
         "floor_thermal_capacitance",
         "heater_thermal_power",

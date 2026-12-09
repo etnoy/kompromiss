@@ -15,7 +15,6 @@ from homeassistant.helpers import selector
 
 from .const import (
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
-    DEFAULT_FLOOR_HEATING,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
     DEFAULT_LEARNING_GATE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
@@ -26,7 +25,6 @@ from .const import (
     DOMAIN,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
-    FLOOR_HEATING,
     HIGHEST_SIMULATED_TEMPERATURE,
     LEARNING_GATE,
     LOWEST_SIMULATED_TEMPERATURE,
@@ -42,7 +40,7 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 6
+    MINOR_VERSION = 7
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         return self.async_create_entry(title="Kompromiss", data={})
@@ -111,15 +109,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                             mode=selector.NumberSelectorMode.SLIDER,
                         )
                     ),
-                ),
-                (
-                    vol.Optional(
-                        FLOOR_HEATING,
-                        default=self.config_entry.options.get(
-                            FLOOR_HEATING, DEFAULT_FLOOR_HEATING
-                        ),
-                    ),
-                    selector.BooleanSelector(),
                 ),
             ],
         )

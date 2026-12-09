@@ -13,7 +13,6 @@ import numpy as np
 
 from ..const import (
     DEFAULT_ELECTRICITY_PRICE_ENABLED,
-    DEFAULT_FLOOR_HEATING,
     DEFAULT_HEAT_CURVE_INTERCEPT,
     DEFAULT_HEAT_CURVE_SLOPE,
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
@@ -35,7 +34,15 @@ from ..services.forecast import outdoor_forecast
 from . import Regulator
 from .efficiency import electricity_per_heat
 from .hot_water import HotWater
-from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
+from .house import (
+    EMITTER,
+    HEATING,
+    ROOM,
+    STATES,
+    HouseModel,
+    HouseParameters,
+    prior,
+)
 from .identify import SupplyCurve, better_than_prior
 from .kalman import HouseFilter
 from .planner import Planners, PlannerSettings
@@ -63,7 +70,6 @@ CURVE_CORRECTION_MARGIN: Final = 2.0
 
 
 class MPCParameters:
-    floor_heating: bool = DEFAULT_FLOOR_HEATING
     heat_curve_slope: float = DEFAULT_HEAT_CURVE_SLOPE
     heat_curve_intercept: float = DEFAULT_HEAT_CURVE_INTERCEPT
     maximum_supply_temperature: float = DEFAULT_MAXIMUM_SUPPLY_TEMPERATURE
@@ -112,7 +118,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._fitted: HouseParameters | None = None
         self._fit: dict[str, Any] | None = None
         self._fitted_curve: SupplyCurve | None = None
-        self._fitted_for: bool | None = None
+        self._heating: str | None = None
         self._curve_correction = 0.0
         self._water_sensor: str | None = None
         self.hot_water = HotWater()
@@ -125,16 +131,14 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         super().__init__()
 
     @property
-    def floor_heating(self) -> bool:
-        return bool(self._parameters.floor_heating)
+    def heating(self) -> str | None:
+        return self._heating
 
     @property
     def parameters(self) -> HouseParameters:
-        if self._fitted is not None and self._fitted_for == bool(
-            self._parameters.floor_heating
-        ):
+        if self._fitted is not None:
             return self._fitted
-        return prior(bool(self._parameters.floor_heating))
+        return prior(self._heating)
 
     def model(self) -> HouseModel:
         return HouseModel(self.parameters)
@@ -173,15 +177,16 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 self._fitted_curve = fitted_curve
                 self._curve_correction = 0.0
         self._fit = {key: value for key, value in result.items() if key != "prior"}
-        if not better_than_prior(result) or result.get("confidence") == "low":
-            return False
-        fitted = HouseParameters.from_dict(result["parameters"])
-        changed = fitted != self._fitted
+        before = self.parameters
+        if result.get("heating") in HEATING:
+            self._heating = result["heating"]
+        accepted = better_than_prior(result) and result.get("confidence") != "low"
+        if accepted:
+            self._fitted = HouseParameters.from_dict(result["parameters"])
+        changed = self.parameters != before
         if changed:
-            self._fitted = fitted
-            self._fitted_for = bool(self._parameters.floor_heating)
             self._filter.loosen()
-        if self.fitted:
+        if accepted:
             self._filter.adopt(result.get("emitter"), result.get("disturbance"))
         return changed
 
@@ -191,7 +196,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
 
     @property
     def fitted(self) -> bool:
-        return self.parameters is self._fitted
+        return self._fitted is not None
 
     def set_trust(self, trust: float, probe: bool) -> None:
         value = (min(max(float(trust), 0.0), 1.0), bool(probe))
@@ -234,10 +239,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
 
     def learned(self) -> dict[str, Any]:
         return {
-            "version": 2,
-            "floor_heating": bool(self._parameters.floor_heating),
+            "version": 3,
+            "heating": self._heating,
             "parameters": None if self._fitted is None else self._fitted.as_dict(),
-            "fitted_for": self._fitted_for,
             "supply_curve": (
                 None if self._fitted_curve is None else self._fitted_curve.as_dict()
             ),
@@ -250,12 +254,19 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         }
 
     def restore_learned(self, saved: dict[str, Any]) -> None:
-        if saved.get("version") != 2:
+        version = saved.get("version")
+        if version not in (2, 3):
             return
         try:
+            if version == 2:
+                floor = bool(saved.get("floor_heating"))
+                saved = saved | {"heating": "floor" if floor else "radiators"}
+                if bool(saved.get("fitted_for")) != floor:
+                    saved = saved | {"parameters": None}
+            if saved.get("heating") in HEATING:
+                self._heating = saved["heating"]
             if saved.get("parameters"):
                 self._fitted = HouseParameters.from_dict(saved["parameters"])
-                self._fitted_for = bool(saved.get("fitted_for"))
             if saved.get("supply_curve"):
                 self._fitted_curve = SupplyCurve.from_dict(saved["supply_curve"])
             self._curve_correction = float(saved.get("curve_correction") or 0.0)
@@ -272,7 +283,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
 
     def clear_learned(self) -> None:
         self._fitted = None
-        self._fitted_for = None
+        self._heating = None
         self._fitted_curve = None
         self._curve_correction = 0.0
         self.hot_water = HotWater()
@@ -492,6 +503,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         model = self.model()
         return {
             "fitted": self.fitted,
+            "heating": self._heating,
             "parameters": self.parameters.as_dict(),
             "model": model.describe(),
             "supply_curve": self.curve.as_dict(),

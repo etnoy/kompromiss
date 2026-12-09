@@ -22,7 +22,8 @@ The details, by the code they apply to:
 - `CURVE_CORRECTION_HOURS`: How slowly the curve correction follows the supply sensor, in hours, and the most it may shift the curve, in °C. Water this much warmer than the emitter shows the heat pump heats.
 - `__init__` › `_filtered_at`: When the filter last took a reading, and the outdoor temperature and told temperature then, held until the next.
 - `__init__` › `_fitted`: The house rates the fit found, and the summary of that fit. None until a fit has been applied: the prior is used meanwhile.
-- `__init__` › `_fitted_for`: The prior the fit belongs to, so changing emitters starts over.
+- `__init__` › `_heating`: Radiators or floor heating, as the last fit found it: the prior the plan uses while it has no fitted rates. Taken from every fit, also one that is not trusted, since a day of history already tells a slab from radiators. None until then, which plans as radiators.
+- In `restore_learned`: Version 2 was saved while the user chose floor heating or radiators in the settings. That choice becomes the learned kind until the next fit, and rates fitted for the other choice are dropped, as they were then.
 - `__init__` › `_curve_correction`: °C the supply sensor shows above the curve, learned between fits.
 - `__init__` › `_margin`: The forecast error to plan above the lowest allowed, in K, uncapped.
 - `__init__` › `_planners`: The built problems by whether priced and by solver, each with what it was built for.

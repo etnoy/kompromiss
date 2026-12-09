@@ -18,7 +18,7 @@ At all positions of the slider, the average indoor temperature stays at the targ
 
 ## How Kompromiss learns the house
 
-Kompromiss learns the house from its history. You do not enter thermal data. The model starts as a typical house with radiators or floor heating. Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. It uses the new model only if its forecast of the indoor temperature is better than the forecast of the typical house.
+Kompromiss learns the house from its history. You do not enter thermal data. You also do not tell Kompromiss if the house has radiators or floor heating. Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. It compares a typical house with radiators and a typical house with floor heating, and the one with the better forecast of the indoor temperature tells the type of heating. It uses the new model only if its forecast is better than the forecast of that typical house. Until the first fit, after approximately 1 day of history, Kompromiss uses the typical house with radiators.
 
 Kompromiss also uses a Kalman filter on the indoor temperatures. The filter finds temperature changes that the model does not explain, for example from the sun, from persons or from an open window. Kompromiss keeps the data that it learned after a restart. To delete this data, use "Forget and start over" in Settings, House model.
 

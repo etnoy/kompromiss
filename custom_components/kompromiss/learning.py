@@ -11,7 +11,6 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
-from .regulator.house import prior
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.weights import DEFAULT_MARGIN
 from .services.planning import PlanningService
@@ -191,13 +190,10 @@ class HouseLearning:
             now = time.time()
             rows = self._planning.water_rows(self._history.rows(now, RETENTION / 3600))
             regulator = self._planning.regulator
-            floor = regulator.floor_heating
             start = regulator.parameters if regulator.fitted else None
             try:
                 result = await hass.async_add_executor_job(
-                    lambda: identify(
-                        rows, prior(floor), regulator.settings_curve, start=start
-                    )
+                    lambda: identify(rows, regulator.settings_curve, start=start)
                 )
             except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
                 _LOGGER.warning("Could not fit the house to its history: %s", err)

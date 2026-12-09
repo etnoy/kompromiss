@@ -1,6 +1,6 @@
 """Replay the house learning on a diagnostics file, outside Home Assistant.
 
-    python scripts/replay.py diagnostics.json [--floor | --radiators] [--json]
+    python scripts/replay.py diagnostics.json [--json]
 
 Reads the history from a Kompromiss diagnostics download (the month in
 history.columns, or the two days in history.rows from older versions), fits
@@ -26,7 +26,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # pylint: disable=wrong-import-position
-from custom_components.kompromiss.regulator.house import prior
 from custom_components.kompromiss.regulator.identify import (
     SupplyCurve,
     identify,
@@ -77,6 +76,7 @@ def report(result: dict[str, Any]) -> str:
     )
     if "model" not in result:
         return "\n".join(lines)
+    lines.append(f"heating     like {result['heating']}")
     for name, model in (("prior", result["prior_model"]), ("fitted", result["model"])):
         lines.append(
             f"{name:<11} gain {model['supply_gain']:.2f}, time constants "
@@ -101,22 +101,16 @@ def report(result: dict[str, Any]) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("diagnostics", type=Path)
-    emitter = parser.add_mutually_exclusive_group()
-    emitter.add_argument("--floor", action="store_true", help="floor heating prior")
-    emitter.add_argument("--radiators", action="store_true", help="radiator prior")
     parser.add_argument("--json", action="store_true", help="print the whole result")
     arguments = parser.parse_args()
 
     diagnostics = json.loads(arguments.diagnostics.read_text())
-    floor = bool(_setting(diagnostics, "floor_heating", False))
-    if arguments.floor or arguments.radiators:
-        floor = arguments.floor
     curve = SupplyCurve(
         float(_setting(diagnostics, "heat_curve_slope", -0.7)),
         float(_setting(diagnostics, "heat_curve_intercept", 35.0)),
         "settings",
     )
-    result = identify(rows_from(diagnostics), prior(floor), curve)
+    result = identify(rows_from(diagnostics), curve)
     print(json.dumps(result, indent=2) if arguments.json else report(result))
 
 

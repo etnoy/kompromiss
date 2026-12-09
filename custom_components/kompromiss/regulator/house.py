@@ -59,11 +59,29 @@ PRIORS: Final[dict[str, HouseParameters]] = {
         water=0.08, emitter_room=0.16, room_emitter=0.58, room_outdoor=0.072
     ),
 }
+HEATING: Final = tuple(PRIORS)
+DEFAULT_HEATING: Final = "radiators"
 PRIOR_SPREAD: Final = 0.7
 
 
-def prior(floor_heating: bool) -> HouseParameters:
-    return PRIORS["floor" if floor_heating else "radiators"]
+def prior(heating: str | None) -> HouseParameters:
+    return PRIORS.get(heating or DEFAULT_HEATING, PRIORS[DEFAULT_HEATING])
+
+
+def prior_penalty(log_rates: np.ndarray) -> float:
+    squared = np.array(
+        [
+            0.5
+            * float(np.sum(((log_rates - np.log(p.as_array())) / PRIOR_SPREAD) ** 2))
+            for p in PRIORS.values()
+        ]
+    )
+    least = float(squared.min())
+    return least - math.log(float(np.mean(np.exp(least - squared))))
+
+
+def nearest_heating(parameters: HouseParameters) -> str:
+    return min(PRIORS, key=lambda name: log_distance(parameters, PRIORS[name]))
 
 
 @dataclass(frozen=True, eq=False)

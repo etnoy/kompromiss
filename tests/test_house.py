@@ -10,8 +10,8 @@ from custom_components.kompromiss.regulator.house import (
     prior,
 )
 
-RADIATORS = prior(False)
-FLOOR = prior(True)
+RADIATORS = prior("radiators")
+FLOOR = prior("floor")
 
 
 @pytest.mark.parametrize("parameters", [RADIATORS, FLOOR])

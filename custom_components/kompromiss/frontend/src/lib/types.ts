@@ -196,6 +196,9 @@ export type LearningProgress = typeof LearningProgress.Type;
 
 export const Learning = Schema.Struct({
   fitted: Schema.Boolean,
+  heating: Schema.optional(
+    Schema.NullOr(Schema.Literals(["radiators", "floor"])),
+  ),
   model: HouseDescription,
   supply_curve: Schema.Struct({
     slope: Schema.Number,

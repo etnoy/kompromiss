@@ -58,7 +58,7 @@ async def test_the_nord_pool_area_becomes_a_price_source(hass, options, source):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 6
+    assert entry.minor_version == 7
     assert const.ELECTRICITY_PRICE_AREA not in entry.options
     assert entry.options.get(const.ELECTRICITY_PRICE_SOURCE) == source
 

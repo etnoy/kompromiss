@@ -413,7 +413,7 @@ async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
     clock.now += 60
     await service.async_plan()
     assert first.writes == 1
-    assert first.saved["version"] == 2
+    assert first.saved["version"] == 3
     assert first.saved["filter"] is not None
 
     fitted = {
@@ -426,7 +426,6 @@ async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
         first.saved
         | {
             "parameters": fitted,
-            "fitted_for": False,
             "supply_curve": {
                 "slope": -0.5,
                 "intercept": 33.0,

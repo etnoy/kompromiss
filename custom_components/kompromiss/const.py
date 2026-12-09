@@ -12,9 +12,6 @@ DEFAULT_MINIMUM_INDOOR_TEMPERATURE = 19.5
 MAXIMUM_INDOOR_TEMPERATURE = "maximum_indoor_temperature"
 DEFAULT_MAXIMUM_INDOOR_TEMPERATURE = 22.0
 
-FLOOR_HEATING = "floor_heating"
-DEFAULT_FLOOR_HEATING = False
-
 ELECTRICITY_PRICE_ENABLED = "electricity_price_enabled"
 DEFAULT_ELECTRICITY_PRICE_ENABLED = False
 ELECTRICITY_PRICE_SOURCE = "electricity_price_source"
@@ -81,4 +78,5 @@ REMOVED_OPTIONS = (
     "comfort_band_violation_penalty",
     "energy_cost_penalty",
     "simulated_outdoor_move_penalty",
+    "floor_heating",
 )

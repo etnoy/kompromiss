@@ -153,7 +153,7 @@ async def test_plan_does_not_zigzag():
 
 
 async def test_closed_loop_settles_at_target():
-    parameters = prior(False)
+    parameters = prior("radiators")
     model = HouseModel(parameters)
     pump = HeatPump(slope=-0.7, intercept=35.0, response=60.0, capacity=1e3)
     settled = model.steady_state(pump.setpoint(OUTDOOR), OUTDOOR, 0.0)
@@ -746,7 +746,6 @@ def test_without_a_cold_room_the_plan_may_send_up_to_the_top_of_the_range():
 async def test_low_trust_does_not_plan_the_house_down_to_what_it_allows():
     regulator = _regulator(
         learning_gate=True,
-        floor_heating=True,
         prediction_horizon=48,
         minimum_indoor_temperature=19.5,
         target_temperature=21.5,
@@ -755,7 +754,6 @@ async def test_low_trust_does_not_plan_the_house_down_to_what_it_allows():
         water=0.025, emitter_room=0.16, room_emitter=0.7, room_outdoor=0.07
     )
     regulator._fitted = slow  # pylint: disable=protected-access
-    regulator._fitted_for = True  # pylint: disable=protected-access
     regulator.set_trust(0.4, False)
     await _plan(regulator, 21.7, outdoor=0.0)
     regulator._filter.mean[1] += 1.0  # pylint: disable=protected-access
@@ -775,16 +773,17 @@ def _fit_result(parameters, confidence="medium"):
         "parameters": parameters.as_dict(),
         "skill": [{"lead": 6, "count": 96, "mean_abs": 0.2, "skill": 0.3}],
         "prior_skill": [{"lead": 6, "count": 96, "mean_abs": 0.5, "skill": -0.5}],
+        "heating": "floor",
         "emitter": 23.5,
         "disturbance": 0.05,
     }
 
 
 def test_a_fit_in_use_hands_the_live_filter_its_estimate():
-    regulator = _regulator(floor_heating=True)
+    regulator = _regulator()
     house_filter = regulator._filter  # pylint: disable=protected-access
     house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
-    result = _fit_result(prior(True))
+    result = _fit_result(prior("floor"))
 
     assert regulator.apply_fit(result)
     assert house_filter.room == 21.0
@@ -797,23 +796,69 @@ def test_a_fit_in_use_hands_the_live_filter_its_estimate():
 
 
 def test_a_fit_the_plan_does_not_use_leaves_the_live_filter_alone():
-    regulator = _regulator(floor_heating=True)
+    regulator = _regulator()
     house_filter = regulator._filter  # pylint: disable=protected-access
     house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
     before = house_filter.mean.copy()
 
-    assert not regulator.apply_fit(_fit_result(prior(True), confidence="low"))
+    regulator.apply_fit(_fit_result(prior("floor"), confidence="low"))
     np.testing.assert_array_equal(house_filter.mean, before)
 
 
+def test_a_fit_the_plan_does_not_use_still_tells_floor_from_radiators():
+    regulator = _regulator()
+    assert regulator.heating is None
+    assert regulator.parameters == prior("radiators")
+
+    assert regulator.apply_fit(_fit_result(prior("floor"), confidence="low"))
+
+    assert regulator.heating == "floor"
+    assert not regulator.fitted
+    assert regulator.parameters == prior("floor")
+    assert regulator.learning()["heating"] == "floor"
+    assert regulator.learned()["heating"] == "floor"
+
+    regulator.clear_learned()
+    assert regulator.heating is None
+    assert regulator.parameters == prior("radiators")
+
+
+@pytest.mark.parametrize(
+    ("floor_heating", "fitted_for", "fitted"),
+    [(True, True, True), (True, False, False), (False, False, True)],
+)
+def test_learned_state_from_the_floor_heating_switch_keeps_the_choice(
+    floor_heating, fitted_for, fitted
+):
+    parameters = HouseParameters(
+        water=0.1, emitter_room=0.2, room_emitter=0.5, room_outdoor=0.06
+    )
+    regulator = _regulator()
+
+    regulator.restore_learned(
+        {
+            "version": 2,
+            "floor_heating": floor_heating,
+            "fitted_for": fitted_for,
+            "parameters": parameters.as_dict(),
+        }
+    )
+
+    assert regulator.heating == ("floor" if floor_heating else "radiators")
+    assert regulator.fitted is fitted
+    assert regulator.parameters == (parameters if fitted else prior(regulator.heating))
+
+
 async def test_trust_and_a_fit_wait_for_the_plan_being_made():
-    regulator = _regulator(floor_heating=True, learning_gate=True)
+    regulator = _regulator(learning_gate=True)
     regulator.set_trust(0.2, False)
     planning = asyncio.ensure_future(_plan(regulator, TARGET))
     await asyncio.sleep(0)
 
     regulator.set_trust(0.9, True)
-    fitting = asyncio.ensure_future(regulator.async_apply_fit(_fit_result(prior(True))))
+    fitting = asyncio.ensure_future(
+        regulator.async_apply_fit(_fit_result(prior("floor")))
+    )
     await asyncio.sleep(0)
     assert regulator.trust == 0.2
     assert regulator.fit is None

@@ -47,14 +47,12 @@
       },
       "comfort": {
         "title": "Komfort och besparing",
-        "description": "Hur mycket komfort planen får byta mot billigare el, och hur huset värms. Allt annat om huset lärs in från dess historik.",
+        "description": "Hur mycket komfort planen får byta mot billigare el. Allt om huset, även om det har radiatorer eller golvvärme, lärs in från dess historik.",
         "data": {
-          "savings": "Besparing",
-          "floor_heating": "Golvvärme"
+          "savings": "Besparing"
         },
         "data_description": {
-          "savings": "0 håller måltemperaturen vad elen än kostar; 100 låter rummet svänga över hela komfortintervallet för att flytta värme till billigare timmar. Medeltemperaturen ligger ändå kvar på målet. Priserna räknas bara så långt planen har förtjänat inflytande.",
-          "floor_heating": "På när värmen går till en betongplatta, av för radiatorer. Husmodellen börjar från vad som är typiskt för vardera och lär sig resten."
+          "savings": "0 håller måltemperaturen vad elen än kostar; 100 låter rummet svänga över hela komfortintervallet för att flytta värme till billigare timmar. Medeltemperaturen ligger ändå kvar på målet. Priserna räknas bara så långt planen har förtjänat inflytande."
         }
       },
       "advanced": {

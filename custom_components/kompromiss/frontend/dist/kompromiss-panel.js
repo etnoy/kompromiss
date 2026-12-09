@@ -16407,7 +16407,7 @@ var root_39 = from_html(
 var root_47 = from_html(`<ol class="kmp-learning-steps"></ol>`);
 var root_57 = from_html(`<p class="error" role="alert"> </p>`);
 var root_66 = from_html(
-  `<div class="kmp-learned wide"><h3> </h3> <p> </p> <p> </p> <p role="status"> </p> <!> <!> <dialog class="kmp-confirm" role="alertdialog"><h4> </h4> <p> </p> <div class="kmp-confirm-actions"><!> <!></div></dialog> <!></div>`,
+  `<div class="kmp-learned wide"><h3> </h3> <p> <!> </p> <p> </p> <p role="status"> </p> <!> <!> <dialog class="kmp-confirm" role="alertdialog"><h4> </h4> <p> </p> <div class="kmp-confirm-actions"><!> <!></div></dialog> <!></div>`,
 );
 function LearnedModel($$anchor, $$props) {
   const uid2 = props_id();
@@ -16529,14 +16529,30 @@ function LearnedModel($$anchor, $$props) {
   var h3 = child(div);
   var text_1 = only_child(h3, true);
   var p = sibling(h3, 2);
-  var text_2 = only_child(p);
-  var p_1 = sibling(p, 2);
-  var text_3 = only_child(p_1, true);
-  var p_2 = sibling(p_1, 2);
-  var text_4 = only_child(p_2, true);
-  var node = sibling(p_2, 2);
+  var text_2 = child(p);
+  var node = sibling(text_2);
   {
-    var consequent_3 = ($$anchor2) => {
+    var consequent = ($$anchor2) => {
+      var text_3 = text();
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [() => $$props.t(`learned_heating_${$$props.learning.heating}`)],
+      );
+      append($$anchor2, text_3);
+    };
+    if_block(node, ($$render) => {
+      if ($$props.learning.heating) $$render(consequent);
+    });
+  }
+  var text_4 = sibling(node);
+  reset(p);
+  var p_1 = sibling(p, 2);
+  var text_5 = only_child(p_1, true);
+  var p_2 = sibling(p_1, 2);
+  var text_6 = only_child(p_2, true);
+  var node_1 = sibling(p_2, 2);
+  {
+    var consequent_4 = ($$anchor2) => {
       var ol = root_47();
       each(
         ol,
@@ -16549,39 +16565,39 @@ function LearnedModel($$anchor, $$props) {
           );
           var li = root_39();
           var span = child(li);
-          var node_1 = child(span);
+          var node_2 = child(span);
           {
-            var consequent = ($$anchor4) => {
+            var consequent_1 = ($$anchor4) => {
               var svg = root10();
               append($$anchor4, svg);
             };
-            if_block(node_1, ($$render) => {
-              if (get(item).phase === "done") $$render(consequent);
+            if_block(node_2, ($$render) => {
+              if (get(item).phase === "done") $$render(consequent_1);
             });
           }
           reset(span);
           var div_1 = sibling(span, 2);
           var p_3 = child(div_1);
           var span_1 = child(p_3);
-          var text_5 = only_child(span_1, true);
+          var text_7 = only_child(span_1, true);
           var span_2 = sibling(span_1, 2);
-          var text_6 = only_child(span_2, true);
+          var text_8 = only_child(span_2, true);
           reset(p_3);
-          var node_2 = sibling(p_3, 2);
-          {
-            var consequent_1 = ($$anchor4) => {
-              var p_4 = root_116();
-              var text_7 = only_child(p_4, true);
-              template_effect(() => set_text(text_7, get(text2)));
-              append($$anchor4, p_4);
-            };
-            if_block(node_2, ($$render) => {
-              if (get(text2)) $$render(consequent_1);
-            });
-          }
-          var node_3 = sibling(node_2, 2);
+          var node_3 = sibling(p_3, 2);
           {
             var consequent_2 = ($$anchor4) => {
+              var p_4 = root_116();
+              var text_9 = only_child(p_4, true);
+              template_effect(() => set_text(text_9, get(text2)));
+              append($$anchor4, p_4);
+            };
+            if_block(node_3, ($$render) => {
+              if (get(text2)) $$render(consequent_2);
+            });
+          }
+          var node_4 = sibling(node_3, 2);
+          {
+            var consequent_3 = ($$anchor4) => {
               var span_3 = root_215();
               var span_4 = child(span_3);
               let styles;
@@ -16594,9 +16610,9 @@ function LearnedModel($$anchor, $$props) {
               );
               append($$anchor4, span_3);
             };
-            if_block(node_3, ($$render) => {
+            if_block(node_4, ($$render) => {
               if (get(item).share !== null && get(item).phase !== "done")
-                $$render(consequent_2);
+                $$render(consequent_3);
             });
           }
           reset(div_1);
@@ -16604,8 +16620,8 @@ function LearnedModel($$anchor, $$props) {
           template_effect(
             ($0, $1) => {
               set_attribute2(li, "data-phase", get(item).phase);
-              set_text(text_5, $0);
-              set_text(text_6, $1);
+              set_text(text_7, $0);
+              set_text(text_8, $1);
             },
             [
               () => $$props.t(`learned_step_${get(item).step}`),
@@ -16622,12 +16638,12 @@ function LearnedModel($$anchor, $$props) {
       );
       append($$anchor2, ol);
     };
-    if_block(node, ($$render) => {
-      if ($$props.learning.authority !== null) $$render(consequent_3);
+    if_block(node_1, ($$render) => {
+      if ($$props.learning.authority !== null) $$render(consequent_4);
     });
   }
-  var node_4 = sibling(node, 2);
-  Button(node_4, {
+  var node_5 = sibling(node_1, 2);
+  Button(node_5, {
     variant: "secondary",
     type: "button",
     get loading() {
@@ -16639,50 +16655,50 @@ function LearnedModel($$anchor, $$props) {
     onclick: () => get(confirmation)?.showModal(),
     children: ($$anchor2, $$slotProps) => {
       next();
-      var text_8 = text();
+      var text_10 = text();
       template_effect(
-        ($0) => set_text(text_8, $0),
+        ($0) => set_text(text_10, $0),
         [() => $$props.t("learned_clear")],
       );
-      append($$anchor2, text_8);
+      append($$anchor2, text_10);
     },
     $$slots: { default: true },
   });
-  var dialog = sibling(node_4, 2);
+  var dialog = sibling(node_5, 2);
   var h4 = child(dialog);
-  var text_9 = only_child(h4, true);
+  var text_11 = only_child(h4, true);
   var p_5 = sibling(h4, 2);
-  var text_10 = only_child(p_5, true);
+  var text_12 = only_child(p_5, true);
   var div_2 = sibling(p_5, 2);
-  var node_5 = child(div_2);
-  Button(node_5, {
+  var node_6 = child(div_2);
+  Button(node_6, {
     variant: "secondary",
     type: "button",
     onclick: () => get(confirmation)?.close(),
     children: ($$anchor2, $$slotProps) => {
       next();
-      var text_11 = text();
+      var text_13 = text();
       template_effect(
-        ($0) => set_text(text_11, $0),
+        ($0) => set_text(text_13, $0),
         [() => $$props.t("cancel")],
       );
-      append($$anchor2, text_11);
+      append($$anchor2, text_13);
     },
     $$slots: { default: true },
   });
-  var node_6 = sibling(node_5, 2);
-  Button(node_6, {
+  var node_7 = sibling(node_6, 2);
+  Button(node_7, {
     variant: "destructive",
     type: "button",
     onclick: confirmed,
     children: ($$anchor2, $$slotProps) => {
       next();
-      var text_12 = text();
+      var text_14 = text();
       template_effect(
-        ($0) => set_text(text_12, $0),
+        ($0) => set_text(text_14, $0),
         [() => $$props.t("learned_clear_confirm")],
       );
-      append($$anchor2, text_12);
+      append($$anchor2, text_14);
     },
     $$slots: { default: true },
   });
@@ -16693,36 +16709,36 @@ function LearnedModel($$anchor, $$props) {
     ($$value) => set(confirmation, $$value),
     () => get(confirmation),
   );
-  var node_7 = sibling(dialog, 2);
+  var node_8 = sibling(dialog, 2);
   {
-    var consequent_4 = ($$anchor2) => {
+    var consequent_5 = ($$anchor2) => {
       var p_6 = root_57();
-      var text_13 = only_child(p_6, true);
-      template_effect(() => set_text(text_13, get(error)));
+      var text_15 = only_child(p_6, true);
+      template_effect(() => set_text(text_15, get(error)));
       append($$anchor2, p_6);
     };
-    if_block(node_7, ($$render) => {
-      if (get(error)) $$render(consequent_4);
+    if_block(node_8, ($$render) => {
+      if (get(error)) $$render(consequent_5);
     });
   }
   reset(div);
   template_effect(
     ($0, $1, $2, $3, $4, $5, $6, $7) => {
       set_text(text_1, $0);
+      set_text(text_2, `${$1 ?? ""} `);
       set_text(
-        text_2,
-        `${$1 ?? ""}
-    ${$2 ?? ""}
+        text_4,
+        ` ${$2 ?? ""}
     ${$3 ?? ""}`,
       );
-      set_text(text_3, $4);
-      set_text(text_4, $5);
+      set_text(text_5, $4);
+      set_text(text_6, $5);
       set_attribute2(dialog, "aria-labelledby", `${uid2}-title`);
       set_attribute2(dialog, "aria-describedby", `${uid2}-text`);
       set_attribute2(h4, "id", `${uid2}-title`);
-      set_text(text_9, $6);
+      set_text(text_11, $6);
       set_attribute2(p_5, "id", `${uid2}-text`);
-      set_text(text_10, $7);
+      set_text(text_12, $7);
     },
     [
       () => $$props.t("learned_model"),
@@ -25039,9 +25055,6 @@ var en_default = {
   highest_simulated_temperature: "Warmest temperature to send",
   highest_simulated_temperature_help:
     "Below the heat pump's summer mode limit, so the circulation pump keeps running.",
-  floor_heating: "Floor heating",
-  floor_heating_help:
-    "Until it has learned the house, Kompromiss assumes a slower one.",
   prediction_horizon: "Steps to plan ahead",
   prediction_horizon_help: "64 steps of 15 minutes is 16 hours.",
   time_step: "Step length",
@@ -25108,6 +25121,10 @@ var en_default = {
   learned_prior: "Still a typical house. Not enough history to fit this one.",
   learned_gain:
     "Each degree warmer supply water holds the rooms {gain} \xB0C warmer.",
+  learned_heating_radiators:
+    "The history looks most like a house with radiators.",
+  learned_heating_floor:
+    "The history looks most like a house with floor heating.",
   learned_times:
     "Radiators or floor settle in about {fast} h, the rooms in about {slow} h.",
   learned_curve_measured:
@@ -25422,9 +25439,6 @@ var sv_default = {
   highest_simulated_temperature: "Varmaste temperatur att skicka",
   highest_simulated_temperature_help:
     "Under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge, s\xE5 att cirkulationspumpen forts\xE4tter g\xE5.",
-  floor_heating: "Golvv\xE4rme",
-  floor_heating_help:
-    "Tills Kompromiss har l\xE4rt sig huset antar den ett tr\xF6gare.",
   prediction_horizon: "Steg att planera fram\xE5t",
   prediction_horizon_help: "64 steg p\xE5 15 minuter \xE4r 16 timmar.",
   time_step: "Stegl\xE4ngd",
@@ -25493,6 +25507,8 @@ var sv_default = {
     "Fortfarande ett typiskt hus. F\xF6r lite historik f\xF6r att anpassa till det h\xE4r.",
   learned_gain:
     "Varje grad varmare framledning h\xE5ller rummen {gain} \xB0C varmare.",
+  learned_heating_radiators: "Historiken liknar mest ett hus med element.",
+  learned_heating_floor: "Historiken liknar mest ett hus med golvv\xE4rme.",
   learned_times:
     "Element eller golv st\xE4ller in sig p\xE5 ungef\xE4r {fast} h, rummen p\xE5 ungef\xE4r {slow} h.",
   learned_curve_measured:
@@ -32716,6 +32732,7 @@ var LearningProgress = Struct({
 });
 var Learning = Struct({
   fitted: Boolean3,
+  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
   model: HouseDescription,
   supply_curve: Struct({
     slope: Number5,

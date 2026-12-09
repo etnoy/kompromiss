@@ -8,8 +8,8 @@ from custom_components.kompromiss.regulator.hot_water import HotWater, hot_water
 from custom_components.kompromiss.regulator.house import ROOM, HouseModel, prior
 from tests.simulated_house import HeatPump, SimulatedHouse
 
-RADIATORS = prior(False)
-FLOOR = prior(True)
+RADIATORS = prior("radiators")
+FLOOR = prior("floor")
 
 
 def test_without_hot_water_the_water_warms_at_its_own_rate():
