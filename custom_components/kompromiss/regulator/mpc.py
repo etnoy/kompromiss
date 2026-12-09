@@ -114,6 +114,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._fitted_curve: SupplyCurve | None = None
         self._fitted_for: bool | None = None
         self._curve_correction = 0.0
+        self._water_sensor: str | None = None
         self.hot_water = HotWater()
         self._trust = 0.0
         self._probe = False
@@ -153,6 +154,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
     def curve(self) -> SupplyCurve:
         base = self.base_curve
         return replace(base, intercept=base.intercept + self._curve_correction)
+
+    def use_water_sensor(self, entity_id: str | None) -> None:
+        if self._water_sensor is not None and entity_id != self._water_sensor:
+            self._fitted_curve = None
+            self._curve_correction = 0.0
+        self._water_sensor = entity_id
 
     async def async_apply_fit(self, result: dict[str, Any]) -> bool:
         async with self._planning:
@@ -235,6 +242,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 None if self._fitted_curve is None else self._fitted_curve.as_dict()
             ),
             "curve_correction": self._curve_correction,
+            "water_sensor": self._water_sensor,
             "hot_water": self.hot_water.saved(),
             "filter": self._filter.saved(),
             "filtered_at": self._filtered_at,
@@ -251,6 +259,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             if saved.get("supply_curve"):
                 self._fitted_curve = SupplyCurve.from_dict(saved["supply_curve"])
             self._curve_correction = float(saved.get("curve_correction") or 0.0)
+            water_sensor = saved.get("water_sensor")
+            self._water_sensor = str(water_sensor) if water_sensor else None
             self.hot_water.restore(saved.get("hot_water"))
             if saved.get("filter"):
                 self._filter.restore(saved["filter"])

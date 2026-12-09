@@ -15,6 +15,7 @@ else:
 
 SUPPLY = "sensor.supply"
 SETPOINT = "sensor.heating_setpoint"
+RETURN = "sensor.return_water"
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 
 
@@ -96,6 +97,37 @@ async def test_supply_sensor_is_chosen_in_settings(hass, hass_ws_client):
     assert result["supply"]["entity_id"] == SUPPLY
     assert result["supply"]["status"] == "waiting"
     assert result["supply"]["measured"] == 38.0
+
+
+async def test_a_return_sensor_is_chosen_in_settings(hass, hass_ws_client):
+    entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    hass.states.async_set(RETURN, "33.0", {"device_class": "temperature"})
+    controller.history.record_return(0.0, 30.0)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.RETURN_TEMPERATURE_SENSOR: RETURN},
+        }
+    )
+    assert (await receive(client))["result"]["saved"]
+    await hass.async_block_till_done()
+    hass.states.async_set(RETURN, "34.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+
+    result = await snapshot(hass, hass_ws_client, entry)
+    assert result["supply"]["entity_id"] == SUPPLY
+    assert result["supply"]["return_entity_id"] == RETURN
+    assert result["supply"]["return"] == 34.0
+    assert result["supply"]["input"] == "supply"
+    assert result["supply"]["measured"] == 38.0
+    rows = history(controller, 1.0)["rows"]
+    assert rows[-1]["return"] == pytest.approx(34.0, abs=1.0)
+    assert all(row["return"] != pytest.approx(30.0) for row in rows)
 
 
 async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):

@@ -19,6 +19,7 @@ from ..const import (
     MINIMUM_INDOOR_TEMPERATURE,
     OUTPUT_ENTITY,
     REPORTED_TEMPERATURE_SENSOR,
+    RETURN_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
     TARGET_TEMPERATURE,
     WEATHER_ENTITY,
@@ -137,6 +138,9 @@ def snapshot(
         "savings": state.plan_savings,
         "supply": {
             "entity_id": controller.planning.supply_temperature_entity_id,
+            "return_entity_id": controller.planning.return_temperature_entity_id,
+            "return": controller.planning.return_temperature,
+            "input": controller.planning.water_input,
             "status": str(controller.planning.supply_status()),
             "measured": controller.planning.supply.measured,
             "expected": controller.planning.supply.expected,
@@ -401,6 +405,7 @@ async def _ws_save_settings(
         temperatures = {sensor.entity_id for sensor in entities.temperature_sensors()}
         for key in (
             SUPPLY_TEMPERATURE_SENSOR,
+            RETURN_TEMPERATURE_SENSOR,
             HEATING_SETPOINT_SENSOR,
             REPORTED_TEMPERATURE_SENSOR,
         ):

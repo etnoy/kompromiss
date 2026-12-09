@@ -222,6 +222,10 @@ class TemperatureController:
                     self._output.start()
             tracked = self.planning.tracked_entities()
             self.planning.apply_options(options)
+            if self.planning.supply_temperature_entity_id != tracked.supply:
+                self.history.forget_supply()
+            if self.planning.return_temperature_entity_id != tracked.return_water:
+                self.history.forget_return()
             if self._started:
                 if self.planning.tracked_entities() != tracked:
                     self._track_sensors()
@@ -229,7 +233,7 @@ class TemperatureController:
 
     def _track_sensors(self) -> None:
         tracked = self.planning.tracked_entities()
-        for name in ("planning", "supply", "setpoint", "reported", "weather"):
+        for name in ("planning", "supply", "return", "setpoint", "reported", "weather"):
             self._stop(name)
         if tracked.planning:
             self._listen(
@@ -243,6 +247,13 @@ class TemperatureController:
                 "supply",
                 async_track_state_change_event(
                     self._hass, [tracked.supply], self._handle_supply_change
+                ),
+            )
+        if tracked.return_water:
+            self._listen(
+                "return",
+                async_track_state_change_event(
+                    self._hass, [tracked.return_water], self._handle_supply_change
                 ),
             )
         if tracked.setpoint:
@@ -292,8 +303,7 @@ class TemperatureController:
     ) -> None:
         changed = self.planning.update_supply()
         now = time.time()
-        self.history.record_supply(now, self.planning.supply.latest)
-        self.history.record_setpoint(now, self.planning.heating_setpoint)
+        self._record_water(now)
         if changed:
             await self._notify_subscribers()
 
@@ -355,7 +365,12 @@ class TemperatureController:
             plan=[float(step["temperature"]) for step in plan] if plan else None,
             time_step=planning.time_step,
         )
-        self.history.record_supply(now, planning.supply.latest)
+        self._record_water(now)
+
+    def _record_water(self, now: float) -> None:
+        planning = self.planning
+        self.history.record_supply(now, planning.supply_temperature)
+        self.history.record_return(now, planning.return_temperature)
         self.history.record_setpoint(now, planning.heating_setpoint)
 
     async def _async_send(self, command: OutputCommand) -> None:

@@ -33,8 +33,9 @@ _MEANS: Final = (
     "disturbance",
 )
 _SUPPLY: Final = "supply"
+_RETURN: Final = "return"
 _SETPOINT: Final = "setpoint"
-_HELD: Final = (_SUPPLY, _SETPOINT)
+_HELD: Final = (_SUPPLY, _RETURN, _SETPOINT)
 _STATUSES: Final = ("supply_status", "reported_status")
 
 
@@ -159,8 +160,24 @@ class PlanHistory:
     def record_supply(self, now: float, value: float | None) -> None:
         self._record_held(_SUPPLY, now, value)
 
+    def record_return(self, now: float, value: float | None) -> None:
+        self._record_held(_RETURN, now, value)
+
     def record_setpoint(self, now: float, value: float | None) -> None:
         self._record_held(_SETPOINT, now, value)
+
+    def forget_supply(self) -> None:
+        self._forget(_SUPPLY)
+
+    def forget_return(self) -> None:
+        self._forget(_RETURN)
+
+    def _forget(self, name: str) -> None:
+        self._held[name] = None
+        for bucket in self._buckets.values():
+            bucket.pop(name, None)
+        if self._store is not None:
+            self._store.async_delay_save(self._serialize, SAVE_DELAY)
 
     def _record_held(self, name: str, now: float, value: float | None) -> None:
         self._hold(name, now)

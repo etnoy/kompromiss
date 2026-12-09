@@ -189,7 +189,7 @@ class HouseLearning:
         self._running = True
         try:
             now = time.time()
-            rows = self._history.rows(now, RETENTION / 3600)
+            rows = self._planning.water_rows(self._history.rows(now, RETENTION / 3600))
             regulator = self._planning.regulator
             floor = regulator.floor_heating
             start = regulator.parameters if regulator.fitted else None

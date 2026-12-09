@@ -17,6 +17,7 @@ You must have these items:
 ## Optional sensors
 
 - A supply water sensor. We recommend this sensor. The model learns the real curve of the heat pump from it. If the heat curve in Kompromiss is incorrect, the house then does not get too hot.
+- A return water sensor. Many heat pumps report this temperature. If you have no supply water sensor, Kompromiss learns from the return water. If you have both, the model uses the supply water, and the return water helps Kompromiss find hot water.
 - A heating setpoint sensor. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
 - A sensor for the outdoor temperature that the heat pump reports. Kompromiss gives a warning if this temperature is more than 1 °C from the sent temperature for 10 minutes.
 

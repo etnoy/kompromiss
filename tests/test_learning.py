@@ -211,6 +211,9 @@ class FakePlanning:
         self.applied.append(result)
         return True
 
+    def water_rows(self, rows):
+        return rows
+
 
 def _steady_history(hours):
     history = PlanHistory()

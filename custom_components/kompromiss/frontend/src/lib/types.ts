@@ -125,6 +125,9 @@ export const Supply = Schema.Struct({
   expected_real: NullableNumber,
   setpoint_entity_id: Schema.optional(NullableString),
   setpoint: Schema.optional(NullableNumber),
+  return_entity_id: Schema.optional(NullableString),
+  return: Schema.optional(NullableNumber),
+  input: Schema.optional(Schema.NullOr(Schema.Literals(["supply", "return"]))),
 });
 
 export type Supply = typeof Supply.Type;
@@ -287,6 +290,7 @@ export const HistoryRow = Schema.Struct({
   paused: Schema.Boolean,
   supply: Schema.optional(NullableNumber),
   setpoint: Schema.optional(NullableNumber),
+  return: Schema.optional(NullableNumber),
   supply_expected: Schema.optional(NullableNumber),
   predicted: Schema.Record(Schema.String, NullableNumber),
 });

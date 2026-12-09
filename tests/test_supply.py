@@ -160,6 +160,27 @@ def test_hot_water_is_time_without_heat_not_warmer_supply():
     assert interval.hot_water == pytest.approx(0.25)
 
 
+def test_hot_water_on_the_return_pipe_is_time_without_heat():
+    monitor = SupplyMonitor()
+    monitor.curve = (SLOPE, INTERCEPT)
+    for minute in range(61):
+        hot = 20 <= minute < 35
+        monitor.update(
+            minute * 60.0,
+            AIMED - 10.0 if hot else AIMED,
+            SENT,
+            OUTDOOR,
+            return_water=50.0 if hot else AIMED - 4.0,
+        )
+        if minute == 0:
+            monitor.take_interval()
+
+    interval = monitor.take_interval()
+    assert not interval.plausible
+    assert interval.supply == pytest.approx(AIMED)
+    assert interval.hot_water == pytest.approx(0.25)
+
+
 def test_an_interval_of_hot_water_alone_has_no_supply():
     monitor, _now = _watch(lambda _now: 55.0)
 

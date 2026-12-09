@@ -19,6 +19,7 @@ The details, by the code they apply to:
 - `--kmp-more: #d6393f;`: Chart series, validated as a set for colour vision deficiency on both surfaces. Each colour always means the same quantity.
 - `--kmp-cheap: var(--kmp-price);`: Prices below and above their average: the price teal, and a gold that stays apart from it with any colour vision.
 - `--kmp-measured: var(--primary-text-color, #212121);`: What was measured, drawn in the text colour so it reads as fact.
+- `--kmp-return: var(--kmp-measured);`: The return water: a reading, dotted in the same ink so it stays apart from the measured supply and the dashed setpoint.
 - `--kmp-setpoint: var(--kmp-measured);`: What the heat pump reports it aims for: a reading too, dashed in the same ink so it stays apart from the measured supply.
 - `--kmp-past: color-mix(`: Tint behind the hours before now.
 - `--kmp-sent: var(--primary-text-color, #212121);`: What the heat pump is told: plain ink, so the shaded gap to the dashed outdoor line carries the colour.

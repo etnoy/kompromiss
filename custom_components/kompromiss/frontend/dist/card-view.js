@@ -13461,6 +13461,9 @@ var Supply = Struct({
   expected_real: NullableNumber,
   setpoint_entity_id: optional2(NullableString),
   setpoint: optional2(NullableNumber),
+  return_entity_id: optional2(NullableString),
+  return: optional2(NullableNumber),
+  input: optional2(NullOr(Literals(["supply", "return"]))),
 });
 var Reported = Struct({
   entity_id: NullableString,
@@ -13596,6 +13599,7 @@ var HistoryRow = Struct({
   paused: Boolean3,
   supply: optional2(NullableNumber),
   setpoint: optional2(NullableNumber),
+  return: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
 });
@@ -14398,14 +14402,15 @@ var en_default = {
   supply_real_outdoor: "Not connected",
   supply_warmer: "Heats more than asked",
   supply_colder: "Heats less than asked",
-  supply_note_catching_up:
-    "The supply water is {measured}, on its way to {expected}.",
+  supply_note_catching_up: "{water} is {measured}, on its way to {expected}.",
   supply_note_real_outdoor:
-    "The supply water is {measured}. That fits the real outdoor temperature ({real}), not the one sent ({expected}).",
+    "{water} is {measured}. That fits the real outdoor temperature ({real}), not the one sent ({expected}).",
   supply_note_warmer:
-    "The supply water is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
+    "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
   supply_note_colder:
-    "The supply water is {measured}, colder than the {expected} the heat curve gives. Defrosting, at its limit or in summer mode.",
+    "{water} is {measured}, colder than the {expected} the heat curve gives. Defrosting, at its limit or in summer mode.",
+  water_supply: "The supply water",
+  water_return: "The return water",
   prices_missing_plan:
     "No electricity prices, so the plan aims for comfort until they return.",
   prices_wait_for_trust:
@@ -14438,6 +14443,8 @@ var en_default = {
   series_heat_curve: "Heat curve",
   series_supply_measured: "Supply water, measured",
   series_supply_curve: "Supply water, heat curve",
+  series_return: "Return",
+  series_return_measured: "Return water, measured",
   series_heat_pump_setpoint: "Heat pump setpoint",
   chart_label_history:
     "The last {past} hours and the plan for the next {hours}",
@@ -14532,7 +14539,10 @@ var en_default = {
   sensor_none: "None",
   supply_temperature_sensor: "Supply water sensor",
   supply_temperature_sensor_help:
-    "Recommended. On the water out to the radiators or floor. Kompromiss learns the heat pump's real curve from it.",
+    "Recommended. On the water out to the radiators or floor. Kompromiss learns the heat pump's real curve from it, and prefers it when a return sensor is also set.",
+  return_temperature_sensor: "Return water sensor",
+  return_temperature_sensor_help:
+    "Optional. On the water coming back to the heat pump. Without a supply water sensor, Kompromiss learns from this one. With both, it only helps spot when the heat pump makes hot water.",
   heating_setpoint_sensor: "Heat pump's heating setpoint",
   heating_setpoint_sensor_help:
     "Optional. The supply temperature the heat pump aims for, often called heating setpoint or calculated supply temperature. Tells a heat pump at its limit from one that ignores the sent temperature.",
@@ -14629,6 +14639,8 @@ var en_default = {
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the supply sensor.",
   learned_curve_setpoint:
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat pump's setpoint.",
+  learned_curve_return:
+    "Return water \u2248 {intercept} {slope} \xD7 sent, from the return sensor.",
   learned_curve_settings:
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat curve settings.",
   learned_authority:
@@ -14771,13 +14783,15 @@ var sv_default = {
   supply_warmer: "V\xE4rmer mer \xE4n beg\xE4rt",
   supply_colder: "V\xE4rmer mindre \xE4n beg\xE4rt",
   supply_note_catching_up:
-    "Framledningen \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
+    "{water} \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
   supply_note_real_outdoor:
-    "Framledningen \xE4r {measured}. Det passar den verkliga utetemperaturen ({real}), inte den skickade ({expected}).",
+    "{water} \xE4r {measured}. Det passar den verkliga utetemperaturen ({real}), inte den skickade ({expected}).",
   supply_note_warmer:
-    "Framledningen \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. Varmvatten, eller en v\xE4rmekurva som skiljer sig fr\xE5n Inst\xE4llningar.",
+    "{water} \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. Varmvatten, eller en v\xE4rmekurva som skiljer sig fr\xE5n Inst\xE4llningar.",
   supply_note_colder:
-    "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. Avfrostning, max eller sommarl\xE4ge.",
+    "{water} \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. Avfrostning, max eller sommarl\xE4ge.",
+  water_supply: "Framledningen",
+  water_return: "Returen",
   prices_missing_plan:
     "Inga elpriser, s\xE5 planen siktar p\xE5 komfort tills de \xE4r tillbaka.",
   prices_wait_for_trust:
@@ -14810,6 +14824,8 @@ var sv_default = {
   series_heat_curve: "V\xE4rmekurva",
   series_supply_measured: "Framledning, uppm\xE4tt",
   series_supply_curve: "Framledning, v\xE4rmekurva",
+  series_return: "Retur",
+  series_return_measured: "Retur, uppm\xE4tt",
   series_heat_pump_setpoint: "V\xE4rmepumpens b\xF6rv\xE4rde",
   chart_label_history:
     "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
@@ -14906,7 +14922,10 @@ var sv_default = {
   sensor_none: "Ingen",
   supply_temperature_sensor: "Framledningsgivare",
   supply_temperature_sensor_help:
-    "Rekommenderas. P\xE5 vattnet ut till radiatorerna eller golvet. Kompromiss l\xE4r sig v\xE4rmepumpens verkliga kurva fr\xE5n den.",
+    "Rekommenderas. P\xE5 vattnet ut till radiatorerna eller golvet. Kompromiss l\xE4r sig v\xE4rmepumpens verkliga kurva fr\xE5n den, och anv\xE4nder den hellre \xE4n en returgivare om b\xE5da finns.",
+  return_temperature_sensor: "Returgivare",
+  return_temperature_sensor_help:
+    "Valfri. P\xE5 vattnet tillbaka till v\xE4rmepumpen. Utan framledningsgivare l\xE4r sig Kompromiss fr\xE5n den h\xE4r. Med b\xE5da hj\xE4lper den bara till att se n\xE4r v\xE4rmepumpen g\xF6r varmvatten.",
   heating_setpoint_sensor: "V\xE4rmepumpens b\xF6rv\xE4rde f\xF6r v\xE4rme",
   heating_setpoint_sensor_help:
     "Valfri. Framledningstemperaturen som v\xE4rmepumpen siktar p\xE5, ofta kallad b\xF6rv\xE4rde eller ber\xE4knad framledning. Skiljer en v\xE4rmepump som g\xE5r p\xE5 max fr\xE5n en som struntar i den skickade temperaturen.",
@@ -15005,6 +15024,8 @@ var sv_default = {
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n framledningsgivaren.",
   learned_curve_setpoint:
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
+  learned_curve_return:
+    "Retur \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n returgivaren.",
   learned_curve_settings:
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
   learned_authority:

@@ -74,6 +74,7 @@ class TrackedEntities:
     supply: str | None
     reported: str | None
     weather: str | None = None
+    return_water: str | None = None
     setpoint: str | None = None
 
 
