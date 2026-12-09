@@ -6,26 +6,30 @@ Kompromiss is a Home Assistant integration that plans your heat pump's next 16 h
 
 Installation, setup and everything else are on the [documentation site](https://kompromiss-docs.jogenfors.workers.dev/).
 
----
-
 # Warning
 
 Kompromiss is experimental and you use it at your own risk. An incorrect setup can damage your heat pump or your house.
 
-Your heating will also depend on Home Assistant and on the device that feeds the heat pump. Kompromiss sends the real outdoor temperature when it has no plan and when Home Assistant shuts down cleanly, but it cannot do anything if Home Assistant crashes or the device loses its connection. Find out what your device does then, and keep an eye on the indoor temperature.
+Your heating will also depend on Home Assistant being up and running. Make sure you implement failsafes that keep the house warm even if your computer has a hiccup!
 
-# Why Kompromiss
+# Features
 
 ## One slider from comfort to savings
 If you used Ngenic Tune, the slider will feel familiar. At comfort, Kompromiss holds your target and ignores prices. Towards savings, it lets the house run a little warmer before expensive hours and a little cooler through them. The average stays at your target, so the money saved comes from when the heat pump runs, not from a colder house.
 
-## It plans 16 hours ahead
-Kompromiss does not sort hours into cheap and expensive and react to the one it is in. Every 15 minutes it works out the cheapest way through the next 16 hours, from a model of your house, the prices and the weather forecast. Because it knows how long your house holds heat, it heats ahead of a price peak by as much as the peak needs. Heat at warm supply water counts as dearer in the plan, since the heat pump makes less heat per kWh then.
+![The Comfort settings: target 21 °C, lowest allowed 19.5 °C, highest allowed 22 °C, and the comfort or savings slider at 60 % towards savings](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/comfort.png)
+
+## It plans hours ahead
+Kompromiss does not sort hours into cheap and expensive, instead it works out the cheapest way through the next 16 hours, from a model of your house, the prices and the weather forecast. Because it knows how long your house holds heat, it heats ahead of a price peak by as much as the peak needs. Heat at warm supply water counts as dearer in the plan, since the heat pump makes less heat per kWh then.
 
 Prices come from the official Nord Pool or Tibber integration, or any sensor with today's and tomorrow's prices, hourly or quarter-hourly, in any currency.
 
-## It learns your house
-There is no inertia setting to guess and no controller gain to adjust. Kompromiss starts from a typical house with radiators or floor heating and refits the model to your house's history every six hours. It switches to the fitted model only when that forecasts your indoor temperature better than the typical house did. A Kalman filter picks up the warmth the model cannot know about, such as sun, people or an open window.
+![The forecast view: the last 6 hours and a 16-hour plan that holds back heat through the evening price peak and heats in the cheap night hours](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/forecast.png)
+
+## It adapts to your house
+Kompromiss starts from a typical house model and automatically refits it to your house's history every six hours. It switches to the fitted model only when that forecasts your indoor temperature better than the typical house did. A Kalman filter picks up the warmth the model cannot know about, such as sun, people or an open window.
+
+![The heat curve chart and what Kompromiss has learned about the house](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/learned.png)
 
 ## It earns control
 A new install may move the sent temperature at most 6 °C from the real one. The range grows as the plan's six-hour forecasts come true and shrinks again if they stop. The panel shows each step and how far it has come.
@@ -34,7 +38,13 @@ A new install may move the sent temperature at most 6 °C from the real one. The
 * Every room stays above the lowest temperature you allow. If one stays below it for 30 minutes, Kompromiss stops holding back heat until all rooms have recovered
 * It follows the median of your indoor sensors, so one room in the sun or by the fireplace does not steer the heating
 * The plan never relies on the electric add-on heater. The sent temperature stays above the point where your heat curve reaches its warmest supply water
-* With a supply sensor, it learns your heat pump's real curve and spots hot water runs, so the plan allows for the heat they take
+
+## Added closed-loop control helps
+The basic scenario only requires an indoor sensor, but if Home Assistant knows the internal state of your heat pump, the control algorithm can be more exact.
+
+* A supply water sensor lets it learn your heat pump's real curve and spot hot water runs, so the plan allows for the heat they take
+* A heating setpoint sensor tells a heat pump at its limit from one that ignores the sent temperature
+* The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
 ## A panel you can read
 You set Kompromiss up in its own panel, in English or Swedish, without helpers or YAML.
@@ -59,6 +69,3 @@ You need Home Assistant 2026.1 or newer, HACS, a device in place of the heat pum
 
 # Roadmap ideas
 * Easy for developers to add their own control algorithms
-
-# Credits
-The inspiration from this tool comes from the Ngenic Tune commercial product as well as [PumpSteer](https://github.com/JohanAlvedal/PumpSteer) by Johan Älvedal.
