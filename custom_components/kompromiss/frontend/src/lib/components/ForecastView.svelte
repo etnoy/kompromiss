@@ -14,8 +14,12 @@
   } from "../format.js";
   import type { MessageKey, Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
+  import {
+    checksHoursLeft,
+    historyHoursLeft,
+    learningSteps,
+  } from "../learning.js";
   import type { History, Snapshot, SupplyStatus } from "../types.js";
-  import { forecastTrend } from "../weather.js";
 
   let {
     snapshot,
@@ -324,41 +328,64 @@
       : null,
   );
 
-  // Where the weather is heading, when the plan follows a forecast.
-  const trend = $derived(forecastTrend(snapshot.plan));
-
-  // A steady forecast is plain from the chart; only a change gets a sentence.
-  const trendParts = $derived(
-    trend && trend.kind !== "steady" ? parts(t(`forecast_${trend.kind}`)) : [],
-  );
-
-  const planHours = $derived(
-    Math.round(
-      (Date.parse(snapshot.plan.at(-1)?.end ?? "") -
-        Date.parse(snapshot.plan[0]?.start ?? "")) /
-        3_600_000,
-    ),
-  );
-
   const heroParts = $derived(parts(t(heroKey)));
-  const indoorParts = $derived(parts(t("hero_indoor")));
+
+  // What trust waits for now, in a few words; null at full trust.
+  const learningFact = $derived.by(() => {
+    const learning = snapshot.learning;
+
+    if (learning.authority === null) {
+      return null;
+    }
+
+    const waiting = learningSteps(learning).find(
+      (item) => item.phase !== "done",
+    );
+
+    switch (waiting?.step) {
+      case "history": {
+        return t("learning_short_history", {
+          left: formatNumber(historyHoursLeft(learning), locale, 0),
+        });
+      }
+
+      case "variation": {
+        return t("learning_short_variation");
+      }
+
+      case "fit": {
+        const at = learning.progress.next_fit_at;
+
+        if (at !== null) {
+          return t("learning_short_fit", {
+            time: formatClock(at * 1000, locale, hour12),
+          });
+        }
+
+        break;
+      }
+
+      case "forecasts": {
+        return t("learning_short_forecasts", {
+          left: formatNumber(checksHoursLeft(learning), locale, 0),
+        });
+      }
+
+      default: {
+        break;
+      }
+    }
+
+    return t("learning_short_trust", {
+      trust: formatNumber(learning.trust * 100, locale, 0),
+    });
+  });
 
   const values = $derived<Record<string, { text: string; mark: string }>>({
     "{offset}": {
       text: formatTemperature(Math.abs(now.offset ?? 0), locale),
       mark: sentMark,
     },
-    "{indoor}": { text: formatTemperature(now.indoor, locale), mark: "indoor" },
-    "{target}": { text: formatTemperature(target, locale), mark: "" },
-    "{forecast}": {
-      text: formatTemperature(trend?.value ?? null, locale),
-      mark: "outdoor",
-    },
-    "{time}": {
-      text: trend ? formatClock(trend.start, locale, hour12) : "",
-      mark: "",
-    },
-    "{hours}": { text: String(planHours), mark: "" },
   });
 </script>
 
@@ -379,10 +406,6 @@
 {#if hasPlan}
   <section class="kmp-hero" aria-live="polite">
     <p>{@render sentence(heroParts)}</p>
-    <p>{@render sentence(indoorParts)}</p>
-    {#if trendParts.length > 0 && !paused}
-      <p>{@render sentence(trendParts)}</p>
-    {/if}
   </section>
 
   <dl class="kmp-facts">
@@ -420,6 +443,12 @@
       <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
       <dd>{formatSigned(disturbance, locale)}&nbsp;°C/h</dd>
     </div>
+    {#if learningFact}
+      <div>
+        <dt title={t("fact_learning_help")}>{t("fact_learning")}</dt>
+        <dd>{learningFact}</dd>
+      </div>
+    {/if}
     {#if snapshot.savings !== null && snapshot.savings !== undefined}
       <div>
         <dt title={t("fact_savings_help")}>{t("fact_savings")}</dt>

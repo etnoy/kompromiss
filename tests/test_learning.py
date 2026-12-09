@@ -108,3 +108,29 @@ async def test_too_little_history_is_not_fitted(hass, monkeypatch):
     assert result["status"] == "not_enough_data"
     assert planning.applied == []
     assert learning.result is result
+
+
+def test_progress_counts_the_history_and_the_forecasts_against_their_goals():
+    learning = HouseLearning(_steady_history(12), FakePlanning())
+
+    learning.update_trust(START + 12 * 3600)
+    progress = learning.progress(START + 12 * 3600)
+
+    assert progress["history_hours"] == pytest.approx(12.0)
+    assert progress["history_needed"] == 24.0
+    assert progress["swing"] == 0.0
+    assert progress["forecasts"] == 0
+    assert progress["forecasts_needed"] == FULL_TRUST_COUNT
+    assert progress["skill"] is None
+    # The timers have not started, so no fit is due.
+    assert progress["next_fit_at"] is None
+
+
+def test_the_next_fit_is_shortly_after_a_start_and_then_every_six_hours():
+    learning = HouseLearning(_steady_history(1), FakePlanning())
+    learning._started = START
+
+    assert learning.next_fit_at(START + 10) == START + 300
+    learning.result = {"status": "not_enough_data"}
+    assert learning.next_fit_at(START + 400) == START + 6 * 3600
+    assert learning.next_fit_at(START + 7 * 3600) == START + 12 * 3600

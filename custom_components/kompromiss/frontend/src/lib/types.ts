@@ -211,6 +211,25 @@ export const Fit = Schema.Struct({
 
 export type Fit = typeof Fit.Type;
 
+// How far each thing trust needs has come, next to what it needs.
+export const LearningProgress = Schema.Struct({
+  // Hours with indoor and outdoor readings; a fit needs history_needed.
+  history_hours: Schema.Number,
+  history_needed: Schema.Number,
+  // Spread of what the heat pump was told over two days, in K.
+  swing: NullableNumber,
+  swing_needed: Schema.Number,
+  // Six-hour forecasts checked against what was measured, and their skill.
+  forecasts: Schema.Number,
+  forecasts_needed: Schema.Number,
+  skill: NullableNumber,
+  skill_needed: Schema.Number,
+  // When the house is fitted next; null before the timers start.
+  next_fit_at: NullableNumber,
+});
+
+export type LearningProgress = typeof LearningProgress.Type;
+
 // What the plan knows about the house and how far it may act on it.
 export const Learning = Schema.Struct({
   // Whether the plan uses rates fitted to this house, or still the prior.
@@ -237,6 +256,7 @@ export const Learning = Schema.Struct({
   fit: Schema.NullOr(Fit),
   // The plans' own forecasts over the last week.
   accuracy: Schema.NullOr(Schema.Array(Accuracy)),
+  progress: LearningProgress,
 });
 
 export type Learning = typeof Learning.Type;

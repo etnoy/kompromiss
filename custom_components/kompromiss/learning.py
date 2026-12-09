@@ -23,6 +23,7 @@ fit gets the data it needs.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from datetime import datetime, timedelta
 from typing import Any, Final
@@ -31,9 +32,9 @@ import numpy as np
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
-from .history import RETENTION, PlanHistory, accuracy
+from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .regulator.house import prior
-from .regulator.identify import MINIMUM_SWING, identify
+from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .services.planning import PlanningService
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -73,6 +74,16 @@ def fit_trust(result: dict[str, Any] | None, in_use: bool) -> float:
     return share * trust_from(result["skill"])
 
 
+def readable_hours(rows: list[dict[str, Any]]) -> float:
+    """Hours with both an indoor and an outdoor reading, which a fit needs."""
+    readable = sum(
+        1
+        for row in rows
+        if row.get("indoor") is not None and row.get("outdoor") is not None
+    )
+    return readable * BUCKET / 3600
+
+
 def offset_swing(rows: list[dict[str, Any]]) -> float:
     """Spread of told minus outdoor, 5th to 95th percentile, in K."""
     offsets = [
@@ -92,6 +103,8 @@ class HouseLearning:
         self._history = history
         self._planning = planning
         self._running = False
+        # When the fit timers started, which sets when the next fit runs.
+        self._started: float | None = None
         # The last fit, or None before the first.
         self.result: dict[str, Any] | None = None
         # How trust was last judged.
@@ -100,6 +113,7 @@ class HouseLearning:
             "probe": False,
             "accuracy": None,
             "swing": None,
+            "history_hours": 0.0,
         }
 
     def update_trust(self, now: float | None = None) -> dict[str, Any]:
@@ -121,9 +135,43 @@ class HouseLearning:
             "probe": probe,
             "accuracy": judged,
             "swing": swing,
+            "history_hours": readable_hours(rows),
         }
         self._planning.set_trust(trust, probe)
         return self.trust
+
+    def next_fit_at(self, now: float | None = None) -> float | None:
+        """When the timers fit the house next, or None before they start."""
+        if self._started is None:
+            return None
+        now = time.time() if now is None else now
+        first = self._started + FIRST_FIT_DELAY
+        if self.result is None and now < first:
+            return first
+        interval = FIT_INTERVAL.total_seconds()
+        passed = math.floor((now - self._started) / interval) + 1
+        return self._started + passed * interval
+
+    def progress(self, now: float | None = None) -> dict[str, Any]:
+        """How far each thing trust needs has come, against what it needs.
+
+        History and variation decide whether the house can be fitted at all;
+        the number of forecasts judged and their skill decide trust. Only the
+        first three move with time alone.
+        """
+        judged = self.trust.get("accuracy") or []
+        longest = judged[-1] if judged else {}
+        return {
+            "history_hours": self.trust.get("history_hours", 0.0),
+            "history_needed": MINIMUM_HOURS,
+            "swing": self.trust.get("swing"),
+            "swing_needed": MINIMUM_SWING,
+            "forecasts": longest.get("count", 0),
+            "forecasts_needed": FULL_TRUST_COUNT,
+            "skill": longest.get("skill"),
+            "skill_needed": FULL_TRUST_SKILL,
+            "next_fit_at": self.next_fit_at(now),
+        }
 
     async def async_refresh(self, hass: HomeAssistant) -> dict[str, Any]:
         """Fit the house to the history now and hand the result to the plan."""
@@ -163,6 +211,7 @@ class HouseLearning:
         async def judge(_now: datetime) -> None:
             self.update_trust()
 
+        self._started = time.time()
         self.update_trust()
         stops = [
             async_call_later(hass, FIRST_FIT_DELAY, refresh),

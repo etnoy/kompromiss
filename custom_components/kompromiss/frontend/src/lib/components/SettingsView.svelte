@@ -351,7 +351,13 @@
             />
           {/if}
           {#if group === "building"}
-            <LearnedModel learning={snapshot.learning} {session} {t} {locale} />
+            <LearnedModel
+              learning={snapshot.learning}
+              {session}
+              {t}
+              {locale}
+              hour12={hour12Preference(hass?.locale?.time_format)}
+            />
           {/if}
         </div>
       </section>

@@ -1,33 +1,39 @@
 <script lang="ts">
   import { Button } from "kumo-svelte/components/button";
-  import { formatNumber } from "../format.js";
+  import { formatClock, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
+  import {
+    checksHoursLeft,
+    historyHoursLeft,
+    learningSteps,
+    type LearningStepName,
+  } from "../learning.js";
   import type { PanelSession } from "../session.js";
   import type { Learning } from "../types.js";
 
-  // What Kompromiss has learned about the house, in words, with a button to
-  // start over. Clearing acts at once and is not part of the settings form's
-  // unsaved changes.
+  // What Kompromiss has learned about the house, in words, what trust still
+  // waits for, and a button to start over. Clearing acts at once and is not
+  // part of the settings form's unsaved changes.
   let {
     learning,
     session,
     t,
     locale,
+    hour12,
   }: {
     learning: Learning;
     session: PanelSession;
     t: Translate;
     locale: string;
+    hour12: boolean | undefined;
   } = $props();
 
   let clearing = $state(false);
   let error = $state<string | null>(null);
 
   const model = $derived(learning.model);
-  const fit = $derived(learning.fit);
-
-  // The plans' own forecasts six hours ahead, which trust comes from.
-  const longest = $derived(learning.accuracy?.at(-1) ?? null);
+  const progress = $derived(learning.progress);
+  const steps = $derived(learningSteps(learning));
 
   const curveSource = {
     measured: "learned_curve_measured",
@@ -37,6 +43,67 @@
 
   function hours(value: number) {
     return formatNumber(value, locale, value < 10 ? 1 : 0);
+  }
+
+  function percent(share: number) {
+    return formatNumber(share * 100, locale, 0);
+  }
+
+  // The sentence under an unfinished step: where it stands and, where time
+  // alone settles it, how long is left.
+  function detail(step: LearningStepName): string | null {
+    switch (step) {
+      case "history": {
+        return t("learned_history_left", {
+          have: formatNumber(Math.floor(progress.history_hours), locale, 0),
+          need: formatNumber(progress.history_needed, locale, 0),
+          left: formatNumber(historyHoursLeft(learning), locale, 0),
+        });
+      }
+
+      case "variation": {
+        const text = t("learned_variation_left", {
+          have: formatNumber(progress.swing ?? 0, locale, 1),
+          need: formatNumber(progress.swing_needed, locale, 1),
+        });
+
+        return learning.probing
+          ? `${text} ${t("learned_variation_probing")}`
+          : text;
+      }
+
+      case "fit": {
+        if (progress.next_fit_at === null) {
+          return null;
+        }
+
+        const time = formatClock(progress.next_fit_at * 1000, locale, hour12);
+
+        return t(
+          learning.fit?.status === "ok"
+            ? "learned_fit_rejected"
+            : "learned_fit_next",
+          { time },
+        );
+      }
+
+      case "forecasts": {
+        return t("learned_forecasts_left", {
+          have: formatNumber(progress.forecasts, locale, 0),
+          need: formatNumber(progress.forecasts_needed, locale, 0),
+          left: formatNumber(checksHoursLeft(learning), locale, 0),
+        });
+      }
+
+      case "skill": {
+        return progress.skill === null
+          ? t("learned_skill_waiting")
+          : t("learned_skill_left", {
+              have: percent(Math.max(progress.skill, 0)),
+              need: percent(progress.skill_needed),
+            });
+      }
+    }
   }
 
   async function clear() {
@@ -73,25 +140,42 @@
       slope: formatNumber(learning.supply_curve.slope, locale, 2),
     })}
   </p>
-  {#if fit && fit.status !== "ok"}
-    <p>
-      {t("learned_waiting", { hours: formatNumber(fit.hours ?? 0, locale, 0) })}
-    </p>
-  {/if}
   <p role="status">
     {learning.authority === null
       ? t("learned_authority_full")
       : t("learned_authority", {
-          trust: formatNumber(learning.trust * 100, locale, 0),
+          trust: percent(learning.trust),
           authority: formatNumber(learning.authority, locale, 0),
         })}
-    {#if longest?.skill !== null && longest?.skill !== undefined}
-      {t("learned_skill", {
-        error: formatNumber(longest.mean_abs, locale, 2),
-        still: formatNumber(longest.no_change_mean_abs, locale, 2),
-      })}
-    {/if}
   </p>
+  {#if learning.authority !== null}
+    <ol class="kmp-learning-steps" aria-label={t("learned_progress")}>
+      {#each steps as item (item.step)}
+        {@const text = item.phase === "done" ? null : detail(item.step)}
+        <li data-phase={item.phase}>
+          <span class="kmp-marker" aria-hidden="true">
+            {#if item.phase === "done"}
+              <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
+            {/if}
+          </span>
+          <div class="kmp-step">
+            <p class="kmp-step-label">
+              <span>{t(`learned_step_${item.step}`)}</span>
+              <span class="sr-only">{t(`phase_${item.phase}`)}</span>
+            </p>
+            {#if text}
+              <p class="kmp-step-hint">{text}</p>
+            {/if}
+            {#if item.share !== null && item.phase !== "done"}
+              <span class="kmp-learning-meter" aria-hidden="true">
+                <span style:inline-size="{item.share * 100}%"></span>
+              </span>
+            {/if}
+          </div>
+        </li>
+      {/each}
+    </ol>
+  {/if}
   <Button
     variant="secondary"
     type="button"

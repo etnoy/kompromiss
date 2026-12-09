@@ -121,6 +121,7 @@ def learning(controller: TemperatureController) -> dict[str, Any]:
         # Trust from the plans' own forecasts, and from the fit's.
         "live_trust": judged.get("live_trust"),
         "fit_trust": judged.get("fit_trust"),
+        "progress": controller.learning.progress(),
     }
 
 

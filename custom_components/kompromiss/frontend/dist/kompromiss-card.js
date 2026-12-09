@@ -300,8 +300,6 @@ var en_default = {
   error_no_hourly_forecast: "That weather entity has no hourly forecast.",
   series_forecast: "Forecast outdoors",
   panel_outdoor_sent: "Outdoor forecast and sent temperature",
-  forecast_falling: "Outdoors drops to {forecast} around {time}.",
-  forecast_rising: "Outdoors rises to {forecast} around {time}.",
   panel_outdoor_and_sent: "Outdoor and sent temperature",
   accuracy_no_change: "Assuming no change missed by {still}.",
   fact_savings: "Expected saving",
@@ -330,17 +328,37 @@ var en_default = {
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat pump's setpoint.",
   learned_curve_settings:
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat curve settings.",
-  learned_waiting:
-    "{hours} hours of history. The first fit needs a day or more with the heating changing.",
   learned_authority:
     "Trust {trust} %: up to {authority} \xB0C from the real outdoor temperature.",
   learned_authority_full: "Full trust: any temperature in the allowed range.",
-  learned_skill:
-    "Six hours ahead, forecasts miss by {error} \xB0C, against {still} \xB0C for assuming no change.",
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
   savings_value: "{value} % towards savings",
   fact_outdoor: "Outdoors",
+  fact_learning: "Learning",
+  fact_learning_help:
+    "What Kompromiss still needs before it fully trusts its plan. Details under Settings, House model.",
+  learning_short_history: "{left} h of history left",
+  learning_short_variation: "Varying the heat",
+  learning_short_fit: "Fitting at {time}",
+  learning_short_forecasts: "{left} h of checks left",
+  learning_short_trust: "Trust {trust} %",
+  learned_progress: "Still to learn",
+  learned_step_history: "History",
+  learned_step_variation: "Varied heating",
+  learned_step_fit: "Fitted to this house",
+  learned_step_forecasts: "Forecasts checked",
+  learned_step_skill: "Forecasts beat assuming no change",
+  learned_history_left: "{have} of {need} h, about {left} h left.",
+  learned_variation_left:
+    "The sent temperature varied {have} of {need} \xB0C over the last two days.",
+  learned_variation_probing: "Nudging the heat up and down to get there.",
+  learned_fit_next: "Next fit at {time}.",
+  learned_fit_rejected:
+    "The typical house still forecasts better. Next try at {time}.",
+  learned_forecasts_left: "{have} of {need}, about {left} h left.",
+  learned_skill_left: "{have} % better so far. {need} % earns full trust.",
+  learned_skill_waiting: "Not checked yet.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -649,8 +667,6 @@ var sv_default = {
   error_no_hourly_forecast: "Den v\xE4derentiteten har ingen timprognos.",
   series_forecast: "Prognos ute",
   panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
-  forecast_falling: "Ute sjunker det till {forecast} kring {time}.",
-  forecast_rising: "Ute stiger det till {forecast} kring {time}.",
   panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
   accuracy_no_change: "Att anta att inget \xE4ndras missade med {still}.",
   fact_savings: "F\xF6rv\xE4ntad besparing",
@@ -680,18 +696,40 @@ var sv_default = {
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
   learned_curve_settings:
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
-  learned_waiting:
-    "{hours} timmars historik. F\xF6rsta anpassningen beh\xF6ver ett dygn eller mer d\xE4r v\xE4rmen \xE4ndras.",
   learned_authority:
     "F\xF6rtroende {trust} %: upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
   learned_authority_full:
     "Fullt f\xF6rtroende: vilken temperatur som helst inom det till\xE5tna.",
-  learned_skill:
-    "Sex timmar fram missar prognoserna med {error} \xB0C, mot {still} \xB0C om inget antas \xE4ndras.",
   learned_clear: "Gl\xF6m och b\xF6rja om",
   learned_failed: "Kunde inte nollst\xE4lla: {error}",
   savings_value: "{value} % mot besparing",
   fact_outdoor: "Ute",
+  fact_learning: "Inl\xE4rning",
+  fact_learning_help:
+    "Vad Kompromiss beh\xF6ver innan den litar fullt p\xE5 sin plan. Detaljer under Inst\xE4llningar, Husmodell.",
+  learning_short_history: "{left} h historik kvar",
+  learning_short_variation: "Varierar v\xE4rmen",
+  learning_short_fit: "Anpassar {time}",
+  learning_short_forecasts: "{left} h kontroller kvar",
+  learning_short_trust: "F\xF6rtroende {trust} %",
+  learned_progress: "Kvar att l\xE4ra",
+  learned_step_history: "Historik",
+  learned_step_variation: "Varierad v\xE4rme",
+  learned_step_fit: "Anpassad till huset",
+  learned_step_forecasts: "Kontrollerade prognoser",
+  learned_step_skill: "Prognoserna sl\xE5r att anta att inget \xE4ndras",
+  learned_history_left: "{have} av {need} h, ungef\xE4r {left} h kvar.",
+  learned_variation_left:
+    "Den skickade temperaturen har varierat {have} av {need} \xB0C de senaste tv\xE5 dygnen.",
+  learned_variation_probing:
+    "H\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att komma dit.",
+  learned_fit_next: "N\xE4sta anpassning {time}.",
+  learned_fit_rejected:
+    "Det typiska huset ger fortfarande b\xE4ttre prognoser. Nytt f\xF6rs\xF6k {time}.",
+  learned_forecasts_left: "{have} av {need}, ungef\xE4r {left} h kvar.",
+  learned_skill_left:
+    "{have} % b\xE4ttre hittills. {need} % ger fullt f\xF6rtroende.",
+  learned_skill_waiting: "Inte kontrollerat \xE4n.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
