@@ -4,12 +4,6 @@
   import type { Translate } from "../i18n/translations.js";
   import { coldestForSupply } from "../settings.js";
 
-  // Water temperature the heat pump aims for at each outdoor temperature,
-  // redrawn as the slope and intercept fields change. With a supply water
-  // sensor, a dot shows the measured supply at the temperature Kompromiss
-  // sent: on the curve when the heat pump follows it. Where the curve passes
-  // the warmest supply water, a dashed line marks it and the shaded range of
-  // temperatures Kompromiss can send starts there.
   let {
     slope,
     intercept,
@@ -45,8 +39,6 @@
 
   const outdoor = $derived(niceDomain([lowest, highest], 10, 5));
 
-  // Where the supply water limit moves the cold end of what is sent, or null
-  // when it does not.
   const supplyLimit = $derived.by(() => {
     const coldest = coldestForSupply(slope, intercept, maximumSupply);
 

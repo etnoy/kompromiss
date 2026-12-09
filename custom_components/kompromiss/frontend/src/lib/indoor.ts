@@ -1,20 +1,11 @@
-// Several indoor sensors, and the middle reading Kompromiss plans from. The
-// same rules as indoor.py, so the setup preview matches what the plan uses.
-
-// A room this close to the lowest allowed draws the line at it, so the limit
-// shows before a room crosses it.
 export const NEAR_MINIMUM = 1;
 
-// A room that was too cold counts as warm again this far above the lowest
-// allowed. Matches COLD_ROOM_RECOVERY in indoor.py.
 export const COLD_ROOM_RECOVERY = 0.3;
 
 export interface IndoorReading {
   entity_id: string;
   name: string | null;
   value: number | null;
-  // Stayed below the lowest allowed for so long that the plan holds back no
-  // heat. Only the backend knows; the setup preview leaves it out.
   too_cold?: boolean;
 }
 
@@ -31,8 +22,6 @@ export function median(values: readonly number[]) {
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
 
-// The middle reading of sensors the panel only has readings for, such as
-// while choosing them.
 export function vote(sensors: readonly IndoorReading[]) {
   return {
     middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
@@ -40,7 +29,6 @@ export function vote(sensors: readonly IndoorReading[]) {
   };
 }
 
-// Whether any room is close enough to the lowest allowed to show it.
 export function nearMinimum(
   readings: readonly IndoorReading[],
   minimum: number | null,
@@ -57,12 +45,9 @@ export function nearMinimum(
 export interface Scale {
   low: number;
   high: number;
-  // Where a temperature sits, from 0 at low to 100 at high.
   at: (value: number) => number;
 }
 
-// One axis for every row, wide enough for each reading, the middle and any
-// limits drawn on it, with some room at the ends.
 export function scale(
   readings: readonly IndoorReading[],
   middle: number,
@@ -84,8 +69,6 @@ export function scale(
   };
 }
 
-// The settings form holds every field as text, so the indoor sensors travel
-// through it as one comma-separated string. Entity IDs never contain commas.
 export function joinSensors(entityIds: readonly string[]) {
   return [...new Set(entityIds.filter((entityId) => entityId !== ""))].join(
     ",",

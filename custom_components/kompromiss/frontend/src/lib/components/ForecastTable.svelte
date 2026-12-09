@@ -36,12 +36,10 @@
 
   const showPrice = $derived(priceEnabled && price.length > 0);
 
-  // Only a plan that followed a weather forecast has outdoor temperatures.
   const showOutdoor = $derived(
     plan.some((step) => step.outdoor !== undefined && step.outdoor !== null),
   );
 
-  // The radiators' or the slab's temperature, which the filter estimates.
   const showEmitter = $derived(
     plan.some((step) => step.emitter !== undefined && step.emitter !== null),
   );

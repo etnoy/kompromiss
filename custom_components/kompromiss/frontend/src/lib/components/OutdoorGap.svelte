@@ -21,7 +21,6 @@
   const left = $derived(Math.min(scale.outdoor, scale.sent));
   const right = $derived(Math.max(scale.outdoor, scale.sent));
 
-  // When the heat pump is told it is warmer, the sent mark is on the right.
   const sentOnRight = $derived(mode === "less");
 </script>
 
@@ -50,7 +49,6 @@
     <span class="kc-gap-mark" data-kind="sent" style={`left: ${scale.sent}%`}
     ></span>
   </div>
-  <!-- Each label sits outside its mark, in the space beside the pair. -->
   <div
     class="kc-gap-labels"
     style={`grid-template-columns: minmax(min-content, ${left}%) 1fr minmax(min-content, ${100 - right}%)`}

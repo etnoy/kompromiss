@@ -1,11 +1,3 @@
-"""The layers stay apart: services use neither Home Assistant nor each other.
-
-This reads the import statements rather than importing anything. Importing a
-service still runs the integration's __init__.py, which needs Home Assistant;
-what matters is that the service's own code, and everything it imports in
-turn, does not.
-"""
-
 import ast
 from pathlib import Path
 
@@ -31,7 +23,6 @@ MODULES = _modules()
 
 
 def _imports(module: str) -> set[str]:
-    """Every module this one imports, with relative imports made absolute."""
     path = MODULES[module]
     package = module if path.name == "__init__.py" else module.rpartition(".")[0]
     found = set()
@@ -44,7 +35,6 @@ def _imports(module: str) -> set[str]:
                 parent = package.rsplit(".", node.level - 1)[0]
                 base = f"{parent}.{base}" if base else parent
             found.add(base)
-            # `from . import name` may name a module.
             found.update(
                 f"{base}.{alias.name}"
                 for alias in node.names
@@ -54,7 +44,6 @@ def _imports(module: str) -> set[str]:
 
 
 def _reachable(module: str) -> set[str]:
-    """Everything the module imports, directly or through the package."""
     seen: set[str] = set()
     todo = [module]
     while todo:
@@ -85,7 +74,6 @@ def test_services_do_not_use_home_assistant(service):
 
 @pytest.mark.parametrize("service", SERVICE_MODULES)
 def test_services_do_not_use_repositories(service):
-    """Services get repositories passed in, typed by contracts.py."""
     used = sorted(
         name
         for name in _reachable(service)

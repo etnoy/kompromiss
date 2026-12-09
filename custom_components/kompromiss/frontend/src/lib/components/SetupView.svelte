@@ -20,14 +20,11 @@
     locale: string;
   } = $props();
 
-  // The search box only earns its place once the list gets long.
   const SEARCH_FROM = 7;
 
   let sensors = $state<readonly TemperatureSensor[] | null>(null);
   let loadError = $state<string | null>(null);
 
-  // One outdoor sensor, and any number of indoor ones whose middle reading
-  // the plan follows.
   let outdoor = $state<string | null>(null);
   let indoor = $state<readonly string[]>([]);
 
@@ -38,12 +35,9 @@
 
   const ready = $derived(outdoor !== null && indoor.length > 0);
 
-  // The outdoor question closes once answered. The indoor one stays open,
-  // since there is no telling when someone has ticked their last room.
   const outdoorOpen = $derived(outdoor === null || editingOutdoor);
   const indoorOpen = $derived(outdoor !== null && !editingOutdoor);
 
-  // What the plan would follow with the sensors ticked so far.
   const preview = $derived(
     vote(
       indoor.map((entityId) => {
@@ -72,7 +66,6 @@
 
   function chooseOutdoor(entityId: string) {
     outdoor = entityId;
-    // A sensor cannot count as both outside and inside.
     indoor = indoor.filter((item) => item !== entityId);
     editingOutdoor = false;
     saveError = null;
@@ -128,8 +121,6 @@
         const key = `setup_error_${result.error}`;
         saveError = isMessageKey(key) ? t(key) : result.error;
       }
-      // On success the next snapshot carries the sensors and the panel moves
-      // on to the first-plan checklist by itself.
     } catch (cause) {
       saveError = t("save_failed", {
         error: cause instanceof Error ? cause.message : String(cause),

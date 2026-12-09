@@ -9,6 +9,7 @@ import globals from "globals";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import typescriptEslint from "typescript-eslint";
+import noComments from "./scripts/eslint-no-comments.mjs";
 import svelteStyle from "./scripts/eslint-svelte-style.mjs";
 
 const configDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -118,6 +119,7 @@ export default typescriptEslint.config([
       curly: ["error", "all"],
       "eol-last": ["error", "always"],
       "no-else-return": "error",
+      "no-empty": ["error", { allowEmptyCatch: true }],
       "no-unneeded-ternary": "error",
       "object-shorthand": ["error", "always"],
       "unicorn/class-reference-in-static-methods": [
@@ -161,6 +163,11 @@ export default typescriptEslint.config([
       "unicorn/prefer-uint8array-base64": "off",
       "unicorn/require-array-sort-compare": "off",
     },
+  },
+  {
+    files: [...sourceFiles, "tests/frontend/**/*.ts", "scripts/*.mjs"],
+    plugins: { kompromiss: noComments },
+    rules: { "kompromiss/no-comments": "error" },
   },
   {
     files: typescriptFiles,

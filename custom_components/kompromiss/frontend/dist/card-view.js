@@ -6449,7 +6449,7 @@ function fromStore(store) {
 
 // custom_components/kompromiss/frontend/src/card.css
 var card_default =
-  '/*\n * Dashboard card. Colours follow the panel: each one always means the same\n * quantity, so the card reads like a small piece of the panel. Everything\n * else comes from the Home Assistant theme.\n */\n\n:host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-cheap: #00b894;\n  --kc-dear: #9c8a00;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-cheap: #00a888;\n  --kc-dear: #b39a10;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-cheap: CanvasText;\n    --kc-dear: Highlight;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n/* Name */\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n/* What Kompromiss does right now */\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/*\n * The real and the sent outdoor temperature on one scale. The band between\n * them is the adjustment, in the colour the panel gives it.\n */\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n/* Indoors and the plan */\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n/* Sentences that share a line, separated the way text would be. */\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n/* The real outdoor temperature, dashed as in the panel. */\n.kc-value[data-series="outdoor"] {\n  text-decoration-line: underline;\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 3rem;\n  overflow: visible;\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.25rem;\n}\n\n.kc-plan-more {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-less {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-dear {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-cheap {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-plan-area {\n  fill: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-step {\n  fill: none;\n  stroke: var(--kc-series);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-zero {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-average {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 4 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n/* The hours before now: what was sent. */\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 0.875rem;\n  margin: 0.375rem 0 0;\n  padding: 0;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n  list-style: none;\n}\n\n.kc-plan-legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.375rem;\n}\n\n.kc-plan-legend span {\n  width: 0.75rem;\n  height: 0.5rem;\n  border-top: 2px solid var(--kc-series);\n  background: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-legend [data-kind="more"] {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-legend [data-kind="less"] {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-legend [data-kind="dear"] {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-legend [data-kind="cheap"] {\n  --kc-series: var(--kc-cheap);\n}\n\n/* Way into the panel, for admins */\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n';
+  ':host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-cheap: #00b894;\n  --kc-dear: #9c8a00;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-cheap: #00a888;\n  --kc-dear: #b39a10;\n}\n\n@media (forced-colors: active) {\n  .kc-root {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-cheap: CanvasText;\n    --kc-dear: Highlight;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="outdoor"] {\n  text-decoration-line: underline;\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 3rem;\n  overflow: visible;\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.25rem;\n}\n\n.kc-plan-more {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-less {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-dear {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-cheap {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-plan-area {\n  fill: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-step {\n  fill: none;\n  stroke: var(--kc-series);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-zero {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-average {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 4 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 0.875rem;\n  margin: 0.375rem 0 0;\n  padding: 0;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n  list-style: none;\n}\n\n.kc-plan-legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.375rem;\n}\n\n.kc-plan-legend span {\n  width: 0.75rem;\n  height: 0.5rem;\n  border-top: 2px solid var(--kc-series);\n  background: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-legend [data-kind="more"] {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-legend [data-kind="less"] {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-legend [data-kind="dear"] {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-legend [data-kind="cheap"] {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n';
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
@@ -13380,23 +13380,14 @@ var SettingKind = Literals([
   "integer",
   "boolean",
   "text",
-  // A sensor entity ID, or an empty string for none.
   "sensor",
-  // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
   "sensors",
-  // Where prices come from: "nordpool:<area>", "tibber" or a price sensor's
-  // entity ID, or an empty string until the user chooses.
   "price_source",
-  // A number or input_number entity ID for the device that feeds the heat
-  // pump, or an empty string for none.
   "output",
-  // A weather entity with an hourly forecast, or an empty string for none.
   "weather",
-  // A number shown as a slider between its minimum and maximum.
   "slider",
 ]);
 var SettingGroup = Literals([
-  // The outdoor and indoor sensors; the panel adds these fields itself.
   "sensors",
   "output",
   "comfort",
@@ -13414,7 +13405,6 @@ var PriceSource = Struct({
   id: String5,
   provider: Literals(["nordpool", "tibber", "sensor"]),
   name: String5,
-  // null when the provider does not say.
   currency: NullableString,
 });
 var SettingDefinition = Struct({
@@ -13434,13 +13424,10 @@ var PlanStep = Struct({
   heat: NullableNumber,
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
-  // Forecast outdoor temperature. Absent unless a weather forecast is set up.
   outdoor: optional2(NullableNumber),
   // The radiators' or the floor slab's temperature, as the filter estimates
   // it. Absent from older versions.
   emitter: optional2(NullableNumber),
-  // Supply water the plan expects: the learned supply curve for the
-  // temperature sent, or the emitter's temperature while the heat pump idles.
   supply: optional2(NullableNumber),
 });
 var PricePoint = Struct({
@@ -13469,13 +13456,9 @@ var SupplyStatus = Literals([
 var Supply = Struct({
   entity_id: NullableString,
   status: SupplyStatus,
-  // Smoothed reading, what the heat pump aims for (its reported setpoint, or
-  // the heat curve for the temperature sent) and what the heat curve gives
-  // for the real outdoor temperature.
   measured: NullableNumber,
   expected: NullableNumber,
   expected_real: NullableNumber,
-  // The heat pump's reported heating setpoint sensor and its latest reading.
   setpoint_entity_id: optional2(NullableString),
   setpoint: optional2(NullableNumber),
 });
@@ -13488,7 +13471,6 @@ var Reported = Struct({
     "matching",
     "differs",
   ]),
-  // The heat pump's reading, and what it should be.
   value: NullableNumber,
   expected: NullableNumber,
 });
@@ -13503,9 +13485,7 @@ var Accuracy = Struct({
   skill: optional2(NullableNumber),
 });
 var HouseDescription = Struct({
-  // How far the room settles per degree of supply water, 0 to 1.
   supply_gain: Number4,
-  // The two time constants with the supply held, in hours.
   fast_hours: Number4,
   slow_hours: Number4,
 });
@@ -13519,54 +13499,38 @@ var Fit = Struct({
   prior_skill: optional2(ArraySchema(Accuracy)),
 });
 var LearningProgress = Struct({
-  // Hours with indoor and outdoor readings; a fit needs history_needed.
   history_hours: Number4,
   history_needed: Number4,
-  // Spread of what the heat pump was told over two days, in K.
   swing: NullableNumber,
   swing_needed: Number4,
-  // Six-hour forecasts checked against what was measured, and their mean
-  // absolute error in K, which earns full trust at error_needed.
   forecasts: Number4,
   forecasts_needed: Number4,
   error: NullableNumber,
   error_needed: Number4,
-  // When the house is fitted next; null before the timers start.
   next_fit_at: NullableNumber,
 });
 var Learning = Struct({
-  // Whether the plan uses rates fitted to this house, or still the prior.
   fitted: Boolean3,
   model: HouseDescription,
   supply_curve: Struct({
     slope: Number4,
     intercept: Number4,
-    // What it was fitted to.
     source: Literals(["measured", "setpoint", "settings"]),
   }),
-  // 0 to 1, earned by how close the plans' forecasts come.
   trust: Number4,
-  // How far the plan may move from the real outdoor temperature, in °C;
-  // null when unlimited.
   authority: NullableNumber,
-  // How much of the savings slider's weight on prices trust lets count, 0
-  // to 1; at 0 the plan aims for comfort alone.
   price_share: Number4,
-  // Whether the plan adds a slow square wave so the fit has data.
   probing: Boolean3,
   filter: Struct({
     emitter: NullableNumber,
-    // K/h the room warms from what the model does not explain.
     disturbance: Number4,
   }),
   fit: NullOr(Fit),
-  // The plans' own forecasts over the last week.
   accuracy: NullOr(ArraySchema(Accuracy)),
   progress: LearningProgress,
 });
 var IndoorSensor = Struct({
   entity_id: String5,
-  // Null when Home Assistant has no such entity.
   name: NullableString,
   value: NullableNumber,
   // Stayed below the lowest allowed long enough that the plan holds back no
@@ -13574,23 +13538,18 @@ var IndoorSensor = Struct({
   too_cold: optional2(Boolean3),
 });
 var Snapshot = Struct({
-  // Hash of the panel bundle Home Assistant serves.
   panel_version: optional2(NullableString),
   entry_id: String5,
   title: String5,
   // False while paused with the Enabled switch. Older backends leave it out.
   enabled: optional2(Boolean3),
   solved_at: NullableNumber,
-  // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
-  // Null and empty until the sensors are chosen in the panel. The plan follows
-  // the median of the indoor sensors.
   sensors: Struct({
     outdoor: NullableString,
     indoor: ArraySchema(String5),
   }),
-  // Each indoor sensor's reading at the last plan.
   indoor_sensors: ArraySchema(IndoorSensor),
   now: Struct({
     indoor: NullableNumber,
@@ -13603,36 +13562,24 @@ var Snapshot = Struct({
   supply: Supply,
   reported: Reported,
   learning: Learning,
-  // How much cheaper the plan is than one for comfort alone, as a share;
-  // null without prices.
   savings: optional2(NullableNumber),
   readiness: ArraySchema(ReadinessStep),
   prices: ArraySchema(PricePoint),
   price: Struct({
     enabled: Boolean3,
-    // The chosen source; null until the user chooses one, or when it is gone.
     source: NullOr(PriceSource),
-    // Every source there is to choose from.
     sources: ArraySchema(PriceSource),
-    // Whether the last plan followed the prices: false when they were
-    // missing, null before the first plan.
     followed: NullOr(Boolean3),
   }),
-  // The weather entity whose hourly forecast the plan follows.
   weather: Struct({
     entity_id: NullableString,
-    // When the forecast the plan uses was fetched; null without one.
     updated_at: NullableNumber,
-    // Why the last fetch failed; the plan then holds the outdoor reading.
     error: NullableString,
   }),
-  // What was last set on the device that feeds the heat pump.
   output: Struct({
     entity_id: NullableString,
     value: NullableNumber,
-    // "fallback" is the real outdoor temperature, sent when there is no plan.
     source: NullOr(Literals(["plan", "fallback"])),
-    // "unavailable", or why Home Assistant refused the value.
     error: NullableString,
   }),
   settings: Settings,
@@ -13643,24 +13590,13 @@ var HistoryRow = Struct({
   end: String5,
   indoor: NullableNumber,
   outdoor: NullableNumber,
-  // The temperature the heat pump was told: the plan's, or the real outdoor
-  // temperature without a plan or while paused.
   told: NullableNumber,
-  // The heat the model expects for that, in percent of what holds the target
-  // at the outdoor temperature then. There is no heat meter.
   heat: NullableNumber,
-  // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Boolean3,
-  // The measured supply water temperature, averaged over time. Null without
-  // a supply sensor.
   supply: optional2(NullableNumber),
-  // The heat pump's reported heating setpoint, averaged over time. Null
-  // without a setpoint sensor.
   setpoint: optional2(NullableNumber),
-  // What the supply curve gives for `told`, only from kompromiss/history.
   supply_expected: optional2(NullableNumber),
-  // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });
 var RecordedStates = Record(
@@ -13714,9 +13650,7 @@ var Status = Literals([
 var Overview = Struct({
   title: String5,
   status: Status,
-  // Names the message, for example error_output_unavailable.
   reason: String5,
-  // The status as a sentence, in the language the card asked for.
   summary: String5,
   enabled: Boolean3,
   solved_at: NullableNumber2,
@@ -13742,11 +13676,9 @@ var Overview = Struct({
       // Positive when the heat pump is told it is warmer than it is. Absent
       // from older versions.
       offset: optional2(NullableNumber2),
-      // Forecast outdoor temperature; absent without a weather forecast.
       outdoor: optional2(NullableNumber2),
     }),
   ),
-  // Empty unless prices steer the plan.
   prices: ArraySchema(PricePoint),
   currency: NullOr(String5),
   // The quarter hours before now: the measured indoor temperature, what the
@@ -13776,7 +13708,6 @@ function followOverview(connection, language, onUpdate, historyHours = 0) {
       historyHours > 0
         ? { type: "kompromiss/overview", language, history_hours: historyHours }
         : { type: "kompromiss/overview", language },
-      // Home Assistant subscribes again after the socket reconnects.
       { resubscribe: true },
     )
     .then((unsubscribe) => {
@@ -15556,8 +15487,6 @@ var CardView = class {
   update(hass) {
     this.hass.set(hass);
   }
-  // Mounts the card again with new options; Home Assistant sends them when
-  // the YAML changes.
   render(options) {
     this.destroy();
     const style = document.createElement("style");

@@ -1,5 +1,3 @@
-"""Sensor entities for the Kompromiss heat price optimizer."""
-
 from __future__ import annotations
 
 import logging
@@ -27,7 +25,6 @@ from .status import Report, Status, report, summary
 
 _LOGGER: Final = logging.getLogger(__name__)
 
-# Sensors earlier versions created that the model no longer has data for.
 _REMOVED_SENSOR_UNIQUE_IDS: Final = ("kompromiss_projected_medium_temperature",)
 
 
@@ -57,8 +54,6 @@ async def async_setup_entry(
 
 
 class _BaseKompromissSensor(SensorEntity):
-    """Base sensor with common device info and init fields."""
-
     def __init__(self, config_entry: ConfigEntry, device_id: str):
         self._config_entry = config_entry
         self._device_id = device_id
@@ -69,8 +64,6 @@ class _BaseKompromissSensor(SensorEntity):
 
 
 class _ControllerBoundSensor(_BaseKompromissSensor):
-    """Sensor that binds to controller updates and extracts a value."""
-
     _extract_value: Callable[[ControllerState], float | None]
 
     def __init__(
@@ -101,8 +94,6 @@ class _ControllerBoundSensor(_BaseKompromissSensor):
 
 
 class _PassthroughEntitySensor(_BaseKompromissSensor):
-    """Sensor that reads a numeric value from another HA entity."""
-
     _config_key: str
 
     @property
@@ -119,8 +110,6 @@ class _PassthroughEntitySensor(_BaseKompromissSensor):
 
 
 class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
-    """Sensor entity for the simulated outdoor temperature, i.e. the temperature that is sent to the heat pump."""
-
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
@@ -143,7 +132,6 @@ class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
 
 
 def _sent_temperature(state: ControllerState) -> float | None:
-    # While paused the heat pump gets the real outdoor temperature.
     if state.paused:
         return state.actual_outdoor_temperature
     plan = state.simulated_outdoor_temperatures
@@ -158,8 +146,6 @@ def _offset(state: ControllerState) -> float | None:
 
 
 class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
-    """Diagnostic sensor entity for the measured outdoor temperature."""
-
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
@@ -177,9 +163,6 @@ class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
 
 
 class IndoorTemperatureSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for the indoor temperature the plan uses: the median
-    of the indoor sensors."""
-
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
@@ -199,7 +182,6 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
-        """Each sensor's reading, and the ones far from the others."""
         sensors = self._controller.planning.indoor_sensors()
         return {
             "sensors": {sensor["entity_id"]: sensor["value"] for sensor in sensors},
@@ -214,8 +196,6 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
 
 
 class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for the MPC-projected indoor temperature trajectory."""
-
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
@@ -240,7 +220,6 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
         self._data: list[dict[str, any]] | None = None
 
     def _on_update(self, state: ControllerState) -> None:
-        """Store full projection and extract next step value."""
         if not state.projected_indoor_temperature:
             self._native_value = None
             self.schedule_update_ha_state()
@@ -254,7 +233,6 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, any] | None:
-        """Return all projected temperatures as attributes."""
         if not self._data:
             return None
 
@@ -266,13 +244,6 @@ class ProjectedIndoorTemperatureSensor(_ControllerBoundSensor):
 
 
 class ProjectedHeatSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for the heat the plan expects, step by step.
-
-    In percent of what holds the target at today's outdoor temperature: the
-    house model has no watts, so this is how hard the heat pump works
-    compared with keeping things as they are.
-    """
-
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "%"
     _attr_has_entity_name = True
@@ -294,7 +265,6 @@ class ProjectedHeatSensor(_ControllerBoundSensor):
         self._data: list[dict[str, any]] | None = None
 
     def _on_update(self, state: ControllerState) -> None:
-        """Store full projection and extract next step value."""
         if not state.projected_heat:
             self._native_value = None
             self.schedule_update_ha_state()
@@ -306,7 +276,6 @@ class ProjectedHeatSensor(_ControllerBoundSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, any] | None:
-        """Return all projected heat values as attributes."""
         if not self._data:
             return None
 
@@ -318,8 +287,6 @@ class ProjectedHeatSensor(_ControllerBoundSensor):
 
 
 class TemperatureOffsetSensor(_ControllerBoundSensor):
-    """Diagnostic sensor entity for the temperature offset applied to outdoor temperature."""
-
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
@@ -342,8 +309,6 @@ class TemperatureOffsetSensor(_ControllerBoundSensor):
 
 
 class MPCComputationTimeSensor(_ControllerBoundSensor):
-    """Diagnostic sensor for MPC optimization computation time."""
-
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = "ms"
     _attr_has_entity_name = True
@@ -366,8 +331,6 @@ class MPCComputationTimeSensor(_ControllerBoundSensor):
 
 
 class _ReportSensor(_BaseKompromissSensor):
-    """Sensor that describes what Kompromiss is doing."""
-
     _attr_has_entity_name = True
 
     def __init__(
@@ -397,8 +360,6 @@ class _ReportSensor(_BaseKompromissSensor):
 
 
 class StatusSensor(_ReportSensor):
-    """Whether Kompromiss controls the heat pump, as one word for automations."""
-
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options: ClassVar[list[str]] = [str(status) for status in Status]
     _attr_name = "Status"
@@ -419,8 +380,6 @@ class StatusSensor(_ReportSensor):
 
 
 class SummarySensor(_ReportSensor):
-    """What Kompromiss is doing, in a sentence."""
-
     _attr_name = "Summary"
     _attr_unique_id = "kompromiss_summary"
     _attr_translation_key = "summary"

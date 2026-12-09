@@ -1,5 +1,3 @@
-"""The status and summary sensors, and the Enabled switch that pauses Kompromiss."""
-
 import re
 from importlib.util import find_spec
 
@@ -28,7 +26,6 @@ SENT = "sensor.kompromiss_simulated_outdoor_temperature"
 
 @pytest.fixture
 async def device(hass):
-    """A number entity whose set_value records the call and takes the value."""
     calls: list[float] = []
     assert await async_setup_component(hass, "number", {})
 
@@ -94,10 +91,8 @@ async def test_pausing_hands_the_heat_pump_back(hass, device):
     assert hass.states.get(SWITCH).state == STATE_OFF
     assert hass.states.get(STATUS).state == Status.PAUSED
     assert hass.states.get(SUMMARY).state.startswith("Paused.")
-    # The device and the sensor both get the real outdoor temperature.
     assert device[-1] == -2.0
     assert float(hass.states.get(SENT).state) == -2.0
-    # Kompromiss keeps planning while paused.
     assert controller.planning.state.simulated_outdoor_temperatures
 
     await hass.services.async_call(
@@ -115,7 +110,6 @@ async def test_a_paused_switch_is_restored_before_the_first_plan(hass, device):
 
     assert hass.states.get(SWITCH).state == STATE_OFF
     assert hass.states.get(STATUS).state == Status.PAUSED
-    # The plan never reached the device.
     assert device == [-2.0]
 
 
@@ -134,7 +128,6 @@ async def test_an_unavailable_device_is_an_error(hass, device):
 
 
 async def test_without_prices_the_plan_runs_for_comfort(hass):
-    # No price source is chosen, so no prices can be fetched.
     await setup(hass, **{const.ELECTRICITY_PRICE_ENABLED: True})
 
     status = hass.states.get(STATUS)
@@ -186,7 +179,6 @@ def test_summary_follows_the_language():
         "Håller igen värmen med 24,7 grader. Värmepumpen får höra att det är "
         "19,0 °C ute. Egentligen är det −5,7 °C."
     )
-    # Languages without their own messages fall back to English.
     assert summary(report, "de") == summary(report, "en-GB")
 
 

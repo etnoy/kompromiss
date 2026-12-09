@@ -45,7 +45,6 @@
   const dark = $derived(current?.themes?.darkMode === true);
   const connection = $derived(current?.connection);
 
-  // Undefined until the first reply; null when there is none to show.
   let overview = $state<Overview | null | undefined>();
 
   $effect(() => {
@@ -72,7 +71,6 @@
 
   const mode = $derived(direction(offset));
 
-  // The plan reaches, or would reach, the heat pump.
   const planning = $derived(
     overview?.status === "active" || overview?.status === "planning_only",
   );
@@ -116,7 +114,6 @@
     }
   });
 
-  // A sentence under the heading where the gap does not tell the story.
   const detail = $derived.by(() => {
     if (overview === undefined) {
       return null;
@@ -141,7 +138,6 @@
       : null;
   });
 
-  // Ticks once a minute so the plan window moves along.
   let now = $state(Date.now());
 
   $effect(() => {
@@ -188,7 +184,6 @@
     ),
   );
 
-  // Prices over the same hours as the strip.
   const prices = $derived.by(() => {
     const points: PlanPoint[] = [];
 
@@ -205,8 +200,6 @@
     return points;
   });
 
-  // The furthest the measured temperature strayed from the forecast made
-  // three hours before, over the hours shown before now.
   const forecastMiss = $derived.by(() => {
     const forecastAt = new Map(
       pastForecast.map((point) => [point.start, point.value]),
@@ -225,14 +218,10 @@
     return misses.length >= 2 ? Math.max(...misses) : null;
   });
 
-  // Splits a translated sentence around its placeholders so values can carry
-  // the colour of the chart series they belong to, as in the panel.
   function parts(template: string) {
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
   }
 
-  // The panel has no sidebar entry. Navigate the way Home Assistant's own
-  // links do, without reloading the page.
   function openPanel(event: MouseEvent) {
     if (
       event.ctrlKey ||

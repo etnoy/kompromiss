@@ -1,12 +1,7 @@
-// Choosing the two temperature sensors in the panel. Sensors whose name, ID or
-// area sound like outdoors are listed first for the outdoor question and last
-// for the indoor one, so the likely answer is near the top of each list.
-
 import type { TemperatureSensor } from "./types.js";
 
 export type Role = "outdoor" | "indoor";
 
-// Word starts, so "ute" finds "utetemperatur" but not "computer".
 const OUTDOOR_WORDS = [
   "outdoor",
   "outside",
@@ -34,8 +29,6 @@ export function soundsOutdoor(sensor: TemperatureSensor) {
   );
 }
 
-// Sensors for one question: the other question's choice is left out, likely
-// matches come first, and the search narrows the list by name, ID or area.
 export function candidates(
   sensors: readonly TemperatureSensor[],
   role: Role,
@@ -65,8 +58,6 @@ export function candidates(
   ];
 }
 
-// A reading the picker can show as a temperature, or null for states such as
-// "unavailable".
 export function reading(sensor: TemperatureSensor) {
   const value = Number(sensor.state);
 

@@ -1,5 +1,3 @@
-"""Every language translates the same strings, and Home Assistant loads them."""
-
 import json
 import re
 from pathlib import Path

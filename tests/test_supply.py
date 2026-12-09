@@ -1,5 +1,3 @@
-"""The supply water shows whether the heat pump follows what Kompromiss sends."""
-
 import pytest
 
 from custom_components.kompromiss.supply import (
@@ -12,7 +10,7 @@ from custom_components.kompromiss.supply import (
 
 SLOPE, INTERCEPT = -0.7, 35.0
 OUTDOOR = -5.0
-SENT = 5.0  # Kompromiss tells the heat pump it is warmer, so it heats less
+SENT = 5.0
 
 
 def _watch(  # pylint: disable=too-many-arguments
@@ -25,14 +23,11 @@ def _watch(  # pylint: disable=too-many-arguments
         outdoor = OUTDOOR if outdoor_for is None else outdoor_for(now)
         monitor.update(now, supply_for(now), sent, outdoor, setpoint=setpoint)
         if now == 0.0:
-            # A plan right at the start: the interval is measured from here.
             monitor.take_interval()
         now += step
     return monitor, now - step
 
 
-# Where the supply starts when Kompromiss takes over: the heat for the real
-# outdoor temperature, 10 °C away from the heat for the temperature sent.
 START = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
 
 
@@ -50,15 +45,12 @@ def test_following_the_real_outdoor_temperature_means_not_connected():
 
 
 def test_slow_water_moving_towards_the_sent_temperature_is_catching_up():
-    """The water cools 2 °C an hour, far slower than the sent value changed."""
     monitor, now = _watch(lambda now: START - 2.0 * now / 3600, minutes=75)
 
     assert monitor.status(now, configured=True) is SupplyStatus.CATCHING_UP
 
 
 def test_movement_the_real_outdoor_temperature_explains_is_not_catching_up():
-    """A heat pump that ignores its input moves with the real outdoor temperature."""
-
     def outdoor(now):
         return OUTDOOR + 2.0 * now / 3600
 
@@ -72,7 +64,6 @@ def test_movement_the_real_outdoor_temperature_explains_is_not_catching_up():
 
 
 def test_water_that_stops_short_is_no_longer_catching_up():
-    """Once the supply stops moving, the gap to the heat curve counts again."""
     stops_at = 45 * 60
 
     def supply(now):
@@ -120,30 +111,25 @@ def test_without_a_sensor_or_reading():
 
 
 def test_a_new_command_is_given_time_to_take_effect():
-    """Right after a big change the expected supply moves gradually too."""
     monitor = SupplyMonitor()
     monitor.curve = (SLOPE, INTERCEPT)
     before = heat_curve(SLOPE, INTERCEPT, SENT)
     for minute in range(61):
         monitor.update(minute * 60.0, before, SENT, OUTDOOR)
-    # Kompromiss now asks for much more heat, and the heat pump starts rising.
     monitor.update(61 * 60.0, before, -15.0, OUTDOOR)
     monitor.update(62 * 60.0, before + 1.0, -15.0, OUTDOOR)
 
     assert monitor.status(62 * 60.0, configured=True) is SupplyStatus.FOLLOWING
 
 
-# Kompromiss asks for a lot of heat on a cold night. The heat curve wants 56 °C.
 BOOST = -30.0
 BOOSTED = heat_curve(SLOPE, INTERCEPT, BOOST)
 
 
-# What the heat curve gives for the temperature sent.
 AIMED = heat_curve(SLOPE, INTERCEPT, SENT)
 
 
 def test_the_interval_is_the_mean_supply_between_plans():
-    """Short of the heat curve, the heat pump still heats with what it shows."""
     monitor, _now = _watch(
         lambda now: BOOSTED - (2.0 if now < 1800 else 4.0), sent=BOOST
     )
@@ -155,8 +141,6 @@ def test_the_interval_is_the_mean_supply_between_plans():
 
 
 def test_hot_water_above_the_heat_curve_spoils_the_interval():
-    """Water far warmer than the heat pump aims for is for the tank."""
-
     def supply(now):
         return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
 
@@ -166,9 +150,6 @@ def test_hot_water_above_the_heat_curve_spoils_the_interval():
 
 
 def test_hot_water_is_time_without_heat_not_warmer_supply():
-    """The radiators get nothing while the tank heats: a quarter of the hour
-    went to it, and the rest had the supply the heat pump aimed for."""
-
     def supply(now):
         return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
 
@@ -188,8 +169,6 @@ def test_an_interval_of_hot_water_alone_has_no_supply():
 
 
 def test_supply_that_drops_is_still_what_the_radiators_got():
-    """A dip, such as hot water past a valve, is heat the house did not get."""
-
     def supply(now):
         return 25.0 if 20 * 60 <= now < 35 * 60 else BOOSTED
 
@@ -216,7 +195,6 @@ def test_each_interval_starts_over():
         monitor.update(now, supply(now), SENT, OUTDOOR)
     interval = monitor.take_interval()
     assert interval.plausible
-    # The first minute still holds the last hot reading.
     assert interval.supply == pytest.approx(AIMED)
     assert interval.hot_water == pytest.approx(1 / 15)
 
@@ -230,8 +208,6 @@ def test_without_readings_there_is_no_interval():
     assert monitor.take_interval() == (None, True, None)
 
 
-# The heat pump's reported setpoint: its own heat curve, 2 °C above the heat
-# curve setting, for the temperature it reads.
 OFFSET = 2.0
 
 
@@ -240,7 +216,6 @@ def _setpoint(told):
 
 
 def test_with_a_setpoint_the_supply_is_judged_against_it():
-    """A heat curve setting that is off does not matter while the setpoint is known."""
     monitor, now = _watch(lambda _now: _setpoint(SENT), setpoint=_setpoint(SENT))
 
     assert monitor.status(now, configured=True) is SupplyStatus.FOLLOWING
@@ -249,7 +224,6 @@ def test_with_a_setpoint_the_supply_is_judged_against_it():
 
 
 def test_a_setpoint_short_of_its_target_is_learned_from():
-    """The heat pump asks for the heat curve for what was sent but cannot reach it."""
     short = _setpoint(BOOST) - 3.5
     monitor, now = _watch(lambda _now: short, sent=BOOST, setpoint=_setpoint(BOOST))
 
@@ -258,7 +232,6 @@ def test_a_setpoint_short_of_its_target_is_learned_from():
 
 
 def test_a_setpoint_tells_a_heat_pump_at_its_limit_from_one_not_connected():
-    """Without a setpoint, a supply at the real outdoor heat curve looks unconnected."""
     sent = OUTDOOR - 5.0
     supply = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
 
@@ -317,9 +290,7 @@ def test_the_residual_is_the_rms_distance_from_the_fit():
 @pytest.mark.parametrize(
     "rows",
     [
-        # Too few quarter hours.
         [{"told": float(told), "setpoint": 35.0} for told in range(4)],
-        # What was told barely moved, so the slope says nothing.
         [{"told": 1.0 + told / 10, "setpoint": 35.0} for told in range(10)],
     ],
 )

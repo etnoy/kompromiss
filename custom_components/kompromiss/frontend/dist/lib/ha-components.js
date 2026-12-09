@@ -27,17 +27,10 @@ async function load() {
   }
   return definedWithin(10_000);
 }
-// Resolves to false when the picker cannot be loaded, for example outside
-// Home Assistant or after it changes how its editors load. Callers then keep
-// their own field.
 export function loadEntityPicker() {
   loading ??= load();
   return loading;
 }
-// Home Assistant fires its events as plain Events with detail set
-// afterwards, not as CustomEvents, so read detail from any event. The entity
-// picker reports a choice as value-changed with the entity ID in
-// detail.value; clearing it gives an empty or missing value.
 const ValueChanged = Schema.Struct({
   value: Schema.optional(Schema.String),
 });

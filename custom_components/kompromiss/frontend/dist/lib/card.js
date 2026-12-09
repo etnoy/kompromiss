@@ -1,12 +1,7 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/card.ts by pnpm run build. Do not edit.
-// What the dashboard card reads from Home Assistant. The card subscribes to
-// kompromiss/overview, the one websocket command every user may use: it is
-// read-only and holds nothing the integration's entities do not already show.
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { PricePoint } from "./types.js";
-// Offsets this small do not change what the heat pump does. Matches the
-// panel and status.py.
 export const THRESHOLD = 0.2;
 const NullableNumber = Schema.NullOr(Schema.Number);
 export const Status = Schema.Literals([
@@ -20,9 +15,7 @@ export const Status = Schema.Literals([
 export const Overview = Schema.Struct({
   title: Schema.String,
   status: Status,
-  // Names the message, for example error_output_unavailable.
   reason: Schema.String,
-  // The status as a sentence, in the language the card asked for.
   summary: Schema.String,
   enabled: Schema.Boolean,
   solved_at: NullableNumber,
@@ -48,11 +41,9 @@ export const Overview = Schema.Struct({
       // Positive when the heat pump is told it is warmer than it is. Absent
       // from older versions.
       offset: Schema.optional(NullableNumber),
-      // Forecast outdoor temperature; absent without a weather forecast.
       outdoor: Schema.optional(NullableNumber),
     }),
   ),
-  // Empty unless prices steer the plan.
   prices: Schema.Array(PricePoint),
   currency: Schema.NullOr(Schema.String),
   // The quarter hours before now: the measured indoor temperature, what the
@@ -71,8 +62,6 @@ export const Overview = Schema.Struct({
   ),
 });
 export const decodeOverview = Schema.decodeUnknownOption(Overview);
-// Follows the overview until the returned function is called. A reply the
-// card cannot read, or a refused subscription, arrives as null.
 export function followOverview(
   connection,
   language,
@@ -89,7 +78,6 @@ export function followOverview(
       historyHours > 0
         ? { type: "kompromiss/overview", language, history_hours: historyHours }
         : { type: "kompromiss/overview", language },
-      // Home Assistant subscribes again after the socket reconnects.
       { resubscribe: true },
     )
     .then((unsubscribe) => {
@@ -104,7 +92,6 @@ export function followOverview(
     });
   return () => {
     closed = true;
-    // The socket may already be closed, leaving nothing to release.
     void stop?.().catch(() => {});
   };
 }
@@ -114,7 +101,6 @@ export function direction(offset) {
   }
   return offset > 0 ? "less" : "more";
 }
-// One quantity from the plan or the history, skipping steps without it.
 export function series(plan, pick) {
   const points = [];
   for (const step of plan) {
@@ -127,19 +113,14 @@ export function series(plan, pick) {
   }
   return points;
 }
-// The steps that end after now and start within the next hours.
 export function upcoming(points, now, hours) {
   const until = now + hours * 3_600_000;
   return points.filter((point) => point.end > now && point.start < until);
 }
-// The steps that end within the last hours and start before now.
 export function recent(points, now, hours) {
   const since = now - hours * 3_600_000;
   return points.filter((point) => point.end > since && point.start < now);
 }
-// Where the real and the sent outdoor temperature sit on the card's scale,
-// as percentages of its width. The scale widens with the gap, so a large
-// adjustment looks large, and leaves room beside each mark for its label.
 export function gapScale(outdoor, sent) {
   const low = Math.min(outdoor, sent);
   const high = Math.max(outdoor, sent);

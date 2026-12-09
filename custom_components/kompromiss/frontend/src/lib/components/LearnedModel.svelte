@@ -11,9 +11,6 @@
   import type { PanelSession } from "../session.js";
   import type { Learning } from "../types.js";
 
-  // What Kompromiss has learned about the house, in words, what trust still
-  // waits for, and a button to start over. Clearing asks first, then acts at
-  // once and is not part of the settings form's unsaved changes.
   let {
     learning,
     session,
@@ -52,8 +49,6 @@
     return formatNumber(share * 100, locale, 0);
   }
 
-  // The sentence under an unfinished step: where it stands and, where time
-  // alone settles it, how long is left.
   function detail(step: LearningStepName): string | null {
     switch (step) {
       case "history": {
@@ -114,7 +109,6 @@
     void clear();
   }
 
-  // A click on the backdrop lands on the dialog itself and cancels.
   function backdrop(event: MouseEvent) {
     if (event.target === confirmation) {
       confirmation.close();
@@ -200,8 +194,6 @@
   >
     {t("learned_clear")}
   </Button>
-  <!-- Native, so it opens above Home Assistant and keeps the panel's styles.
-       Cancel comes first and takes the focus. -->
   <dialog
     bind:this={confirmation}
     class="kmp-confirm"

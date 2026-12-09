@@ -1,6 +1,3 @@
-// Draft handling for the settings form. Inputs hold text until saved, so a
-// half-typed number never reaches Home Assistant.
-
 import * as Result from "effect/Result";
 import { joinSensors, splitSensors } from "./indoor.js";
 import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
@@ -16,10 +13,6 @@ export const GROUPS: readonly SettingGroup[] = [
   "optimizer",
 ];
 
-// The outdoor and indoor sensors belong to the integration's setup rather
-// than its options and are saved with their own command. The form shows them
-// as two more fields so they share the save bar with everything else. The
-// indoor field holds one or more sensors, joined with commas.
 export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
@@ -51,8 +44,6 @@ export function withSensors(
   };
 }
 
-// Separate the sensor fields from the options. Sensors is null when neither
-// changed, otherwise both, since they are saved together.
 export function splitChanges(
   changes: Readonly<Record<string, SettingValue>>,
   saved: Readonly<Record<string, SettingValue>>,
@@ -76,7 +67,6 @@ export function splitChanges(
 
 export type DraftValue = string | boolean;
 
-// Text or checkbox state for each setting key, as the form holds it.
 export interface Draft {
   [key: string]: DraftValue;
 }
@@ -138,7 +128,6 @@ export function parseField(
     return Result.fail("required");
   }
 
-  // Accept a decimal comma, which most of the Nordic locales type.
   const value = Number(text.replace(",", ".").replace("−", "-"));
 
   if (!Number.isFinite(value)) {
@@ -163,7 +152,6 @@ export interface DraftReview {
   errors: Record<string, FieldError>;
 }
 
-// Compare the draft with saved settings. Only fields that differ are sent.
 export function reviewDraft(
   draft: Draft,
   saved: Readonly<Record<string, SettingValue>>,
@@ -200,8 +188,6 @@ export function reviewDraft(
   return { changes, errors };
 }
 
-// The same combination rules as validate_settings in settings.py, so the form
-// flags them before saving.
 export function crossFieldErrors(
   values: Readonly<Record<string, SettingValue>>,
 ) {
@@ -241,8 +227,6 @@ export function crossFieldErrors(
     errors.maximum_supply_temperature = "supply_limit_above_highest";
   }
 
-  // Planning needs an outdoor sensor and at least one indoor sensor, and the
-  // outdoor one cannot also count as indoors.
   for (const key of [OUTDOOR_SENSOR, INDOOR_SENSOR]) {
     if (values[key] === "") {
       errors[key] = "sensor_required";
@@ -262,9 +246,6 @@ export function crossFieldErrors(
   return errors;
 }
 
-// The coldest outdoor temperature whose heat curve stays within the warmest
-// supply water, as coldest_for_supply in supply.py. Null when the curve does
-// not get warmer with colder weather, or a value is missing.
 export function coldestForSupply(
   slope: number,
   intercept: number,

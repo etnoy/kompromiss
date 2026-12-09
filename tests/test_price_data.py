@@ -1,5 +1,3 @@
-"""Prices from any provider become one price per quarter hour, per kWh."""
-
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -43,7 +41,6 @@ def _prices(row: list[ElectricityPriceData]) -> list[float]:
         ("EUR/MWh", None, 0.001, "EUR"),
         ("€/kWh", None, 1.0, "EUR"),
         ("c/kWh", None, 0.01, "EUR"),
-        # Øre is Danish and Norwegian, so the currency has to be given.
         ("øre/kWh", "dkk", 0.01, "DKK"),
         ("øre/kWh", None, 0.01, None),
         ("kr/kWh", "NOK", 1.0, "NOK"),
@@ -70,7 +67,6 @@ def test_hourly_prices_fill_four_quarters_from_the_one_now_is_in():
 
     row = quarter_hours(points, NOW)
 
-    # 12:00 to 15:00: twelve quarters, starting with the one going on now.
     assert row[0].start_time == "2026-12-07T12:00:00+00:00"
     assert row[0].end_time == "2026-12-07T12:15:00+00:00"
     assert _prices(row) == [1.0] * 4 + [2.0] * 4 + [3.0] * 4
@@ -99,8 +95,6 @@ def test_shorter_prices_are_averaged_over_the_quarter():
 
 def test_the_row_stops_at_a_gap_instead_of_making_up_prices():
     start = datetime(2026, 12, 7, 12, tzinfo=UTC)
-    # 14:00 is missing. Without an end, each point lasts the usual hour, not
-    # until the next start.
     points = [*_hourly(start, [1.0, 2.0]), *_hourly(start + 3 * HOUR, [4.0, 5.0])]
 
     assert _prices(quarter_hours(points, NOW)) == [1.0] * 4 + [2.0] * 4
@@ -129,9 +123,6 @@ def test_order_and_repeats_in_the_lists_do_not_matter():
 
 
 def test_the_repeated_hour_in_autumn_gets_its_own_price():
-    # On 25 October 2026 Stockholm turns the clocks back at 03:00, so 02:00
-    # to 03:00 local comes twice: first at +02:00, then at +01:00. Nord Pool
-    # sorts these by wall clock; the row goes by real time.
     items = [
         {"start": "2026-10-25T02:00:00+01:00", "price": 4.0},
         {"start": "2026-10-25T01:00:00+02:00", "price": 1.0},
@@ -174,7 +165,6 @@ def test_a_hacs_nordpool_sensor_in_ore_is_read_per_kwh():
     attributes = {
         "unit_of_measurement": "öre/kWh",
         "currency": "SEK",
-        # Plain numbers have no times and are left alone.
         "today": [150.0, 160.0],
         "raw_today": [
             {

@@ -1,7 +1,4 @@
 // Generated from custom_components/kompromiss/frontend/src/lib/readiness.ts by pnpm run build. Do not edit.
-// The checklist shown until the first plan exists. The integration reports
-// each step as done, waiting or failed; the panel works on the first step that
-// is not done and leaves the ones after it for later.
 export function checklist(steps) {
   const current = steps.findIndex((step) => step.status !== "done");
   return steps.map((step, index) => {
@@ -14,7 +11,6 @@ export function checklist(steps) {
     return { step, phase: step.status === "failed" ? "failed" : "current" };
   });
 }
-// The sensor's name and ID are shown above this line, so it does not repeat them.
 function sensorMessage(step) {
   if (step.status === "failed") {
     return { key: "sensor_missing" };
@@ -34,7 +30,6 @@ function sensorMessage(step) {
     }
   }
 }
-// What the current or failed step is waiting for, and what happens next.
 export function explain(step, source) {
   switch (step.step) {
     case "outdoor_sensor":
@@ -62,7 +57,6 @@ export function explain(step, source) {
     }
   }
 }
-// Whole hours of prices from the first start to the last end.
 export function priceHours(prices) {
   const first = prices[0];
   const last = prices.at(-1);

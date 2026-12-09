@@ -8,12 +8,6 @@
     type IndoorReading,
   } from "../indoor.js";
 
-  // Each indoor sensor on one shared axis, with a line through the middle
-  // reading the plan follows. Sorted warmest first, so the middle reading is
-  // also the middle row. The highest allowed is a quiet line; the lowest
-  // allowed shows, in red, once a room comes close to it, since every room is
-  // kept above it on its own.
-
   let {
     readings,
     middle,
@@ -24,7 +18,6 @@
   }: {
     readings: readonly IndoorReading[];
     middle: number;
-    // The comfort band. The setup preview has none yet.
     minimum?: number | null;
     maximum?: number | null;
     t: Translate;
@@ -108,7 +101,6 @@
           >
         {/if}
         {#if maximum !== null}
-          <!-- On the side away from the middle line, so it does not cross it. -->
           <span
             data-limit="maximum"
             data-side={middle > maximum ? "left" : "right"}

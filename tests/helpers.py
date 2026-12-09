@@ -1,5 +1,3 @@
-"""Helpers shared by tests on either HA test plugin."""
-
 from importlib.util import find_spec
 
 from homeassistant.util import dt as dt_util
@@ -37,7 +35,6 @@ def mock_entry(**options) -> MockConfigEntry:
 
 
 async def end_sensor_cooldown(hass, now: float | None = None) -> None:
-    """Let a sensor change that came during the cooldown plan."""
     later = (now if now is not None else dt_util.utcnow().timestamp()) + (
         SENSOR_COOLDOWN + 1
     )
@@ -46,7 +43,6 @@ async def end_sensor_cooldown(hass, now: float | None = None) -> None:
 
 
 async def next_plan(hass) -> None:
-    """Let the timer make the next plan."""
     later = dt_util.utcnow().timestamp() + REPLAN_INTERVAL + 1
     async_fire_time_changed(hass, dt_util.utc_from_timestamp(later))
     await hass.async_block_till_done(wait_background_tasks=True)

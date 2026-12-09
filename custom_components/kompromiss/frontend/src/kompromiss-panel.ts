@@ -1,5 +1,3 @@
-// Custom element that Home Assistant mounts for the Kompromiss sidebar panel.
-
 import { mount, unmount } from "svelte";
 import { writable } from "svelte/store";
 import App from "./App.svelte";
@@ -7,9 +5,6 @@ import styles from "./app.css";
 import { PanelSession } from "./lib/session.js";
 import type { HomeAssistant } from "./lib/types.js";
 
-// Browsers ignore @property inside shadow roots, and Tailwind's shadow, ring
-// and transform utilities depend on those registrations. Register them once
-// for the document; they only define custom property defaults.
 function registerStyleProperties() {
   const id = "kompromiss-style-properties";
 
@@ -29,7 +24,6 @@ function registerStyleProperties() {
   document.head.append(style);
 }
 
-// Home Assistant serves the bundle under a hash of its contents.
 function bundleVersion() {
   return /\/kompromiss_static\/([\da-f]+)\//.exec(import.meta.url)?.[1] ?? null;
 }

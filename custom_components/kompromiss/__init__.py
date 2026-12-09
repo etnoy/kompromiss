@@ -33,11 +33,9 @@ PLATFORMS: list[Platform] = [
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
-    """Bring options saved by earlier versions up to date."""
     if config_entry.version > 1:
         return False
 
-    # The indoor sensor became a list of sensors.
     if config_entry.minor_version < 4:
         data = dict(config_entry.data)
         if INDOOR_TEMPERATURE_SENSOR in data:
@@ -46,8 +44,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             )
         hass.config_entries.async_update_entry(config_entry, data=data, minor_version=4)
 
-    # Prices can come from other providers than Nord Pool, and the user
-    # chooses the source instead of Kompromiss taking the first Nord Pool area.
     if config_entry.minor_version < 5:
         hass.config_entries.async_update_entry(
             config_entry,
@@ -55,9 +51,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             minor_version=5,
         )
 
-    # The house model is learned and one savings slider replaces the
-    # optimizer's weights, so the thermal settings, the heat pump's power and
-    # the weights go. Whatever older versions changed about them goes too.
     if config_entry.minor_version < 6:
         hass.config_entries.async_update_entry(
             config_entry,
@@ -73,11 +66,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
 
 
 def _price_source_options(hass: HomeAssistant, options: dict) -> dict:
-    """Turn the Nord Pool area into a price source.
-
-    An empty area meant Nord Pool's first. Where price planning was on, that
-    area is written out, so the plan keeps the prices it had.
-    """
     area = str(options.pop(ELECTRICITY_PRICE_AREA, "") or "").strip()
     if not area and options.get(ELECTRICITY_PRICE_ENABLED):
         area = next(
@@ -108,14 +96,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         history,
     )
 
-    # Apply initial parameters from options if they exist
     if config_entry.options:
         await controller.update_parameters_from_options(config_entry.options)
     await controller.planning.async_restore()
 
     hass.data[DOMAIN][config_entry.entry_id] = controller
 
-    # Register options update listener
     config_entry.async_on_unload(
         config_entry.add_update_listener(async_options_updated)
     )
@@ -134,11 +120,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
 
 async def async_options_updated(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
-    """Handle options update.
-
-    This is called when the user saves changes in the options flow.
-    We update the controller parameters without reloading the integration.
-    """
     controller = hass.data[DOMAIN].get(config_entry.entry_id)
     if controller:
         await controller.update_parameters_from_options(config_entry.options)
@@ -147,7 +128,6 @@ async def async_options_updated(hass: HomeAssistant, config_entry: ConfigEntry) 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     controller = hass.data[DOMAIN].get(config_entry.entry_id)
     if controller:
-        # Nothing updates the heat pump once Kompromiss is gone.
         await controller.async_release()
         await controller.history.async_save()
     unload_ok = await hass.config_entries.async_unload_platforms(
@@ -157,8 +137,6 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         controller = hass.data[DOMAIN].pop(config_entry.entry_id, None)
         if controller:
             controller.async_unsubscribe()
-            # Kompromiss no longer watches for these faults, so nothing would
-            # delete them.
             controller.async_clear_issues()
         async_remove_panel(hass, config_entry.entry_id)
     return unload_ok

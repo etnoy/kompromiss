@@ -1,6 +1,3 @@
-// Copies kumo-svelte's Tailwind tokens and base styles into the panel so Kumo
-// and the panel's own utilities compile in one Tailwind build. Run after
-// upgrading kumo-svelte: node scripts/sync-kumo-styles.ts
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -16,16 +13,11 @@ const source = await readFile(
   "utf8",
 );
 
-// The panel imports Tailwind once itself.
 const tailwindImport = '@import "tailwindcss";\n';
 
-// Everything from here on styles Kumo's documentation site, charts, code
-// highlighting and date pickers. The panel uses none of them.
 const docsStart =
   "/* ==========================================================================\n   Kumo Docs Global Styles";
 
-// The panel renders inside Home Assistant's shadow root, where :root never
-// matches. Light tokens must also apply to the panel host.
 const lightTokens = ':root,\n  [data-theme="kumo"] {';
 
 for (const marker of [tailwindImport, docsStart, lightTokens]) {

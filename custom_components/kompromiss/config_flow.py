@@ -1,5 +1,3 @@
-"""Config flow for the Kompromiss integration."""
-
 from __future__ import annotations
 
 import logging
@@ -43,20 +41,15 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 
 class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Kompromiss."""
-
     VERSION = 1
     MINOR_VERSION = 6
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
-        # Sensors are chosen in the Kompromiss panel, where the readings are
-        # visible. The success message links there.
         return self.async_create_entry(title="Kompromiss", data={})
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry):
-        """Get the options flow for this handler."""
         return KompromissOptionsFlowHandler()
 
     def is_matching(self, other_flow) -> bool:
@@ -64,24 +57,15 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
 
 
 class KompromissOptionsFlowHandler(OptionsFlow):
-    """Handle options flow for Kompromiss integration."""
-
     def __init__(self) -> None:
-        """Initialize options flow."""
         self._conf_app_id: str | None = None
 
     def _save(self, user_input: dict[str, Any]) -> ConfigFlowResult:
-        """Save one step's fields and keep every other option.
-
-        Each step edits a few options, but the entry's options also hold the
-        comfort temperatures, the sensors and the device chosen in the panel.
-        """
         return self.async_create_entry(data={**self.config_entry.options, **user_input})
 
     async def async_step_init(
         self, _user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the options - main menu."""
         return self.async_show_menu(
             step_id="init",
             menu_options=["comfort", "output", "pricing", "advanced"],
@@ -109,7 +93,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         )
 
     async def async_step_comfort(self, user_input: dict[str, Any] | None = None):
-        """The trade-off between comfort and savings, and the kind of emitter."""
         if user_input is not None:
             return self._save(user_input)
         return self._form(
@@ -142,7 +125,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         )
 
     async def async_step_advanced(self, user_input: dict[str, Any] | None = None):
-        """How far ahead and how finely the plan looks, and how it may move."""
         if user_input is not None:
             return self._save(user_input)
         return self._form(
@@ -168,7 +150,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         )
 
     async def async_step_output(self, user_input: dict[str, Any] | None = None):
-        """The range of temperatures the plan may send."""
         if user_input is not None:
             return self._save(user_input)
         return self._form(
@@ -192,7 +173,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         )
 
     async def async_step_pricing(self, user_input: dict[str, Any] | None = None):
-        """Handle pricing parameters."""
         if user_input is not None:
             return self._save(user_input)
 
@@ -205,7 +185,6 @@ class KompromissOptionsFlowHandler(OptionsFlow):
                         DEFAULT_ELECTRICITY_PRICE_ENABLED,
                     ),
                 ): selector.BooleanSelector(),
-                # No default: the user chooses the source.
                 vol.Optional(ELECTRICITY_PRICE_SOURCE): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[

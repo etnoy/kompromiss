@@ -1,5 +1,3 @@
-// Geometry for the forecast chart. Kept free of DOM and Svelte so it can be tested.
-
 import type { HistoryRow, PlanStep, PricePoint } from "./types.js";
 
 export interface Segment {
@@ -19,7 +17,6 @@ export function linear(
   return (value: number) => r0 + ((value - d0) / span) * (r1 - r0);
 }
 
-// Round tick steps to 1, 2 or 5 times a power of ten.
 export function niceStep(span: number, count: number) {
   const raw = span / Math.max(count, 1);
 
@@ -41,8 +38,6 @@ export function niceStep(span: number, count: number) {
   return (fraction <= 5 ? 5 : 10) * magnitude;
 }
 
-// Extend [min, max] to whole tick steps, keeping at least minSpan so a flat
-// series does not fill the panel with noise.
 export interface NiceDomain {
   domain: [number, number];
   ticks: number[];
@@ -78,7 +73,6 @@ export function niceDomain(
   return { domain: [start, end], ticks };
 }
 
-// Decimals that tell neighbouring ticks apart, and no more.
 export function tickDigits(ticks: readonly number[]) {
   const step =
     ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
@@ -99,8 +93,6 @@ export function segments<Step extends { start: string; end: string }>(
   }));
 }
 
-// A state Home Assistant recorded: when it began, and its value, or null for
-// one that is not a number, such as unavailable.
 export interface RecordedPoint {
   time: number;
   value: number | null;
@@ -108,7 +100,6 @@ export interface RecordedPoint {
 
 const MINUTE = 60_000;
 
-// One entity's recorded states, oldest first.
 export function recordedPoints(
   states: readonly { s: string; lu: number }[] | undefined,
 ): RecordedPoint[] {
@@ -122,9 +113,6 @@ export function recordedPoints(
   });
 }
 
-// Recorded states as means over `width`, each state weighted by how long it
-// held. The last state holds until `until`. A slot with less than half of it
-// covered by numbers is null, which breaks the line.
 export function recordedSegments(
   points: readonly RecordedPoint[],
   from: number,
@@ -142,7 +130,6 @@ export function recordedSegments(
     const start = Math.max(slot, from);
     const end = Math.min(slot + width, until);
 
-    // Skip to the state in force when the slot starts.
     while (index + 1 < points.length && points[index + 1]!.time <= start) {
       index++;
     }
@@ -175,8 +162,6 @@ export function recordedSegments(
   return result;
 }
 
-// Price points clipped to the plan window. A missing end means the point lasts
-// until the next one starts, or one quarter hour for the last point.
 export function priceSegments(
   prices: readonly PricePoint[],
   windowStart: number,
@@ -210,16 +195,10 @@ export function priceSegments(
   return result;
 }
 
-// How much more the heat pump heats than it would on its own, in degrees of
-// outdoor temperature. The offset raises the temperature the heat pump is told,
-// so a positive offset means less heat.
 export function adjustment(offset: number | null) {
   return offset === null ? null : 0 - offset;
 }
 
-// The mean of the segments' values, each weighted by how long it lasts, or
-// null without any. Prices may come per hour or per quarter, so a plain
-// mean would count an hour as much as a quarter.
 export function timeWeightedMean(items: readonly Segment[]) {
   let total = 0;
   let duration = 0;
@@ -248,7 +227,6 @@ export function definedValues(items: readonly Segment[]) {
   return values;
 }
 
-// A step line: flat across each segment, vertical between them, broken at gaps.
 export function stepPath(
   items: readonly Segment[],
   x: (time: number) => number,
@@ -277,8 +255,6 @@ export function stepPath(
   return path;
 }
 
-// The area between a step line and a baseline, one closed shape per unbroken
-// run of segments.
 export function stepArea(
   items: readonly Segment[],
   x: (time: number) => number,
@@ -319,7 +295,6 @@ export function stepArea(
   return previousEnd === undefined ? path : `${path}V${base}Z`;
 }
 
-// A line through each segment's midpoint, broken at gaps.
 export function linePath(
   items: readonly Segment[],
   x: (time: number) => number,
@@ -343,8 +318,6 @@ export function linePath(
   return path;
 }
 
-// The area between two midpoint lines over the same steps, one closed shape
-// per run of steps where both have a value. Draws how far apart they are.
 export function gapArea(
   upper: readonly Segment[],
   lower: readonly Segment[],
@@ -397,7 +370,6 @@ export function segmentAt(items: readonly Segment[], time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
 
-// Whole hours inside the window, every `every` hours.
 export function hourTicks(start: number, end: number, every: number) {
   const hour = 60 * 60 * 1000;
   const ticks: number[] = [];
@@ -412,22 +384,12 @@ export function hourTicks(start: number, end: number, every: number) {
   return ticks;
 }
 
-// One step on the chart: a quarter hour of history before now, or a step of
-// the plan. Past steps use the plan's fields for what happened: indoor is the
-// measurement, simulated_outdoor what the heat pump was told and outdoor the
-// measured outdoor temperature.
 export interface TimelineStep extends PlanStep {
   past: boolean;
-  // What the plan made `lead` hours earlier expected indoors.
   predicted: number | null;
-  // The price at the time; the plan's prices come from the price list.
   price: number | null;
   paused: boolean;
-  // The measured supply water temperature; supply is what the heat curve
-  // gives for what the heat pump was told.
   supply_measured: number | null;
-  // The supply temperature the heat pump reported it aimed for: its own heat
-  // curve for what it read.
   supply_setpoint: number | null;
 }
 
@@ -437,8 +399,6 @@ function iso(time: number) {
   return new Date(time).toISOString();
 }
 
-// History for the `pastHours` before the plan starts, then the plan. History
-// is clipped so it never overlaps the plan.
 export function timeline(
   history: readonly HistoryRow[],
   plan: readonly PlanStep[],

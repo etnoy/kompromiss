@@ -1,21 +1,3 @@
-"""Send the planned temperature to the device that feeds the heat pump.
-
-The device is a number entity, such as an Ohmigo Ohm on WiFi, that stands in
-for the heat pump's outdoor sensor. HeatPumpRepository reads and sets it; this
-module decides what to send and when.
-
-When there is no plan, the device gets the real outdoor temperature, so the
-heat pump falls back on its own heat curve. The same happens when Home
-Assistant shuts down or Kompromiss is unloaded, because the device keeps the
-last value it was given.
-
-The value is also sent again every REPEAT_INTERVAL, changed or not. An Ohmigo
-goes to a safe default temperature when no command has reached it for a while
-(900 seconds unless configured otherwise), which covers Home Assistant or MQTT
-stopping unexpectedly. With nothing current to send, the repeats stop so
-that the same timer takes over.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -35,15 +17,12 @@ from .repositories import HeatPumpRepository
 
 _LOGGER: Final = logging.getLogger(__name__)
 
-# Well inside the device's safety timer, so a few lost commands do not trip it.
 REPEAT_INTERVAL: Final = timedelta(seconds=60)
 
 
 def fit(number: NumberState, value: float) -> float:
-    """Clamp to the entity's range and round to its step."""
     if number.step and number.step > 0:
         value = round(value / number.step) * number.step
-        # Keep 0.1 steps from turning into 21.400000000000002.
         value = round(value, 6)
     if number.minimum is not None:
         value = max(value, number.minimum)
@@ -53,22 +32,16 @@ def fit(number: NumberState, value: float) -> float:
 
 
 class HeatPumpOutput:
-    """Keeps one number entity at the temperature Kompromiss wants."""
-
     def __init__(self, hass: HomeAssistant, device: HeatPumpRepository) -> None:
         self._hass = hass
         self._device = device
         self._entity_id: str | None = None
         self._unsub = None
         self._unsub_repeat = None
-        # What Kompromiss wants the device to show, before fitting.
         self._wanted: float | None = None
         self.source: OutputSource | None = None
-        # The value last set on the device, after fitting.
         self.sent: float | None = None
         self.error: str | None = None
-        # Called when the device stops or starts taking values outside a plan,
-        # so the status can follow it.
         self.on_error_change: Callable[[], Awaitable[None]] | None = None
 
     @property
@@ -76,7 +49,6 @@ class HeatPumpOutput:
         return self._entity_id
 
     def set_entity(self, entity_id: str | None) -> None:
-        """Switch to another device, or none."""
         if entity_id == self._entity_id:
             return
         self.stop()
@@ -84,14 +56,12 @@ class HeatPumpOutput:
         self.forget()
 
     def forget(self) -> None:
-        """Stop sending a value, which leaves the device to its safety timer."""
         self._wanted = None
         self.source = None
         self.sent = None
         self.error = None
 
     def start(self) -> None:
-        """Repeat the value, and set it again when the device comes back."""
         if self._unsub or not self._entity_id:
             return
         self._unsub = async_track_state_change_event(
@@ -110,7 +80,6 @@ class HeatPumpOutput:
             self._unsub_repeat = None
 
     async def async_send(self, value: float, source: OutputSource) -> None:
-        """Set the device to this temperature."""
         self._wanted = value
         self.source = source
         await self._apply()
@@ -134,7 +103,6 @@ class HeatPumpOutput:
             return
         number = self._device.read(entity_id)
         if number is None:
-            # Sent again by _handle_change once the device is back.
             self.error = "unavailable"
             return
 

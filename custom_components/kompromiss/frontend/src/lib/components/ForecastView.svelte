@@ -41,22 +41,16 @@
     hour12: boolean | undefined;
   } = $props();
 
-  // The history covers a day; the chart shows as much of it as chosen.
   const HISTORY_HOURS = 24;
 
   const PAST_CHOICES = [0, 6, 24];
 
   const LEAD_CHOICES = [1, 3, 6];
 
-  // Accuracy needs a few quarter hours before it means anything.
   const ENOUGH = 4;
 
-  // The history changes one quarter hour at a time, so fetching it after
-  // every plan, but not more than once a minute, keeps it current.
   const REFRESH = 60_000;
 
-  // The choices are remembered per browser. Storage may be unavailable, as in
-  // a private window, and then the defaults apply.
   function remembered(key: string, choices: number[], fallback: number) {
     try {
       const stored = globalThis.localStorage.getItem(key);
@@ -72,9 +66,7 @@
   function remember(key: string, value: number) {
     try {
       globalThis.localStorage.setItem(key, String(value));
-    } catch {
-      // Not remembered; the choice still applies until the page reloads.
-    }
+    } catch {}
   }
 
   let pastHours = $state(remembered("kompromiss.past", PAST_CHOICES, 6));
@@ -82,8 +74,6 @@
   let history = $state<History | null>(null);
   let historyError = $state<string | null>(null);
 
-  // The supply and setpoint sensors as Home Assistant recorded them, finer
-  // than the history's quarter hours. Null without a recorder.
   let recorded = $state<RecordedStates | null>(null);
 
   function choosePast(hours: number) {
@@ -101,7 +91,6 @@
 
   $effect(() => {
     const entryId = snapshot.entry_id;
-    // Read so a new plan fetches the history again.
     void snapshot.solved_at;
 
     if (entryId !== loadedEntry) {
@@ -136,7 +125,6 @@
         recorded = reply;
       }
     } catch {
-      // Without the recorder the chart draws the quarter hours.
       if (loadedEntry === entryId) {
         recorded = null;
       }
@@ -154,7 +142,6 @@
     try {
       const reply = await session.history(entryId, HISTORY_HOURS);
 
-      // Another entry may have been chosen while this one loaded.
       if (loadedEntry !== entryId) {
         return;
       }
@@ -193,8 +180,6 @@
       error: formatTemperature(accuracy.mean_abs, locale),
     });
 
-    // Against assuming the temperature stays where it was, which is hard to
-    // beat in a slow house.
     const still = accuracy.no_change_mean_abs;
 
     const sentence =
@@ -204,7 +189,6 @@
             still: formatTemperature(still, locale),
           })}`;
 
-    // A lean smaller than a sensor's resolution is not worth a sentence.
     if (Math.abs(accuracy.bias) < 0.05) {
       return sentence;
     }
@@ -216,7 +200,6 @@
     return `${sentence} ${lean}`;
   });
 
-  // Offsets this small do not change what the heat pump does.
   const THRESHOLD = 0.2;
 
   const now = $derived(snapshot.now);
@@ -250,13 +233,10 @@
     return offset > THRESHOLD ? "hero_warmer" : "hero_same";
   });
 
-  // Split the translated sentence around its placeholders so the values can
-  // carry the same marks as the chart lines they belong to.
   function parts(template: string) {
     return template.split(/(\{\w+\})/).filter((part) => part !== "");
   }
 
-  // The adjustment wears the colour of the adjustment panel.
   const sentMark = $derived.by(() => {
     if (heroKey === "hero_colder") {
       return "more";
@@ -267,11 +247,8 @@
 
   const supply = $derived(snapshot.supply);
 
-  // K/h the room warms from what the model does not explain.
   const disturbance = $derived(snapshot.learning.filter.disturbance);
 
-  // Statuses that need explaining: the heat pump is not, or not yet, doing
-  // what it is sent.
   const supplyNotes: Partial<Record<SupplyStatus, MessageKey>> = {
     catching_up: "supply_note_catching_up",
     real_outdoor: "supply_note_real_outdoor",
@@ -291,7 +268,6 @@
       : null;
   });
 
-  // Ticks once a second for the countdown to the next plan.
   let clock = $state(Date.now());
 
   $effect(() => {
@@ -316,7 +292,6 @@
 
   const output = $derived(snapshot.output);
 
-  // What the device shows, in the facts row.
   const outputFact = $derived.by(() => {
     if (!output.entity_id) {
       return t("output_none");
@@ -331,9 +306,7 @@
       : formatTemperature(output.value, locale);
   });
 
-  // Anything about the device that needs explaining.
   const outputNote = $derived.by(() => {
-    // While paused the hero already says the heat pump runs on its own.
     if (!output.entity_id || paused) {
       return null;
     }
@@ -369,7 +342,6 @@
 
   const heroParts = $derived(parts(t(heroKey)));
 
-  // What trust waits for now, in a few words; null at full trust.
   const learningFact = $derived.by(() => {
     const learning = snapshot.learning;
 

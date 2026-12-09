@@ -1,5 +1,3 @@
-"""Switch that pauses Kompromiss and hands the heat pump back to its heat curve."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -27,13 +25,6 @@ async def async_setup_entry(
 
 
 class EnabledSwitch(SwitchEntity, RestoreEntity):
-    """On sends the plan to the heat pump. Off pauses Kompromiss.
-
-    While paused Kompromiss keeps planning and learning, and the heat pump gets
-    the real outdoor temperature. The switch remembers its position across
-    restarts; the controller starts after the switch has restored it.
-    """
-
     _attr_has_entity_name = True
     _attr_name = "Enabled"
     _attr_unique_id = "kompromiss_enabled"

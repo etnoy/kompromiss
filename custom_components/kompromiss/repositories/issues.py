@@ -1,5 +1,3 @@
-"""Show Kompromiss's faults in Home Assistant's Repairs."""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -12,8 +10,6 @@ from ..issues import RULES, Issue
 
 
 class IssueRepository:
-    """The Repairs issues of one config entry."""
-
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         self._hass = hass
         self._entry_id = entry_id
@@ -24,7 +20,6 @@ class IssueRepository:
 
     @callback
     def sync(self, wanted: Iterable[Issue]) -> None:
-        """Create or update these issues and delete the others it made."""
         keys = set()
         for issue in wanted:
             keys.add(issue.key)
@@ -44,7 +39,6 @@ class IssueRepository:
 
     @callback
     def clear(self) -> None:
-        """Delete every issue of this entry, also ones made before a restart."""
         for key in RULES:
             ir.async_delete_issue(self._hass, DOMAIN, self._issue_id(key))
         self._created = set()

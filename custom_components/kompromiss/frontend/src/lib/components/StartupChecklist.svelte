@@ -42,7 +42,6 @@
     }
   }
 
-  // A finished sensor shows its reading with the mark it has in the forecast.
   function reading({ step }: ChecklistItem) {
     if (step.step === "outdoor_sensor") {
       return {

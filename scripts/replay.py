@@ -36,7 +36,6 @@ _COLUMNS = ("indoor", "outdoor", "told", "supply", "setpoint")
 
 
 def rows_from(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
-    """History rows from a diagnostics file, newest format first."""
     history = diagnostics["data"]["history"]
     columns = history.get("columns")
     if columns:

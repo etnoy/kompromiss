@@ -54,11 +54,8 @@
   let baseline = $state<Readonly<Record<string, SettingValue>>>({});
   let form = $state<HTMLFormElement>();
 
-  // Choices for sensor settings. A failed load leaves only "none" and the
-  // saved sensor to choose from.
   let sensors = $state<readonly TemperatureSensor[] | null>(null);
 
-  // Home Assistant's own entity picker replaces the sensor list once it loads.
   let picker = $state(false);
 
   onMount(async () => {
@@ -73,7 +70,6 @@
     }
   });
 
-  // The heat curve preview follows the draft as the user types.
   function draftNumber(key: string) {
     const definition = definitions.find((item) => item.key === key);
     const raw = draft[key];
@@ -92,7 +88,6 @@
     ...snapshot.definitions,
   ]);
 
-  // What is saved, with the outdoor and indoor sensors as two more fields.
   const saved = $derived(withSensors(snapshot.settings, snapshot.sensors));
   const review = $derived(reviewDraft(draft, saved, definitions));
   const changeCount = $derived(Object.keys(review.changes).length);
@@ -101,7 +96,6 @@
     changeCount > 0 || Object.keys(review.errors).length > 0,
   );
 
-  // Take new values from Home Assistant into fields the user has not touched.
   $effect.pre(() => {
     const incoming = saved;
     const fresh = toDraft(incoming, definitions);
@@ -222,7 +216,6 @@
     }
   }
 
-  // Show why Home Assistant refused a save next to the field it names.
   function rejected(field: string | null | undefined, error: string) {
     const key = `error_${error}`;
     const text = isMessageKey(key) ? t(key) : error;
@@ -237,7 +230,6 @@
     form?.querySelector<HTMLElement>(`#kmp-${field}`)?.focus();
   }
 
-  // Anchor links would change Home Assistant's URL, so scroll instead.
   function jump(group: string) {
     const section = form?.querySelector<HTMLElement>(`#kmp-group-${group}`);
     section?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -252,7 +244,6 @@
     return isMessageKey(key) ? t(key) : group;
   }
 
-  // Whether the saved weather entity is giving the plan a forecast.
   function weatherNote(weather: Snapshot["weather"]) {
     if (!weather.entity_id) {
       return "";

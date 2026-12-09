@@ -1,5 +1,3 @@
-"""The house model: two temperatures, four rates and no watts."""
-
 import numpy as np
 import pytest
 

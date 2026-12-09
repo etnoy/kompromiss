@@ -1,11 +1,6 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-// Home Assistant defines its form elements, such as the entity picker, only
-// when one of its own pages needs them. A custom panel cannot import them, so
-// ask Home Assistant for the entities card editor, which uses the picker, and
-// wait for the element to be defined.
-
 interface CardClass {
   getConfigElement?: () => Promise<HTMLElement>;
 }
@@ -18,7 +13,6 @@ interface CardHelpers {
 }
 
 declare global {
-  // Home Assistant's documented entry point for custom cards.
   var loadCardHelpers: (() => Promise<CardHelpers>) | undefined;
 }
 
@@ -56,19 +50,12 @@ async function load(): Promise<boolean> {
   return definedWithin(10_000);
 }
 
-// Resolves to false when the picker cannot be loaded, for example outside
-// Home Assistant or after it changes how its editors load. Callers then keep
-// their own field.
 export function loadEntityPicker(): Promise<boolean> {
   loading ??= load();
 
   return loading;
 }
 
-// Home Assistant fires its events as plain Events with detail set
-// afterwards, not as CustomEvents, so read detail from any event. The entity
-// picker reports a choice as value-changed with the entity ID in
-// detail.value; clearing it gives an empty or missing value.
 const ValueChanged = Schema.Struct({
   value: Schema.optional(Schema.String),
 });

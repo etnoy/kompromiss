@@ -1,5 +1,3 @@
-"""The plan follows the outdoor temperature a weather entity forecasts."""
-
 import asyncio
 from datetime import UTC, datetime
 
@@ -36,7 +34,6 @@ def test_steps_follow_the_forecast_between_hours():
 
     steps = outdoor_forecast(points, NOW, 900.0, 8, measured=0.0)
 
-    # The middle of each 15 minute step, on a line from 0 to -8 over two hours.
     np.testing.assert_allclose(steps, -4.0 * (np.arange(8) + 0.5) / 4)
 
 
@@ -47,7 +44,6 @@ def test_the_forecast_holds_its_last_value():
 
 
 def test_the_sensor_leads_and_the_forecast_takes_over():
-    """A sensor 3 degrees colder than the forecast now is believed first."""
     points = _hourly(*([0.0] * 49))
 
     steps = outdoor_forecast(points, NOW, 900.0, 4 * 48, measured=-3.0)
@@ -65,8 +61,6 @@ def test_an_old_forecast_is_not_used():
 
 
 def _register_forecast(hass, forecast, calls=None):
-    # Stands in for the weather integration's entity action, which answers
-    # per entity.
     async def get_forecasts(call):
         if calls is not None:
             calls.append(dict(call.data))
@@ -175,7 +169,6 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
         overview = (await client.receive_json())["event"]
     assert [row["outdoor"] for row in overview["plan"]] == outdoor
 
-    # The forecast is reused until the weather entity updates.
     await next_plan(hass)
     assert len(calls) == 1
     _weather_state(hass, condition="snowy")

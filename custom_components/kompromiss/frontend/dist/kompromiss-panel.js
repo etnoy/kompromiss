@@ -13221,7 +13221,6 @@ function learningSteps(learning) {
     },
     {
       step: "variation",
-      // A confident fit has seen enough variation, wherever it was.
       done:
         swing >= progress.swing_needed || learning.fit?.confidence === "high",
       share: swing / progress.swing_needed,
@@ -13235,7 +13234,6 @@ function learningSteps(learning) {
     {
       step: "error",
       done: error !== null && error <= progress.error_needed,
-      // As trust earns it: full at error_needed, nothing at twice that.
       share: error === null ? 0 : 2 - error / progress.error_needed,
     },
   ];
@@ -28489,10 +28487,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 }
 
 @layer utilities {
-  .visible {
-    visibility: visible;
-  }
-
   .sr-only {
     clip-path: inset(50%);
     white-space: nowrap;
@@ -28797,10 +28791,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .overflow-hidden {
     overflow: hidden;
-  }
-
-  .rounded {
-    border-radius: .25rem;
   }
 
   .rounded-\\[inherit\\] {
@@ -29186,11 +29176,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .opacity-50 {
     opacity: .5;
-  }
-
-  .shadow {
-    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #0000001a), 0 1px 2px -1px var(--tw-shadow-color, #0000001a);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
   .shadow-\\[inset_0_1px_0_0_var\\(--kumo-button-emphasis-bg\\)\\] {
@@ -32469,23 +32454,14 @@ var SettingKind = Literals([
   "integer",
   "boolean",
   "text",
-  // A sensor entity ID, or an empty string for none.
   "sensor",
-  // Several sensor entity IDs. Only the panel's indoor sensors field uses it.
   "sensors",
-  // Where prices come from: "nordpool:<area>", "tibber" or a price sensor's
-  // entity ID, or an empty string until the user chooses.
   "price_source",
-  // A number or input_number entity ID for the device that feeds the heat
-  // pump, or an empty string for none.
   "output",
-  // A weather entity with an hourly forecast, or an empty string for none.
   "weather",
-  // A number shown as a slider between its minimum and maximum.
   "slider",
 ]);
 var SettingGroup = Literals([
-  // The outdoor and indoor sensors; the panel adds these fields itself.
   "sensors",
   "output",
   "comfort",
@@ -32503,7 +32479,6 @@ var PriceSource = Struct({
   id: String5,
   provider: Literals(["nordpool", "tibber", "sensor"]),
   name: String5,
-  // null when the provider does not say.
   currency: NullableString,
 });
 var SettingDefinition = Struct({
@@ -32523,13 +32498,10 @@ var PlanStep = Struct({
   heat: NullableNumber,
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
-  // Forecast outdoor temperature. Absent unless a weather forecast is set up.
   outdoor: optional2(NullableNumber),
   // The radiators' or the floor slab's temperature, as the filter estimates
   // it. Absent from older versions.
   emitter: optional2(NullableNumber),
-  // Supply water the plan expects: the learned supply curve for the
-  // temperature sent, or the emitter's temperature while the heat pump idles.
   supply: optional2(NullableNumber),
 });
 var PricePoint = Struct({
@@ -32558,13 +32530,9 @@ var SupplyStatus = Literals([
 var Supply = Struct({
   entity_id: NullableString,
   status: SupplyStatus,
-  // Smoothed reading, what the heat pump aims for (its reported setpoint, or
-  // the heat curve for the temperature sent) and what the heat curve gives
-  // for the real outdoor temperature.
   measured: NullableNumber,
   expected: NullableNumber,
   expected_real: NullableNumber,
-  // The heat pump's reported heating setpoint sensor and its latest reading.
   setpoint_entity_id: optional2(NullableString),
   setpoint: optional2(NullableNumber),
 });
@@ -32577,7 +32545,6 @@ var Reported = Struct({
     "matching",
     "differs",
   ]),
-  // The heat pump's reading, and what it should be.
   value: NullableNumber,
   expected: NullableNumber,
 });
@@ -32592,9 +32559,7 @@ var Accuracy = Struct({
   skill: optional2(NullableNumber),
 });
 var HouseDescription = Struct({
-  // How far the room settles per degree of supply water, 0 to 1.
   supply_gain: Number5,
-  // The two time constants with the supply held, in hours.
   fast_hours: Number5,
   slow_hours: Number5,
 });
@@ -32608,54 +32573,38 @@ var Fit = Struct({
   prior_skill: optional2(ArraySchema(Accuracy)),
 });
 var LearningProgress = Struct({
-  // Hours with indoor and outdoor readings; a fit needs history_needed.
   history_hours: Number5,
   history_needed: Number5,
-  // Spread of what the heat pump was told over two days, in K.
   swing: NullableNumber,
   swing_needed: Number5,
-  // Six-hour forecasts checked against what was measured, and their mean
-  // absolute error in K, which earns full trust at error_needed.
   forecasts: Number5,
   forecasts_needed: Number5,
   error: NullableNumber,
   error_needed: Number5,
-  // When the house is fitted next; null before the timers start.
   next_fit_at: NullableNumber,
 });
 var Learning = Struct({
-  // Whether the plan uses rates fitted to this house, or still the prior.
   fitted: Boolean3,
   model: HouseDescription,
   supply_curve: Struct({
     slope: Number5,
     intercept: Number5,
-    // What it was fitted to.
     source: Literals(["measured", "setpoint", "settings"]),
   }),
-  // 0 to 1, earned by how close the plans' forecasts come.
   trust: Number5,
-  // How far the plan may move from the real outdoor temperature, in °C;
-  // null when unlimited.
   authority: NullableNumber,
-  // How much of the savings slider's weight on prices trust lets count, 0
-  // to 1; at 0 the plan aims for comfort alone.
   price_share: Number5,
-  // Whether the plan adds a slow square wave so the fit has data.
   probing: Boolean3,
   filter: Struct({
     emitter: NullableNumber,
-    // K/h the room warms from what the model does not explain.
     disturbance: Number5,
   }),
   fit: NullOr(Fit),
-  // The plans' own forecasts over the last week.
   accuracy: NullOr(ArraySchema(Accuracy)),
   progress: LearningProgress,
 });
 var IndoorSensor = Struct({
   entity_id: String5,
-  // Null when Home Assistant has no such entity.
   name: NullableString,
   value: NullableNumber,
   // Stayed below the lowest allowed long enough that the plan holds back no
@@ -32663,23 +32612,18 @@ var IndoorSensor = Struct({
   too_cold: optional2(Boolean3),
 });
 var Snapshot = Struct({
-  // Hash of the panel bundle Home Assistant serves.
   panel_version: optional2(NullableString),
   entry_id: String5,
   title: String5,
   // False while paused with the Enabled switch. Older backends leave it out.
   enabled: optional2(Boolean3),
   solved_at: NullableNumber,
-  // When the next plan is due if no sensor changes first.
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
-  // Null and empty until the sensors are chosen in the panel. The plan follows
-  // the median of the indoor sensors.
   sensors: Struct({
     outdoor: NullableString,
     indoor: ArraySchema(String5),
   }),
-  // Each indoor sensor's reading at the last plan.
   indoor_sensors: ArraySchema(IndoorSensor),
   now: Struct({
     indoor: NullableNumber,
@@ -32692,36 +32636,24 @@ var Snapshot = Struct({
   supply: Supply,
   reported: Reported,
   learning: Learning,
-  // How much cheaper the plan is than one for comfort alone, as a share;
-  // null without prices.
   savings: optional2(NullableNumber),
   readiness: ArraySchema(ReadinessStep),
   prices: ArraySchema(PricePoint),
   price: Struct({
     enabled: Boolean3,
-    // The chosen source; null until the user chooses one, or when it is gone.
     source: NullOr(PriceSource),
-    // Every source there is to choose from.
     sources: ArraySchema(PriceSource),
-    // Whether the last plan followed the prices: false when they were
-    // missing, null before the first plan.
     followed: NullOr(Boolean3),
   }),
-  // The weather entity whose hourly forecast the plan follows.
   weather: Struct({
     entity_id: NullableString,
-    // When the forecast the plan uses was fetched; null without one.
     updated_at: NullableNumber,
-    // Why the last fetch failed; the plan then holds the outdoor reading.
     error: NullableString,
   }),
-  // What was last set on the device that feeds the heat pump.
   output: Struct({
     entity_id: NullableString,
     value: NullableNumber,
-    // "fallback" is the real outdoor temperature, sent when there is no plan.
     source: NullOr(Literals(["plan", "fallback"])),
-    // "unavailable", or why Home Assistant refused the value.
     error: NullableString,
   }),
   settings: Settings,
@@ -32732,24 +32664,13 @@ var HistoryRow = Struct({
   end: String5,
   indoor: NullableNumber,
   outdoor: NullableNumber,
-  // The temperature the heat pump was told: the plan's, or the real outdoor
-  // temperature without a plan or while paused.
   told: NullableNumber,
-  // The heat the model expects for that, in percent of what holds the target
-  // at the outdoor temperature then. There is no heat meter.
   heat: NullableNumber,
-  // Null unless prices steered the plan.
   price: NullableNumber,
   paused: Boolean3,
-  // The measured supply water temperature, averaged over time. Null without
-  // a supply sensor.
   supply: optional2(NullableNumber),
-  // The heat pump's reported heating setpoint, averaged over time. Null
-  // without a setpoint sensor.
   setpoint: optional2(NullableNumber),
-  // What the supply curve gives for `told`, only from kompromiss/history.
   supply_expected: optional2(NullableNumber),
-  // Keyed by lead in hours, as a string.
   predicted: Record(String5, NullableNumber),
 });
 var RecordedStates = Record(
@@ -32864,12 +32785,10 @@ function snapshots(connection, entryId, version) {
                 offerUnsafe(queue, reply);
               },
               message,
-              // The session subscribes again itself once the socket is back.
               { resubscribe: false },
             ),
           catch: rejected,
         }),
-        // The socket may already be closed, leaving nothing to release.
         (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
       ),
     { bufferSize: 1, strategy: "sliding" },
@@ -32920,7 +32839,6 @@ function load2(state2, connection, version) {
 var QUIET_FAILURES = 5;
 var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
 var PanelSession = class {
-  // The hash in this bundle's URL; null when it is not known, as in tests.
   constructor(version = null) {
     this.version = version;
   }
@@ -32935,9 +32853,6 @@ var PanelSession = class {
   });
   connection = null;
   fiber = null;
-  // Home Assistant keeps the same connection object across a restart and
-  // fires "ready" once the socket is open again. The old subscription died
-  // with the socket, so load everything again.
   reconnected = () => {
     if (this.connection) {
       this.run(load2(this.state, this.connection, this.version));
@@ -33010,7 +32925,6 @@ var PanelSession = class {
       }),
     );
   }
-  // What was measured, told the heat pump and forecast over the last hours.
   history(entryId, hours) {
     const connection = this.connection;
     return runPromise2(
@@ -33025,8 +32939,6 @@ var PanelSession = class {
       }),
     );
   }
-  // What Home Assistant recorded for these entities since `start`, every
-  // change, without attributes.
   recorded(entityIds, start) {
     const connection = this.connection;
     return runPromise2(
@@ -33048,7 +32960,6 @@ var PanelSession = class {
       }),
     );
   }
-  // On success the subscription sends a snapshot with the new sensors.
   saveSensors(outdoor, indoor) {
     const connection = this.connection;
     const entryId = get2(this.state).selected;
@@ -33070,8 +32981,6 @@ var PanelSession = class {
       }),
     );
   }
-  // Forget what was learned about the house. The subscription then sends a
-  // snapshot planned from the prior.
   clearLearned() {
     const connection = this.connection;
     const entryId = get2(this.state).selected;
@@ -33096,11 +33005,6 @@ var PanelSession = class {
       await runPromise2(interrupt2(fiber2));
     }
   }
-  // Replace the running program. The previous one is interrupted first, so its
-  // subscription is released even when it was still being opened.
-  //
-  // Transient failures are retried. The panel keeps what it showed and only
-  // reports the failure once it has lasted a while.
   run(program) {
     const previous = this.fiber;
     const state2 = this.state;

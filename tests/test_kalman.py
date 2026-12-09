@@ -1,5 +1,3 @@
-"""The filter tracks room, emitter and the warming the model does not see."""
-
 import numpy as np
 import pytest
 
@@ -61,11 +59,6 @@ def test_untrusted_supply_lets_the_readings_count_for_more():
 
 
 def _follow_hot_water(house, house_filter, model, quarters, as_heat=False):
-    """Like _follow, but the minutes of hot water are told apart, as the
-    supply monitor does, unless `as_heat`: then their 55 °C counts as supply.
-
-    Returns the disturbance after each quarter.
-    """
     disturbances = []
     for _ in range(quarters):
         heating, hot = [], 0
@@ -95,9 +88,6 @@ def _follow_hot_water(house, house_filter, model, quarters, as_heat=False):
 
 
 def test_hot_water_is_heat_the_radiators_missed_not_heat_lost_for_good():
-    """Half an hour of hot water every eight hours leaves the radiators cold.
-    Told when, the filter expects the dips and learns no extra heat loss;
-    with the hot water taken as supply it would."""
     radiators = HouseModel(prior(False))
     estimates = {}
     for as_heat in (False, True):
@@ -114,7 +104,6 @@ def test_hot_water_is_heat_the_radiators_missed_not_heat_lost_for_good():
         disturbances = _follow_hot_water(
             house, house_filter, radiators, 4 * 96, as_heat
         )
-        # The first day settles.
         estimates[as_heat] = (np.mean(disturbances[96:]), house_filter, house)
 
     disturbance, house_filter, house = estimates[False]
@@ -128,7 +117,6 @@ def test_hot_water_time_gives_the_emitter_no_water():
     for each in (house_filter, idle):
         each.start(MODEL, 21.0, 30.0, outdoor=0.0)
 
-    # 55 °C from a sensor before the diverter valve warms nothing.
     house_filter.predict(MODEL, 0.5, 55.0, 0.0, hot_water=1.0)
     idle.predict(MODEL, 0.5, 0.0, 0.0)
 
@@ -157,6 +145,5 @@ def test_it_takes_the_emitter_and_disturbance_of_a_longer_run():
     assert house_filter.room == 21.0
     assert house_filter.emitter == 23.5
     assert house_filter.disturbance == -0.1
-    # A run without an estimate leaves it as it was.
     house_filter.adopt(None, None)
     assert house_filter.emitter == 23.5

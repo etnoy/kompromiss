@@ -1,7 +1,3 @@
-// The checklist shown until the first plan exists. The integration reports
-// each step as done, waiting or failed; the panel works on the first step that
-// is not done and leaves the ones after it for later.
-
 import type { MessageKey } from "./i18n/translations.js";
 import type { PricePoint, ReadinessStep } from "./types.js";
 
@@ -33,7 +29,6 @@ export function checklist(steps: readonly ReadinessStep[]): ChecklistItem[] {
   });
 }
 
-// The sensor's name and ID are shown above this line, so it does not repeat them.
 function sensorMessage(step: ReadinessStep): Message {
   if (step.status === "failed") {
     return { key: "sensor_missing" };
@@ -58,7 +53,6 @@ function sensorMessage(step: ReadinessStep): Message {
   }
 }
 
-// What the current or failed step is waiting for, and what happens next.
 export function explain(step: ReadinessStep, source: string): Message[] {
   switch (step.step) {
     case "outdoor_sensor":
@@ -90,7 +84,6 @@ export function explain(step: ReadinessStep, source: string): Message[] {
   }
 }
 
-// Whole hours of prices from the first start to the last end.
 export function priceHours(prices: readonly PricePoint[]) {
   const first = prices[0];
   const last = prices.at(-1);

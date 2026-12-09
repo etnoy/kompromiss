@@ -1,5 +1,3 @@
-"""PlanningService, tested with fake repositories instead of Home Assistant."""
-
 from datetime import UTC, datetime
 from itertools import pairwise
 
@@ -22,14 +20,11 @@ from custom_components.kompromiss.services.planning import PlanningService
 
 OUTDOOR = "sensor.outdoor"
 INDOOR = "sensor.indoor"
-# Without the learning gate, so the plan has the whole range from the start.
 OPTIONS = {const.PREDICTION_HORIZON: 8, const.LEARNING_GATE: False}
 PRICES = [ElectricityPriceData("", "", 1.0)] * 32
 
 
 class FakeEntities:
-    """Entity states as a dict; a missing key is an entity that does not exist."""
-
     def __init__(self, **values: float | None) -> None:
         self.values = {f"sensor.{name}": value for name, value in values.items()}
 
@@ -210,7 +205,6 @@ async def test_without_prices_it_plans_for_comfort_until_they_come():
     assert _steps(service)["plan"]["status"] == "done"
     assert prices.calls == 1
 
-    # Missing prices are fetched again on the next plan, not only hourly.
     prices.error = None
     assert (await service.async_plan()).source is OutputSource.PLAN
     assert prices.calls == 2
@@ -283,7 +277,6 @@ def test_options_choose_which_entities_are_watched():
 
 
 async def test_the_supply_water_between_plans_reaches_the_regulator():
-    """The filter learns from the mean supply since the last plan."""
     clock = Clock()
     entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)
     service = _service(
@@ -303,7 +296,6 @@ async def test_the_supply_water_between_plans_reaches_the_regulator():
 
 
 async def test_hot_water_is_not_taken_for_space_heating():
-    """Supply far above the curve is the heat pump making hot water."""
     clock = Clock()
     entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)
     service = _service(
@@ -318,13 +310,11 @@ async def test_hot_water_is_not_taken_for_space_heating():
     await service.async_plan()
 
     assert not service.state.supply_trusted
-    # The radiators got nothing for those minutes, not 60 °C.
     assert service.state.delivered_supply == pytest.approx(36.0)
     assert service.state.hot_water == pytest.approx(5 / 15)
 
 
 async def test_until_trusted_the_plan_stays_near_the_real_outdoor_temperature():
-    """The learning gate: 6 °C of authority until forecasts earn more."""
     clock = Clock()
     entities = FakeEntities(outdoor=-2.0, indoor=17.0)
     service = _service(entities, clock=clock, **{const.LEARNING_GATE: True})
@@ -356,7 +346,6 @@ async def test_the_supply_is_judged_against_the_reported_setpoint():
     assert service.heating_setpoint == 51.0
     assert service.supply.expected == pytest.approx(51.0)
 
-    # Another setpoint sensor starts the check over.
     service.apply_options({const.HEATING_SETPOINT_SENSOR: ""})
     assert service.heating_setpoint is None
     assert service.supply.expected is None
@@ -369,19 +358,16 @@ def test_a_heat_pump_that_reports_another_temperature_is_noticed():
         entities, clock=clock, **{const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported"}
     )
 
-    # The first reading is news for the panel; the same one again is not.
     assert service.update_reported(expected=-3.0)
     assert not service.update_reported(expected=-3.0)
     assert service.reported.status(clock.now) is ReportedStatus.WAITING
 
-    # A difference that lasts is reported.
     clock.now += PERSIST
     assert service.reported.status(clock.now) is ReportedStatus.DIFFERS
 
 
 async def test_the_plan_follows_the_weather_forecast_when_there_is_one():
     clock = Clock()
-    # Getting much colder over the next hours.
     points = [
         ForecastPoint(clock.now + hour * 3600, -2.0 - 4 * hour) for hour in range(6)
     ]
@@ -402,7 +388,6 @@ async def test_the_plan_follows_the_weather_forecast_when_there_is_one():
     assert outdoor[-1]["temperature"] < outdoor[0]["temperature"]
     assert service.tracked_entities().weather == "weather.home"
 
-    # A new state on the weather entity means a new forecast may be out.
     service.weather.invalidate()
     await service.async_plan()
     assert weather.calls == 2
@@ -427,7 +412,6 @@ async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
     await service.async_plan()
     clock.now += 60
     await service.async_plan()
-    # Saved at the first plan, then not again until a quarter has passed.
     assert first.writes == 1
     assert first.saved["version"] == 2
     assert first.saved["filter"] is not None
@@ -491,8 +475,6 @@ async def test_prices_for_quarters_that_are_over_are_dropped_before_planning():
     await service.async_plan()
     assert service.state.electricity_price[0].price == 0.0
 
-    # Three quarters later the prices from the last fetch are still used, but
-    # the plan's first step is the quarter going on now.
     clock.now += 3 * 900
     await service.async_plan()
     assert prices.calls == 1
@@ -536,10 +518,8 @@ async def _plan_every_quarter(service: PlanningService, clock: Clock, quarters: 
 
 async def test_a_long_indoor_outage_hands_back_within_the_ramp_limit():
     clock = Clock()
-    # A warm house on a cold day, so the plan is far above the real outdoor.
     entities = FakeEntities(outdoor=-15.0, indoor=23.0)
     service = _service(entities, clock=clock)
-    # The plan, too, starts at the real outdoor and moves away within the limit.
     await service.async_plan()
     planned = (await _plan_every_quarter(service, clock, 4))[-1].value
     assert planned - -15.0 > 2 * const.DEFAULT_OUTDOOR_RAMP_LIMIT
@@ -553,7 +533,6 @@ async def test_a_long_indoor_outage_hands_back_within_the_ramp_limit():
     told = [planned, *(c.value for c in commands)]
     moves = [later - earlier for earlier, later in pairwise(told)]
     assert all(abs(move) <= const.DEFAULT_OUTDOOR_RAMP_LIMIT + 1e-6 for move in moves)
-    # The first fallback steps one ramp limit away from the last plan.
     assert commands[held].value == pytest.approx(
         told[held] - const.DEFAULT_OUTDOOR_RAMP_LIMIT
     )
@@ -594,7 +573,6 @@ async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
     await service.async_plan()
     assert service.state.indoor_temperature == 21.0
 
-    # The median of the others, as before: no reading is held for one sensor.
     entities.values["sensor.kitchen"] = None
     clock.now += 60
     await service.async_plan()
@@ -607,16 +585,12 @@ async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
 
 
 async def test_replans_within_a_step_move_no_faster_than_the_ramp_limit():
-    """Plans sooner than a step apart, as settings changes make, move the heat
-    pump no faster than the ramp limit."""
     clock = Clock()
-    # A cold house, so each plan wants to move as far as it may.
     entities = FakeEntities(outdoor=-2.0, indoor=18.0)
     service = _service(entities, clock=clock)
     limit = const.DEFAULT_OUTDOOR_RAMP_LIMIT
 
     told = [(await service.async_plan()).value]
-    # The first plan starts from the real outdoor temperature.
     assert told[0] == pytest.approx(-2.0 - limit, abs=1e-4)
     for minute in range(15):
         clock.now += 60
@@ -627,7 +601,6 @@ async def test_replans_within_a_step_move_no_faster_than_the_ramp_limit():
 
     moves = [later - earlier for earlier, later in pairwise(told)]
     assert all(abs(move) <= limit * 60 / 900 + 1e-4 for move in moves)
-    # A whole step of time later, a whole step further.
     assert told[-1] == pytest.approx(told[0] - limit, abs=1e-3)
 
 
@@ -664,7 +637,6 @@ async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back()
         },
     )
 
-    # The median is above the band, so the plan holds back.
     held_back = await service.async_plan()
     assert held_back.value > 2.0 + 1
     assert service.state.cold_rooms == ()
@@ -683,8 +655,6 @@ async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back()
 
 
 async def test_a_room_within_the_margin_above_the_lowest_allowed_is_not_cold():
-    """The plan keeps a margin above the lowest allowed; rooms are still
-    judged against the lowest allowed itself."""
     clock = Clock()
     rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]
     entities = FakeEntities(outdoor=2.0, living=21.0, bed=21.0, laundry=20.2)
@@ -716,19 +686,16 @@ async def test_readings_say_when_they_change_what_to_do():
     )
     await service.async_plan()
 
-    # A new reading alone changes nothing the plan depends on.
     entities.values["sensor.living"] = 21.2
     assert not service.take_readings()
     assert service.state.indoor_temperature == 21.0
 
-    # A room below the lowest allowed counts once it has stayed there.
     entities.values["sensor.laundry"] = 19.6
     assert not service.take_readings()
     clock.now += 30 * 60
     assert service.take_readings()
     assert service.state.cold_rooms == ("sensor.laundry",)
 
-    # So do readings that run out.
     entities.values["sensor.outdoor"] = None
     clock.now += const.SENSOR_GRACE_PERIOD + 1
     assert service.take_readings()

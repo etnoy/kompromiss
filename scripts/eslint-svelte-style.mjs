@@ -1,5 +1,3 @@
-// General statement-padding rules do not visit SvelteScriptElement bodies.
-// Enforce the same declaration spacing at the top level of component scripts.
 const declarations = new Set([
   "FunctionDeclaration",
   "ClassDeclaration",
@@ -85,7 +83,6 @@ export default {
                 node: current,
                 messageId: "blankLine",
                 fix(fixer) {
-                  // Preserve trailing comments on the previous declaration.
                   const endOfLine = sourceCode.text.indexOf(
                     "\n",
                     previous.range[1],

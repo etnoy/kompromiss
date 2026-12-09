@@ -152,7 +152,6 @@ void test("the timeline puts history before the plan and clips it at now", () =>
     pastRow(0, 15, 20),
     pastRow(15, 30, null),
     pastRow(30, 45, 20.4),
-    // The quarter hour under way overlaps the plan.
     pastRow(45, 50, 20.6),
   ];
 
@@ -167,10 +166,8 @@ void test("the timeline puts history before the plan and clips it at now", () =>
       [at(48), at(63), false],
     ],
   );
-  // Gaps stay empty so the lines break there.
   assert.equal(steps[0]?.indoor, null);
   assert.equal(steps[1]?.predicted, 20.8);
-  // The heat pump was told 5 °C with -2 °C outside: 7 degrees warmer.
   assert.equal(steps[1]?.offset, 7);
   assert.equal(steps[1]?.outdoor, -2);
   assert.equal(steps[3]?.predicted, null);
@@ -180,7 +177,6 @@ void test("past steps carry the measured supply and what the heat curve gave", (
   const steps = timeline(
     [
       { ...pastRow(0, 15, 20), supply: 36.5, supply_expected: 35 },
-      // Rows from before the supply was kept, or without a sensor.
       pastRow(15, 30, 20),
     ],
     [{ ...planStep(30, 45), supply: 34 }],
@@ -202,7 +198,6 @@ void test("past steps carry the heat pump's reported setpoint", () => {
   const steps = timeline(
     [
       { ...pastRow(0, 15, 20), supply: 36.5, setpoint: 39.6 },
-      // Without a setpoint sensor.
       { ...pastRow(15, 30, 20), supply: 36.5 },
     ],
     [planStep(30, 45)],
@@ -242,7 +237,6 @@ void test("the gap between two lines is one shape per run where both exist", () 
     { start: 8, end: 10, value: null },
   ];
 
-  // The second run has one step, too short to enclose anything.
   assert.equal(
     gapArea(upper, lower, identity, identity),
     "M1.0,3.0L3.0,4.0L3.0,2.0L1.0,1.0Z",
@@ -252,7 +246,6 @@ void test("the gap between two lines is one shape per run where both exist", () 
 void test("the average price weighs each price by how long it lasts", () => {
   const hour = 3_600_000;
 
-  // An hour at 1 and a quarter at 5: a plain mean would say 3.
   const average = timeWeightedMean([
     { start: 0, end: hour, value: 1 },
     { start: hour, end: 1.25 * hour, value: 5 },
@@ -287,7 +280,6 @@ void test("recorded states become numbers, and the rest gaps", () => {
 
 void test("recorded states are averaged over each minute by how long they held", () => {
   const points = [
-    // Held from before the window.
     { time: -5 * MINUTE, value: 30 },
     { time: 1.5 * MINUTE, value: 40 },
     { time: 3 * MINUTE, value: 35 },

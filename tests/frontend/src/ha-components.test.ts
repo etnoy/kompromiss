@@ -2,13 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pickedEntity } from "@kompromiss/lib/ha-components.js";
 
-// What the entity picker puts in detail, including the wrong types a
-// malformed event could carry.
 interface PickerDetail {
   value?: string | number;
 }
 
-// Home Assistant's fireEvent: a plain Event with detail assigned afterwards.
 function haEvent(detail: PickerDetail) {
   const event = new Event("value-changed");
 

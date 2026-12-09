@@ -1,9 +1,3 @@
-"""Fitting the house to its history, against a prior, judged by forecasts.
-
-The history comes from a simulated house with a heat pump that lags, sun by
-day and a thermometer that reads tenths: things the model leaves out.
-"""
-
 import numpy as np
 import pytest
 
@@ -24,7 +18,6 @@ from custom_components.kompromiss.regulator.kalman import HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
-# A floor a little slower and leakier than the prior.
 FLOOR = HouseParameters(
     water=0.06, emitter_room=0.15, room_emitter=0.45, room_outdoor=0.06
 )
@@ -58,9 +51,6 @@ def test_the_supply_curve_is_read_from_the_supply_sensor():
 
 
 def test_hot_water_readings_do_not_tilt_the_supply_curve():
-    # Three weeks of quarters on a known curve, the told swinging slowly
-    # between -10 and 8 °C, with one quarter in sixteen at 55 °C: a supply
-    # sensor before the diverter valve while the heat pump makes hot water.
     rng = np.random.default_rng(7)
     rows = []
     for quarter in range(21 * 96):
@@ -69,7 +59,6 @@ def test_hot_water_readings_do_not_tilt_the_supply_curve():
         if rng.random() < 1 / 16:
             supply = 55.0
         rows.append({"told": told, "supply": supply, "indoor": 21.0})
-    # The first two quarters have no history to show the told held steady.
     hot = sum(row["supply"] == 55.0 for row in rows[2:])
 
     curve = fit_supply_curve(rows, SETTINGS)
@@ -78,7 +67,6 @@ def test_hot_water_readings_do_not_tilt_the_supply_curve():
     assert curve.slope == pytest.approx(-0.355, abs=0.003)
     assert curve.intercept == pytest.approx(27.83, abs=0.05)
     assert curve.residual < 0.2
-    # Every ordinary reading kept, none of the hot water.
     assert curve.count == len(rows) - 2 - hot
 
 
@@ -149,8 +137,6 @@ def test_a_fit_no_better_than_the_prior_is_not_used():
 
 
 def test_the_fit_filters_the_way_the_live_filter_does():
-    """run_filter is HouseFilter written out for speed: the same estimates,
-    through missing readings, hot water and a gap."""
     rows = _history(FLOOR, days=2)
     for index in range(20, 26):
         rows[index]["indoor"] = None
@@ -193,9 +179,6 @@ def test_the_fit_filters_the_way_the_live_filter_does():
 
 @pytest.mark.parametrize("floor_heating", [False, True])
 def test_quarters_of_hot_water_are_quarters_without_heat(floor_heating):
-    """Half an hour of 55 °C every eight hours from a sensor before the
-    diverter valve: the fit's filter takes it as no heat, and finds no extra
-    heat loss. Taken as heat it would find one."""
     parameters = prior(floor_heating)
     pump = HeatPump(slope=-0.7, intercept=35.0, hot_water_every=8.0)
     house = SimulatedHouse(parameters, pump=pump, outdoor_mean=-2.0)

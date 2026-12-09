@@ -1,5 +1,3 @@
-"""The diagnostics file someone helping the user tunes Kompromiss from."""
-
 import json
 
 import pytest
@@ -15,7 +13,6 @@ from custom_components.kompromiss.diagnostics import (
 from custom_components.kompromiss.settings import SETTINGS
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
-# A short horizon keeps the optimizer quick.
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 
 
@@ -31,7 +28,6 @@ async def setup(hass, **options):
 
 async def diagnostics(hass, entry):
     result = await async_get_config_entry_diagnostics(hass, entry)
-    # Home Assistant writes the file with its own encoder.
     return json.loads(json.dumps(result, cls=JSONEncoder))
 
 
@@ -60,12 +56,10 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
         "maximum": 100,
     }
     assert settings[const.TARGET_TEMPERATURE]["changed"] is False
-    # The horizon is set, but to a value other than the default.
     assert settings[const.PREDICTION_HORIZON]["changed"] is True
 
     derived = result["derived"]
     assert derived["plan_length_hours"] == pytest.approx(2)
-    # The default curve reaches 55 °C at -28.6 °C.
     assert derived["coldest_for_supply"] == pytest.approx((55 - 35) / -0.7)
 
     assert result["status"]["status"] == "planning_only"
@@ -80,13 +74,11 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert "definitions" not in panel
     assert panel["solved_at_iso"]
 
-    # What was learned, and how far the plan may act on it.
     learning = result["learning"]
     assert learning["fitted"] is False
     assert learning["model"]["fast_hours"] > 0
     assert learning["authority"] == pytest.approx(6.0)
     assert len(learning["accuracy"]) == 3
-    # Without a setpoint sensor there is nothing to fit.
     assert result["heat_curve_fit"]["count"] == 0
     assert result["heat_curve_fit"]["slope"] is None
     assert {"rows", "accuracy", "accuracy_24h", "leads", "columns"} <= set(
@@ -99,7 +91,6 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert last["reported_status"] == ["no_sensor"]
     assert last["reported"] is None
     assert last["emitter"] is not None
-    # A month as columns, for replaying the learning elsewhere.
     columns = result["history"]["columns"]
     assert columns["step"] == 900
     assert columns["indoor"][-1] == 20.5

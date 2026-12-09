@@ -1,17 +1,3 @@
-"""The diagnostics file Home Assistant offers under the integration's menu.
-
-It holds what someone helping a user, person or AI agent, needs to tune the
-settings and find faults without access to the user's Home Assistant: the
-settings with their defaults, what the panel shows now, what has been learned
-about the house, the last two days of history in full and the month in
-columns, the forecast accuracy, the entities Kompromiss reads and writes, and
-the Repairs issues. A guide at the top explains the model, each setting
-and how to read the rest, so the file can be handed over as it is.
-
-Entity IDs and names stay in: they are needed to make sense of the data.
-Home Assistant's location is left out; the time zone is enough to read prices.
-"""
-
 from __future__ import annotations
 
 import time
@@ -33,10 +19,7 @@ from .status import problems, report, summary
 from .supply import coldest_for_supply, fit_heat_curve
 from .websocket_api import history, learning, snapshot
 
-# Longer lists and dicts in entity attributes, such as a price sensor's prices,
-# are replaced by their length. The plan and prices are already in the file.
 _MAX_ATTRIBUTE_ITEMS: Final = 24
-# Hours of history in full rows; the month is in history.columns.
 ROWS_HOURS: Final = 48
 
 # pylint: disable=line-too-long
@@ -135,7 +118,6 @@ def _settings(options: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _derived(settings: dict[str, Any]) -> dict[str, Any]:
-    """Figures an agent would otherwise have to work out from the settings."""
     supply_limit = coldest_for_supply(
         float(settings[const.HEAT_CURVE_SLOPE]),
         float(settings[const.HEAT_CURVE_INTERCEPT]),
@@ -145,8 +127,6 @@ def _derived(settings: dict[str, Any]) -> dict[str, Any]:
         "plan_length_hours": int(settings[const.PREDICTION_HORIZON])
         * float(settings[const.TIME_STEP])
         / 3600,
-        # Where the heat curve setting reaches the maximum supply temperature;
-        # the learned supply curve may put it elsewhere.
         "coldest_for_supply": supply_limit,
     }
 
@@ -173,7 +153,6 @@ def _entity(state: State | None) -> dict[str, Any] | None:
 def _entities(
     hass: HomeAssistant, entry: ConfigEntry, controller: TemperatureController | None
 ) -> dict[str, Any]:
-    """The entities Kompromiss reads and sets, and its own."""
     settings = current_settings(dict(entry.options))
     if controller is not None:
         outdoor = controller.planning.outdoor_temperature_entity_id
@@ -190,7 +169,6 @@ def _entities(
         "reported": [settings[const.REPORTED_TEMPERATURE_SENSOR]],
         "output": [settings[const.OUTPUT_ENTITY]],
         "weather": [settings[const.WEATHER_ENTITY]],
-        # Nord Pool and Tibber are read through their services, not an entity.
         "price": [price_source] if price_source.startswith("sensor.") else [],
     }
     own = sorted(
@@ -215,7 +193,6 @@ def _entities(
 
 
 def _repairs(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
-    """This entry's issues in Home Assistant's Repairs."""
     return [
         {
             "issue_id": issue.issue_id,
@@ -248,10 +225,8 @@ def _panel(
     panel = snapshot(
         entry, controller, hass.data.get(const.DOMAIN, {}).get("panel_version")
     )
-    # The settings have their own section, with defaults.
     panel.pop("settings", None)
     panel.pop("definitions", None)
-    # In its own section, with the fit's details.
     learned = panel.pop("learning", None)
     panel["solved_at_iso"] = _iso(panel["solved_at"])
     panel["next_plan_at_iso"] = _iso(panel["next_plan_at"])
@@ -273,7 +248,6 @@ def _panel(
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
-    """Everything needed to tune Kompromiss and find what is wrong."""
     now = time.time()
     integration = await async_get_integration(hass, const.DOMAIN)
     options = dict(entry.options)

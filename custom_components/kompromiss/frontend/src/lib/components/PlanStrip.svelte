@@ -15,12 +15,8 @@
     locale,
     hour12,
   }: {
-    // How much more the heat pump heats than it would on its own, in degrees
-    // of outdoor temperature; negative when it holds back.
     adjustment: PlanPoint[];
-    // Empty unless prices steer the plan.
     prices: PlanPoint[];
-    // The adjustment sent before now.
     past?: PlanPoint[];
     pastHours?: number;
     now: number;
@@ -32,9 +28,6 @@
 
   const uid = $props.id();
 
-  // The drawing is 100 units wide. The adjustment takes the top, with heating
-  // more above its zero line, and the electricity price, when there is one,
-  // the bottom.
   const ADJUSTMENT_TOP = 2;
   const ADJUSTMENT_BOTTOM = 30;
   const PRICE_TOP = 38;
@@ -47,7 +40,6 @@
     ),
   );
 
-  // The strip starts before now only when there is something to show there.
   const begin = $derived(
     past.length > 0 && pastHours > 0 ? now - pastHours * 3_600_000 : now,
   );
@@ -60,7 +52,6 @@
 
   const nowAt = $derived(x(now));
 
-  // What was sent up to now, then the plan from now.
   const steps = $derived([
     ...past
       .filter((point) => point.start < now)
@@ -70,8 +61,6 @@
       .map((point) => ({ ...point, start: Math.max(point.start, now) })),
   ]);
 
-  // The same distance either side of zero, so holding back and heating more
-  // look alike in size.
   const reach = $derived(
     Math.max(2, ...steps.map((point) => Math.abs(point.value))) * 1.1,
   );
@@ -82,8 +71,6 @@
     return zero - (value / reach) * (zero - ADJUSTMENT_TOP);
   }
 
-  // A step line through the points, broken where steps are missing, and the
-  // area between it and the base.
   function trace(
     points: readonly PlanPoint[],
     level: (value: number) => number,
@@ -148,7 +135,6 @@
   const hasPrices = $derived(priceTrace !== null);
   const height = $derived((hasPrices ? PRICE_BOTTOM : ADJUSTMENT_BOTTOM) + 2);
 
-  // Above the line is clipped to one colour, below it to the other.
   const halves = $derived([
     {
       id: `${uid}-more`,
@@ -204,7 +190,6 @@
 
     const ticks = [{ at: nowAt, align: "middle", text: t("card_now") }, last];
 
-    // The start of the strip, unless it would run into "Now".
     return nowAt > 18
       ? [
           { at: 0, align: "start", text: formatClock(begin, locale, hour12) },

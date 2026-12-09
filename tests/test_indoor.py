@@ -1,5 +1,3 @@
-"""Several indoor sensors: the plan follows their median."""
-
 import asyncio
 from datetime import timedelta
 from importlib.util import find_spec
@@ -122,7 +120,6 @@ def test_a_silent_sensor_keeps_what_it_was():
     rooms.update(COLD_ROOM_DELAY + 60, {LIVING_ROOM: None, BEDROOM: 19.0}, 20.0)
     assert rooms.rooms == (LIVING_ROOM, BEDROOM)
 
-    # A sensor no longer chosen is forgotten.
     rooms.update(COLD_ROOM_DELAY + 120, {BEDROOM: 19.0}, 20.0)
     assert rooms.rooms == (BEDROOM,)
 
@@ -216,7 +213,6 @@ async def test_an_entry_with_one_indoor_sensor_is_upgraded(hass):
 
 
 async def receive(client, message_id):
-    """The result for one command, skipping subscription events."""
     async with asyncio.timeout(30):
         while True:
             response = await client.receive_json()
@@ -307,7 +303,6 @@ async def test_a_cold_room_turns_on_the_sensor_and_notifies(hass, freezer):
     )
     assert hass.states.get(COLD_ROOM_ENTITY).state == "off"
 
-    # Plans come every 15 minutes, so the room counts once one is due.
     await _wait(hass, freezer, 31)
 
     state = hass.states.get(COLD_ROOM_ENTITY)

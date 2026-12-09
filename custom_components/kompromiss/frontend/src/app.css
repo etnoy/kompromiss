@@ -17,40 +17,24 @@
   );
 }
 
-/*
- * Kumo roles on Home Assistant's theme variables. HA switches these for light,
- * dark and custom themes, so the panel follows whatever theme the user picked.
- * Kumo's own neutrals fill the roles HA has no variable for; data-mode on
- * .kmp-root selects their light or dark values.
- */
 .kmp-root {
-  /* Chart series, validated as a set for colour vision deficiency on both
-     surfaces. Each colour always means the same quantity. */
   --kmp-more: #d6393f;
   --kmp-less: #0e93c9;
   --kmp-indoor: #8a56e8;
   --kmp-heat: #f47230;
   --kmp-price: #00b894;
-  /* Prices below and above their average: the price teal, and a gold that
-     stays apart from it with any colour vision. */
   --kmp-cheap: var(--kmp-price);
   --kmp-dear: #9c8a00;
   --kmp-supply: #d93f87;
   --kmp-ink-muted: var(--secondary-text-color, #666);
   --kmp-outdoor: var(--kmp-ink-muted);
-  /* What was measured, drawn in the text colour so it reads as fact. */
   --kmp-measured: var(--primary-text-color, #212121);
-  /* What the heat pump reports it aims for: a reading too, dashed in the
-     same ink so it stays apart from the measured supply. */
   --kmp-setpoint: var(--kmp-measured);
-  /* Tint behind the hours before now. */
   --kmp-past: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 4%,
     transparent
   );
-  /* What the heat pump is told: plain ink, so the shaded gap to the dashed
-     outdoor line carries the colour. */
   --kmp-sent: var(--primary-text-color, #212121);
   --kmp-grid: color-mix(
     in srgb,
@@ -182,7 +166,6 @@
     font-weight: 500;
   }
 
-  /* Native buttons that are not Kumo components get Kumo's secondary look. */
   button:not([data-kumo-part]) {
     display: inline-flex;
     align-items: center;
@@ -294,7 +277,6 @@
     cursor: not-allowed;
   }
 
-  /* A checkbox drawn as a switch, for settings that turn a feature on. */
   input[type="checkbox"].switch {
     width: 2rem;
     height: 1.125rem;
@@ -386,10 +368,6 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Panel shell
-   ------------------------------------------------------------------------ */
-
 .kmp-app {
   min-height: 100vh;
   background: var(--color-kumo-canvas);
@@ -467,7 +445,6 @@ main {
   margin-bottom: 1.75rem;
 }
 
-/* Segmented view switcher, and the chart's smaller segmented choices. */
 nav,
 .kmp-segmented {
   display: inline-flex;
@@ -523,11 +500,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   text-align: center;
 }
 
-/* ---------------------------------------------------------------------------
-   Forecast: the sentence underlines its values in the colours of their chart
-   series, so it also works as a legend.
-   ------------------------------------------------------------------------ */
-
 .kmp-hero {
   max-width: 44rem;
   margin-bottom: 2rem;
@@ -575,7 +547,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   text-decoration-thickness: 2px;
 }
 
-/* The real outdoor temperature, measured or forecast. */
 .kmp-value[data-series="outdoor"] {
   text-decoration-line: underline;
   text-decoration-color: var(--kmp-outdoor);
@@ -613,21 +584,17 @@ nav button[aria-current="page"]:not(:disabled):hover,
   font-weight: 500;
 }
 
-/* The countdown sits under the planned time; fixed-width digits keep it
-   from shifting as it ticks. */
 .kmp-solved .kmp-next {
   display: block;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-/* A fact with nothing to report yet, such as no device chosen. */
 .kmp-facts dd.muted {
   color: var(--text-color-kumo-subtle);
   font-weight: 400;
 }
 
-/* Why the heat pump is not doing what Kompromiss sends. */
 .kmp-check {
   max-width: 48rem;
   margin: -0.5rem 0 1.25rem;
@@ -643,11 +610,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   color: var(--text-color-kumo-subtle);
   font-size: 0.8125rem;
 }
-
-/* ---------------------------------------------------------------------------
-   First-plan checklist: one step at a time. The rail fills in as steps finish,
-   and sensor readings carry the marks they have in the forecast.
-   ------------------------------------------------------------------------ */
 
 .kmp-checklist {
   max-width: 40rem;
@@ -744,8 +706,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
 [data-phase="pending"] .kmp-marker {
   border-color: var(--kmp-grid);
 }
-
-/* Choosing sensors reuses the checklist rail: each question is a step. */
 
 .kmp-setup fieldset {
   min-width: 0;
@@ -917,13 +877,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
     background: CanvasText;
   }
 }
-
-/* ---------------------------------------------------------------------------
-   Indoor sensors: one row per sensor on a shared axis. A single line in the
-   indoor colour runs down through every row at the middle reading. A dotted
-   line marks the highest allowed. Once a room comes close to the lowest
-   allowed, a red line marks it, with the colder side shaded red.
-   ------------------------------------------------------------------------ */
 
 .kmp-vote {
   max-width: 44rem;
@@ -1098,7 +1051,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: var(--kmp-indoor);
 }
 
-/* Colder than the lowest allowed: a red dot, and the reading in red. */
 .kmp-vote li[data-below] .kmp-vote-dot {
   background: var(--color-kumo-danger);
 }
@@ -1183,10 +1135,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Forecast chart
-   ------------------------------------------------------------------------ */
-
 .kmp-chart {
   position: relative;
   padding: 1.25rem 1.25rem 0.75rem;
@@ -1267,13 +1215,11 @@ nav button[aria-current="page"]:not(:disabled):hover,
   border-top-style: dotted;
 }
 
-/* A line over its tinted area, as in the adjustment panel. */
 .kmp-key.area {
   height: 0.5rem;
   background: color-mix(in srgb, currentColor 20%, transparent);
 }
 
-/* The filled gap between the measured and the forecast temperature. */
 .kmp-key.miss {
   height: 0.625rem;
   border: 0;
@@ -1397,10 +1343,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: var(--color-kumo-elevated);
 }
 
-/* ---------------------------------------------------------------------------
-   Settings
-   ------------------------------------------------------------------------ */
-
 .kmp-settings {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
@@ -1486,8 +1428,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   line-height: 1.4;
 }
 
-/* Indoor sensors: the chosen ones as rows, with the picker for one more
-   underneath. */
 .kmp-indoor-label {
   color: var(--text-color-kumo-default);
 }
@@ -1562,8 +1502,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   box-shadow: 0 0 0 1px var(--color-kumo-danger);
 }
 
-/* A slider between two named ends. The track fills from the low end up to
-   the thumb, so which way is which shows at a glance. */
 .kmp-slider {
   max-width: 36rem;
 }
@@ -1708,10 +1646,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
 .kmp-learned p.error {
   color: var(--text-color-kumo-danger);
 }
-
-/* What trust still waits for, on the startup checklist's rail at a smaller
-   size. A step that fills with time carries a meter; the markers stay still,
-   since several steps can move at once. */
 
 .kmp-learning-steps {
   width: 100%;
@@ -1869,11 +1803,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   top: 1.5rem;
 }
 
-/* ---------------------------------------------------------------------------
-   Looking back: how much history the chart shows, which forecast it compares
-   with, and how far off those forecasts were.
-   ------------------------------------------------------------------------ */
-
 .kmp-history {
   display: flex;
   flex-wrap: wrap;
@@ -1912,8 +1841,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   font-size: 0.8125rem;
 }
 
-/* Asks before forgetting what was learned. A native dialog sits in the top
-   layer above Home Assistant, and still inherits the panel's tokens. */
 .kmp-confirm {
   box-sizing: border-box;
   inline-size: min(26rem, calc(100vw - 2rem));
