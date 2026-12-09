@@ -1,5 +1,7 @@
 """The MPC plans a sensible, stable simulated outdoor temperature."""
 
+import asyncio
+
 import numpy as np
 import pytest
 
@@ -687,3 +689,23 @@ def test_a_fit_the_plan_does_not_use_leaves_the_live_filter_alone():
 
     assert not regulator.apply_fit(_fit_result(prior(True), confidence="low"))
     np.testing.assert_array_equal(house_filter.mean, before)
+
+
+async def test_trust_and_a_fit_wait_for_the_plan_being_made():
+    """The plan is solved in a worker thread; what arrives meanwhile is
+    taken once it is done, so one plan never mixes two houses."""
+    regulator = _regulator(floor_heating=True, learning_gate=True)
+    regulator.set_trust(0.2, False)
+    planning = asyncio.ensure_future(_plan(regulator, TARGET))
+    await asyncio.sleep(0)
+
+    regulator.set_trust(0.9, True)
+    fitting = asyncio.ensure_future(regulator.async_apply_fit(_fit_result(prior(True))))
+    await asyncio.sleep(0)
+    assert regulator.trust == 0.2
+    assert regulator.fit is None
+
+    await planning
+    await fitting
+    assert regulator.trust == 0.9
+    assert regulator.fit is not None

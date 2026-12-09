@@ -175,7 +175,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         The supply check then judges the supply against the learned supply
         curve too. Returns whether the house rates changed.
         """
-        changed = self._regulator.apply_fit(result)
+        changed = await self._regulator.async_apply_fit(result)
         curve = self._regulator.base_curve
         self._supply.curve = (curve.slope, curve.intercept)
         self._state.learning = self._regulator.learning()

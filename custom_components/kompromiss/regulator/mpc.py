@@ -57,6 +57,7 @@ holds back no heat.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
@@ -65,7 +66,6 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Final
 
-import casadi as ca
 import numpy as np
 
 from ..const import (
@@ -94,9 +94,10 @@ from .efficiency import electricity_per_heat
 from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
 from .identify import SupplyCurve, better_than_prior
 from .kalman import HouseFilter
-from .planner import PlannerSettings, build_planner
+from .planner import Planners, PlannerSettings
 
 _LOGGER: Final = logging.getLogger(__name__)
+
 
 # The weights of the plan's terms are in planner.py.
 # A first step whose supply is within this of the emitter gives no heat.
@@ -213,7 +214,13 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._curve_correction = 0.0
         self._trust = 0.0
         self._probe = False
-        self._planners: dict[bool, tuple[tuple, ca.Function]] = {}
+        # The built problems by whether priced and by solver, each with what
+        # it was built for.
+        self._planners = Planners()
+        # Held while a plan is made in a worker thread, so a fit does not
+        # change the house halfway through it.
+        self._planning = asyncio.Lock()
+        self._pending_trust: tuple[float, bool] | None = None
         super().__init__()
 
     # The house ----------------------------------------------------------
@@ -252,6 +259,11 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         what the supply sensor has shown since."""
         base = self.base_curve
         return replace(base, intercept=base.intercept + self._curve_correction)
+
+    async def async_apply_fit(self, result: dict[str, Any]) -> bool:
+        """apply_fit, once no plan is being made."""
+        async with self._planning:
+            return self.apply_fit(result)
 
     def apply_fit(self, result: dict[str, Any]) -> bool:
         """Use a fit from identify.identify if it forecasts better.
@@ -293,8 +305,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
     def set_trust(self, trust: float, probe: bool) -> None:
         """How far the forecasts have earned the plan its authority (0 to 1),
         and whether the history lacks the variation the fit needs."""
-        self._trust = min(max(float(trust), 0.0), 1.0)
-        self._probe = bool(probe)
+        value = (min(max(float(trust), 0.0), 1.0), bool(probe))
+        if self._planning.locked():
+            # A plan is being made with the old trust; take it after.
+            self._pending_trust = value
+            return
+        self._trust, self._probe = value
 
     @property
     def trust(self) -> float:
@@ -701,9 +717,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "curve_intercept": curve.intercept,
         }
         guess = np.clip(np.full(horizon, hand_back), lowest, highest)
-        simulated, states, idle = self._run(
-            self._build_planner(model, horizon, False), arguments | {"guess": guess}
-        )
+        simulated, states, idle = self._run(model, False, arguments | {"guess": guess})
         comfort = np.clip(np.array(simulated).reshape(-1), lowest, highest)
         comfort_states = np.array(states).reshape(STATES, horizon + 1)
         comfort_idle = np.array(idle).reshape(-1)
@@ -729,7 +743,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             around_supply, around_heat, guess = supply, heat, comfort
             for _ in range(PRICED_PASSES):
                 simulated, states, idle = self._run(
-                    self._build_planner(model, horizon, True),
+                    model,
+                    True,
                     arguments
                     | {
                         "prices": prices,
@@ -811,23 +826,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         emitter = 0.5 * (states[EMITTER, :-1] + states[EMITTER, 1:])
         return model.parameters.water * np.maximum(supply - emitter, 0.0)
 
-    @staticmethod
     def _run(
-        planner: ca.Function, arguments: dict[str, Any]
-    ) -> tuple[ca.DM, ca.DM, ca.DM]:
-        solved = planner(**arguments)
-        simulated, states, idle = solved["simulated"], solved["states"], solved["idle"]
-        stats = planner.stats()
-        if not stats.get("success", False):
-            raise RuntimeError(
-                f"The planner did not converge: {stats.get('return_status')}"
-            )
-        return simulated, states, idle
-
-    def _build_planner(
-        self, model: HouseModel, horizon: int, priced: bool
-    ) -> ca.Function:
-        """The problem for this house and these settings, built once."""
+        self, model: HouseModel, priced: bool, arguments: dict[str, Any]
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Solve one plan; returns u, the states and the idle supply."""
         p = self._parameters
         settings = PlannerSettings(
             time_step=float(p.time_step),
@@ -836,19 +838,29 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             target=float(p.target_temperature),
             ramp=float(p.outdoor_ramp_limit),
         )
-        key = (horizon, priced, model.a.tobytes(), model.b.tobytes(), settings)
-        cached = self._planners.get(priced)
-        if cached is not None and cached[0] == key:
-            return cached[1]
-        planner = build_planner(model, horizon, priced, settings)
-        self._planners[priced] = (key, planner)
-        return planner
+        return self._planners.solve(
+            model, settings, int(p.prediction_horizon), priced, arguments
+        )
 
     async def async_regulate(self) -> None:
-        """Take the latest readings and plan."""
+        """Take the latest readings and plan.
+
+        The plan is solved in a worker thread: it takes a tenth of a second
+        or more, a few seconds on a small computer when the problem is built
+        anew, and Home Assistant's event loop must not wait for it.
+        """
         if self._state is None or not self._state.is_valid():
             raise RuntimeError("Invalid controller state for MPC regulation")
 
+        async with self._planning:
+            try:
+                await self._async_plan()
+            finally:
+                if self._pending_trust is not None:
+                    self._trust, self._probe = self._pending_trust
+                    self._pending_trust = None
+
+    async def _async_plan(self) -> None:
         horizon, priced = self._horizon()
         outdoor_temperature = float(self._state.actual_outdoor_temperature)
         self._bounds()
@@ -862,16 +874,21 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             now, horizon, outdoor_temperature
         )
         real_steps = self._real_steps(outdoor_temperatures, outdoor_temperature)
+        ramp_start = self._ramp_start(now, outdoor_temperature)
+        prices = self._prices(horizon) if priced else None
 
         start_time = time.perf_counter()
-        result = self._solve(
-            model,
-            initial_state,
-            outdoor_temperatures,
-            real_steps,
-            self._ramp_start(now, outdoor_temperature),
-            self._prices(horizon) if priced else None,
-            now,
+        result = await asyncio.get_running_loop().run_in_executor(
+            None,
+            lambda: self._solve(
+                model,
+                initial_state,
+                outdoor_temperatures,
+                real_steps,
+                ramp_start,
+                prices,
+                now,
+            ),
         )
         self._state.priced = priced
         self._state.plan_savings = result["savings"]
