@@ -2,7 +2,7 @@
 
 The admin panel is a Svelte 5 app inside a Home Assistant custom panel. It uses
 Kumo components and Tailwind, and talks to the integration over the websocket
-commands in `websocket_api.py`. The websocket code is written with
+commands in `api/websocket_api.py`. The websocket code is written with
 [Effect](https://effect.website): replies are decoded with Effect schemas, and
 subscriptions are scoped so they close when the panel switches entry or goes
 away. Import Effect one module at a time (`import * as Effect from

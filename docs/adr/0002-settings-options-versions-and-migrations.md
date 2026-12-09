@@ -55,7 +55,7 @@ The details, by the code they apply to:
 - `_REMOVED_SENSOR_UNIQUE_IDS`: Sensors earlier versions created that the model no longer has data for.
 - In `_sent_temperature`: While paused the heat pump gets the real outdoor temperature.
 
-### `custom_components/kompromiss/settings.py`
+### `custom_components/kompromiss/api/settings.py`
 
 - `Setting` › `kind`: "number", "integer", "boolean", "text", "sensor", "price_source" (a Nord Pool area, Tibber or a price sensor), "output" (a number entity), "weather" (a weather entity with an hourly forecast) or "slider" (a number the panel shows as a slider between its bounds)
 - In `validator`: An entity ID or another choice of this kind, or empty for none.

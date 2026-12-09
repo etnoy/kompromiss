@@ -5,12 +5,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.json import JSONEncoder
 
 from custom_components.kompromiss import const
+from custom_components.kompromiss.api.settings import SETTINGS
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.diagnostics import (
     GUIDE,
     async_get_config_entry_diagnostics,
 )
-from custom_components.kompromiss.settings import SETTINGS
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 OPTIONS = {const.PREDICTION_HORIZON: 8}

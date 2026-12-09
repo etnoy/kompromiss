@@ -56,10 +56,13 @@ def _reachable(module: str) -> set[str]:
 
 
 SERVICE_MODULES = sorted(name for name in MODULES if name.startswith(f"{SERVICES}."))
+ENTRY_POINTS = {f"{SERVICES}.{name}" for name in ("planning",)}
+HELPERS = sorted(set(SERVICE_MODULES) - ENTRY_POINTS)
 
 
 def test_there_are_services_to_check():
-    assert f"{SERVICES}.planning" in SERVICE_MODULES
+    assert ENTRY_POINTS <= set(SERVICE_MODULES)
+    assert HELPERS
 
 
 @pytest.mark.parametrize("service", SERVICE_MODULES)
@@ -82,11 +85,15 @@ def test_services_do_not_use_repositories(service):
     assert not used, f"{service} imports {used}"
 
 
-@pytest.mark.parametrize("service", SERVICE_MODULES)
+@pytest.mark.parametrize("service", sorted(ENTRY_POINTS))
 def test_services_do_not_use_each_other(service):
     others = sorted(
-        name
-        for name in _imports(service)
-        if name.startswith(f"{SERVICES}.") and name != service
+        name for name in _reachable(service) & ENTRY_POINTS if name != service
     )
-    assert not others, f"{service} imports {others}"
+    assert not others, f"{service} reaches {others}"
+
+
+@pytest.mark.parametrize("helper", HELPERS)
+def test_helpers_do_not_use_services(helper):
+    used = sorted(_reachable(helper) & ENTRY_POINTS)
+    assert not used, f"{helper} reaches {used}"

@@ -25,11 +25,10 @@ from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
 from .history import PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
-from .models import ElectricityPriceData, OutputCommand
+from .models import ControllerState, ElectricityPriceData, OutputCommand
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
-from .state import ControllerState
 from .status import cold_room_notice, problems
 
 _LOGGER = logging.getLogger(__name__)

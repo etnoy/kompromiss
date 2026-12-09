@@ -2,6 +2,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from .api.panel import async_register_panel, async_remove_panel
+from .api.websocket_api import async_register_websocket_commands
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
@@ -13,8 +15,6 @@ from .const import (
 )
 from .controller import TemperatureController
 from .history import PlanHistory, history_store
-from .indoor import entity_ids
-from .panel import async_register_panel, async_remove_panel
 from .repositories import (
     IssueRepository,
     LearnedModelRepository,
@@ -22,7 +22,7 @@ from .repositories import (
     Repositories,
 )
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
-from .websocket_api import async_register_websocket_commands
+from .services.indoor import entity_ids
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,

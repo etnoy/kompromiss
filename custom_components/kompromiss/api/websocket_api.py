@@ -10,7 +10,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import (
+from ..const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
     HEATING_SETPOINT_SENSOR,
@@ -23,14 +23,13 @@ from .const import (
     TARGET_TEMPERATURE,
     WEATHER_ENTITY,
 )
-from .controller import TemperatureController
-from .history import LEADS, RETENTION, accuracy
-from .indoor import entity_ids
-from .models import PriceSource
-from .repositories import EntityRepository, WeatherRepository
+from ..controller import TemperatureController
+from ..history import LEADS, RETENTION, accuracy
+from ..models import ControllerState, PriceSource
+from ..repositories import EntityRepository, WeatherRepository
+from ..services.indoor import entity_ids
+from ..status import report, summary
 from .settings import current_settings, describe_settings, validate_settings
-from .state import ControllerState
-from .status import report, summary
 
 _REGISTERED = "websocket_registered"
 _CARD_LEAD = "3"

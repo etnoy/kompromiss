@@ -9,7 +9,7 @@ from homeassistant.components.persistent_notification import (
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.indoor import (
+from custom_components.kompromiss.services.indoor import (
     COLD_ROOM_DELAY,
     ColdRooms,
     combine,

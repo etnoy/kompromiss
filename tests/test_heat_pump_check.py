@@ -5,7 +5,7 @@ from importlib.util import find_spec
 import pytest
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.websocket_api import history
+from custom_components.kompromiss.api.websocket_api import history
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):

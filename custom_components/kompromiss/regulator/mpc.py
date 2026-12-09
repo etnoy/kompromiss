@@ -30,8 +30,8 @@ from ..const import (
     ELECTRICITY_PRICE_MINIMUM_HOURS_AVAILABLE,
     ELECTRICITY_PRICE_TIME_STEP,
 )
-from ..state import ControllerState
-from ..weather import outdoor_forecast
+from ..models import ControllerState
+from ..services.forecast import outdoor_forecast
 from . import Regulator
 from .efficiency import electricity_per_heat
 from .hot_water import HotWater

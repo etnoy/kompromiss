@@ -5,7 +5,7 @@ from collections import deque
 from enum import StrEnum
 from typing import Any, NamedTuple
 
-from .const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
+from ..const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
 
 LAG = 600.0
 TOLERANCE = 3.0
