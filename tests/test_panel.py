@@ -19,6 +19,7 @@ from tests.helpers import (
     MockConfigEntry,
     end_sensor_cooldown,
     mock_entry,
+    next_plan,
 )
 
 # A short horizon keeps the optimizer quick; the shape of the answer is the same.
@@ -404,8 +405,7 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
             side_effect=RuntimeError("Infeasible problem"),
         ),
     ):
-        hass.states.async_set(OUTDOOR, "-3.0")
-        await hass.async_block_till_done()
+        await next_plan(hass)
 
     steps = {step["step"]: step for step in controller.readiness()}
     assert steps["prices"]["status"] == "done"

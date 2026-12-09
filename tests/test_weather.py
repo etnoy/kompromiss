@@ -17,7 +17,7 @@ from custom_components.kompromiss.weather import (
     FORECAST_BLEND_TIME,
     outdoor_forecast,
 )
-from tests.helpers import INDOOR, OUTDOOR, end_sensor_cooldown, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
 
 WEATHER = "weather.home"
 NOW = datetime(2026, 1, 10, 12, tzinfo=UTC).timestamp()
@@ -176,12 +176,10 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
     assert [row["outdoor"] for row in overview["plan"]] == outdoor
 
     # The forecast is reused until the weather entity updates.
-    hass.states.async_set(OUTDOOR, "-2.5")
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await next_plan(hass)
     assert len(calls) == 1
     _weather_state(hass, condition="snowy")
-    hass.states.async_set(OUTDOOR, "-3.0")
-    await end_sensor_cooldown(hass)
+    await next_plan(hass)
     assert len(calls) == 2
 
 

@@ -8,6 +8,7 @@ from custom_components.kompromiss.const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
     INDOOR_TEMPERATURE_SENSOR,
+    REPLAN_INTERVAL,
 )
 from custom_components.kompromiss.controller import SENSOR_COOLDOWN
 
@@ -44,10 +45,18 @@ async def end_sensor_cooldown(hass, now: float | None = None) -> None:
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+async def next_plan(hass) -> None:
+    """Let the timer make the next plan."""
+    later = dt_util.utcnow().timestamp() + REPLAN_INTERVAL + 1
+    async_fire_time_changed(hass, dt_util.utc_from_timestamp(later))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
 __all__ = [
     "INDOOR",
     "OUTDOOR",
     "MockConfigEntry",
     "end_sensor_cooldown",
     "mock_entry",
+    "next_plan",
 ]

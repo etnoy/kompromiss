@@ -46,9 +46,9 @@ _LOGGER = logging.getLogger(__name__)
 # How often to check whether a fault has lasted long enough for Repairs.
 ISSUE_CHECK_INTERVAL = timedelta(seconds=60)
 
-# Seconds between plans started by sensor changes. Indoor sensors tend to
-# report in bursts, several rooms within seconds of each other. The first
-# change plans at once; the rest wait and share one plan at the end.
+# Seconds between handling sensor changes. Indoor sensors tend to report in
+# bursts, several rooms within seconds of each other. The first change is
+# handled at once; the rest wait and are handled together at the end.
 SENSOR_COOLDOWN = 60
 
 
@@ -99,7 +99,7 @@ class TemperatureController:
             _LOGGER,
             cooldown=SENSOR_COOLDOWN,
             immediate=True,
-            function=self._plan_now,
+            function=self._sensors_changed,
         )
         self._subscribers: list[Callable[[ControllerState], Any]] = []
         # What to call to stop each listener, timer or hook, by name.
@@ -339,6 +339,24 @@ class TemperatureController:
             if self._started:
                 await self._regulate()
 
+    async def _sensors_changed(self) -> None:
+        """Take the new readings, and plan only if they change what to do.
+
+        The sensors change far more often than the house, so a plan followed
+        now waits for the timer. Without one (paused, or waiting for
+        readings), the heat pump is told the real outdoor temperature, which
+        should follow the sensor. Readings running out, and a room turning
+        too cold or warm again, plan at once too (see
+        PlanningService.take_readings).
+        """
+        async with self._regulation_lock:
+            if not self._started:
+                return
+            if self.planning.planned is None or self.planning.take_readings():
+                await self._regulate()
+            else:
+                await self._notify_subscribers()
+
     async def _handle_supply_change(
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
@@ -435,8 +453,9 @@ class TemperatureController:
     def _schedule_next_plan(self) -> None:
         """Plan again REPLAN_INTERVAL after this one.
 
-        A steady sensor sends no changes, but the plan moves on in time and the
-        estimator needs regular readings. Sensor changes plan sooner and push
+        The plan moves on in time and the estimator needs regular readings,
+        whether the sensors change or not. Settings, and the sensor changes
+        that change what to do (see _sensors_changed), plan sooner and push
         this back.
         """
         self._stop("timer")

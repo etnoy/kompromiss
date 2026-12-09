@@ -604,7 +604,8 @@ async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
 
 
 async def test_replans_within_a_step_move_no_faster_than_the_ramp_limit():
-    """Every sensor change makes a plan, but the heat pump must not feel that."""
+    """Plans sooner than a step apart, as settings changes make, move the heat
+    pump no faster than the ramp limit."""
     clock = Clock()
     # A cold house, so each plan wants to move as far as it may.
     entities = FakeEntities(outdoor=-2.0, indoor=18.0)
@@ -676,6 +677,37 @@ async def test_a_room_below_the_lowest_allowed_for_half_an_hour_gets_heat_back()
         False,
         True,
     ]
+
+
+async def test_readings_say_when_they_change_what_to_do():
+    clock = Clock()
+    rooms = ["sensor.living", "sensor.bed", "sensor.laundry"]
+    entities = FakeEntities(outdoor=2.0, living=21.0, bed=21.0, laundry=21.0)
+    service = _service(
+        entities,
+        indoor=rooms,
+        clock=clock,
+        **{const.MINIMUM_INDOOR_TEMPERATURE: 20.0},
+    )
+    await service.async_plan()
+
+    # A new reading alone changes nothing the plan depends on.
+    entities.values["sensor.living"] = 21.2
+    assert not service.take_readings()
+    assert service.state.indoor_temperature == 21.0
+
+    # A room below the lowest allowed counts once it has stayed there.
+    entities.values["sensor.laundry"] = 19.6
+    assert not service.take_readings()
+    clock.now += 30 * 60
+    assert service.take_readings()
+    assert service.state.cold_rooms == ("sensor.laundry",)
+
+    # So do readings that run out.
+    entities.values["sensor.outdoor"] = None
+    clock.now += const.SENSOR_GRACE_PERIOD + 1
+    assert service.take_readings()
+    assert not service.state.is_valid()
 
 
 def test_indoor_sensors_without_a_reading_are_listed():

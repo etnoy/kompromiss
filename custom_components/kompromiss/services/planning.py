@@ -538,8 +538,14 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state.supply_status = status
         return status
 
-    async def _async_try_plan(self) -> bool:
-        """Run the regulator; return whether it made a plan."""
+    def take_readings(self) -> bool:
+        """Read the outdoor and indoor sensors without planning.
+
+        Returns whether that changes what to do: the readings ran out, or
+        came back, or the rooms that are too cold changed, which changes how
+        far the plan may hold back.
+        """
+        before = (self._state.is_valid(), self._state.cold_rooms)
         self._state.actual_outdoor_temperature = self._outdoor()
         self._indoor_readings = {
             entity_id: self._entities.value(entity_id)
@@ -553,6 +559,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._clock(), self._indoor_readings, self._minimum_indoor
         )
         self._state.cold_rooms = self._cold_rooms.rooms
+        return (self._state.is_valid(), self._state.cold_rooms) != before
+
+    async def _async_try_plan(self) -> bool:
+        """Run the regulator; return whether it made a plan."""
+        self.take_readings()
         self._state.paused = not self._enabled
         if not self._state.is_valid():
             _LOGGER.debug("Readings are missing, skipping the plan")
