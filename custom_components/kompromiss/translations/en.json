@@ -53,7 +53,7 @@
           "floor_heating": "Floor heating"
         },
         "data_description": {
-          "savings": "0 keeps the target whatever electricity costs; 100 uses the whole comfort band to move heat to cheaper hours.",
+          "savings": "0 keeps the target whatever electricity costs; 100 uses the whole comfort band to move heat to cheaper hours. Prices count only as far as the plan has earned authority.",
           "floor_heating": "On when the heat warms a concrete slab, off for radiators. The house model starts from what is typical for each and learns the rest."
         }
       },

@@ -53,6 +53,7 @@ function snapshot(entryId: string) {
       supply_curve: { slope: -0.7, intercept: 35, source: "settings" },
       trust: 0,
       authority: 6,
+      price_share: 0,
       probing: false,
       filter: { emitter: 30, disturbance: 0 },
       fit: null,

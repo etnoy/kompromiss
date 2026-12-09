@@ -18,14 +18,17 @@ learned or follows from the comfort settings and one slider:
 - The trade-off: `savings`, from 0 (comfort only) to 100 (save whatever the
   comfort band allows). Cost counts as a share of what the comfort plan's
   electricity would cost, comfort as the mean squared distance from the
-  target, so the slider means the same in every house and currency.
+  target, so the slider means the same in every house and currency. Prices
+  count only as far as the plan has earned trust (see below): the weight is
+  the slider's times trust, so a plan with no trust is the comfort plan and
+  the slider takes full effect at full trust.
 
 Prices are for electricity. A heat pump needs more electricity per kWh of
 heat at warmer supply water, about in proportion to the supply temperature
 (see efficiency.py), so the electricity is linearized around the comfort plan
 and the priced plan stays a convex quadratic program; a second solve
 linearizes again around the first priced plan. Electricity counts at its price
-less half the mean price (MEAN_SHARE), so most of what the plan saves comes
+less half the mean price (MEAN_SHARE, weights.py), so most of what the plan saves comes
 from moving heat to cheap hours rather than from a colder house.
 
 Between fits, the supply sensor keeps the curve honest: the plan adds the
@@ -42,10 +45,13 @@ How far the plan may move u from the real outdoor temperature grows with how
 well its forecasts have done (`trust`, see learning.py): 6 °C while the
 house is being learned, enough to move heat between hours, and the full range
 once the forecasts six hours ahead miss by no more than a quarter of the way
-from the target to the lowest allowed indoor temperature. While trust is low
-and the history holds too little variation to learn from, the plan is pulled
-towards a slow square wave around the outdoor temperature: small steps held
-for hours, which move the house little but show the fit what it needs.
+from the target to the lowest allowed indoor temperature. Trust scales the
+weight on prices too: with little authority the plan cannot move heat between
+hours, and a bill that still counted would leave it one thing to save on, a
+colder house. While trust is low and the history holds too little variation to
+learn from, the plan is pulled towards a slow square wave around the outdoor
+temperature: small steps held for hours, which move the house little but show
+the fit what it needs.
 
 The highest simulated temperature keeps the heat pump out of its summer mode.
 Once the real outdoor temperature is above it, there is no fake temperature
@@ -103,6 +109,14 @@ from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
 from .identify import SupplyCurve, better_than_prior
 from .kalman import HouseFilter
 from .planner import Planners, PlannerSettings
+from .weights import (
+    DEFAULT_MARGIN,
+    HIGHEST_MARGIN,
+    MARGIN_BAND_SHARE,
+    MEAN_SHARE,
+    authority,
+    price_weight,
+)
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -115,58 +129,17 @@ IDLE_TOLERANCE: Final = 0.2
 PROBE_WEIGHT: Final = 0.2
 PROBE_AMPLITUDE: Final = 3.0
 PROBE_PERIOD_HOURS: Final = 6.0
-# How far u may move from the real outdoor temperature with no trust, and
-# with almost full trust, in °C. Full trust lifts the limit. Trust can stay
-# near 0 for weeks, so the start alone must be enough to move heat between
-# hours; the comfort band, not the authority, keeps the rooms warm meanwhile.
-LOWEST_AUTHORITY: Final = 6.0
-HIGHEST_AUTHORITY: Final = 30.0
-# How far above the lowest allowed temperature the plan keeps the room, in K:
-# before its forecasts have been judged, and at most. The margin also takes
-# no more than this share of the distance from the lowest allowed to the
-# target, so a bad week cannot squeeze the band shut.
-DEFAULT_MARGIN: Final = 0.2
-HIGHEST_MARGIN: Final = 0.5
-MARGIN_BAND_SHARE: Final = 0.5
 # The heat that counts as 100 %: what holds the target with at least this
 # difference to the outdoors, in K, so a mild day does not divide by zero.
 REFERENCE_DIFFERENCE: Final = 5.0
 # Priced solves: around the comfort plan, then around the first priced plan.
 PRICED_PASSES: Final = 2
-# The share of the mean price taken off every price. At 1 only price
-# differences would count: the plan would heat as much as comfort allows in
-# every cheap hour, needed or not. At 0 the whole bill counts, and saving
-# comes as much from a colder house as from cheaper hours. Halfway, most of
-# the saving comes from moving heat to cheap hours.
-MEAN_SHARE: Final = 0.5
 # How slowly the curve correction follows the supply sensor, in hours, and
 # the most it may shift the curve, in °C. Water this much warmer than the
 # emitter shows the heat pump heats.
 CURVE_CORRECTION_HOURS: Final = 3.0
 CURVE_CORRECTION_LIMIT: Final = 15.0
 CURVE_CORRECTION_MARGIN: Final = 2.0
-
-
-def cost_weight(savings: float) -> float:
-    """K² of mean squared distance from the target per whole comfort bill.
-
-    0 at 0 % (prices do not count), then from 0.3 just above it through 3 at
-    50 % (saving a tenth of the bill is worth about 0.5 K off the target for
-    the whole plan) to 30 at 100 %, where the plan uses the comfort band
-    freely. On a typical day of Nordic prices the plans save about 1, 8 and
-    30 % of the bill at the three.
-    """
-    if savings <= 0:
-        return 0.0
-    return 0.3 * 10 ** (2 * min(savings, 100.0) / 100)
-
-
-def authority(trust: float) -> float:
-    """How far u may move from the real outdoor temperature, in °C."""
-    if trust >= 1:
-        return math.inf
-    trust = max(trust, 0.0)
-    return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** trust
 
 
 class MPCParameters:
@@ -361,6 +334,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         p = self._parameters
         band = float(p.target_temperature) - float(p.minimum_indoor_temperature)
         return min(self._margin, HIGHEST_MARGIN, max(band, 0.0) * MARGIN_BAND_SHARE)
+
+    @property
+    def price_share(self) -> float:
+        """The share of the slider's weight on prices the plan uses, 0 to 1:
+        the trust, which is full with the learning gate off."""
+        return self.trust
 
     @property
     def probing(self) -> bool:
@@ -661,6 +640,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "trust": self.trust,
             "authority": None if math.isinf(self.authority) else self.authority,
             "margin": self.margin,
+            # How much of the savings slider's weight on prices trust lets
+            # count; at 0 the plan is the comfort plan.
+            "price_share": self.price_share,
             "probing": self.probing,
             "gate": bool(self._parameters.learning_gate),
             "filter": {
@@ -768,8 +750,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         result: dict[str, Any] = {"savings": None}
         supply = self._supply(sends_real, real_supply, comfort, comfort_idle)
         heat = self._flow(model, supply, comfort_states)
-        if prices is not None and float(prices.mean()) > 0:
-            weight = cost_weight(float(self._parameters.savings))
+        weight = price_weight(float(self._parameters.savings), self.price_share)
+        # Without a weight on prices the plan is the comfort plan: it follows
+        # no prices and claims no savings.
+        if prices is not None and float(prices.mean()) > 0 and weight > 0:
             efficiency = electricity_per_heat(supply)
             mean_price = float(prices.mean())
             hours = self.time_step / 3600

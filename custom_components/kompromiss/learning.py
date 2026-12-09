@@ -12,7 +12,7 @@ Two things run on timers, off the event loop where they are heavy:
   that margin on average still keeps the house comfortable, so that earns
   full trust; missing by half the margin earns none. Trust sets how far the
   plan may move the heat pump from the real outdoor temperature (see
-  mpc.authority). It is the larger of two: the plans' own forecasts over the
+  weights.authority). It is the larger of two: the plans' own forecasts over the
   last week, and the forecasts of the fit in use when replayed over the
   history, counted fully with high confidence and half with medium. The
   second lets a good fit act at once, instead of waiting a week for forecasts
@@ -52,7 +52,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .regulator.house import prior
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
-from .regulator.mpc import DEFAULT_MARGIN
+from .regulator.weights import DEFAULT_MARGIN
 from .services.planning import PlanningService
 
 _LOGGER: Final = logging.getLogger(__name__)

@@ -19,11 +19,8 @@ from custom_components.kompromiss.learning import (
     recent_cap,
     trust_from,
 )
-from custom_components.kompromiss.regulator.mpc import (
-    DEFAULT_MARGIN,
-    MPCRegulator,
-    authority,
-)
+from custom_components.kompromiss.regulator.mpc import MPCRegulator
+from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
 
 START = 1_800_000_000.0
 

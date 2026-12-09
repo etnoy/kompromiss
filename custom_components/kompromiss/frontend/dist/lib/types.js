@@ -193,6 +193,9 @@ export const Learning = Schema.Struct({
   // How far the plan may move from the real outdoor temperature, in °C;
   // null when unlimited.
   authority: NullableNumber,
+  // How much of the savings slider's weight on prices trust lets count, 0
+  // to 1; at 0 the plan aims for comfort alone.
+  price_share: Schema.Number,
   // Whether the plan adds a slow square wave so the fit has data.
   probing: Schema.Boolean,
   filter: Schema.Struct({

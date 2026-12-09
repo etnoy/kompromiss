@@ -53,7 +53,7 @@
           "floor_heating": "Golvvärme"
         },
         "data_description": {
-          "savings": "0 håller måltemperaturen vad elen än kostar; 100 använder hela komfortintervallet för att flytta värme till billigare timmar.",
+          "savings": "0 håller måltemperaturen vad elen än kostar; 100 använder hela komfortintervallet för att flytta värme till billigare timmar. Priserna räknas bara så långt planen har förtjänat inflytande.",
           "floor_heating": "På när värmen går till en betongplatta, av för radiatorer. Husmodellen börjar från vad som är typiskt för vardera och lär sig resten."
         }
       },

@@ -13601,7 +13601,7 @@ function ForecastView($$anchor, $$props) {
   var fragment_3 = root_84();
   var node_2 = first_child(fragment_3);
   {
-    var consequent_15 = ($$anchor2) => {
+    var consequent_16 = ($$anchor2) => {
       var fragment_4 = root_74();
       var section = first_child(fragment_4);
       var p = child(section);
@@ -13865,12 +13865,28 @@ function ForecastView($$anchor, $$props) {
           );
           append($$anchor3, p_6);
         };
+        var consequent_12 = ($$anchor3) => {
+          var p_7 = root_37();
+          var text_26 = only_child(p_7, true);
+          template_effect(
+            ($0) => set_text(text_26, $0),
+            [() => $$props.t("prices_wait_for_trust")],
+          );
+          append($$anchor3, p_7);
+        };
+        var d = user_derived(
+          () =>
+            $$props.snapshot.price.enabled &&
+            $$props.snapshot.learning.price_share === 0 &&
+            Number($$props.snapshot.settings.savings) > 0,
+        );
         if_block(node_14, ($$render) => {
           if (
             $$props.snapshot.price.enabled &&
             $$props.snapshot.price.followed === false
           )
             $$render(consequent_11);
+          else if (get(d)) $$render(consequent_12, 1);
         });
       }
       var node_15 = sibling(node_14, 2);
@@ -13879,7 +13895,7 @@ function ForecastView($$anchor, $$props) {
           var div_8 = root_55();
           var div_9 = child(div_8);
           var span_2 = child(div_9);
-          var text_26 = only_child(span_2, true);
+          var text_27 = only_child(span_2, true);
           var div_10 = sibling(span_2, 2);
           each(
             div_10,
@@ -13888,7 +13904,7 @@ function ForecastView($$anchor, $$props) {
             (hours) => hours,
             ($$anchor4, hours) => {
               var button = root_45();
-              var text_27 = only_child(button, true);
+              var text_28 = only_child(button, true);
               template_effect(
                 ($02) => {
                   set_attribute2(
@@ -13896,7 +13912,7 @@ function ForecastView($$anchor, $$props) {
                     "aria-pressed",
                     get(pastHours) === hours,
                   );
-                  set_text(text_27, $02);
+                  set_text(text_28, $02);
                 },
                 [
                   () =>
@@ -13913,7 +13929,7 @@ function ForecastView($$anchor, $$props) {
           reset(div_9);
           var div_11 = sibling(div_9, 2);
           var span_3 = child(div_11);
-          var text_28 = only_child(span_3, true);
+          var text_29 = only_child(span_3, true);
           var div_12 = sibling(span_3, 2);
           each(
             div_12,
@@ -13922,11 +13938,11 @@ function ForecastView($$anchor, $$props) {
             (hours) => hours,
             ($$anchor4, hours) => {
               var button_1 = root_45();
-              var text_29 = only_child(button_1, true);
+              var text_30 = only_child(button_1, true);
               template_effect(
                 ($02) => {
                   set_attribute2(button_1, "aria-pressed", get(lead) === hours);
-                  set_text(text_29, $02);
+                  set_text(text_30, $02);
                 },
                 [() => $$props.t("history_hours", { hours })],
               );
@@ -13936,15 +13952,15 @@ function ForecastView($$anchor, $$props) {
           );
           reset(div_12);
           var span_4 = sibling(div_12, 2);
-          var text_30 = only_child(span_4, true);
+          var text_31 = only_child(span_4, true);
           reset(div_11);
           reset(div_8);
           template_effect(
             ($02, $12, $22, $32) => {
-              set_text(text_26, $02);
-              set_text(text_28, $12);
+              set_text(text_27, $02);
+              set_text(text_29, $12);
               set_attribute2(div_12, "aria-label", $22);
-              set_text(text_30, $32);
+              set_text(text_31, $32);
             },
             [
               () => $$props.t("history_past"),
@@ -13959,27 +13975,27 @@ function ForecastView($$anchor, $$props) {
           var fragment_7 = comment();
           var node_16 = first_child(fragment_7);
           {
-            var consequent_12 = ($$anchor4) => {
-              var p_7 = root_37();
-              var text_31 = only_child(p_7, true);
+            var consequent_13 = ($$anchor4) => {
+              var p_8 = root_37();
+              var text_32 = only_child(p_8, true);
               template_effect(
-                ($02) => set_text(text_31, $02),
+                ($02) => set_text(text_32, $02),
                 [
                   () =>
                     $$props.t("history_failed", { error: get(historyError) }),
                 ],
               );
-              append($$anchor4, p_7);
-            };
-            var consequent_13 = ($$anchor4) => {
-              var p_8 = root_65();
-              var text_32 = only_child(p_8, true);
-              template_effect(() => set_text(text_32, get(accuracyText)));
               append($$anchor4, p_8);
             };
+            var consequent_14 = ($$anchor4) => {
+              var p_9 = root_65();
+              var text_33 = only_child(p_9, true);
+              template_effect(() => set_text(text_33, get(accuracyText)));
+              append($$anchor4, p_9);
+            };
             if_block(node_16, ($$render) => {
-              if (get(historyError)) $$render(consequent_12);
-              else if (get(accuracyText)) $$render(consequent_13, 1);
+              if (get(historyError)) $$render(consequent_13);
+              else if (get(accuracyText)) $$render(consequent_14, 1);
             });
           }
           append($$anchor3, fragment_7);
@@ -14058,7 +14074,7 @@ function ForecastView($$anchor, $$props) {
       }
       var node_17 = sibling(node_15, 2);
       {
-        var consequent_14 = ($$anchor3) => {
+        var consequent_15 = ($$anchor3) => {
           {
             let $0 = user_derived(() =>
               Number.isFinite(get(minimum)) ? get(minimum) : null,
@@ -14093,7 +14109,7 @@ function ForecastView($$anchor, $$props) {
             $$props.snapshot.indoor_sensors.length > 1 &&
             get(now).indoor !== null
           )
-            $$render(consequent_14);
+            $$render(consequent_15);
         });
       }
       var node_18 = sibling(node_17, 2);
@@ -14159,7 +14175,7 @@ function ForecastView($$anchor, $$props) {
       });
     };
     if_block(node_2, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_15);
+      if (get(hasPlan)) $$render(consequent_16);
       else $$render(alternate_2, -1);
     });
   }
@@ -24772,6 +24788,8 @@ var en_default = {
     "The supply water is {measured}, colder than the {expected} the heat curve gives. Defrosting, at its limit or in summer mode.",
   prices_missing_plan:
     "No electricity prices, so the plan aims for comfort until they return.",
+  prices_wait_for_trust:
+    "Prices count once Kompromiss trusts its plan; until then it aims for comfort.",
   chart_label: "Plan for the next {hours} hours",
   chart_hint: "Use the arrow keys to read values.",
   panel_indoor: "Indoor temperature",
@@ -24974,7 +24992,7 @@ var en_default = {
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
   savings_help:
-    "Towards savings, the house may drift within the allowed range to heat when electricity is cheap.",
+    "Towards savings, the house may drift within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan.",
   savings_low: "Comfort",
   savings_high: "Savings",
   learning_gate: "Grow into control",
@@ -25142,6 +25160,8 @@ var sv_default = {
     "Framledningen \xE4r {measured}, kallare \xE4n de {expected} som v\xE4rmekurvan ger. Avfrostning, max eller sommarl\xE4ge.",
   prices_missing_plan:
     "Inga elpriser, s\xE5 planen siktar p\xE5 komfort tills de \xE4r tillbaka.",
+  prices_wait_for_trust:
+    "Priserna r\xE4knas n\xE4r Kompromiss litar p\xE5 sin plan; tills dess siktar den p\xE5 komfort.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
   chart_hint: "Anv\xE4nd piltangenterna f\xF6r att l\xE4sa v\xE4rden.",
   panel_indoor: "Innetemperatur",
@@ -25347,7 +25367,7 @@ var sv_default = {
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",
   savings_help:
-    "Mot besparing f\xE5r huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig.",
+    "Mot besparing f\xE5r huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss litar p\xE5 sin plan.",
   savings_low: "Komfort",
   savings_high: "Besparing",
   learning_gate: "V\xE4x in i styrningen",
@@ -32618,6 +32638,9 @@ var Learning = Struct({
   // How far the plan may move from the real outdoor temperature, in °C;
   // null when unlimited.
   authority: NullableNumber,
+  // How much of the savings slider's weight on prices trust lets count, 0
+  // to 1; at 0 the plan aims for comfort alone.
+  price_share: Number5,
   // Whether the plan adds a slow square wave so the fit has data.
   probing: Boolean3,
   filter: Struct({
