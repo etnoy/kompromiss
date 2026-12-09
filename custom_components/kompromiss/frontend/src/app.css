@@ -1911,3 +1911,42 @@ nav button[aria-current="page"]:not(:disabled):hover,
   color: var(--text-color-kumo-subtle);
   font-size: 0.8125rem;
 }
+
+/* Asks before forgetting what was learned. A native dialog sits in the top
+   layer above Home Assistant, and still inherits the panel's tokens. */
+.kmp-confirm {
+  box-sizing: border-box;
+  inline-size: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  color: var(--text-color-kumo-default);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.25);
+}
+
+.kmp-confirm::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.kmp-confirm h4 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.kmp-confirm p {
+  margin: 0;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.kmp-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}

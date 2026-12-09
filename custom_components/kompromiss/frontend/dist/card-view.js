@@ -14725,6 +14725,11 @@ var en_default = {
   learned_forecasts_left: "{have} of {need}, about {left} h left.",
   learned_skill_left: "{have} % better so far. {need} % earns full trust.",
   learned_skill_waiting: "Not checked yet.",
+  learned_clear_title: "Forget what was learned?",
+  learned_clear_text:
+    "Kompromiss drops the fitted house model and supply curve and plans from a typical house. The history stays, and the next fit learns from it again.",
+  learned_clear_confirm: "Forget",
+  cancel: "Cancel",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -15096,6 +15101,11 @@ var sv_default = {
   learned_skill_left:
     "{have} % b\xE4ttre hittills. {need} % ger fullt f\xF6rtroende.",
   learned_skill_waiting: "Inte kontrollerat \xE4n.",
+  learned_clear_title: "Gl\xF6mma det inl\xE4rda?",
+  learned_clear_text:
+    "Kompromiss sl\xE4pper den anpassade husmodellen och framledningskurvan och planerar utifr\xE5n ett typiskt hus. Historiken finns kvar, och n\xE4sta anpassning l\xE4r sig av den igen.",
+  learned_clear_confirm: "Gl\xF6m",
+  cancel: "Avbryt",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

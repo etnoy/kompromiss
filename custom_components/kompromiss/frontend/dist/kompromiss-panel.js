@@ -10819,6 +10819,7 @@ function ForecastChart($$anchor, $$props) {
   const SHORT = 80;
   let width = state(720);
   let hovered = state(null);
+  let hoveredTime = state(null);
   let pointerX = state(0);
   const plotWidth = user_derived(() =>
     Math.max(get(width) - GUTTER - RIGHT, 120),
@@ -11015,6 +11016,23 @@ function ForecastChart($$anchor, $$props) {
   const selectedChange = user_derived(() =>
     adjustment(get(selected)?.offset ?? null),
   );
+  function pastAt(items, stepValue) {
+    if (get(hoveredTime) === null) {
+      return stepValue;
+    }
+    const found = segmentAt(items, get(hoveredTime));
+    return found === void 0 ? stepValue : found.value;
+  }
+  const selectedSupply = user_derived(() =>
+    get(selected)?.past
+      ? pastAt(get(measuredSupply), get(selected).supply_measured)
+      : null,
+  );
+  const selectedSetpoint = user_derived(() =>
+    get(selected)?.past
+      ? pastAt(get(setpointSupply), get(selected).supply_setpoint)
+      : null,
+  );
   const selectedPrice = user_derived(() => {
     if (!get(selected)) {
       return;
@@ -11073,6 +11091,7 @@ function ForecastChart($$anchor, $$props) {
       (step) => Date.parse(step.start) <= time && time < Date.parse(step.end),
     );
     set(hovered, index2 === -1 ? null : index2, true);
+    set(hoveredTime, index2 === -1 ? null : time, true);
     set(pointerX, local);
   }
   function keys(event2) {
@@ -11106,6 +11125,7 @@ function ForecastChart($$anchor, $$props) {
     }
     event2.preventDefault();
     set(hovered, next2, true);
+    set(hoveredTime, null);
     set(
       pointerX,
       get(x)(Date.parse(get(steps)[get(hovered)]?.start ?? "")) + 20,
@@ -11114,7 +11134,9 @@ function ForecastChart($$anchor, $$props) {
   const crosshair = user_derived(() =>
     get(selected)
       ? get(x)(
-          (Date.parse(get(selected).start) + Date.parse(get(selected).end)) / 2,
+          get(hoveredTime) ??
+            (Date.parse(get(selected).start) + Date.parse(get(selected).end)) /
+              2,
         )
       : null,
   );
@@ -11144,12 +11166,12 @@ function ForecastChart($$anchor, $$props) {
         `${$$props.t("series_told")} ${formatTemperature(get(selected).simulated_outdoor, $$props.locale)}`,
         ...(get(hasMeasuredSupply)
           ? [
-              `${$$props.t("series_supply_measured")} ${formatTemperature(get(selected).supply_measured, $$props.locale)}`,
+              `${$$props.t("series_supply_measured")} ${formatTemperature(get(selectedSupply), $$props.locale)}`,
             ]
           : []),
         ...(get(hasSetpoint)
           ? [
-              `${$$props.t("series_heat_pump_setpoint")} ${formatTemperature(get(selected).supply_setpoint, $$props.locale)}`,
+              `${$$props.t("series_heat_pump_setpoint")} ${formatTemperature(get(selectedSetpoint), $$props.locale)}`,
             ]
           : []),
         `${$$props.t("series_heat_estimated")} ${formatHeat(get(selected).heat, $$props.locale)}`,
@@ -11898,19 +11920,14 @@ function ForecastChart($$anchor, $$props) {
                   set_text(text_44, $1);
                 },
                 [
-                  () =>
-                    formatTemperature(
-                      get(selected).supply_measured,
-                      $$props.locale,
-                    ),
+                  () => formatTemperature(get(selectedSupply), $$props.locale),
                   () => $$props.t("series_supply_measured"),
                 ],
               );
               append($$anchor4, fragment_9);
             };
             if_block(node_41, ($$render) => {
-              if (get(selected).supply_measured !== null)
-                $$render(consequent_17);
+              if (get(selectedSupply) !== null) $$render(consequent_17);
             });
           }
           var node_42 = sibling(node_41, 2);
@@ -11931,18 +11948,14 @@ function ForecastChart($$anchor, $$props) {
                 },
                 [
                   () =>
-                    formatTemperature(
-                      get(selected).supply_setpoint,
-                      $$props.locale,
-                    ),
+                    formatTemperature(get(selectedSetpoint), $$props.locale),
                   () => $$props.t("series_heat_pump_setpoint"),
                 ],
               );
               append($$anchor4, fragment_10);
             };
             if_block(node_42, ($$render) => {
-              if (get(selected).supply_setpoint !== null)
-                $$render(consequent_18);
+              if (get(selectedSetpoint) !== null) $$render(consequent_18);
             });
           }
           var node_43 = sibling(node_42, 2);
@@ -16285,12 +16298,14 @@ var root_39 = from_html(
 var root_47 = from_html(`<ol class="kmp-learning-steps"></ol>`);
 var root_57 = from_html(`<p class="error" role="alert"> </p>`);
 var root_66 = from_html(
-  `<div class="kmp-learned wide"><h3> </h3> <p> </p> <p> </p> <p role="status"> </p> <!> <!> <!></div>`,
+  `<div class="kmp-learned wide"><h3> </h3> <p> </p> <p> </p> <p role="status"> </p> <!> <!> <dialog class="kmp-confirm" role="alertdialog"><h4> </h4> <p> </p> <div class="kmp-confirm-actions"><!> <!></div></dialog> <!></div>`,
 );
 function LearnedModel($$anchor, $$props) {
+  const uid2 = props_id();
   push($$props, true);
   let clearing = state(false);
   let error = state(null);
+  let confirmation = state(void 0);
   const model = user_derived(() => $$props.learning.model);
   const progress = user_derived(() => $$props.learning.progress);
   const steps = user_derived(() => learningSteps($$props.learning));
@@ -16366,6 +16381,15 @@ function LearnedModel($$anchor, $$props) {
               need: percent(get(progress).skill_needed),
             });
       }
+    }
+  }
+  function confirmed() {
+    get(confirmation)?.close();
+    void clear2();
+  }
+  function backdrop(event2) {
+    if (event2.target === get(confirmation)) {
+      get(confirmation).close();
     }
   }
   async function clear2() {
@@ -16496,7 +16520,7 @@ function LearnedModel($$anchor, $$props) {
     get disabled() {
       return get(clearing);
     },
-    onclick: () => void clear2(),
+    onclick: () => get(confirmation)?.showModal(),
     children: ($$anchor2, $$slotProps) => {
       next();
       var text_8 = text();
@@ -16508,21 +16532,66 @@ function LearnedModel($$anchor, $$props) {
     },
     $$slots: { default: true },
   });
-  var node_5 = sibling(node_4, 2);
+  var dialog = sibling(node_4, 2);
+  var h4 = child(dialog);
+  var text_9 = only_child(h4, true);
+  var p_5 = sibling(h4, 2);
+  var text_10 = only_child(p_5, true);
+  var div_2 = sibling(p_5, 2);
+  var node_5 = child(div_2);
+  Button(node_5, {
+    variant: "secondary",
+    type: "button",
+    onclick: () => get(confirmation)?.close(),
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text_11 = text();
+      template_effect(
+        ($0) => set_text(text_11, $0),
+        [() => $$props.t("cancel")],
+      );
+      append($$anchor2, text_11);
+    },
+    $$slots: { default: true },
+  });
+  var node_6 = sibling(node_5, 2);
+  Button(node_6, {
+    variant: "destructive",
+    type: "button",
+    onclick: confirmed,
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text_12 = text();
+      template_effect(
+        ($0) => set_text(text_12, $0),
+        [() => $$props.t("learned_clear_confirm")],
+      );
+      append($$anchor2, text_12);
+    },
+    $$slots: { default: true },
+  });
+  reset(div_2);
+  reset(dialog);
+  bind_this(
+    dialog,
+    ($$value) => set(confirmation, $$value),
+    () => get(confirmation),
+  );
+  var node_7 = sibling(dialog, 2);
   {
     var consequent_4 = ($$anchor2) => {
-      var p_5 = root_57();
-      var text_9 = only_child(p_5, true);
-      template_effect(() => set_text(text_9, get(error)));
-      append($$anchor2, p_5);
+      var p_6 = root_57();
+      var text_13 = only_child(p_6, true);
+      template_effect(() => set_text(text_13, get(error)));
+      append($$anchor2, p_6);
     };
-    if_block(node_5, ($$render) => {
+    if_block(node_7, ($$render) => {
       if (get(error)) $$render(consequent_4);
     });
   }
   reset(div);
   template_effect(
-    ($0, $1, $2, $3, $4, $5) => {
+    ($0, $1, $2, $3, $4, $5, $6, $7) => {
       set_text(text_1, $0);
       set_text(
         text_2,
@@ -16532,6 +16601,12 @@ function LearnedModel($$anchor, $$props) {
       );
       set_text(text_3, $4);
       set_text(text_4, $5);
+      set_attribute2(dialog, "aria-labelledby", `${uid2}-title`);
+      set_attribute2(dialog, "aria-describedby", `${uid2}-text`);
+      set_attribute2(h4, "id", `${uid2}-title`);
+      set_text(text_9, $6);
+      set_attribute2(p_5, "id", `${uid2}-text`);
+      set_text(text_10, $7);
     },
     [
       () => $$props.t("learned_model"),
@@ -16570,11 +16645,15 @@ function LearnedModel($$anchor, $$props) {
                 0,
               ),
             }),
+      () => $$props.t("learned_clear_title"),
+      () => $$props.t("learned_clear_text"),
     ],
   );
+  delegated("click", dialog, backdrop);
   append($$anchor, div);
   pop();
 }
+delegate(["click"]);
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
 function make(compare) {
@@ -24944,6 +25023,11 @@ var en_default = {
   learned_forecasts_left: "{have} of {need}, about {left} h left.",
   learned_skill_left: "{have} % better so far. {need} % earns full trust.",
   learned_skill_waiting: "Not checked yet.",
+  learned_clear_title: "Forget what was learned?",
+  learned_clear_text:
+    "Kompromiss drops the fitted house model and supply curve and plans from a typical house. The history stays, and the next fit learns from it again.",
+  learned_clear_confirm: "Forget",
+  cancel: "Cancel",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -25315,6 +25399,11 @@ var sv_default = {
   learned_skill_left:
     "{have} % b\xE4ttre hittills. {need} % ger fullt f\xF6rtroende.",
   learned_skill_waiting: "Inte kontrollerat \xE4n.",
+  learned_clear_title: "Gl\xF6mma det inl\xE4rda?",
+  learned_clear_text:
+    "Kompromiss sl\xE4pper den anpassade husmodellen och framledningskurvan och planerar utifr\xE5n ett typiskt hus. Historiken finns kvar, och n\xE4sta anpassning l\xE4r sig av den igen.",
+  learned_clear_confirm: "Gl\xF6m",
+  cancel: "Avbryt",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts
@@ -31187,6 +31276,43 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   margin-top: .25rem;
   font-size: .8125rem;
   display: block;
+}
+
+.kmp-confirm {
+  box-sizing: border-box;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-base);
+  inline-size: min(26rem, 100vw - 2rem);
+  color: var(--text-color-kumo-default);
+  border-radius: .75rem;
+  margin: auto;
+  padding: 1.5rem;
+  box-shadow: 0 20px 25px -5px #00000040;
+}
+
+.kmp-confirm::backdrop {
+  background: #00000080;
+}
+
+.kmp-confirm h4 {
+  margin: 0 0 .5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.kmp-confirm p {
+  color: var(--text-color-kumo-subtle);
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.kmp-confirm-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: 1.25rem;
+  display: flex;
 }
 
 @property --tw-rotate-x {

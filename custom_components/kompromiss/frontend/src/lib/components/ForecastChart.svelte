@@ -89,6 +89,9 @@
 
   let width = $state(720);
   let hovered = $state<number | null>(null);
+
+  // Where the pointer is, in time. Null when the arrow keys chose the step.
+  let hoveredTime = $state<number | null>(null);
   let pointerX = $state(0);
 
   const plotWidth = $derived(Math.max(width - GUTTER - RIGHT, 120));
@@ -328,6 +331,26 @@
 
   const selectedChange = $derived(adjustment(selected?.offset ?? null));
 
+  // A past line's value under the pointer: the recorded supply sensors have
+  // a value for each minute, the rest one for the whole step.
+  function pastAt(items: readonly Segment[], stepValue: number | null) {
+    if (hoveredTime === null) {
+      return stepValue;
+    }
+
+    const found = segmentAt(items, hoveredTime);
+
+    return found === undefined ? stepValue : found.value;
+  }
+
+  const selectedSupply = $derived(
+    selected?.past ? pastAt(measuredSupply, selected.supply_measured) : null,
+  );
+
+  const selectedSetpoint = $derived(
+    selected?.past ? pastAt(setpointSupply, selected.supply_setpoint) : null,
+  );
+
   const selectedPrice = $derived.by(() => {
     if (!selected) {
       return;
@@ -397,6 +420,7 @@
     );
 
     hovered = index === -1 ? null : index;
+    hoveredTime = index === -1 ? null : time;
     pointerX = local;
   }
 
@@ -441,12 +465,18 @@
 
     event.preventDefault();
     hovered = next;
+    hoveredTime = null;
     pointerX = x(Date.parse(steps[hovered]?.start ?? "")) + 20;
   }
 
+  // The cursor follows the pointer, or marks the middle of a step chosen
+  // with the arrow keys.
   const crosshair = $derived(
     selected
-      ? x((Date.parse(selected.start) + Date.parse(selected.end)) / 2)
+      ? x(
+          hoveredTime ??
+            (Date.parse(selected.start) + Date.parse(selected.end)) / 2,
+        )
       : null,
   );
 
@@ -481,12 +511,12 @@
         `${t("series_told")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
         ...(hasMeasuredSupply
           ? [
-              `${t("series_supply_measured")} ${formatTemperature(selected.supply_measured, locale)}`,
+              `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
             ]
           : []),
         ...(hasSetpoint
           ? [
-              `${t("series_heat_pump_setpoint")} ${formatTemperature(selected.supply_setpoint, locale)}`,
+              `${t("series_heat_pump_setpoint")} ${formatTemperature(selectedSetpoint, locale)}`,
             ]
           : []),
         `${t("series_heat_estimated")} ${formatHeat(selected.heat, locale)}`,
@@ -1021,15 +1051,15 @@
                 "step_outdoor_sensor",
               )}
             </dd>
-            {#if selected.supply_measured !== null}
-              <dt>{formatTemperature(selected.supply_measured, locale)}</dt>
+            {#if selectedSupply !== null}
+              <dt>{formatTemperature(selectedSupply, locale)}</dt>
               <dd>
                 <span class="kmp-key" style:color="var(--kmp-measured)"
                 ></span>{t("series_supply_measured")}
               </dd>
             {/if}
-            {#if selected.supply_setpoint !== null}
-              <dt>{formatTemperature(selected.supply_setpoint, locale)}</dt>
+            {#if selectedSetpoint !== null}
+              <dt>{formatTemperature(selectedSetpoint, locale)}</dt>
               <dd>
                 <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
                 ></span>{t("series_heat_pump_setpoint")}

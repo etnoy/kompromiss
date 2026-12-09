@@ -297,5 +297,9 @@
   "learned_fit_rejected": "The typical house still forecasts better. Next try at {time}.",
   "learned_forecasts_left": "{have} of {need}, about {left} h left.",
   "learned_skill_left": "{have} % better so far. {need} % earns full trust.",
-  "learned_skill_waiting": "Not checked yet."
+  "learned_skill_waiting": "Not checked yet.",
+  "learned_clear_title": "Forget what was learned?",
+  "learned_clear_text": "Kompromiss drops the fitted house model and supply curve and plans from a typical house. The history stays, and the next fit learns from it again.",
+  "learned_clear_confirm": "Forget",
+  "cancel": "Cancel"
 }

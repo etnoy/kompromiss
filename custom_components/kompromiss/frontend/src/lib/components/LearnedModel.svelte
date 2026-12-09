@@ -12,8 +12,8 @@
   import type { Learning } from "../types.js";
 
   // What Kompromiss has learned about the house, in words, what trust still
-  // waits for, and a button to start over. Clearing acts at once and is not
-  // part of the settings form's unsaved changes.
+  // waits for, and a button to start over. Clearing asks first, then acts at
+  // once and is not part of the settings form's unsaved changes.
   let {
     learning,
     session,
@@ -30,6 +30,9 @@
 
   let clearing = $state(false);
   let error = $state<string | null>(null);
+  let confirmation = $state<HTMLDialogElement>();
+
+  const uid = $props.id();
 
   const model = $derived(learning.model);
   const progress = $derived(learning.progress);
@@ -103,6 +106,18 @@
               need: percent(progress.skill_needed),
             });
       }
+    }
+  }
+
+  function confirmed() {
+    confirmation?.close();
+    void clear();
+  }
+
+  // A click on the backdrop lands on the dialog itself and cancels.
+  function backdrop(event: MouseEvent) {
+    if (event.target === confirmation) {
+      confirmation.close();
     }
   }
 
@@ -181,10 +196,35 @@
     type="button"
     loading={clearing}
     disabled={clearing}
-    onclick={() => void clear()}
+    onclick={() => confirmation?.showModal()}
   >
     {t("learned_clear")}
   </Button>
+  <!-- Native, so it opens above Home Assistant and keeps the panel's styles.
+       Cancel comes first and takes the focus. -->
+  <dialog
+    bind:this={confirmation}
+    class="kmp-confirm"
+    role="alertdialog"
+    aria-labelledby="{uid}-title"
+    aria-describedby="{uid}-text"
+    onclick={backdrop}
+  >
+    <h4 id="{uid}-title">{t("learned_clear_title")}</h4>
+    <p id="{uid}-text">{t("learned_clear_text")}</p>
+    <div class="kmp-confirm-actions">
+      <Button
+        variant="secondary"
+        type="button"
+        onclick={() => confirmation?.close()}
+      >
+        {t("cancel")}
+      </Button>
+      <Button variant="destructive" type="button" onclick={confirmed}>
+        {t("learned_clear_confirm")}
+      </Button>
+    </div>
+  </dialog>
   {#if error}
     <p class="error" role="alert">{error}</p>
   {/if}
