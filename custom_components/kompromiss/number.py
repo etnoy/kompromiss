@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from homeassistant.components.number import NumberEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -28,7 +27,6 @@ class NumberConfig:
     translation_key: str
     unit_of_measurement: str | None = None
     mode: str = "auto"
-    signal_on_change: str | None = None
 
 
 NUMBER_ENTITIES = [
@@ -73,8 +71,7 @@ async def async_setup_entry(
     device = ensure_device(hass, config_entry)
 
     numbers = [
-        KompromissNumber(hass, config_entry, device.id, config)
-        for config in NUMBER_ENTITIES
+        KompromissNumber(config_entry, device.id, config) for config in NUMBER_ENTITIES
     ]
     async_add_entities(numbers)
 
@@ -84,12 +81,10 @@ class KompromissNumber(NumberEntity):
 
     def __init__(
         self,
-        hass: HomeAssistant,
         config_entry: ConfigEntry,
         device_id: str,
         config: NumberConfig,
     ):
-        self._hass = hass
         self._config_entry = config_entry
         self._device_id = device_id
         self._config = config
@@ -140,9 +135,6 @@ class KompromissNumber(NumberEntity):
         controller = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
         if controller:
             await controller.update_parameters_from_options(new_options)
-
-        if self._config.signal_on_change:
-            async_dispatcher_send(self._hass, self._config.signal_on_change, value)
 
     @property
     def translation_key(self) -> str:
