@@ -120,6 +120,12 @@ def _trimmed_line(points: list[tuple[float, float]]):
 
     Hot water and defrosts put a few readings far from the curve, and a
     plain least squares line would tilt towards them.
+
+    The first line is that tilted one: a few hot water readings at 55 °C
+    lift it, so every ordinary reading sits below it by about the same
+    amount. Which readings are far off is therefore judged from the median
+    error, where the ordinary readings are, not from the line itself;
+    judged from the line, most of them would go and the hot water stay.
     """
     fitted = _line(points)
     if fitted is None:
@@ -127,9 +133,12 @@ def _trimmed_line(points: list[tuple[float, float]]):
     for _ in range(2):
         slope, intercept, _ = fitted
         errors = np.array([y - intercept - slope * x for x, y in points])
-        spread = float(np.median(np.abs(errors - np.median(errors)))) * 1.4826
+        middle = float(np.median(errors))
+        spread = float(np.median(np.abs(errors - middle))) * 1.4826
         limit = max(3.0 * spread, 1.0)
-        kept = [p for p, e in zip(points, errors, strict=True) if abs(e) <= limit]
+        kept = [
+            p for p, e in zip(points, errors, strict=True) if abs(e - middle) <= limit
+        ]
         if len(kept) < CURVE_ROWS or len(kept) == len(points):
             break
         points = kept
