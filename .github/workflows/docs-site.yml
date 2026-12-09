@@ -1,0 +1,81 @@
+name: Docs site
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "mise.toml"
+      - ".github/workflows/docs-site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mise.toml"
+      - ".github/workflows/docs-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The site needs only Node and pnpm from mise.toml.
+  MISE_DISABLE_TOOLS: python,uv
+
+jobs:
+  check:
+    name: Build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: node pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm run format
+      - name: Check types
+        run: pnpm run typecheck
+      - name: Build and validate the Cloudflare deployment
+        run: pnpm run deploy:dry-run
+
+  # Deploys once the repository has a CLOUDFLARE_ACCOUNT_ID variable and a
+  # CLOUDFLARE_API_TOKEN secret allowed to edit Workers.
+  deploy:
+    name: Deploy
+    needs: check
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: docs
+    concurrency:
+      group: docs-site-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history, so each page shows when it last changed.
+          fetch-depth: 0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: node pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy to Cloudflare Workers
+        run: pnpm run deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

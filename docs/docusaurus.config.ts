@@ -1,0 +1,93 @@
+import type { Config } from "@docusaurus/types";
+import type * as Preset from "@docusaurus/preset-classic";
+import type { PrismTheme } from "prism-react-renderer";
+
+// Where the site is served. Change it together with `domains` in
+// cloudflare.config.ts when the docs get a custom domain.
+const siteUrl =
+  process.env.DOCS_SITE_URL ?? "https://kompromiss-docs.workers.dev";
+
+// One dark code theme for both color modes, in the site's warm palette.
+const codeTheme: PrismTheme = {
+  plain: { color: "#f5f2ed", backgroundColor: "#2b2724" },
+  styles: [
+    {
+      types: ["comment", "prolog", "doctype", "cdata"],
+      style: { color: "#aaa198" },
+    },
+    { types: ["punctuation", "operator"], style: { color: "#d8d2cb" } },
+    {
+      types: ["property", "tag", "boolean", "number", "constant", "symbol"],
+      style: { color: "#ffab7a" },
+    },
+    {
+      types: ["selector", "attr-name", "string", "char", "builtin", "inserted"],
+      style: { color: "#f2cf86" },
+    },
+    {
+      types: ["atrule", "attr-value", "keyword"],
+      style: { color: "#ff8a5c" },
+    },
+    { types: ["function", "class-name"], style: { color: "#f6c28b" } },
+  ],
+};
+
+const config: Config = {
+  title: "Kompromiss",
+  tagline: "Heat pump planning for Home Assistant",
+  favicon: "img/icon-256.png",
+  url: siteUrl,
+  baseUrl: "/",
+  organizationName: "etnoy",
+  projectName: "kompromiss",
+  trailingSlash: false,
+  onBrokenLinks: "throw",
+  onBrokenAnchors: "throw",
+  markdown: { hooks: { onBrokenMarkdownLinks: "throw" } },
+  i18n: { defaultLocale: "en", locales: ["en"] },
+  presets: [
+    [
+      "@docusaurus/preset-classic",
+      {
+        docs: {
+          sidebarPath: "./sidebars.ts",
+          routeBasePath: "/",
+          showLastUpdateTime: true,
+          editUrl: "https://github.com/etnoy/kompromiss/tree/main/docs/",
+        },
+        blog: false,
+        theme: { customCss: "./src/css/custom.css" },
+      } satisfies Preset.Options,
+    ],
+  ],
+  themeConfig: {
+    image: "img/icon-256.png",
+    colorMode: {
+      defaultMode: "light",
+      disableSwitch: false,
+      respectPrefersColorScheme: true,
+    },
+    navbar: {
+      title: "Kompromiss",
+      logo: { alt: "", src: "img/icon.svg" },
+      items: [
+        {
+          href: "https://github.com/etnoy/kompromiss",
+          label: "GitHub",
+          position: "right",
+        },
+      ],
+    },
+    footer: {
+      copyright:
+        "Kompromiss is free software under the GNU Affero General Public License v3.0.",
+    },
+    prism: {
+      additionalLanguages: ["bash", "yaml"],
+      theme: codeTheme,
+      darkTheme: codeTheme,
+    },
+  } satisfies Preset.ThemeConfig,
+};
+
+export default config;
