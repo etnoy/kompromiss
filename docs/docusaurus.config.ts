@@ -1,4 +1,4 @@
-import type { Config } from "@docusaurus/types";
+import type { Config, LoadContext, Plugin } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import type { PrismTheme } from "prism-react-renderer";
 
@@ -32,6 +32,30 @@ const codeTheme: PrismTheme = {
   ],
 };
 
+// The site is an ES module package, so webpack would parse the generated
+// `.docusaurus/*.js` files as strict ESM and leave their
+// `require.resolveWeak` calls unresolved. Let webpack detect their format.
+function generatedFilesAsAutoModules({
+  generatedFilesDir,
+}: LoadContext): Plugin {
+  return {
+    name: "generated-files-as-auto-modules",
+    configureWebpack() {
+      return {
+        module: {
+          rules: [
+            {
+              test: /\.js$/,
+              include: generatedFilesDir,
+              type: "javascript/auto",
+            },
+          ],
+        },
+      };
+    },
+  };
+}
+
 const config: Config = {
   title: "Kompromiss",
   tagline: "Heat pump planning for Home Assistant",
@@ -45,6 +69,7 @@ const config: Config = {
   onBrokenAnchors: "throw",
   markdown: { hooks: { onBrokenMarkdownLinks: "throw" } },
   i18n: { defaultLocale: "en", locales: ["en"] },
+  plugins: [generatedFilesAsAutoModules],
   presets: [
     [
       "@docusaurus/preset-classic",
