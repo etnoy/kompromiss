@@ -28,7 +28,7 @@ heat at warmer supply water, about in proportion to the supply temperature
 (see efficiency.py), so the electricity is linearized around the comfort plan
 and the priced plan stays a convex quadratic program; a second solve
 linearizes again around the first priced plan. Electricity counts at its price
-less half the mean price (MEAN_SHARE), so most of what the plan saves comes
+less half the mean price (MEAN_SHARE, weights.py), so most of what the plan saves comes
 from moving heat to cheap hours rather than from a colder house.
 
 Between fits, the supply sensor keeps the curve honest: the plan adds the
@@ -109,6 +109,14 @@ from .house import EMITTER, ROOM, STATES, HouseModel, HouseParameters, prior
 from .identify import SupplyCurve, better_than_prior
 from .kalman import HouseFilter
 from .planner import Planners, PlannerSettings
+from .weights import (
+    DEFAULT_MARGIN,
+    HIGHEST_MARGIN,
+    MARGIN_BAND_SHARE,
+    MEAN_SHARE,
+    authority,
+    price_weight,
+)
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -121,68 +129,17 @@ IDLE_TOLERANCE: Final = 0.2
 PROBE_WEIGHT: Final = 0.2
 PROBE_AMPLITUDE: Final = 3.0
 PROBE_PERIOD_HOURS: Final = 6.0
-# How far u may move from the real outdoor temperature with no trust, and
-# with almost full trust, in °C. Full trust lifts the limit. Trust can stay
-# near 0 for weeks, so the start alone must be enough to move heat between
-# hours; the comfort band, not the authority, keeps the rooms warm meanwhile.
-LOWEST_AUTHORITY: Final = 6.0
-HIGHEST_AUTHORITY: Final = 30.0
-# How far above the lowest allowed temperature the plan keeps the room, in K:
-# before its forecasts have been judged, and at most. The margin also takes
-# no more than this share of the distance from the lowest allowed to the
-# target, so a bad week cannot squeeze the band shut.
-DEFAULT_MARGIN: Final = 0.2
-HIGHEST_MARGIN: Final = 0.5
-MARGIN_BAND_SHARE: Final = 0.5
 # The heat that counts as 100 %: what holds the target with at least this
 # difference to the outdoors, in K, so a mild day does not divide by zero.
 REFERENCE_DIFFERENCE: Final = 5.0
 # Priced solves: around the comfort plan, then around the first priced plan.
 PRICED_PASSES: Final = 2
-# The share of the mean price taken off every price. At 1 only price
-# differences would count: the plan would heat as much as comfort allows in
-# every cheap hour, needed or not. At 0 the whole bill counts, and saving
-# comes as much from a colder house as from cheaper hours. Halfway, most of
-# the saving comes from moving heat to cheap hours.
-MEAN_SHARE: Final = 0.5
 # How slowly the curve correction follows the supply sensor, in hours, and
 # the most it may shift the curve, in °C. Water this much warmer than the
 # emitter shows the heat pump heats.
 CURVE_CORRECTION_HOURS: Final = 3.0
 CURVE_CORRECTION_LIMIT: Final = 15.0
 CURVE_CORRECTION_MARGIN: Final = 2.0
-
-
-def cost_weight(savings: float) -> float:
-    """K² of mean squared distance from the target per whole comfort bill.
-
-    0 at 0 % (prices do not count), then from 0.3 just above it through 3 at
-    50 % (saving a tenth of the bill is worth about 0.5 K off the target for
-    the whole plan) to 30 at 100 %, where the plan uses the comfort band
-    freely. On a typical day of Nordic prices the plans save about 1, 8 and
-    30 % of the bill at the three.
-    """
-    if savings <= 0:
-        return 0.0
-    return 0.3 * 10 ** (2 * min(savings, 100.0) / 100)
-
-
-def price_weight(savings: float, trust: float) -> float:
-    """The weight prices get: cost_weight(savings) times trust.
-
-    Linear in trust. cost_weight grows tenfold every 50 % of the slider, so
-    half the trust weighs prices as the slider would 15 % nearer comfort: the
-    weight grows gently while the authority, geometric in trust, widens fast.
-    """
-    return cost_weight(savings) * min(max(trust, 0.0), 1.0)
-
-
-def authority(trust: float) -> float:
-    """How far u may move from the real outdoor temperature, in °C."""
-    if trust >= 1:
-        return math.inf
-    trust = max(trust, 0.0)
-    return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** trust
 
 
 class MPCParameters:

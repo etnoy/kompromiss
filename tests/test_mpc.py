@@ -12,11 +12,8 @@ from custom_components.kompromiss.regulator.house import (
     HouseParameters,
     prior,
 )
-from custom_components.kompromiss.regulator.mpc import (
-    MPCRegulator,
-    cost_weight,
-    price_weight,
-)
+from custom_components.kompromiss.regulator.mpc import MPCRegulator
+from custom_components.kompromiss.regulator.weights import cost_weight, price_weight
 from tests.simulated_house import HeatPump, SimulatedHouse
 
 TARGET = 21.0
