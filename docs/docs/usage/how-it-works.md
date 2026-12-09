@@ -1,0 +1,74 @@
+---
+title: How it works
+description: How Kompromiss plans, learns the house, earns control and handles prices and sensors.
+---
+
+# How it works
+
+Kompromiss makes a heat plan for the subsequent hours. It uses model predictive control to make the plan. Kompromiss sends the heat pump an outdoor temperature in place of the real one. This value is the sent temperature. When the sent temperature is colder, the heat pump makes more heat. When it is warmer, the heat pump makes less heat.
+
+## Comfort or savings
+
+A slider sets the balance between comfort and savings.
+
+- At comfort, the plan keeps the target temperature and ignores prices.
+- Toward savings, the indoor temperature can move around the target, in the allowed range. The house gets warmer before expensive hours and cooler during them, so the heat pump uses more electricity when the price is low.
+
+At all positions of the slider, the average indoor temperature stays at the target. Toward savings, only the changes around the target become larger.
+
+## How Kompromiss learns the house
+
+Kompromiss learns the house from its history. You do not enter thermal data. The model starts as a typical house with radiators or floor heating. Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. It uses the new model only if its forecast of the indoor temperature is better than the forecast of the typical house.
+
+Kompromiss also uses a Kalman filter on the indoor temperatures. The filter finds temperature changes that the model does not explain, for example from the sun, from persons or from an open window. Kompromiss keeps the data that it learned after a restart. To delete this data, use "Forget and start over" in Settings, House model.
+
+[The house model](../reference/model.md) gives the details of the model and how Kompromiss fits it.
+
+## How the plan gets more control
+
+At the start, the sent temperature can be a maximum of 6 °C from the real outdoor temperature. The range increases when the 6-hour forecasts are better than a forecast with no change. The range decreases again if the forecasts of the last day are not better. When Kompromiss has little data, it moves the sent temperature up and down by some degrees, for some hours at a time.
+
+The forecast view shows what Kompromiss waits for. Settings, House model shows each step and its progress. For a step that only needs time, it also shows the time that is left.
+
+To give the plan the full range immediately, turn off "Grow into control" in Settings, Planner.
+
+## Electricity prices
+
+Kompromiss uses electricity prices to make the plan. [Price sources](../install/requirements.md#price-sources) gives the sources and the formats.
+
+If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices. In the plan, heat at a high supply water temperature costs more. The reason is that the heat pump then makes less heat for each kWh.
+
+## Indoor sensors
+
+Kompromiss uses the median of one or more indoor sensors. With 3 or more sensors, one room cannot move the median. For example, a room with sun or a fire has no effect.
+
+`sensor.kompromiss_indoor_temperature` shows the median. Its `sensors` attribute shows the temperature of each sensor. Its `outliers` attribute shows each temperature that is more than 1.5 °C from the median.
+
+## The lowest allowed temperature
+
+Kompromiss keeps each room above the lowest allowed temperature. If a room stays below this limit for 30 minutes, Kompromiss stops the reduction of heat. The reduction starts again when each room is 0.3 °C above the limit. During this time, `binary_sensor.kompromiss_room_below_lowest_allowed` is on. Its `rooms` attribute shows the rooms.
+
+If an indoor sensor sends no value for 30 minutes, an issue shows in Repairs.
+
+## Supply water and the heat curve
+
+A supply water sensor is optional, but we recommend it. The model learns the real curve of the heat pump from this sensor. If the heat curve in Settings is incorrect, the house then does not get too hot. If the supply temperature is much higher than the target of the heat pump, Kompromiss knows that the heat pump makes hot water.
+
+The sent temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
+
+A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
+
+## The device
+
+Kompromiss sets a number entity, for example an Ohmigo Ohm on WiFi. It sets the entity after each plan and every 60 seconds, so the safety timer of the Ohmigo expires only if the values from Home Assistant stop.
+
+When Kompromiss has no plan, it sends the real outdoor temperature. It also sends the real outdoor temperature when Home Assistant stops.
+
+Kompromiss can also read the outdoor temperature that the heat pump reports. It gives a warning if this temperature is more than 1 °C from the sent temperature for 10 minutes.
+
+## When Kompromiss makes a plan
+
+The default time step is 15 minutes. Kompromiss makes a new plan at each step. When a sensor value changes between two steps, Kompromiss updates its values. It makes a new plan before the next step only if the change has an effect on the plan. These changes have an effect:
+
+- Sensor values become too old, or they come back.
+- A room becomes too cold or too warm again.

@@ -1,0 +1,33 @@
+---
+title: Requirements
+description: What Kompromiss needs before you install it.
+---
+
+# Requirements
+
+You must have these items:
+
+- Home Assistant 2026.1 or newer. [Compatibility](../reference/compatibility.md) gives the releases that CI tests.
+- [HACS](https://hacs.xyz/).
+- A device that replaces the outdoor sensor of the heat pump. The device must show in Home Assistant as a number entity. An example is the Ohmigo Ohm on WiFi.
+- One outdoor temperature sensor.
+- One or more indoor temperature sensors.
+- For a plan that uses prices: the official Nord Pool or Tibber integration, or a price sensor.
+
+## Optional sensors
+
+- A supply water sensor. We recommend this sensor. The model learns the real curve of the heat pump from it. If the heat curve in Kompromiss is incorrect, the house then does not get too hot.
+- A heating setpoint sensor. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
+- A sensor for the outdoor temperature that the heat pump reports. Kompromiss gives a warning if this temperature is more than 1 °C from the sent temperature for 10 minutes.
+
+## Price sources
+
+Kompromiss reads prices from these sources:
+
+- The official Nord Pool integration.
+- The official Tibber integration.
+- A sensor that has the prices for today and tomorrow in its attributes. Examples are Nordpool from HACS, Energi Data Service and ENTSO-e.
+
+The prices can be for each hour or for each quarter hour. They can be per kWh or per MWh, in all currencies.
+
+If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices.

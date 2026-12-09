@@ -1,0 +1,5 @@
+.docusaurus/
+.cloudflare/
+.wrangler/
+build/
+node_modules/

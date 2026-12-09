@@ -1,0 +1,55 @@
+---
+title: Dashboard
+description: Kompromiss entities, its dashboard card and an overview built from Home Assistant's own cards.
+---
+
+# Dashboard
+
+## Entities
+
+- `sensor.kompromiss_status` shows the status: Active, Planning only, Paused, Waiting, Not set up or Error. Planning only means that you did not select a device. The `reason` attribute gives the cause, for example `error_output_unavailable`. The `detail` attribute contains the error text, if there is one. The `note` attribute is `no_prices` when there are no prices.
+- `sensor.kompromiss_summary` gives the same data in one sentence, in English or Swedish.
+- `switch.kompromiss_enabled` pauses Kompromiss. When the switch is off, the heat pump gets the real outdoor temperature. The switch keeps its state after a restart.
+- `sensor.kompromiss_indoor_temperature` is the median of the indoor sensors. Refer to [Indoor sensors](how-it-works.md#indoor-sensors).
+- `binary_sensor.kompromiss_room_below_lowest_allowed` is on when a room is below the lowest allowed temperature for too long. Refer to [The lowest allowed temperature](how-it-works.md#the-lowest-allowed-temperature).
+
+## The Kompromiss card
+
+Kompromiss has its own card. Find it in the card picker, or add it in YAML:
+
+```yaml
+type: custom:kompromiss-card
+# Optional: the card's name, how many hours of the plan to show (1 to 48),
+# and how many hours before now to show (0 to 12).
+title: Kompromiss
+hours: 12
+history_hours: 3
+```
+
+The card shows these items:
+
+- the change to the heat
+- the outdoor temperature and the sent temperature
+- the indoor temperature and the target
+- small charts of the plan and the price
+
+The card reads data from `kompromiss/overview`. This is the only websocket command that users who are not admins can use. The command only reads data. It sends only data that the entities and the price source also show.
+
+After you install or update Kompromiss, refresh the browser one time.
+
+## A card from Home Assistant cards
+
+You can also make an overview from the cards of Home Assistant:
+
+```yaml
+type: vertical-stack
+cards:
+  - type: tile
+    entity: sensor.kompromiss_status
+    name: Kompromiss
+  - type: markdown
+    content: "{{ states('sensor.kompromiss_summary') }}"
+  - type: tile
+    entity: switch.kompromiss_enabled
+    name: Control the heat pump
+```

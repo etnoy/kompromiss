@@ -63,3 +63,29 @@ run = 'python scripts/ha_matrix.py test --lane "${usage_lane}"'
 description = "Move the twelve-month HA window to a new newest minor, e.g. mise run ha:roll 2027.1"
 usage = 'arg "<minor>"'
 run = 'python scripts/ha_matrix.py roll "${usage_minor}"'
+
+[tasks."docs:install"]
+description = "Install the docs site's Node dependencies"
+dir = "docs"
+run = "pnpm install --frozen-lockfile"
+
+[tasks."docs:dev"]
+description = "Start the docs site's dev server on http://localhost:3000"
+dir = "docs"
+depends = ["docs:install"]
+run = "pnpm start"
+
+[tasks."docs:build"]
+description = "Build the docs site into docs/build"
+dir = "docs"
+run = "pnpm run build"
+
+[tasks."docs:check"]
+description = "Check the docs site's formatting and types, build it and dry-run the deploy"
+dir = "docs"
+run = ["pnpm run format", "pnpm run typecheck", "pnpm run deploy:dry-run"]
+
+[tasks."docs:format"]
+description = "Format the docs site"
+dir = "docs"
+run = "pnpm run format:fix"
