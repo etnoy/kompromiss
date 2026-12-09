@@ -57,6 +57,31 @@ def test_the_supply_curve_is_read_from_the_supply_sensor():
     assert curve.intercept == pytest.approx(40.0, abs=1.5)
 
 
+def test_hot_water_readings_do_not_tilt_the_supply_curve():
+    # Three weeks of quarters on a known curve, the told swinging slowly
+    # between -10 and 8 °C, with one quarter in sixteen at 55 °C: a supply
+    # sensor before the diverter valve while the heat pump makes hot water.
+    rng = np.random.default_rng(7)
+    rows = []
+    for quarter in range(21 * 96):
+        told = -1.0 + 9.0 * np.sin(2 * np.pi * quarter / 288)
+        supply = 27.83 - 0.355 * told + float(rng.normal(0.0, 0.1))
+        if rng.random() < 1 / 16:
+            supply = 55.0
+        rows.append({"told": told, "supply": supply, "indoor": 21.0})
+    # The first two quarters have no history to show the told held steady.
+    hot = sum(row["supply"] == 55.0 for row in rows[2:])
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "measured"
+    assert curve.slope == pytest.approx(-0.355, abs=0.003)
+    assert curve.intercept == pytest.approx(27.83, abs=0.05)
+    assert curve.residual < 0.2
+    # Every ordinary reading kept, none of the hot water.
+    assert curve.count == len(rows) - 2 - hot
+
+
 def test_without_a_supply_sensor_the_setpoint_will_do():
     rows = _history(
         FLOOR,
