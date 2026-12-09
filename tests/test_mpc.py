@@ -309,6 +309,38 @@ async def test_more_savings_saves_more(savings):
     assert indoor.max() <= 22.0 + 0.02
 
 
+@pytest.mark.parametrize("savings", [50.0, 100.0])
+async def test_a_day_of_prices_keeps_the_average_at_the_target(savings):
+    """The slider buys swing around the target, not a colder house."""
+    day = [1.0] * 24 + [2.5] * 12 + [1.5] * 24 + [3.0] * 16 + [1.2] * 20
+    regulator = _priced(day, prediction_horizon=96, savings=savings)
+
+    _, indoor, heat = await _plan(regulator, TARGET)
+
+    assert indoor.mean() == pytest.approx(TARGET, abs=0.03)
+    # It swings to do so, and saves.
+    assert indoor.max() - indoor.min() > 0.3
+    assert regulator.get_state().plan_savings > 0.03
+    # Heat goes to the cheap hours.
+    prices = np.array(day)
+    assert np.corrcoef(heat, prices)[0, 1] < -0.5
+
+
+@pytest.mark.parametrize("savings", [50.0, 100.0])
+@pytest.mark.parametrize("indoor", [TARGET - 1, TARGET + 1])
+async def test_away_from_the_target_prices_keep_the_comfort_plans_average(
+    savings, indoor
+):
+    """A house that starts cold or warm is not held at a colder average either:
+    the priced plan keeps the mean of the plan that ignores prices."""
+    _, priced_indoor, priced_heat = await _plan(_priced(PEAK, savings=savings), indoor)
+    _, comfort_indoor, comfort_heat = await _plan(_regulator(), indoor)
+
+    assert priced_indoor.mean() == pytest.approx(comfort_indoor.mean(), abs=0.03)
+    # The heat still leaves the dear hours.
+    assert priced_heat[8:16].mean() < comfort_heat[8:16].mean()
+
+
 async def test_negative_prices_count_as_free():
     free, _, _ = await _plan(_priced([0.0] * 16 + [2.0] * 16), TARGET)
     paid, _, _ = await _plan(_priced([-0.5] * 16 + [2.0] * 16), TARGET)
@@ -388,19 +420,26 @@ DEAR_FIRST = [3.0] * 16 + [0.5] * 16
 
 async def test_prices_push_the_forecast_no_lower_than_the_margin_above_the_minimum():
     """Forecasts err, so the plan cools the house to the lowest allowed plus
-    the margin, not to the lowest allowed itself."""
-    without = _priced(DEAR_FIRST, savings=100.0)
-    without.set_margin(0.0)
-    _, bare, _ = await _plan(without, 20.0)
+    the margin, not to the lowest allowed itself.
 
-    regulator = _priced(DEAR_FIRST, savings=100.0)
+    The average stays at the target, so the house reaches the lowest allowed
+    only by swinging around it: a lowest allowed near the target, and cheap
+    hours to warm in before six dear ones to coast through.
+    """
+    prices = [0.5] * 8 + [3.0] * 24
+    lowest = 20.4
+    without = _priced(prices, savings=100.0, minimum_indoor_temperature=lowest)
+    without.set_margin(0.0)
+    _, bare, _ = await _plan(without, TARGET)
+
+    regulator = _priced(prices, savings=100.0, minimum_indoor_temperature=lowest)
     regulator.set_margin(0.3)
-    _, indoor, _ = await _plan(regulator, 20.0)
+    _, indoor, _ = await _plan(regulator, TARGET)
 
     # The prices push the house to the edge of what is allowed.
-    assert bare.min() == pytest.approx(19.5, abs=0.02)
-    assert indoor.min() >= 19.5 + 0.3 - 0.02
-    assert indoor.min() < 19.5 + 0.3 + 0.05
+    assert bare.min() == pytest.approx(lowest, abs=0.02)
+    assert indoor.min() >= lowest + 0.3 - 0.02
+    assert indoor.min() < lowest + 0.3 + 0.05
 
 
 def test_the_margin_starts_small_and_is_capped():

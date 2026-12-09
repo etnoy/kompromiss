@@ -14681,7 +14681,7 @@ var en_default = {
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
   savings_help:
-    "Towards savings, the house may drift within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan.",
+    "Towards savings, the house swings around the target within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan. The average stays at the target.",
   savings_low: "Comfort",
   savings_high: "Savings",
   learning_gate: "Grow into control",
@@ -15056,7 +15056,7 @@ var sv_default = {
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",
   savings_help:
-    "Mot besparing f\xE5r huset glida inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss litar p\xE5 sin plan.",
+    "Mot besparing sv\xE4nger huset kring m\xE5let inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss litar p\xE5 sin plan. Medeltemperaturen ligger kvar p\xE5 m\xE5let.",
   savings_low: "Komfort",
   savings_high: "Besparing",
   learning_gate: "V\xE4x in i styrningen",

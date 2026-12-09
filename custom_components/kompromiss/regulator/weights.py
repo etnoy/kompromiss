@@ -24,22 +24,31 @@ HIGHEST_AUTHORITY: Final = 30.0
 DEFAULT_MARGIN: Final = 0.2
 HIGHEST_MARGIN: Final = 0.5
 MARGIN_BAND_SHARE: Final = 0.5
-# The share of the mean price taken off every price. At 1 only price
-# differences would count: the plan would heat as much as comfort allows in
-# every cheap hour, needed or not. At 0 the whole bill counts, and saving
-# comes as much from a colder house as from cheaper hours. Halfway, most of
-# the saving comes from moving heat to cheap hours.
-MEAN_SHARE: Final = 0.5
+# The share of the mean price taken off every price. The priced plan keeps
+# the comfort plan's mean room temperature (see mpc.py), so the house needs
+# about the same heat whatever the plan does; what is left for the whole bill
+# to decide is how much heat the plan leaves stored at its end. Below 1 it
+# pays to end colder, which the next plan never does: each plan warms the
+# house now to make up for it in its mean. In a simulated house over two
+# days of varied prices at slider 50, the daily mean ran 0.12 to 0.15 K above
+# the target at 0 and up to 0.07 K above it at 0.5, against 0.04 K below it
+# at 1. At 1 only price differences count: when heat is used, not how much.
+MEAN_SHARE: Final = 1.0
 
 
 def cost_weight(savings: float) -> float:
     """K² of mean squared distance from the target per whole comfort bill.
 
     0 at 0 % (prices do not count), then from 0.3 just above it through 3 at
-    50 % (saving a tenth of the bill is worth about 0.5 K off the target for
-    the whole plan) to 30 at 100 %, where the plan uses the comfort band
-    freely. On a typical day of Nordic prices the plans save about 1, 8 and
-    30 % of the bill at the three.
+    50 % to 30 at 100 %, where the plan uses the comfort band freely. The
+    plan keeps the comfort plan's mean room temperature (see mpc.py), so the
+    weight buys swing around the target, not a colder house, and what that
+    saves depends on the house and the prices. In tests/simulated_house.py,
+    closed loop with full trust over two days of winter prices with morning
+    and evening peaks, a radiator house paid 10 % less than with comfort
+    alone at 50 % and 32 % less at 100 %, a floor-heated one 32 and 38 %
+    less; each day's mean stayed within 0.06 K of the target, or of where
+    comfort alone kept the floor-heated house.
     """
     if savings <= 0:
         return 0.0

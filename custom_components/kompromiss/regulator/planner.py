@@ -160,6 +160,8 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
         comfort_supply = parameter("comfort_supply", steps)
         mean_price = parameter("mean_price", steps)
         weight = parameter("weight")
+        # The comfort plan's mean room temperature over the planned steps.
+        comfort_room = parameter("comfort_room")
 
     simulated = opti.variable(steps)
     states = opti.variable(2, steps + 1)
@@ -217,6 +219,10 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
             * electricity
             * hours
         )
+        # Price may move heat between hours but not take it away: the house
+        # keeps the comfort plan's mean, so a saving cannot come from a
+        # colder house on average.
+        opti.subject_to(ca.dot(planned, room) == count * comfort_room)
     objective = ca.dot(planned, stage) + ca.sum1(limits)
 
     deviation = states[:, 1:] @ last - settles_at

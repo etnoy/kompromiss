@@ -23,13 +23,17 @@ learned or follows from the comfort settings and one slider:
   the slider's times trust, so a plan with no trust is the comfort plan and
   the slider takes full effect at full trust.
 
+The slider buys swing around the target, not a colder house: the priced plan
+keeps the comfort plan's mean room temperature over the planned steps (the
+target, once the house is there), so price only moves heat to cheap hours.
+
 Prices are for electricity. A heat pump needs more electricity per kWh of
 heat at warmer supply water, about in proportion to the supply temperature
 (see efficiency.py), so the electricity is linearized around the comfort plan
 and the priced plan stays a convex quadratic program; a second solve
 linearizes again around the first priced plan. Electricity counts at its price
-less half the mean price (MEAN_SHARE, weights.py), so most of what the plan saves comes
-from moving heat to cheap hours rather than from a colder house.
+less the mean price (MEAN_SHARE, weights.py), so only when heat is used
+counts, not how much.
 
 The emitter gets no water while the heat pump makes hot water. The plan
 expects that as often as lately, spread evenly (hot_water.py).
@@ -775,8 +779,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             reference = self._reference_heat(float(real[0]))
             floor = 0.05 * reference * horizon * hours
             normalizer = mean_price * max(usage, floor)
-            # Electricity counts at its price less a share of the mean, so
-            # moving heat to cheap hours pays more than going without it.
+            # Price differences count (MEAN_SHARE), and the mean room
+            # temperature stays the comfort plan's.
             mean_prices = np.full(horizon, MEAN_SHARE * mean_price)
             # Electricity is linearized around the comfort plan, then once more
             # around the first priced plan: large moves of heat change the
@@ -793,6 +797,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                         "comfort_heat": around_heat,
                         "comfort_supply": around_supply,
                         "mean_price": mean_prices,
+                        "comfort_room": float(comfort_states[ROOM, 1:].mean()),
                         "weight": weight / normalizer,
                         "guess": guess,
                     },
