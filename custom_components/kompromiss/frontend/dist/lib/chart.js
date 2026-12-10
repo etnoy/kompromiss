@@ -283,6 +283,8 @@ export function timeline(history, plan, lead, pastHours) {
         supply_measured: row.supply ?? null,
         supply_setpoint: row.setpoint ?? null,
         supply_return: row.return ?? null,
+        power_measured: row.power ?? null,
+        tank: row.tank ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
         price: row.price,
@@ -300,6 +302,8 @@ export function timeline(history, plan, lead, pastHours) {
       supply_measured: null,
       supply_setpoint: null,
       supply_return: null,
+      power_measured: null,
+      tank: null,
     });
   }
   return steps;

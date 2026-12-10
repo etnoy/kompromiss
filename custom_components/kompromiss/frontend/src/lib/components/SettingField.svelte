@@ -8,6 +8,7 @@
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
   import type {
+    PowerSensor,
     SettingDefinition,
     Snapshot,
     TemperatureSensor,
@@ -21,6 +22,7 @@
     t,
     locale,
     sensors = null,
+    powerSensors = null,
     hass = null,
     price = null,
     onchange,
@@ -32,6 +34,7 @@
     t: Translate;
     locale: string;
     sensors?: ReadonlyArray<TemperatureSensor> | null;
+    powerSensors?: ReadonlyArray<PowerSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
     onchange: (value: DraftValue) => void;
@@ -173,6 +176,23 @@
     {locale}
     {sensors}
     {hass}
+    onchange={(entities) => onchange(entities)}
+  />
+{:else if definition.kind === "power_sensors"}
+  <IndoorSensorsField
+    {id}
+    {label}
+    {help}
+    value={String(value)}
+    {changed}
+    {error}
+    {t}
+    {locale}
+    sensors={powerSensors}
+    {hass}
+    addLabel={t("power_add")}
+    deviceClass="power"
+    unit="W"
     onchange={(entities) => onchange(entities)}
   />
 {:else if definition.kind === "sensor" && hass}

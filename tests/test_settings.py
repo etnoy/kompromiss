@@ -98,3 +98,14 @@ def test_a_flat_heat_curve_has_no_supply_limit():
         {const.HEAT_CURVE_SLOPE: 0, const.MAXIMUM_SUPPLY_TEMPERATURE: 25}, {}
     )
     assert merged[const.MAXIMUM_SUPPLY_TEMPERATURE] == 25
+
+
+def test_power_sensors_are_a_tidy_list():
+    merged = validate_settings(
+        {const.POWER_SENSORS: " sensor.phase_a ,sensor.phase_b,,sensor.phase_a"}, {}
+    )
+
+    assert merged[const.POWER_SENSORS] == "sensor.phase_a,sensor.phase_b"
+    assert validate_settings({const.POWER_SENSORS: ""}, {}) == {const.POWER_SENSORS: ""}
+    with pytest.raises(vol.Invalid):
+        validate_settings({const.POWER_SENSORS: "number.phase_a"}, {})

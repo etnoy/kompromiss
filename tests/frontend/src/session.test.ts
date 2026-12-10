@@ -433,6 +433,28 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
   await session.dispose();
 });
 
+void test("power sensors are decoded", async () => {
+  const { connection, session } = connected();
+
+  connection.replies.set("kompromiss/power_sensors", [
+    {
+      entity_id: "sensor.phase_a_power",
+      name: "Phase A",
+      state: "420",
+      unit: "W",
+      area: null,
+    },
+  ]);
+  await subscribed(connection, "a");
+
+  const sensors = await session.powerSensors();
+
+  assert.equal(sensors[0]?.entity_id, "sensor.phase_a_power");
+  assert.ok(connection.log.includes("kompromiss/power_sensors"));
+
+  await session.dispose();
+});
+
 void test("choosing sensors without a connection fails", async () => {
   const session = new PanelSession();
 

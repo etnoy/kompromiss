@@ -31,6 +31,8 @@
   --kmp-measured: var(--primary-text-color, #212121);
   --kmp-setpoint: var(--kmp-measured);
   --kmp-return: var(--kmp-measured);
+  --kmp-tank: #2563eb;
+  --kmp-power: var(--kmp-heat);
   --kmp-past: color-mix(
     in srgb,
     var(--primary-text-color, #212121) 4%,
@@ -350,6 +352,7 @@
   --kmp-price: #00a888;
   --kmp-dear: #b39a10;
   --kmp-supply: #e8609f;
+  --kmp-tank: #6b9cf5;
 }
 
 @media (forced-colors: active) {
@@ -362,6 +365,8 @@
     --kmp-cheap: CanvasText;
     --kmp-dear: Highlight;
     --kmp-supply: CanvasText;
+    --kmp-tank: CanvasText;
+    --kmp-power: CanvasText;
     --kmp-measured: CanvasText;
     --kmp-past: transparent;
     --kmp-sent: CanvasText;

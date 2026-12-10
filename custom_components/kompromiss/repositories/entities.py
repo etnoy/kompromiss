@@ -10,9 +10,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from ..const import DOMAIN
-from ..models import EntityReading, TemperatureSensor
+from ..models import EntityReading, PowerSensor, TemperatureSensor
 
 _TEMPERATURE_UNITS: Final = {"°C", "°F", "K"}
+_WATTS: Final = {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0}
 
 
 def value(state: State | None) -> float | None:
@@ -32,6 +33,14 @@ class EntityRepository:
     def value(self, entity_id: str | None) -> float | None:
         return value(self._state(entity_id))
 
+    def watts(self, entity_id: str | None) -> float | None:
+        state = self._state(entity_id)
+        number = value(state)
+        if state is None or number is None:
+            return None
+        scale = _WATTS.get(state.attributes.get("unit_of_measurement") or "W")
+        return None if scale is None else number * scale
+
     def reading(self, entity_id: str | None) -> EntityReading | None:
         state = self._state(entity_id)
         if state is None:
@@ -42,15 +51,25 @@ class EntityRepository:
         return self._state(entity_id) is not None
 
     def temperature_sensors(self) -> list[TemperatureSensor]:
+        return [
+            TemperatureSensor(*found)
+            for found in self._sensors("temperature", _TEMPERATURE_UNITS)
+        ]
+
+    def power_sensors(self) -> list[PowerSensor]:
+        return [PowerSensor(*found) for found in self._sensors("power", set(_WATTS))]
+
+    def _sensors(
+        self, device_class: str, units: set[str]
+    ) -> list[tuple[str, str, str, str | None, str | None]]:
         entities = er.async_get(self._hass)
         devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)
         sensors = []
         for state in self._hass.states.async_all("sensor"):
             unit = state.attributes.get("unit_of_measurement")
-            if (
-                state.attributes.get("device_class") != "temperature"
-                and unit not in _TEMPERATURE_UNITS
+            if state.attributes.get("device_class") != device_class and (
+                unit not in units
             ):
                 continue
             entry = entities.async_get(state.entity_id)
@@ -62,15 +81,15 @@ class EntityRepository:
                 area_id = device.area_id if device else None
             area = areas.async_get_area(area_id) if area_id else None
             sensors.append(
-                TemperatureSensor(
-                    entity_id=state.entity_id,
-                    name=state.name,
-                    state=state.state,
-                    unit=unit,
-                    area=area.name if area else None,
+                (
+                    state.entity_id,
+                    state.name,
+                    state.state,
+                    unit,
+                    area.name if area else None,
                 )
             )
-        return sorted(sensors, key=lambda sensor: sensor.name.casefold())
+        return sorted(sensors, key=lambda sensor: sensor[1].casefold())
 
     def _state(self, entity_id: str | None) -> State | None:
         return self._hass.states.get(entity_id) if entity_id else None

@@ -33,6 +33,31 @@
     settings: "learned_curve_settings",
   } as const;
 
+  const electricity = $derived(learning.electricity ?? null);
+
+  const electricityText = $derived.by(() => {
+    if (!electricity || electricity.source === "assumed") {
+      return electricity && electricity.count > 0
+        ? t("learned_electricity_waiting", {
+            count: formatNumber(electricity.count, locale, 0),
+          })
+        : null;
+    }
+
+    const supply = formatNumber(electricity.supply * 100, locale, 1);
+
+    return electricity.source === "measured"
+      ? t("learned_electricity_measured", {
+          supply,
+          outdoor: formatNumber(-electricity.outdoor * 100, locale, 1),
+          base: formatNumber(electricity.base ?? 0, locale, 0),
+        })
+      : t("learned_electricity_scaled", {
+          supply,
+          base: formatNumber(electricity.base ?? 0, locale, 0),
+        });
+  });
+
   const curveKey = $derived(
     learning.supply_curve.source === "measured" && waterInput === "return"
       ? "learned_curve_return"
@@ -124,6 +149,9 @@
       slope: formatNumber(learning.supply_curve.slope, locale, 2),
     })}
   </p>
+  {#if electricityText}
+    <p>{electricityText}</p>
+  {/if}
   <p role="status">
     {learning.authority === null
       ? t("learned_authority_full")

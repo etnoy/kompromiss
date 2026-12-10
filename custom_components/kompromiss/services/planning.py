@@ -12,7 +12,9 @@ from ..const import (
     ELECTRICITY_PRICE_SOURCE,
     ELECTRICITY_PRICE_UPDATE_INTERVAL,
     HEATING_SETPOINT_SENSOR,
+    HOT_WATER_TANK_SENSOR,
     MINIMUM_INDOOR_TEMPERATURE,
+    POWER_SENSORS,
     REPORTED_TEMPERATURE_SENSOR,
     RETURN_TEMPERATURE_SENSOR,
     SENSOR_GRACE_PERIOD,
@@ -34,11 +36,13 @@ from ..models import (
     TrackedEntities,
 )
 from ..price_data import ended
+from ..regulator.efficiency import Electricity
 from ..regulator.mpc import MPCRegulator
 from .forecast import WeatherForecast
 from .indoor import ColdRooms, combine, outlier
 from .reported import ReportedCheck
 from .supply import SupplyMonitor, SupplyStatus
+from .tank import TankMonitor
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -49,6 +53,19 @@ STORE_INTERVAL: Final = 15 * 60
 def _now() -> float:
     # Looked up on each call, so tests that freeze time.time reach it.
     return time.time()
+
+
+def power_sensor_ids(value: object) -> tuple[str, ...]:
+    if isinstance(value, (list, tuple)):
+        parts = [str(part) for part in value]
+    else:
+        parts = str(value or "").split(",")
+    found: list[str] = []
+    for part in parts:
+        entity_id = part.strip()
+        if entity_id and entity_id not in found:
+            found.append(entity_id)
+    return tuple(found)
 
 
 def _step(step: str, status: str, **details: str | None) -> dict[str, Any]:
@@ -100,7 +117,10 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._supply_entity_id: str | None = None
         self._return_entity_id: str | None = None
         self._setpoint_entity_id: str | None = None
+        self._power_entity_ids: tuple[str, ...] = ()
+        self._tank_entity_id: str | None = None
         self._supply = SupplyMonitor()
+        self._tank = TankMonitor()
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
         self.reported = ReportedCheck()
         self.weather = WeatherForecast(weather)
@@ -138,6 +158,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
 
     def learning(self) -> dict[str, Any]:
         return self._regulator.learning()
+
+    async def async_apply_electricity(self, electricity: Electricity) -> None:
+        await self._regulator.async_apply_electricity(electricity)
+        self._state.learning = self._regulator.learning()
+        await self._async_store_learned(force=True)
 
     async def async_apply_fit(self, result: dict[str, Any]) -> bool:
         changed = await self._regulator.async_apply_fit(result)
@@ -214,6 +239,42 @@ class PlanningService:  # pylint: disable=too-many-public-methods
     def heating_setpoint(self) -> float | None:
         return self._entities.value(self._setpoint_entity_id)
 
+    @property
+    def power_entity_ids(self) -> tuple[str, ...]:
+        return self._power_entity_ids
+
+    @property
+    def power(self) -> float | None:
+        if not self._power_entity_ids:
+            return None
+        readings = [
+            self._entities.watts(entity_id) for entity_id in self._power_entity_ids
+        ]
+        if any(reading is None for reading in readings):
+            return None
+        return float(sum(readings))
+
+    @property
+    def tank_entity_id(self) -> str | None:
+        return self._tank_entity_id
+
+    @property
+    def tank_temperature(self) -> float | None:
+        return self._entities.value(self._tank_entity_id)
+
+    def tank_heating(self) -> bool | None:
+        if self._tank_entity_id is None:
+            return None
+        return self._tank.heating(self._clock())
+
+    def update_tank(self) -> bool:
+        if self._tank_entity_id is None:
+            return False
+        now = self._clock()
+        before = self._tank.heating(now)
+        self._tank.update(now, self.tank_temperature)
+        return self._tank.heating(now) != before
+
     def supply_status(self) -> SupplyStatus:
         return self._supply.status(self._clock(), self.water_entity_id is not None)
 
@@ -229,6 +290,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             reported=self.reported.entity_id,
             weather=self.weather.entity_id,
             setpoint=self._setpoint_entity_id,
+            power=self._power_entity_ids,
+            tank=self._tank_entity_id,
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
@@ -363,6 +426,14 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._setpoint_entity_id = setpoint
         self._supply.curve = heat_curve
 
+        power = power_sensor_ids(options.get(POWER_SENSORS, self._power_entity_ids))
+        self._regulator.use_power_sensors(power)
+        self._power_entity_ids = power
+        tank = options.get(HOT_WATER_TANK_SENSOR, self._tank_entity_id) or None
+        if tank != self._tank_entity_id:
+            self._tank.reset()
+        self._tank_entity_id = tank
+
         reported = (
             options.get(REPORTED_TEMPERATURE_SENSOR, self.reported.entity_id) or None
         )
@@ -386,6 +457,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if stored is not None:
             self._regulator.restore_learned(stored)
             self._regulator.use_water_sensor(self.water_entity_id)
+            self._regulator.use_power_sensors(self._power_entity_ids)
             curve = self._regulator.base_curve
             self._supply.curve = (curve.slope, curve.intercept)
 
@@ -482,10 +554,17 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._state.actual_outdoor_temperature,
             setpoint=self.heating_setpoint,
             return_water=self.return_temperature if self._supply_entity_id else None,
+            tank_heating=self._tank_heating_at(now),
         )
         status = self._supply.status(now, self.water_entity_id is not None)
         self._state.supply_status = status
         return status
+
+    def _tank_heating_at(self, now: float) -> bool:
+        if self._tank_entity_id is None:
+            return False
+        self._tank.update(now, self.tank_temperature)
+        return self._tank.heating(now)
 
     def take_readings(self) -> bool:
         before = (self._state.is_valid(), self._state.cold_rooms)
@@ -528,9 +607,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
 
         self._update_supply(now)
         interval = self._supply.take_interval()
+        hot_water = interval.hot_water
+        tank_share = (
+            self._tank.take_share(now) if self._tank_entity_id is not None else None
+        )
+        if tank_share is not None:
+            hot_water = tank_share if hot_water is None else max(hot_water, tank_share)
         self._state.delivered_supply = interval.supply
-        self._state.supply_trusted = interval.plausible
-        self._state.hot_water = interval.hot_water
+        self._state.supply_trusted = interval.plausible and not tank_share
+        self._state.hot_water = hot_water
         self._regulator.set_state(self._state)
         self._regulator.set_told(self._told)
         try:

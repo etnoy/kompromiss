@@ -10,6 +10,7 @@
     formatCountdown,
     formatNumber,
     formatHeat,
+    formatPower,
     formatSigned,
     formatTemperature,
   } from "../format.js";
@@ -139,6 +140,7 @@
         supply.entity_id,
         supply.return_entity_id ?? null,
         supply.setpoint_entity_id ?? null,
+        snapshot.tank?.entity_id ?? null,
       ].filter((entityId): entityId is string => entityId !== null),
     );
 
@@ -396,6 +398,30 @@
     });
   });
 
+  const power = $derived(snapshot.power ?? null);
+
+  const tank = $derived(snapshot.tank ?? null);
+
+  const savingsText = $derived.by(() => {
+    const share = snapshot.savings;
+
+    if (share === null || share === undefined) {
+      return null;
+    }
+
+    const percent = `${formatNumber(share * 100, locale, 0)}\u{A0}%`;
+    const amount = snapshot.savings_amount;
+    const currency = snapshot.price.source?.currency;
+
+    return amount === null || amount === undefined || !currency
+      ? percent
+      : t("fact_savings_amount", {
+          percent,
+          amount: formatNumber(amount, locale, 2),
+          currency,
+        });
+  });
+
   const values = $derived<Record<string, { text: string; mark: string }>>({
     "{offset}": {
       text: formatTemperature(Math.abs(now.offset ?? 0), locale),
@@ -454,6 +480,28 @@
         <dd>{t(`supply_${supply.status}`)}</dd>
       </div>
     {/if}
+    {#if power && power.entity_ids.length > 0}
+      <div>
+        <dt>{t("fact_power")}</dt>
+        <dd class:muted={power.watts === null}>
+          {power.watts === null
+            ? t("output_unavailable")
+            : formatPower(power.watts, locale)}
+        </dd>
+      </div>
+    {/if}
+    {#if tank?.entity_id}
+      <div>
+        <dt>{t("fact_tank")}</dt>
+        <dd class:muted={tank.temperature === null}>
+          {tank.heating
+            ? t("fact_tank_heating", {
+                temperature: formatTemperature(tank.temperature, locale),
+              })
+            : formatTemperature(tank.temperature, locale)}
+        </dd>
+      </div>
+    {/if}
     <div>
       <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
       <dd>{formatSigned(disturbance, locale)}&nbsp;°C/h</dd>
@@ -464,10 +512,16 @@
         <dd>{learningFact}</dd>
       </div>
     {/if}
-    {#if snapshot.savings !== null && snapshot.savings !== undefined}
+    {#if savingsText}
       <div>
         <dt title={t("fact_savings_help")}>{t("fact_savings")}</dt>
-        <dd>{formatNumber(snapshot.savings * 100, locale, 0)}&nbsp;%</dd>
+        <dd>{savingsText}</dd>
+      </div>
+    {/if}
+    {#if snapshot.energy !== null && snapshot.energy !== undefined}
+      <div>
+        <dt title={t("fact_energy_help")}>{t("fact_energy")}</dt>
+        <dd>{formatNumber(snapshot.energy, locale, 1)}&nbsp;kWh</dd>
       </div>
     {/if}
     <p class="kmp-solved">
@@ -522,6 +576,9 @@
       supply.setpoint_entity_id
         ? recorded?.[supply.setpoint_entity_id]
         : undefined,
+    )}
+    recordedTank={recordedPoints(
+      tank?.entity_id ? recorded?.[tank.entity_id] : undefined,
     )}
     {target}
     {minimum}

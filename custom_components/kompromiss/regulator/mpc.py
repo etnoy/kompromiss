@@ -32,7 +32,7 @@ from ..const import (
 from ..models import ControllerState
 from ..services.forecast import outdoor_forecast
 from . import Regulator
-from .efficiency import electricity_per_heat
+from .efficiency import Electricity
 from .hot_water import HotWater
 from .house import (
     EMITTER,
@@ -121,6 +121,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._heating: str | None = None
         self._curve_correction = 0.0
         self._water_sensor: str | None = None
+        self._electricity = Electricity()
+        self._power_sensors: tuple[str, ...] | None = None
         self.hot_water = HotWater()
         self._confidence = 0.0
         self._probe = False
@@ -164,6 +166,21 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._fitted_curve = None
             self._curve_correction = 0.0
         self._water_sensor = entity_id
+
+    @property
+    def electricity(self) -> Electricity:
+        return self._electricity
+
+    def use_power_sensors(self, entity_ids: tuple[str, ...]) -> None:
+        if self._power_sensors is not None and entity_ids != self._power_sensors:
+            self._electricity = Electricity()
+        if not entity_ids:
+            self._electricity = Electricity()
+        self._power_sensors = tuple(entity_ids)
+
+    async def async_apply_electricity(self, electricity: Electricity) -> None:
+        async with self._planning:
+            self._electricity = electricity
 
     async def async_apply_fit(self, result: dict[str, Any]) -> bool:
         async with self._planning:
@@ -249,6 +266,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             ),
             "curve_correction": self._curve_correction,
             "water_sensor": self._water_sensor,
+            "electricity": self._electricity.as_dict(),
+            "power_sensors": (
+                None if self._power_sensors is None else list(self._power_sensors)
+            ),
             "hot_water": self.hot_water.saved(),
             "filter": self._filter.saved(),
             "filtered_at": self._filtered_at,
@@ -274,6 +295,11 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._curve_correction = float(saved.get("curve_correction") or 0.0)
             water_sensor = saved.get("water_sensor")
             self._water_sensor = str(water_sensor) if water_sensor else None
+            self._electricity = Electricity.from_dict(saved.get("electricity"))
+            power_sensors = saved.get("power_sensors")
+            self._power_sensors = (
+                None if power_sensors is None else tuple(map(str, power_sensors))
+            )
             self.hot_water.restore(saved.get("hot_water"))
             if saved.get("filter"):
                 self._filter.restore(saved["filter"])
@@ -288,6 +314,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._heating = None
         self._fitted_curve = None
         self._curve_correction = 0.0
+        self._electricity = Electricity()
         self.hot_water = HotWater()
         self._fit = None
         self._filter = HouseFilter()
@@ -510,6 +537,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "model": model.describe(),
             "supply_curve": self.curve.as_dict(),
             "curve_correction": self._curve_correction,
+            "electricity": self._electricity.as_dict(),
             "hot_water": self.hot_water.describe(),
             "confidence": self.confidence,
             "authority": None if math.isinf(self.authority) else self.authority,
@@ -563,6 +591,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         now: float,
     ) -> dict[str, np.ndarray | float | None]:
         horizon = len(outdoor_temperatures)
+        outdoor_steps = np.asarray(outdoor_temperatures, dtype=float)
+        electricity = self._electricity
         sends_real, real = real_steps
         lowest, highest = self._per_step_bounds(real, ramp_start)
         disturbance = self._filter.disturbance
@@ -609,19 +639,22 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         comfort = np.clip(np.array(simulated).reshape(-1), lowest, highest)
         comfort_states = np.array(states).reshape(STATES, horizon + 1)
         comfort_idle = np.array(idle).reshape(-1)
-        result: dict[str, Any] = {"savings": None}
+        result: dict[str, Any] = {"savings": None, "savings_amount": None}
         supply = self._supply(sends_real, real_supply, comfort, comfort_idle)
         heat = self._flow(model, supply, comfort_states)
         weight = price_weight(float(self._parameters.savings), self.price_share)
+        hours = self.time_step / 3600
         if prices is not None and float(prices.mean()) > 0 and weight > 0:
-            efficiency = electricity_per_heat(supply)
+            efficiency = electricity.per_heat(supply, outdoor_steps)
+            slope = np.full(horizon, electricity.supply)
             mean_price = float(prices.mean())
-            hours = self.time_step / 3600
             usage = float(np.sum((1 - sends_real) * efficiency * heat)) * hours
             reference = self._reference_heat(float(real[0]))
             floor = 0.05 * reference * horizon * hours
             normalizer = mean_price * max(usage, floor)
-            mean_prices = np.full(horizon, MEAN_SHARE * mean_price)
+            mean_prices, heat_prices = self._price_credit(
+                mean_price, efficiency, heat * (1 - sends_real)
+            )
             around_supply, around_heat, guess = supply, heat, comfort
             for _ in range(PRICED_PASSES):
                 simulated, states, idle = self._run(
@@ -630,10 +663,14 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                     arguments
                     | {
                         "prices": prices,
-                        "efficiency": electricity_per_heat(around_supply),
+                        "efficiency": electricity.per_heat(
+                            around_supply, outdoor_steps
+                        ),
+                        "efficiency_slope": slope,
                         "comfort_heat": around_heat,
                         "comfort_supply": around_supply,
                         "mean_price": mean_prices,
+                        "heat_price": heat_prices,
                         "comfort_room": float(comfort_states[ROOM, 1:].mean()),
                         "weight": weight / normalizer,
                         "guess": guess,
@@ -655,12 +692,20 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 np.sum(
                     (1 - sends_real)
                     * prices
-                    * electricity_per_heat(planned_supply)
+                    * electricity.per_heat(planned_supply, outdoor_steps)
                     * planned_heat
                 )
             )
             comfort_cost = float(np.sum((1 - sends_real) * prices * efficiency * heat))
-            result["savings"] = None if comfort_cost <= 0 else 1.0 - cost / comfort_cost
+            cost -= float(
+                np.sum((1 - sends_real) * heat_prices * (planned_heat - heat))
+            )
+            if comfort_cost > 0:
+                result["savings"] = 1.0 - cost / comfort_cost
+                if electricity.watts is not None:
+                    result["savings_amount"] = (
+                        (comfort_cost - cost) * electricity.watts / 1000 * hours
+                    )
             comfort, comfort_states, supply, heat = (
                 planned,
                 planned_states,
@@ -684,8 +729,23 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "states": comfort_states,
             "supply": supply,
             "heat": 100.0 * heat / self._reference_heat(float(real[0])),
+            "power": electricity.power(heat, supply, outdoor_steps),
         }
         return result
+
+    def _price_credit(
+        self, mean_price: float, efficiency: np.ndarray, heat: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        credit = MEAN_SHARE * mean_price
+        if self._electricity.source == "assumed":
+            return np.full(len(efficiency), credit), np.zeros(len(efficiency))
+        total = float(np.sum(heat))
+        typical = (
+            float(np.sum(heat * efficiency)) / total
+            if total > 0
+            else float(np.mean(efficiency))
+        )
+        return np.zeros(len(efficiency)), np.full(len(efficiency), credit * typical)
 
     def _supply(
         self,
@@ -762,6 +822,13 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         )
         self._state.priced = priced
         self._state.plan_savings = result["savings"]
+        self._state.plan_savings_amount = result["savings_amount"]
+        power = result["power"]
+        self._state.plan_energy = (
+            None
+            if power is None
+            else float(np.sum(power)) * self.time_step / 3600 / 1000
+        )
         self._state.learning = self.learning()
         self._write_plan(now, horizon, result, outdoor_temperatures, forecast_used)
         self._state.computation_time = (time.perf_counter() - start_time) * 1000
@@ -784,6 +851,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         state.simulated_outdoor_temperatures = []
         state.outdoor_temperature_offsets = []
         state.projected_outdoor_temperature = [] if forecast_used else None
+        power = result["power"]
+        state.projected_power = None if power is None else []
         sends_real = result["sends_real"]
         for step in range(horizon):
             period = {
@@ -815,6 +884,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 else float(sent[step] - outdoor_temperatures[step])
             )
             state.outdoor_temperature_offsets.append({**period, "temperature": offset})
+            if state.projected_power is not None:
+                state.projected_power.append(
+                    {**period, "temperature": float(power[step])}
+                )
             if state.projected_outdoor_temperature is not None:
                 state.projected_outdoor_temperature.append(
                     {**period, "temperature": float(outdoor_temperatures[step])}

@@ -179,3 +179,22 @@ void test("changing one sensor saves both, apart from the options", () => {
     options: { target_temperature: 21.5 },
   });
 });
+
+void test("power sensors are a tidy comma separated list", () => {
+  const power = definition({
+    key: "power_sensors",
+    group: "heat_pump",
+    kind: "power_sensors",
+    default: "",
+    minimum: null,
+    maximum: null,
+    step: null,
+    unit: null,
+  });
+
+  assert.deepEqual(
+    parseField(power, " sensor.phase_a, sensor.phase_b,sensor.phase_a "),
+    Result.succeed("sensor.phase_a,sensor.phase_b"),
+  );
+  assert.deepEqual(parseField(power, ""), Result.succeed(""));
+});

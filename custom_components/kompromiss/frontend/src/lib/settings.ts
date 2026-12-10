@@ -82,6 +82,7 @@ export type FieldError =
   | "lowest_above_highest"
   | "supply_limit_above_highest"
   | "not_a_sensor"
+  | "not_a_power_sensor"
   | "sensor_required"
   | "same_sensor";
 
@@ -120,7 +121,7 @@ export function parseField(
     return Result.succeed(text);
   }
 
-  if (definition.kind === "sensors") {
+  if (definition.kind === "sensors" || definition.kind === "power_sensors") {
     return Result.succeed(joinSensors(splitSensors(text)));
   }
 

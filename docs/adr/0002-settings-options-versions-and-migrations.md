@@ -32,6 +32,8 @@ The details, by the code they apply to:
 - `ELECTRICITY_PRICE_AREA`: Before options version 5 only Nord Pool was supported, and this held its area, with empty meaning the first. The migration turns it into a source.
 - `SUPPLY_TEMPERATURE_SENSOR`: Optional sensor on the supply water, used to check that the heat pump follows the temperature Kompromiss sends. The model's input when set (see ADR 0020).
 - `RETURN_TEMPERATURE_SENSOR`: Optional sensor on the return water. The model's input when no supply sensor is set; with both, it only helps recognise hot water (see ADR 0020).
+- `POWER_SENSORS`: Optional sensors with the heat pump's electric power, comma separated and added together, such as one per phase of a three-phase meter (see ADR 0021).
+- `HOT_WATER_TANK_SENSOR`: Optional temperature sensor in the hot water tank. While it warms, the heat pump makes hot water (see ADR 0021).
 - `HEATING_SETPOINT_SENSOR`: Optional sensor with the supply temperature the heat pump reports it aims for, its own heat curve's value. The supply water is judged against it.
 - `OUTPUT_ENTITY`: Number entity that feeds the heat pump's outdoor sensor input, such as an Ohmigo Ohm on WiFi. Empty leaves sending the temperature to the user.
 - `REPORTED_TEMPERATURE_SENSOR`: A sensor with the outdoor temperature the heat pump says it reads, to check that what was sent arrived. Optional.
@@ -57,7 +59,7 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/api/settings.py`
 
-- `Setting` › `kind`: "number", "integer", "boolean", "text", "sensor", "price_source" (a Nord Pool area, Tibber or a price sensor), "output" (a number entity), "weather" (a weather entity with an hourly forecast) or "slider" (a number the panel shows as a slider between its bounds)
+- `Setting` › `kind`: "number", "integer", "boolean", "text", "sensor", "power_sensors" (a comma separated list of power sensors), "price_source" (a Nord Pool area, Tibber or a price sensor), "output" (a number entity), "weather" (a weather entity with an hourly forecast) or "slider" (a number the panel shows as a slider between its bounds)
 - In `validator`: An entity ID or another choice of this kind, or empty for none.
 - `validator` › `price_source`: "nordpool:<area>", "tibber" or a price sensor.
 - In `validator`: The user always chooses; empty plans without prices until they do.

@@ -23,6 +23,7 @@
     formatClock,
     formatNumber,
     formatHeat,
+    formatPower,
     formatSigned,
     formatTemperature,
   } from "../format.js";
@@ -41,6 +42,7 @@
     recordedSupply = [],
     recordedSetpoint = [],
     recordedReturn = [],
+    recordedTank = [],
     target,
     minimum,
     maximum,
@@ -61,6 +63,7 @@
     recordedSupply?: ReadonlyArray<RecordedPoint>;
     recordedSetpoint?: ReadonlyArray<RecordedPoint>;
     recordedReturn?: ReadonlyArray<RecordedPoint>;
+    recordedTank?: ReadonlyArray<RecordedPoint>;
     target: number;
     minimum: number;
     maximum: number;
@@ -174,6 +177,38 @@
     pastSupply(recordedReturn, (step) => step.supply_return),
   );
 
+  const tankWater = $derived(pastSupply(recordedTank, (step) => step.tank));
+
+  const hasTank = $derived(definedValues(tankWater).length > 0);
+
+  function kilowatts(watts: number | null | undefined) {
+    return watts === null || watts === undefined ? null : watts / 1000;
+  }
+
+  const measuredPower = $derived(
+    segments(steps, (step) =>
+      step.past ? kilowatts(step.power_measured) : null,
+    ),
+  );
+
+  const plannedPower = $derived(
+    segments(steps, (step) => (step.past ? null : kilowatts(step.power))),
+  );
+
+  const hasMeasuredPower = $derived(definedValues(measuredPower).length > 0);
+
+  const hasPower = $derived(
+    hasMeasuredPower || definedValues(plannedPower).length > 0,
+  );
+
+  const powerScale = $derived(
+    scale(
+      [0, ...definedValues(measuredPower), ...definedValues(plannedPower)],
+      0.5,
+      SHORT,
+    ),
+  );
+
   const price = $derived([
     ...segments(
       steps.filter((step) => step.past),
@@ -197,7 +232,8 @@
       definedValues(plannedSupply).length > 0 ||
       hasMeasuredSupply ||
       hasSetpoint ||
-      hasReturn,
+      hasReturn ||
+      hasTank,
   );
 
   function scale(values: Array<number>, minSpan: number, height: number) {
@@ -278,6 +314,7 @@
         ...definedValues(measuredSupply),
         ...definedValues(setpointSupply),
         ...definedValues(returnSupply),
+        ...definedValues(tankWater),
       ],
       4,
       SHORT,
@@ -326,6 +363,14 @@
 
   const selectedReturn = $derived(
     selected?.past ? pastAt(returnSupply, selected.supply_return) : null,
+  );
+
+  const selectedTank = $derived(
+    selected?.past ? pastAt(tankWater, selected.tank) : null,
+  );
+
+  const selectedPower = $derived(
+    (selected?.past ? selected.power_measured : selected?.power) ?? null,
   );
 
   const selectedPrice = $derived.by(() => {
@@ -494,6 +539,14 @@
               `${t("series_heat_pump_setpoint")} ${formatTemperature(selectedSetpoint, locale)}`,
             ]
           : []),
+        ...(hasTank
+          ? [`${t("series_tank")} ${formatTemperature(selectedTank, locale)}`]
+          : []),
+        ...(hasMeasuredPower
+          ? [
+              `${t("series_power_measured")} ${formatPower(selectedPower, locale)}`,
+            ]
+          : []),
         `${t("series_heat_estimated")} ${formatHeat(selected.heat, locale)}`,
       ].join(", ");
     }
@@ -510,6 +563,11 @@
       `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
       `${t("series_supply")} ${formatTemperature(selected.supply ?? null, locale)}`,
       `${t("series_heat")} ${formatHeat(selected.heat, locale)}`,
+      ...(selectedPower === null
+        ? []
+        : [
+            `${t("series_power_planned")} ${formatPower(selectedPower, locale)}`,
+          ]),
     ].join(", ");
   });
 
@@ -790,7 +848,7 @@
           <h3>
             {t(hasPast ? "panel_supply" : "panel_projected_supply")}, °C
           </h3>
-          {#if hasMeasuredSupply || hasReturn || hasSetpoint}
+          {#if hasMeasuredSupply || hasReturn || hasSetpoint || hasTank}
             <ul class="kmp-legend">
               {#if hasMeasuredSupply}
                 <li>
@@ -808,6 +866,13 @@
                 <li>
                   <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
                   ></span>{t("series_heat_pump_setpoint")}
+                </li>
+              {/if}
+              {#if hasTank}
+                <li>
+                  <span class="kmp-key" style:color="var(--kmp-tank)"></span>{t(
+                    "series_tank",
+                  )}
                 </li>
               {/if}
               <li>
@@ -854,12 +919,60 @@
             stroke-linecap="round"
           />
           <path
+            d={linePath(tankWater, x, supplyScale.y)}
+            fill="none"
+            stroke="var(--kmp-tank)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <path
             d={linePath(measuredSupply, x, supplyScale.y)}
             fill="none"
             stroke="var(--kmp-measured)"
             stroke-width="2"
             stroke-linejoin="round"
             stroke-linecap="round"
+          />
+          {@render cursor(SHORT)}
+        </svg>
+      </figure>
+    {/if}
+
+    {#if hasPower}
+      <figure class="kmp-panel">
+        <figcaption class="kmp-panel-head">
+          <h3>{t("panel_power")}, kW</h3>
+          <ul class="kmp-legend">
+            {#if hasMeasuredPower}
+              <li>
+                <span class="kmp-key" style:color="var(--kmp-measured)"
+                ></span>{t("series_measured")}
+              </li>
+            {/if}
+            <li>
+              <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
+                "series_planned",
+              )}
+            </li>
+          </ul>
+        </figcaption>
+        <svg {width} height={SHORT} aria-hidden="true">
+          {@render grid(powerScale.ticks, powerScale.y, SHORT)}
+          {@render past(SHORT)}
+          <path
+            d={stepPath(measuredPower, x, powerScale.y)}
+            fill="none"
+            stroke="var(--kmp-measured)"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d={stepPath(plannedPower, x, powerScale.y)}
+            fill="none"
+            stroke="var(--kmp-power)"
+            stroke-width="2"
+            stroke-linejoin="round"
           />
           {@render cursor(SHORT)}
         </svg>
@@ -1060,12 +1173,27 @@
                 ></span>{t("series_heat_pump_setpoint")}
               </dd>
             {/if}
+            {#if selectedTank !== null}
+              <dt>{formatTemperature(selectedTank, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-tank)"></span>{t(
+                  "series_tank",
+                )}
+              </dd>
+            {/if}
             {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
               <dt>{formatTemperature(selected.supply, locale)}</dt>
               <dd>
                 <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
                   "series_supply_curve",
                 )}
+              </dd>
+            {/if}
+            {#if selectedPower !== null}
+              <dt>{formatPower(selectedPower, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-measured)"
+                ></span>{t("series_power_measured")}
               </dd>
             {/if}
             <dt>{formatHeat(selected.heat, locale)}</dt>
@@ -1126,6 +1254,14 @@
               <span class="kmp-key block" style:color="var(--kmp-heat)"
               ></span>{t("series_heat")}
             </dd>
+            {#if selectedPower !== null}
+              <dt>{formatPower(selectedPower, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
+                  "series_power_planned",
+                )}
+              </dd>
+            {/if}
             {#if selectedPrice !== undefined && selectedPrice !== null}
               <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
               <dd>

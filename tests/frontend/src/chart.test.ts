@@ -232,6 +232,24 @@ void test("past steps carry the return water apart from the supply", () => {
   );
 });
 
+void test("past steps carry the measured power and the tank", () => {
+  const steps = timeline(
+    [{ ...pastRow(0, 15, 20), power: 1800, tank: 48.5 }, pastRow(15, 30, 20)],
+    [{ ...planStep(30, 45), power: 900 }],
+    3,
+    1,
+  );
+
+  assert.deepEqual(
+    steps.map((step) => [step.power_measured, step.tank, step.power ?? null]),
+    [
+      [1800, 48.5, null],
+      [null, null, null],
+      [null, null, 900],
+    ],
+  );
+});
+
 void test("without a past window the timeline is the plan", () => {
   const steps = timeline([pastRow(0, 15, 20)], [planStep(15, 30)], 1, 0);
 

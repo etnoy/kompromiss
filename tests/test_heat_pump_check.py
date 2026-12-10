@@ -296,3 +296,97 @@ async def test_floor_heating_keeps_the_floor_estimate_in_history(hass, hass_stor
     assert row["disturbance"] < 0
     assert row["supply_status"] == ["no_sensor"]
     assert row["reported_status"] == ["no_sensor"]
+
+
+PHASE_A = "sensor.heat_pump_phase_a_power"
+PHASE_B = "sensor.heat_pump_phase_b_power"
+TANK = "sensor.hot_water_tank"
+
+
+async def test_power_sensors_are_chosen_in_settings(hass, hass_ws_client):
+    entry = await setup(hass)
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    hass.states.async_set(
+        PHASE_A, "400", {"device_class": "power", "unit_of_measurement": "W"}
+    )
+    hass.states.async_set(PHASE_B, "0.35", {"unit_of_measurement": "kW"})
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": "kompromiss/power_sensors"})
+    listed = (await receive(client))["result"]
+    assert [sensor["entity_id"] for sensor in listed] == [PHASE_A, PHASE_B]
+
+    await client.send_json(
+        {
+            "id": 2,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.POWER_SENSORS: f"{PHASE_A},{SUPPLY}"},
+        }
+    )
+    assert (await receive(client))["result"] == {
+        "saved": False,
+        "field": const.POWER_SENSORS,
+        "error": "not_a_power_sensor",
+    }
+
+    await client.send_json(
+        {
+            "id": 3,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.POWER_SENSORS: f" {PHASE_A}, {PHASE_B}"},
+        }
+    )
+    saved = (await receive(client))["result"]
+    assert saved["settings"][const.POWER_SENSORS] == f"{PHASE_A},{PHASE_B}"
+    await hass.async_block_till_done()
+
+    result = await snapshot(hass, hass_ws_client, entry)
+    assert result["power"] == {"entity_ids": [PHASE_A, PHASE_B], "watts": 750.0}
+    assert result["learning"]["electricity"]["source"] == "assumed"
+    hass.states.async_set(
+        PHASE_A, "1000", {"device_class": "power", "unit_of_measurement": "W"}
+    )
+    await hass.async_block_till_done()
+    assert history(controller, 1.0)["rows"][-1]["power"] is not None
+
+
+async def test_the_hot_water_tank_is_chosen_in_settings(hass, hass_ws_client):
+    entry = await setup(hass)
+    hass.states.async_set(TANK, "48.0", {"device_class": "temperature"})
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {const.HOT_WATER_TANK_SENSOR: TANK},
+        }
+    )
+    assert (await receive(client))["result"]["saved"]
+    await hass.async_block_till_done()
+    hass.states.async_set(TANK, "50.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+
+    result = await snapshot(hass, hass_ws_client, entry)
+    assert result["tank"] == {"entity_id": TANK, "temperature": 50.0, "heating": True}
+
+
+async def test_a_restart_keeps_the_water_history(hass, freezer):
+    entry = await setup(hass, **{const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set(SUPPLY, "39.0", {"device_class": "temperature"})
+    await hass.async_block_till_done()
+    assert any(row["supply"] is not None for row in history(controller, 1.0)["rows"])
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    supplies = [row["supply"] for row in history(controller, 1.0)["rows"]]
+    assert supplies[0] is None
+    assert any(supply == pytest.approx(38.0, abs=1.0) for supply in supplies[:-1])

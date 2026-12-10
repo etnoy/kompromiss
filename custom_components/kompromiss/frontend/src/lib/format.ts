@@ -40,6 +40,16 @@ export function formatTemperature(
   return `${formatNumber(value, locale, 1)}\u{A0}°C`;
 }
 
+export function formatPower(value: number | null | undefined, locale: string) {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "–";
+  }
+
+  return Math.abs(value) < 1000
+    ? `${formatNumber(value, locale, 0)}\u{A0}W`
+    : `${formatNumber(value / 1000, locale, 1)}\u{A0}kW`;
+}
+
 export function formatHeat(value: number | null | undefined, locale: string) {
   return value === null || value === undefined
     ? "–"

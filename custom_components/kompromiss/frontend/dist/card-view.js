@@ -13382,6 +13382,7 @@ var SettingKind = Literals([
   "text",
   "sensor",
   "sensors",
+  "power_sensors",
   "price_source",
   "output",
   "weather",
@@ -13429,6 +13430,7 @@ var PlanStep = Struct({
   // it. Absent from older versions.
   emitter: optional2(NullableNumber),
   supply: optional2(NullableNumber),
+  power: optional2(NullableNumber),
 });
 var PricePoint = Struct({
   start: String5,
@@ -13512,6 +13514,16 @@ var LearningProgress = Struct({
   error_needed: Number4,
   next_fit_at: NullableNumber,
 });
+var Electricity = Struct({
+  supply: Number4,
+  outdoor: Number4,
+  constant: Number4,
+  watts: NullableNumber,
+  base: NullableNumber,
+  source: Literals(["assumed", "scaled", "measured"]),
+  count: Number4,
+  residual: NullableNumber,
+});
 var Learning = Struct({
   fitted: Boolean3,
   heating: optional2(NullOr(Literals(["radiators", "floor"]))),
@@ -13521,6 +13533,7 @@ var Learning = Struct({
     intercept: Number4,
     source: Literals(["measured", "setpoint", "settings"]),
   }),
+  electricity: optional2(Electricity),
   confidence: Number4,
   authority: NullableNumber,
   price_share: Number4,
@@ -13567,6 +13580,21 @@ var Snapshot = Struct({
   reported: Reported,
   learning: Learning,
   savings: optional2(NullableNumber),
+  savings_amount: optional2(NullableNumber),
+  energy: optional2(NullableNumber),
+  power: optional2(
+    Struct({
+      entity_ids: ArraySchema(String5),
+      watts: NullableNumber,
+    }),
+  ),
+  tank: optional2(
+    Struct({
+      entity_id: NullableString,
+      temperature: NullableNumber,
+      heating: NullOr(Boolean3),
+    }),
+  ),
   readiness: ArraySchema(ReadinessStep),
   prices: ArraySchema(PricePoint),
   price: Struct({
@@ -13601,6 +13629,9 @@ var HistoryRow = Struct({
   supply: optional2(NullableNumber),
   setpoint: optional2(NullableNumber),
   return: optional2(NullableNumber),
+  power: optional2(NullableNumber),
+  tank: optional2(NullableNumber),
+  hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
 });
@@ -14682,6 +14713,31 @@ var en_default = {
     "Kompromiss drops the fitted house model and supply curve and plans from a typical house. The history stays, and the next fit learns from it again.",
   learned_clear_confirm: "Forget",
   cancel: "Cancel",
+  hot_water_tank_sensor: "Hot water tank sensor",
+  hot_water_tank_sensor_help:
+    "Optional. A temperature sensor in the hot water tank. While it warms, Kompromiss knows the heat pump is making hot water and not heating the house, with or without a supply water sensor.",
+  power_sensors: "Heat pump power",
+  power_sensors_help:
+    "Optional. The heat pump's electric power: one sensor, or one per phase as on a Shelly 3EM, added together. Kompromiss learns how much electricity the heat pump uses for its heat in different weather, plans with it and shows the saving in money.",
+  power_add: "Add a power sensor",
+  error_not_a_power_sensor: "That sensor does not report power.",
+  fact_power: "Heat pump uses",
+  fact_tank: "Hot water tank",
+  fact_tank_heating: "{temperature}, heating",
+  fact_savings_amount: "{percent}, {amount} {currency}",
+  fact_energy: "Planned electricity",
+  fact_energy_help:
+    "Electricity the heat pump is expected to use over the plan, from its power sensors.",
+  panel_power: "Heat pump power",
+  series_power_measured: "Power, measured",
+  series_power_planned: "Power, planned",
+  series_tank: "Hot water tank",
+  learned_electricity_waiting:
+    "Power measured for {count} of the 96 quarter hours needed to learn how much electricity the heat pump uses.",
+  learned_electricity_scaled:
+    "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat; {base} W runs whatever the heat.",
+  learned_electricity_measured:
+    "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -15067,6 +15123,31 @@ var sv_default = {
     "Kompromiss sl\xE4pper den anpassade husmodellen och framledningskurvan och planerar utifr\xE5n ett typiskt hus. Historiken finns kvar, och n\xE4sta anpassning l\xE4r sig av den igen.",
   learned_clear_confirm: "Gl\xF6m",
   cancel: "Avbryt",
+  hot_water_tank_sensor: "Givare i varmvattenberedaren",
+  hot_water_tank_sensor_help:
+    "Valfri. En temperaturgivare i varmvattenberedaren. N\xE4r den blir varmare vet Kompromiss att v\xE4rmepumpen g\xF6r varmvatten och inte v\xE4rmer huset, med eller utan framledningsgivare.",
+  power_sensors: "V\xE4rmepumpens effekt",
+  power_sensors_help:
+    "Valfri. V\xE4rmepumpens eleffekt: en givare, eller en per fas som p\xE5 en Shelly 3EM, som l\xE4ggs ihop. Kompromiss l\xE4r sig hur mycket el v\xE4rmepumpen anv\xE4nder f\xF6r sin v\xE4rme i olika v\xE4der, planerar med det och visar besparingen i pengar.",
+  power_add: "L\xE4gg till en effektgivare",
+  error_not_a_power_sensor: "Den givaren rapporterar ingen effekt.",
+  fact_power: "V\xE4rmepumpen drar",
+  fact_tank: "Varmvattenberedare",
+  fact_tank_heating: "{temperature}, v\xE4rms",
+  fact_savings_amount: "{percent}, {amount} {currency}",
+  fact_energy: "Planerad el",
+  fact_energy_help:
+    "El som v\xE4rmepumpen v\xE4ntas anv\xE4nda under planen, enligt effektgivarna.",
+  panel_power: "V\xE4rmepumpens effekt",
+  series_power_measured: "Effekt, uppm\xE4tt",
+  series_power_planned: "Effekt, planerad",
+  series_tank: "Varmvattenberedare",
+  learned_electricity_waiting:
+    "Effekten \xE4r uppm\xE4tt under {count} av de 96 kvartar som beh\xF6vs f\xF6r att l\xE4ra sig hur mycket el v\xE4rmepumpen anv\xE4nder.",
+  learned_electricity_scaled:
+    "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme; {base} W g\xE5r oavsett v\xE4rme.",
+  learned_electricity_measured:
+    "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme, varje grad kallare ute {outdoor} % mer; {base} W g\xE5r oavsett v\xE4rme.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

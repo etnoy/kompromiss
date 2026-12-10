@@ -45,6 +45,8 @@ The basic scenario only requires an indoor sensor, but if Home Assistant knows t
 * A supply water sensor lets it learn your heat pump's real curve and spot hot water runs, so the plan allows for the heat they take
 * A return water sensor works too, for heat pumps that only report the return. With both, it learns from the supply and spots hot water on either pipe
 * A heating setpoint sensor tells a heat pump at its limit from one that ignores the sent temperature
+* A sensor in the hot water tank shows when the heat pump makes hot water instead of heating the house, also without water sensors
+* Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
 ## A panel you can read
