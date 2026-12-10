@@ -244,6 +244,16 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._power_entity_ids
 
     @property
+    def power_scales(self) -> dict[str, float]:
+        scales = {
+            entity_id: self._entities.watt_scale(entity_id)
+            for entity_id in self._power_entity_ids
+        }
+        return {
+            entity_id: scale for entity_id, scale in scales.items() if scale is not None
+        }
+
+    @property
     def power(self) -> float | None:
         if not self._power_entity_ids:
             return None

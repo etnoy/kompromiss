@@ -162,6 +162,128 @@ export function recordedSegments(
   return result;
 }
 
+export function combinedSegments(
+  sensors: ReadonlyArray<ReadonlyArray<RecordedPoint>>,
+  combine: (values: Array<number>, sensors: number) => number | null,
+  from: number,
+  until: number,
+): Array<Segment> {
+  const each = sensors.map((points) => recordedSegments(points, from, until));
+
+  return (each[0] ?? []).map(({ start, end }, slot) => {
+    const values = each.flatMap((items) => items[slot]?.value ?? []);
+
+    return { start, end, value: combine(values, each.length) };
+  });
+}
+
+export function median(values: ReadonlyArray<number>) {
+  const sorted = values.toSorted((a, b) => a - b);
+  const low = sorted[Math.floor((sorted.length - 1) / 2)];
+  const high = sorted[Math.ceil((sorted.length - 1) / 2)];
+
+  return low === undefined || high === undefined ? null : (low + high) / 2;
+}
+
+export function completeSum(values: ReadonlyArray<number>, sensors: number) {
+  return values.length === sensors
+    ? values.reduce((total, value) => total + value, 0)
+    : null;
+}
+
+export function alongLine(
+  line: ReadonlyArray<Segment>,
+  slots: ReadonlyArray<Segment>,
+): Array<Segment> {
+  const middle = (item: Segment) => (item.start + item.end) / 2;
+  let index = 0;
+
+  return slots.map(({ start, end }) => {
+    const time = (start + end) / 2;
+    let next = line[index + 1];
+
+    while (next !== undefined && middle(next) <= time) {
+      index++;
+      next = line[index + 1];
+    }
+
+    const before = line[index];
+    let value: number | null = null;
+
+    if (before && before.value !== null && middle(before) <= time) {
+      if (next && next.value !== null) {
+        const share = (time - middle(before)) / (middle(next) - middle(before));
+
+        value = before.value + (next.value - before.value) * share;
+      } else if (time < before.end) {
+        value = before.value;
+      }
+    }
+
+    return { start, end, value };
+  });
+}
+
+export interface Band {
+  start: number;
+  end: number;
+  from: number;
+  to: number;
+}
+
+export function bands(
+  values: ReadonlyArray<Segment>,
+  references: ReadonlyArray<Segment>,
+  least: number,
+): Array<Band> {
+  const result: Array<Band> = [];
+  let index = 0;
+
+  for (const item of values) {
+    while ((references[index]?.end ?? Infinity) <= item.start) {
+      index++;
+    }
+
+    for (let at = index; at < references.length; at++) {
+      const reference = references[at];
+
+      if (reference.start >= item.end) {
+        break;
+      }
+
+      if (
+        item.value !== null &&
+        reference.value !== null &&
+        Math.abs(item.value - reference.value) >= least
+      ) {
+        result.push({
+          start: Math.max(item.start, reference.start),
+          end: Math.min(item.end, reference.end),
+          from: reference.value,
+          to: item.value,
+        });
+      }
+    }
+  }
+
+  return result;
+}
+
+export function bandPath(
+  items: ReadonlyArray<Band>,
+  x: (time: number) => number,
+  y: (value: number) => number,
+) {
+  return items
+    .map((item) => {
+      const top = y(Math.max(item.from, item.to)).toFixed(1);
+      const bottom = y(Math.min(item.from, item.to)).toFixed(1);
+
+      return `M${x(item.start).toFixed(1)},${top}H${x(item.end).toFixed(1)}V${bottom}H${x(item.start).toFixed(1)}Z`;
+    })
+    .join("");
+}
+
 export function priceSegments(
   prices: ReadonlyArray<PricePoint>,
   windowStart: number,

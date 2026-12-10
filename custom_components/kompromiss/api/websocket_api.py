@@ -146,6 +146,7 @@ def snapshot(
         "power": {
             "entity_ids": list(controller.planning.power_entity_ids),
             "watts": controller.planning.power,
+            "scales": controller.planning.power_scales,
         },
         "tank": {
             "entity_id": controller.planning.tank_entity_id,

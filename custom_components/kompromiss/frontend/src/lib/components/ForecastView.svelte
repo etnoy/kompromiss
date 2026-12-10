@@ -137,6 +137,10 @@
     void loadRecorded(
       entryId,
       [
+        snapshot.sensors.outdoor,
+        ...snapshot.sensors.indoor,
+        snapshot.output.entity_id,
+        ...(snapshot.power?.entity_ids ?? []),
         supply.entity_id,
         supply.return_entity_id ?? null,
         supply.setpoint_entity_id ?? null,
@@ -400,6 +404,23 @@
 
   const power = $derived(snapshot.power ?? null);
 
+  function recordedFor(entityId: string | null | undefined) {
+    return recordedPoints(entityId ? recorded?.[entityId] : undefined);
+  }
+
+  const recordedPower = $derived(
+    (power?.entity_ids ?? []).map((entityId) => {
+      const scale = power?.scales?.[entityId];
+
+      return scale === undefined
+        ? []
+        : recordedFor(entityId).map((point) => ({
+            time: point.time,
+            value: point.value === null ? null : point.value * scale,
+          }));
+    }),
+  );
+
   const tank = $derived(snapshot.tank ?? null);
 
   const savingsText = $derived.by(() => {
@@ -566,20 +587,16 @@
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
     supplyNow={supply.measured}
-    recordedSupply={recordedPoints(
-      supply.entity_id === null ? undefined : recorded?.[supply.entity_id],
+    recordedOutdoor={recordedFor(snapshot.sensors.outdoor)}
+    recordedIndoor={snapshot.sensors.indoor.map((entityId) =>
+      recordedFor(entityId),
     )}
-    recordedReturn={recordedPoints(
-      supply.return_entity_id ? recorded?.[supply.return_entity_id] : undefined,
-    )}
-    recordedSetpoint={recordedPoints(
-      supply.setpoint_entity_id
-        ? recorded?.[supply.setpoint_entity_id]
-        : undefined,
-    )}
-    recordedTank={recordedPoints(
-      tank?.entity_id ? recorded?.[tank.entity_id] : undefined,
-    )}
+    recordedSent={recordedFor(output.entity_id)}
+    {recordedPower}
+    recordedSupply={recordedFor(supply.entity_id)}
+    recordedReturn={recordedFor(supply.return_entity_id)}
+    recordedSetpoint={recordedFor(supply.setpoint_entity_id)}
+    recordedTank={recordedFor(tank?.entity_id)}
     {target}
     {minimum}
     {maximum}

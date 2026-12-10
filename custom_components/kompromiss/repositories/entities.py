@@ -34,12 +34,15 @@ class EntityRepository:
         return value(self._state(entity_id))
 
     def watts(self, entity_id: str | None) -> float | None:
+        number = value(self._state(entity_id))
+        scale = self.watt_scale(entity_id) if entity_id else None
+        return None if number is None or scale is None else number * scale
+
+    def watt_scale(self, entity_id: str) -> float | None:
         state = self._state(entity_id)
-        number = value(state)
-        if state is None or number is None:
+        if state is None:
             return None
-        scale = _WATTS.get(state.attributes.get("unit_of_measurement") or "W")
-        return None if scale is None else number * scale
+        return _WATTS.get(state.attributes.get("unit_of_measurement") or "W")
 
     def reading(self, entity_id: str | None) -> EntityReading | None:
         state = self._state(entity_id)
