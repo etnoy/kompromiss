@@ -65,7 +65,7 @@ The details, by the code they apply to:
 ### `tests/test_mpc.py`
 
 - `_regulator` › `learning_gate`: The whole range from the start; the gate has its own tests.
-- `test_priced_plans_at_full_savings_settle_well_within_the_budget`: Guards the solver path at the highest price weight by counting, not timing: no solver gives up, IPOPT settles both plans, and in under half its iteration limit, so a slow CI machine cannot fail it. Prices that swing every quarter hour make the priced plan as hard as the benchmark's slow ones.
+- `test_priced_plans_at_full_savings_settle_well_within_the_budget`: Guards the solver path at the highest price weight by what was built and counted, not by time, so a slow CI machine cannot fail it: the long OSQP is never needed, and IPOPT settles the priced plan in under half its iteration limit. Prices that swing every quarter hour stall OSQP on this plan, as they did in the benchmark's slow plans.
 
 ### `tests/test_output.py`
 
