@@ -180,7 +180,7 @@ async def test_closed_loop_settles_at_target():
 
 
 async def test_a_floor_fitted_too_fast_does_not_let_the_sun_ratchet_the_room_down():
-    floor = prior(True)
+    floor = prior("floor")
     fitted = HouseParameters(
         water=0.9, emitter_room=0.105, room_emitter=0.17, room_outdoor=0.052
     )
@@ -193,12 +193,11 @@ async def test_a_floor_fitted_too_fast_does_not_let_the_sun_ratchet_the_room_dow
     regulator = _regulator(
         clock=lambda: clock[0],
         prediction_horizon=64,
-        floor_heating=True,
         heat_curve_slope=pump.slope,
         heat_curve_intercept=pump.intercept,
     )
     regulator.restore_learned(
-        {"version": 2, "parameters": fitted.as_dict(), "fitted_for": True}
+        {"version": 3, "heating": "floor", "parameters": fitted.as_dict()}
     )
     rooms = []
     for _ in range(192):
