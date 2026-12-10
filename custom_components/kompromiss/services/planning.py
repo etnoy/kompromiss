@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -48,11 +49,26 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 _SUPPLY_NEWS: Final = 0.5
 STORE_INTERVAL: Final = 15 * 60
+TOLD_KEPT: Final = 3600.0
 
 
 def _now() -> float:
     # Looked up on each call, so tests that freeze time.time reach it.
     return time.time()
+
+
+def kept_told(saved: object, now: float) -> tuple[float, float] | None:
+    if not isinstance(saved, (list, tuple)) or len(saved) != 2:
+        return None
+    try:
+        told_at, value = float(saved[0]), float(saved[1])
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(told_at) and math.isfinite(value)):
+        return None
+    if not 0 <= now - told_at <= TOLD_KEPT:
+        return None
+    return told_at, value
 
 
 def power_sensor_ids(value: object) -> tuple[str, ...]:
@@ -470,6 +486,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._regulator.use_power_sensors(self._power_entity_ids)
             curve = self._regulator.base_curve
             self._supply.curve = (curve.slope, curve.intercept)
+            self._told = kept_told(stored.get("told"), self._clock())
 
     def learned(self) -> dict[str, Any]:
         return self._regulator.learned()
@@ -489,7 +506,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         ):
             return
         self._stored_at = now
-        await self._learned_model.async_save(self._regulator.learned())
+        told = None if self._told is None else list(self._told)
+        await self._learned_model.async_save(self._regulator.learned() | {"told": told})
+
+    async def async_store_told(self) -> None:
+        await self._async_store_learned(force=True)
 
     async def async_plan(self) -> OutputCommand:
         if await self._async_try_plan() and self._enabled:

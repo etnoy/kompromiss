@@ -142,6 +142,35 @@ async def test_shutdown_hands_the_heat_pump_back(hass, device):
     assert device[-1] == -2.0
 
 
+async def test_handing_back_keeps_what_was_told(hass, device, hass_storage):
+    entry, controller = await setup(hass)
+    told = controller.planning.told
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    saved = hass_storage[f"{DOMAIN}.{entry.entry_id}.learned_model"]["data"]["told"]
+    assert saved[1] == told
+    assert device[-1] == -2.0
+
+
+@pytest.mark.parametrize(("ago", "start"), [(60.0, 8.0), (2 * 3600.0, -2.0)])
+async def test_a_restart_moves_on_from_what_was_told(
+    hass, device, hass_storage, ago, start
+):
+    entry, _ = await setup(hass)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    key = f"{DOMAIN}.{entry.entry_id}.learned_model"
+    hass_storage[key]["data"]["told"] = [time.time() - ago, 8.0]
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    reach = const.DEFAULT_OUTDOOR_RAMP_LIMIT * min(ago / const.DEFAULT_TIME_STEP, 1)
+    assert abs(device[-1] - start) <= reach + 0.1
+
+
 async def test_the_device_is_set_again_when_it_comes_back(hass, device):
     _, controller = await setup(hass)
     planned = device[-1]

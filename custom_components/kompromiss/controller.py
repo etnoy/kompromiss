@@ -187,6 +187,7 @@ class TemperatureController:
         async with self._regulation_lock:
             self._stop_planning()
             await self._async_send(self.planning.fallback())
+            await self.planning.async_store_told()
 
     def _stop_planning(self) -> None:
         self._started = False
