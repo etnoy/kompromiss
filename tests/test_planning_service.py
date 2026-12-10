@@ -314,7 +314,7 @@ async def test_hot_water_is_not_taken_for_space_heating():
     assert service.state.hot_water == pytest.approx(5 / 15)
 
 
-async def test_until_trusted_the_plan_stays_near_the_real_outdoor_temperature():
+async def test_until_confident_the_plan_stays_near_the_real_outdoor_temperature():
     clock = Clock()
     entities = FakeEntities(outdoor=-2.0, indoor=17.0)
     service = _service(entities, clock=clock, **{const.LEARNING_GATE: True})
@@ -324,7 +324,7 @@ async def test_until_trusted_the_plan_stays_near_the_real_outdoor_temperature():
     assert all(-2.0 - 6.0 - 1e-6 <= c.value <= -2.0 + 6.0 + 1e-6 for c in commands)
     assert service.learning()["authority"] == pytest.approx(6.0)
 
-    service.set_trust(1.0, probe=False)
+    service.set_confidence(1.0, probe=False)
     commands = await _plan_every_quarter(service, clock, 4)
     assert commands[-1].value < -2.0 - 6.0 - 1e-6
     assert service.learning()["authority"] is None

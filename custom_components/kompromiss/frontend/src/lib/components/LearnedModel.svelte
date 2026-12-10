@@ -164,7 +164,7 @@
     {learning.authority === null
       ? t("learned_authority_full")
       : t("learned_authority", {
-          trust: percent(learning.trust),
+          confidence: percent(learning.confidence),
           authority: formatNumber(learning.authority, locale, 0),
         })}
   </p>

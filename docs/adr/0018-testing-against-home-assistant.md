@@ -59,8 +59,8 @@ The details, by the code they apply to:
 ### `tests/test_learning.py`
 
 - `MARGIN`: The default comfort margin: target 21 °C, lowest allowed 19.5 °C.
-- `FULL`: Six-hour mean error that earns full trust with it, in K.
-- `test_a_steady_room_earns_trust_though_no_change_forecasts_it_better` › `judged`: A held room: the model misses by 0.25 °C six hours ahead, assuming nothing changes by 0.15 °C, so skill is negative. Close enough anyway.
+- `FULL`: Six-hour mean error that earns full confidence with it, in K.
+- `test_a_steady_room_earns_confidence_though_no_change_forecasts_it_better` › `judged`: A held room: the model misses by 0.25 °C six hours ahead, assuming nothing changes by 0.15 °C, so skill is negative. Close enough anyway.
 
 ### `tests/test_mpc.py`
 

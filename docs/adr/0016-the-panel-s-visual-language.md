@@ -39,7 +39,7 @@ The details, by the code they apply to:
 - `.kmp-key.miss`: The filled gap between the measured and the forecast temperature.
 - `.kmp-indoor-label`: Indoor sensors: the chosen ones as rows, with the picker for one more underneath.
 - `.kmp-slider`: A slider between two named ends. The track fills from the low end up to the thumb, so which way is which shows at a glance.
-- `.kmp-learning-steps`: What trust still waits for, on the startup checklist's rail at a smaller size. A step that fills with time carries a meter; the markers stay still, since several steps can move at once.
+- `.kmp-learning-steps`: What confidence still waits for, on the startup checklist's rail at a smaller size. A step that fills with time carries a meter; the markers stay still, since several steps can move at once.
 - `.kmp-history`: Looking back: how much history the chart shows, which forecast it compares with, and how far off those forecasts were.
 - `.kmp-confirm`: Asks before forgetting what was learned. A native dialog sits in the top layer above Home Assistant, and still inherits the panel's tokens.
 
@@ -136,7 +136,7 @@ The details, by the code they apply to:
 - `supplyNote` › `clock`: Ticks once a second for the countdown to the next plan.
 - `output` › `outputFact`: What the device shows, in the facts row.
 - In `outputNote`: While paused the hero already says the heat pump runs on its own.
-- `heroParts` › `learningFact`: What trust waits for now, in a few words; null at full trust.
+- `heroParts` › `learningFact`: What confidence waits for now, in a few words; null at full confidence.
 
 ### `custom_components/kompromiss/frontend/src/lib/components/HeatCurve.svelte`
 

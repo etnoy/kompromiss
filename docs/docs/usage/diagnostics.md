@@ -14,7 +14,7 @@ To download the diagnostics, open the menu (⋮) on the Kompromiss page in Setti
   - the 4 rates of the house and what they mean
   - the supply curve and its source
   - the estimates of the filter
-  - the trust that the forecasts got
+  - the confidence that the forecasts got
 - the history of the last 48 hours, with the forecasts from 1, 3 and 6 hours before
 - the history of the full month, in compact columns
 - if you have a heating setpoint sensor: the heat curve that Kompromiss fitted to the setpoint

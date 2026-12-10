@@ -78,17 +78,17 @@ The details, by the code they apply to:
 - `Accuracy`: How the plans' forecasts did at one lead, against assuming nothing changes. The error is measured minus predicted, so a positive bias means warmer than expected.
 - `supply_gain`: How far the room settles per degree of supply water, 0 to 1.
 - `fast_hours`: The two time constants with the supply held, in hours.
-- `LearningProgress`: How far each thing trust needs has come, next to what it needs.
+- `LearningProgress`: How far each thing confidence needs has come, next to what it needs.
 - `history_hours`: Hours with indoor and outdoor readings; a fit needs history_needed.
 - `swing`: Spread of what the heat pump was told over two days, in K.
-- `forecasts`: Six-hour forecasts checked against what was measured, and their mean absolute error in K, which earns full trust at error_needed.
+- `forecasts`: Six-hour forecasts checked against what was measured, and their mean absolute error in K, which earns full confidence at error_needed.
 - `next_fit_at`: When the house is fitted next; null before the timers start.
 - `Learning`: What the plan knows about the house and how far it may act on it.
 - `fitted`: Whether the plan uses rates fitted to this house, or still the prior.
 - `source`: What it was fitted to.
-- `trust`: 0 to 1, earned by how close the plans' forecasts come.
+- `confidence`: 0 to 1, earned by how close the plans' forecasts come.
 - `authority`: How far the plan may move from the real outdoor temperature, in °C; null when unlimited.
-- `price_share`: How much of the savings slider's weight on prices trust lets count, 0 to 1; at 0 the plan aims for comfort alone.
+- `price_share`: How much of the savings slider's weight on prices confidence lets count, 0 to 1; at 0 the plan aims for comfort alone.
 - `probing`: Whether the plan adds a slow square wave so the fit has data.
 - `disturbance`: K/h the room warms from what the model does not explain.
 - `accuracy`: The plans' own forecasts over the last week.
@@ -127,8 +127,8 @@ The details, by the code they apply to:
 - `_CARD_LEAD`: The 3-hour forecast is the one the card shows against the measurement.
 - `_CARD_HISTORY_HOURS`: How far back the card may ask to look.
 - `_plan` › `outdoor`: Only when the plan followed a weather forecast.
-- `learning` › `live_trust`: Trust from the plans' own forecasts, and from the fit's.
-- `learning` › `recent_cap`: The most trust the last day's forecasts allow, None with too few: it falls at once to what they earn and rises slowly towards it.
+- `learning` › `live_confidence`: Confidence from the plans' own forecasts, and from the fit's.
+- `learning` › `recent_cap`: The most confidence the last day's forecasts allow, None with too few: it falls at once to what they earn and rises slowly towards it.
 - `learning` › `comfort_margin`: Target less the lowest allowed indoor temperature, in K, which the forecasts' error is judged against.
 - `snapshot` › `panel_version`: Hash of the panel bundle Home Assistant serves now.
 - `snapshot` › `enabled`: Off while paused with the Enabled switch.

@@ -95,12 +95,12 @@ def _first(values: list[dict[str, Any]] | None) -> float | None:
 
 
 def learning(controller: TemperatureController) -> dict[str, Any]:
-    judged = controller.learning.trust
+    judged = controller.learning.confidence
     return controller.planning.learning() | {
         "accuracy": judged["accuracy"],
         "swing": judged["swing"],
-        "live_trust": judged.get("live_trust"),
-        "fit_trust": judged.get("fit_trust"),
+        "live_confidence": judged.get("live_confidence"),
+        "fit_confidence": judged.get("fit_confidence"),
         "recent_cap": judged.get("recent_cap"),
         "recent_earned": judged.get("recent_earned"),
         "comfort_margin": judged.get("comfort_margin"),

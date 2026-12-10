@@ -122,12 +122,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._curve_correction = 0.0
         self._water_sensor: str | None = None
         self.hot_water = HotWater()
-        self._trust = 0.0
+        self._confidence = 0.0
         self._probe = False
         self._margin = DEFAULT_MARGIN
         self._planners = Planners()
         self._planning = asyncio.Lock()
-        self._pending_trust: tuple[float, bool] | None = None
+        self._pending_confidence: tuple[float, bool] | None = None
         super().__init__()
 
     @property
@@ -198,12 +198,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
     def fitted(self) -> bool:
         return self._fitted is not None
 
-    def set_trust(self, trust: float, probe: bool) -> None:
-        value = (min(max(float(trust), 0.0), 1.0), bool(probe))
+    def set_confidence(self, confidence: float, probe: bool) -> None:
+        value = (min(max(float(confidence), 0.0), 1.0), bool(probe))
         if self._planning.locked():
-            self._pending_trust = value
+            self._pending_confidence = value
             return
-        self._trust, self._probe = value
+        self._confidence, self._probe = value
 
     @property
     def comfort_margin(self) -> float:
@@ -213,12 +213,12 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         )
 
     @property
-    def trust(self) -> float:
-        return 1.0 if not self._parameters.learning_gate else self._trust
+    def confidence(self) -> float:
+        return 1.0 if not self._parameters.learning_gate else self._confidence
 
     @property
     def authority(self) -> float:
-        return authority(self.trust)
+        return authority(self.confidence)
 
     def set_margin(self, margin: float) -> None:
         self._margin = max(float(margin), 0.0)
@@ -231,11 +231,13 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
 
     @property
     def price_share(self) -> float:
-        return self.trust
+        return self.confidence
 
     @property
     def probing(self) -> bool:
-        return bool(self._parameters.learning_gate) and self._probe and self.trust < 1
+        return (
+            bool(self._parameters.learning_gate) and self._probe and self.confidence < 1
+        )
 
     def learned(self) -> dict[str, Any]:
         return {
@@ -509,7 +511,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "supply_curve": self.curve.as_dict(),
             "curve_correction": self._curve_correction,
             "hot_water": self.hot_water.describe(),
-            "trust": self.trust,
+            "confidence": self.confidence,
             "authority": None if math.isinf(self.authority) else self.authority,
             "margin": self.margin,
             "price_share": self.price_share,
@@ -723,9 +725,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             try:
                 await self._async_plan()
             finally:
-                if self._pending_trust is not None:
-                    self._trust, self._probe = self._pending_trust
-                    self._pending_trust = None
+                if self._pending_confidence is not None:
+                    self._confidence, self._probe = self._pending_confidence
+                    self._pending_confidence = None
 
     async def _async_plan(self) -> None:
         horizon, priced = self._horizon()
