@@ -17,11 +17,11 @@ The model of the house is a grey-box model with 2 states. The inputs of the mode
 Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. The objective has 2 parts:
 
 - the innovation likelihood of the Kalman filter over the history
-- a log-normal prior around a typical house
+- a prior around 2 typical houses, one with radiators and one with floor heating: a mixture of 2 log-normal distributions
 
-A Nelder–Mead search finds the rates in log-rate space.
+A Nelder–Mead search finds the rates in log-rate space. The search starts from each typical house, and from the rates that are in use.
 
-Kompromiss starts from a typical house with radiators or floor heating. Every 6 hours, it fits the model again to a maximum of 1 month of history. It uses the new rates only if their forecast of the indoor temperature is better than the forecast of the typical house.
+Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. The typical house that gives the better forecast of the indoor temperature 6 hours ahead tells if the house has radiators or floor heating. Kompromiss uses the new rates only if their forecast is better than the forecast of that typical house. Until then, the plan uses that typical house. Before the first fit, it uses the typical house with radiators.
 
 ## How Kompromiss solves the plan
 

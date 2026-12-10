@@ -47,14 +47,12 @@
       },
       "comfort": {
         "title": "Comfort and savings",
-        "description": "How much comfort the plan may trade for cheaper electricity, and how the house is heated. Everything else about the house is learned from its history.",
+        "description": "How much comfort the plan may trade for cheaper electricity. Everything about the house, radiators or floor heating included, is learned from its history.",
         "data": {
-          "savings": "Savings",
-          "floor_heating": "Floor heating"
+          "savings": "Savings"
         },
         "data_description": {
-          "savings": "0 keeps the target whatever electricity costs; 100 lets the room swing across the whole comfort band to move heat to cheaper hours. Either way the average stays at the target. Prices count only as far as the plan has earned authority.",
-          "floor_heating": "On when the heat warms a concrete slab, off for radiators. The house model starts from what is typical for each and learns the rest."
+          "savings": "0 keeps the target whatever electricity costs; 100 lets the room swing across the whole comfort band to move heat to cheaper hours. Either way the average stays at the target. Prices count only as far as the plan has earned authority."
         }
       },
       "advanced": {

@@ -222,11 +222,11 @@ FITTED = {
 async def test_what_was_learned_survives_a_restart(hass, hass_storage):
     entry = await setup(hass)
     key = f"{const.DOMAIN}.{entry.entry_id}.learned_model"
-    assert hass_storage[key]["data"]["version"] == 2
+    assert hass_storage[key]["data"]["version"] == 3
     assert hass_storage[key]["data"]["parameters"] is None
     assert await hass.config_entries.async_unload(entry.entry_id)
 
-    hass_storage[key]["data"] |= {"parameters": FITTED, "fitted_for": False}
+    hass_storage[key]["data"] |= {"parameters": FITTED}
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -241,7 +241,7 @@ async def test_what_was_learned_can_be_cleared(hass, hass_ws_client, hass_storag
     entry = await setup(hass)
     key = f"{const.DOMAIN}.{entry.entry_id}.learned_model"
     assert await hass.config_entries.async_unload(entry.entry_id)
-    hass_storage[key]["data"] |= {"parameters": FITTED, "fitted_for": False}
+    hass_storage[key]["data"] |= {"parameters": FITTED}
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     client = await hass_ws_client(hass)
@@ -255,8 +255,27 @@ async def test_what_was_learned_can_be_cleared(hass, hass_ws_client, hass_storag
     assert hass_storage[key]["data"]["parameters"] is None
 
 
-async def test_floor_heating_plans_the_floor_temperature(hass, hass_ws_client):
-    entry = await setup(hass, **{const.FLOOR_HEATING: True})
+async def setup_floor(hass, hass_storage):
+    hass.states.async_set(OUTDOOR, "-2.0", {"device_class": "temperature"})
+    hass.states.async_set(INDOOR, "20.5", {"device_class": "temperature"})
+    entry = mock_entry(**OPTIONS)
+    entry.add_to_hass(hass)
+    hass_storage[f"{const.DOMAIN}.{entry.entry_id}.learned_model"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{const.DOMAIN}.{entry.entry_id}.learned_model",
+        "data": {"version": 3, "heating": "floor"},
+    }
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _learning(hass, entry)["heating"] == "floor"
+    return entry
+
+
+async def test_floor_heating_plans_the_floor_temperature(
+    hass, hass_ws_client, hass_storage
+):
+    entry = await setup_floor(hass, hass_storage)
 
     result = await snapshot(hass, hass_ws_client, entry)
 
@@ -264,8 +283,8 @@ async def test_floor_heating_plans_the_floor_temperature(hass, hass_ws_client):
     assert all(row["emitter"] > row["indoor"] for row in result["plan"])
 
 
-async def test_floor_heating_keeps_the_floor_estimate_in_history(hass):
-    entry = await setup(hass, **{const.FLOOR_HEATING: True})
+async def test_floor_heating_keeps_the_floor_estimate_in_history(hass, hass_storage):
+    entry = await setup_floor(hass, hass_storage)
     controller = hass.data[const.DOMAIN][entry.entry_id]
 
     row = history(controller, 1)["rows"][-1]

@@ -180,12 +180,6 @@ SETTINGS: tuple[Setting, ...] = (
         "°C",
     ),
     Setting(
-        const.FLOOR_HEATING,
-        "building",
-        "boolean",
-        const.DEFAULT_FLOOR_HEATING,
-    ),
-    Setting(
         const.PREDICTION_HORIZON,
         "optimizer",
         "integer",

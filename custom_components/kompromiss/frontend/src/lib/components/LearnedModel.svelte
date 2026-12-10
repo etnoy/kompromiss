@@ -143,6 +143,9 @@
   <h3>{t("learned_model")}</h3>
   <p>
     {t(learning.fitted ? "learned_fitted" : "learned_prior")}
+    {#if learning.heating}
+      {t(`learned_heating_${learning.heating}`)}
+    {/if}
     {t("learned_gain", {
       gain: formatNumber(model.supply_gain, locale, 2),
     })}

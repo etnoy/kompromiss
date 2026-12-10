@@ -51,7 +51,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             minor_version=5,
         )
 
-    if config_entry.minor_version < 6:
+    if config_entry.minor_version < 7:
         hass.config_entries.async_update_entry(
             config_entry,
             options={
@@ -59,7 +59,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
                 for key, value in config_entry.options.items()
                 if key not in REMOVED_OPTIONS
             },
-            minor_version=6,
+            minor_version=7,
         )
 
     return True

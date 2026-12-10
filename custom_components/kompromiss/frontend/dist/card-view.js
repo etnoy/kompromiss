@@ -13514,6 +13514,7 @@ var LearningProgress = Struct({
 });
 var Learning = Struct({
   fitted: Boolean3,
+  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
   model: HouseDescription,
   supply_curve: Struct({
     slope: Number4,
@@ -14564,9 +14565,6 @@ var en_default = {
   highest_simulated_temperature: "Warmest temperature to send",
   highest_simulated_temperature_help:
     "Below the heat pump's summer mode limit, so the circulation pump keeps running.",
-  floor_heating: "Floor heating",
-  floor_heating_help:
-    "Until it has learned the house, Kompromiss assumes a slower one.",
   prediction_horizon: "Steps to plan ahead",
   prediction_horizon_help: "64 steps of 15 minutes is 16 hours.",
   time_step: "Step length",
@@ -14633,6 +14631,10 @@ var en_default = {
   learned_prior: "Still a typical house. Not enough history to fit this one.",
   learned_gain:
     "Each degree warmer supply water holds the rooms {gain} \xB0C warmer.",
+  learned_heating_radiators:
+    "The history looks most like a house with radiators.",
+  learned_heating_floor:
+    "The history looks most like a house with floor heating.",
   learned_times:
     "Radiators or floor settle in about {fast} h, the rooms in about {slow} h.",
   learned_curve_measured:
@@ -14947,9 +14949,6 @@ var sv_default = {
   highest_simulated_temperature: "Varmaste temperatur att skicka",
   highest_simulated_temperature_help:
     "Under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge, s\xE5 att cirkulationspumpen forts\xE4tter g\xE5.",
-  floor_heating: "Golvv\xE4rme",
-  floor_heating_help:
-    "Tills Kompromiss har l\xE4rt sig huset antar den ett tr\xF6gare.",
   prediction_horizon: "Steg att planera fram\xE5t",
   prediction_horizon_help: "64 steg p\xE5 15 minuter \xE4r 16 timmar.",
   time_step: "Stegl\xE4ngd",
@@ -15018,6 +15017,8 @@ var sv_default = {
     "Fortfarande ett typiskt hus. F\xF6r lite historik f\xF6r att anpassa till det h\xE4r.",
   learned_gain:
     "Varje grad varmare framledning h\xE5ller rummen {gain} \xB0C varmare.",
+  learned_heating_radiators: "Historiken liknar mest ett hus med element.",
+  learned_heating_floor: "Historiken liknar mest ett hus med golvv\xE4rme.",
   learned_times:
     "Element eller golv st\xE4ller in sig p\xE5 ungef\xE4r {fast} h, rummen p\xE5 ungef\xE4r {slow} h.",
   learned_curve_measured:

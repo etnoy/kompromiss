@@ -5,7 +5,7 @@ from custom_components.kompromiss.regulator.house import HouseModel, prior
 from custom_components.kompromiss.regulator.kalman import HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse
 
-MODEL = HouseModel(prior(True))
+MODEL = HouseModel(prior("floor"))
 
 
 def _follow(house, house_filter, quarters, told=0.0, trusted=True):
@@ -20,7 +20,7 @@ def _follow(house, house_filter, quarters, told=0.0, trusted=True):
 
 def _house(**values):
     return SimulatedHouse(
-        prior(True), pump=HeatPump(response=60.0), outdoor_swing=0.0, **values
+        prior("floor"), pump=HeatPump(response=60.0), outdoor_swing=0.0, **values
     )
 
 
@@ -88,11 +88,11 @@ def _follow_hot_water(house, house_filter, model, quarters, as_heat=False):
 
 
 def test_hot_water_is_heat_the_radiators_missed_not_heat_lost_for_good():
-    radiators = HouseModel(prior(False))
+    radiators = HouseModel(prior("radiators"))
     estimates = {}
     for as_heat in (False, True):
         house = SimulatedHouse(
-            prior(False),
+            prior("radiators"),
             pump=HeatPump(response=60.0, capacity=1e3, hot_water_every=8.0),
             outdoor_swing=0.0,
         )

@@ -37,7 +37,7 @@ def _history(parameters, days=4.0, amplitude=4.0, pump=None, **options):
 @pytest.fixture(scope="module")
 def floor_fit():
     rows = _history(FLOOR)
-    return identify(rows, prior(True), SETTINGS, budget=200)
+    return identify(rows, SETTINGS, budget=200)
 
 
 def test_the_supply_curve_is_read_from_the_supply_sensor():
@@ -94,7 +94,7 @@ def test_without_either_the_settings_stand():
 def test_a_day_is_not_enough():
     rows = _history(FLOOR, days=0.5)
 
-    result = identify(rows, prior(True), SETTINGS, budget=20)
+    result = identify(rows, SETTINGS, budget=20)
 
     assert result["status"] == "not_enough_data"
 
@@ -106,6 +106,26 @@ def test_the_fit_finds_the_house(floor_fit):
 
     assert fitted.supply_gain() == pytest.approx(truth.supply_gain(), rel=0.15)
     assert floor_fit["confidence"] == "high"
+
+
+def test_the_fit_tells_floor_heating_from_radiators(floor_fit):
+    assert floor_fit["heating"] == "floor"
+    assert floor_fit["prior"] == prior("floor").as_dict()
+    errors = floor_fit["heating_skill"]
+    assert errors["floor"] < errors["radiators"]
+
+
+def test_a_house_with_radiators_is_learned_as_one():
+    radiators = HouseParameters(
+        water=2.5, emitter_room=1.0, room_emitter=0.05, room_outdoor=0.04
+    )
+    rows = _history(radiators, days=3.0)
+
+    result = identify(rows, SETTINGS, budget=120)
+
+    assert result["heating"] == "radiators"
+    fitted = HouseModel(HouseParameters.from_dict(result["parameters"]))
+    assert fitted.time_constants()[0] < 1.0
 
 
 def test_the_fit_forecasts_better_than_the_prior_and_than_no_change(floor_fit):
@@ -120,7 +140,7 @@ def test_with_no_variation_the_fit_is_not_trusted():
     house.settle(house.outdoor(), 72)
     rows = run(house, lambda h: h.outdoor(), 2 * 96)
 
-    result = identify(rows, prior(True), SETTINGS, budget=60)
+    result = identify(rows, SETTINGS, budget=60)
 
     assert result["confidence"] == "low"
 
@@ -144,7 +164,7 @@ def test_the_fit_filters_the_way_the_live_filter_does():
         rows[index]["supply"] = 60.0
     for index in range(80, 84):
         rows[index]["told"] = None
-    model = HouseModel(prior(True))
+    model = HouseModel(prior("floor"))
     data = series(rows, SETTINGS)
 
     filtered = run_filter(model, data)
@@ -177,9 +197,9 @@ def test_the_fit_filters_the_way_the_live_filter_does():
     assert np.isnan(filtered.states[80:84]).all()
 
 
-@pytest.mark.parametrize("floor_heating", [False, True])
-def test_quarters_of_hot_water_are_quarters_without_heat(floor_heating):
-    parameters = prior(floor_heating)
+@pytest.mark.parametrize("heating", ["radiators", "floor"])
+def test_quarters_of_hot_water_are_quarters_without_heat(heating):
+    parameters = prior(heating)
     pump = HeatPump(slope=-0.7, intercept=35.0, hot_water_every=8.0)
     house = SimulatedHouse(parameters, pump=pump, outdoor_mean=-2.0)
     house.outdoor_swing = 0.0

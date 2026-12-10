@@ -8,10 +8,12 @@ from typing import Any, Final
 import numpy as np
 
 from .house import (
-    PRIOR_SPREAD,
+    PRIORS,
     HouseModel,
     HouseParameters,
     log_distance,
+    nearest_heating,
+    prior_penalty,
 )
 from .kalman import NOISE, FilterNoise, augmented, balanced_emitter
 
@@ -424,7 +426,6 @@ def _swing(data: Series) -> float:
 
 def identify(  # pylint: disable=too-many-locals,too-many-arguments
     rows: Sequence[dict[str, Any]],
-    prior: HouseParameters,
     settings_curve: SupplyCurve,
     *,
     start: HouseParameters | None = None,
@@ -441,45 +442,54 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "hours": hours,
         "offset_swing": swing,
         "supply_curve": curve.as_dict(),
-        "prior": prior.as_dict(),
-        "prior_model": HouseModel(prior).describe(),
     }
     if hours < MINIMUM_HOURS:
         return result | {"status": "not_enough_data", "reason": "hours"}
-
-    prior_log = np.log(prior.as_array())
 
     def objective(log_rates: np.ndarray) -> float:
         parameters = HouseParameters.from_array(np.exp(log_rates))
         run = run_filter(HouseModel(parameters), data, noise)
         if run.counted == 0:
             return float("inf")
-        penalty = 0.5 * float(np.sum(((log_rates - prior_log) / PRIOR_SPREAD) ** 2))
-        return run.cost + penalty
+        return run.cost + prior_penalty(log_rates)
 
-    initial = np.log((start or prior).as_array())
-    best, cost, evaluations = _nelder_mead(objective, initial, 0.5, budget)
-    if start is not None and start != prior:
-        other, other_cost, used = _nelder_mead(
-            objective, prior_log, 0.5, max(budget // 2, 50)
+    starts = [np.log(typical.as_array()) for typical in PRIORS.values()]
+    share = budget
+    if start is not None and start not in PRIORS.values():
+        starts.insert(0, np.log(start.as_array()))
+        share = max(budget // 2, 50)
+    best, cost, evaluations = None, float("inf"), 0
+    for index, initial in enumerate(starts):
+        found, found_cost, used = _nelder_mead(
+            objective, initial, 0.5, budget if index == 0 else share
         )
         evaluations += used
-        if other_cost < cost:
-            best, cost = other, other_cost
+        if best is None or found_cost < cost:
+            best, cost = found, found_cost
 
     fitted = HouseParameters.from_array(np.exp(best))
     fitted_model = HouseModel(fitted)
-    prior_model = HouseModel(prior)
     fitted_run = run_filter(fitted_model, data, noise)
-    prior_run = run_filter(prior_model, data, noise)
     fitted_skill = skill(fitted_model, data, fitted_run)
-    prior_skill = skill(prior_model, data, prior_run)
+    typical = {
+        name: _judged(HouseModel(parameters), data, noise)
+        for name, parameters in PRIORS.items()
+    }
+    heating = _best_heating(typical, fitted)
+    prior = PRIORS[heating]
+    prior_run, prior_skill = typical[heating]
     confidence = "low"
     if swing >= MINIMUM_SWING:
         confidence = "medium"
     if hours >= CONFIDENT_HOURS and swing >= CONFIDENT_SWING:
         confidence = "high"
     return result | {
+        "heating": heating,
+        "prior": prior.as_dict(),
+        "prior_model": HouseModel(prior).describe(),
+        "heating_skill": {
+            name: skills[-1]["mean_abs"] for name, (_, skills) in typical.items()
+        },
         "parameters": fitted.as_dict(),
         "model": fitted_model.describe(),
         "cost": cost,
@@ -494,6 +504,27 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "confidence": confidence,
         **_last_estimate(fitted_run),
     }
+
+
+def _judged(
+    model: HouseModel, data: Series, noise: FilterNoise
+) -> tuple[FilterRun, list[dict[str, Any]]]:
+    run = run_filter(model, data, noise)
+    return run, skill(model, data, run)
+
+
+def _best_heating(
+    typical: dict[str, tuple[FilterRun, list[dict[str, Any]]]],
+    fitted: HouseParameters,
+) -> str:
+    errors = {
+        name: skills[-1]["mean_abs"]
+        for name, (_, skills) in typical.items()
+        if skills[-1]["mean_abs"] is not None
+    }
+    if not errors:
+        return nearest_heating(fitted)
+    return min(errors, key=lambda name: errors[name])
 
 
 def _rms(values: np.ndarray) -> float | None:

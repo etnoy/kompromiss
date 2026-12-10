@@ -9,7 +9,7 @@ The emitter temperature and an unexplained disturbance cannot be measured, and t
 
 ## Decision
 
-A Kalman filter tracks room, emitter and disturbance from the indoor readings. A fit searches the house rates by likelihood over the stored history, with the prior as a penalty, and keeps the better of a search from the last result and one from the prior. Quarters that look like hot water count as quarters without heat.
+A Kalman filter tracks room, emitter and disturbance from the indoor readings. A fit searches the house rates by likelihood over the stored history, with the prior as a penalty, and keeps the best of a search from the last result and one from each typical house. The typical house that forecasts the history better names the kind of heating. Quarters that look like hot water count as quarters without heat.
 
 The details, by the code they apply to:
 
@@ -31,7 +31,8 @@ The details, by the code they apply to:
 - `run_filter` › `coefficients`: The step's coefficients while heating and while making hot water.
 - `run_filter` › `running`: Whether the filter is running; it starts over after a gap.
 - `run_filter` › `a00`: transition @ covariance @ transition.T + process noise
-- In `objective`: A search from the last result can sit in a poorer valley than one from the prior; keep the better of the two.
+- In `objective`: A search from the last result can sit in a poorer valley than one from a typical house, and one from radiators rarely finds its way to a slab; keep the best of them. The last result gets the whole budget, the typical houses half each.
+- `_best_heating`: Radiators or floor heating is decided by forecasts, the same yardstick that decides whether fitted rates are used: the typical house with the smaller error 6 hours ahead. Its forecasts are what the fit has to beat, and the plan falls back on it while fitted rates are not trusted.
 
 ### `custom_components/kompromiss/regulator/kalman.py`
 
@@ -45,4 +46,4 @@ The details, by the code they apply to:
 
 ## Consequences
 
-The filter must be restarted after gaps, and its first quarters do not count. The fit's runtime is bounded by a fixed search budget.
+The filter must be restarted after gaps, and its first quarters do not count. The fit's runtime is bounded by a fixed search budget, about twice the budget of one search since there are two typical houses to start from.
