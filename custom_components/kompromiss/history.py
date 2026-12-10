@@ -31,11 +31,14 @@ _MEANS: Final = (
     "reported",
     "emitter",
     "disturbance",
+    "hot_water",
 )
 _SUPPLY: Final = "supply"
 _RETURN: Final = "return"
 _SETPOINT: Final = "setpoint"
-_HELD: Final = (_SUPPLY, _RETURN, _SETPOINT)
+_POWER: Final = "power"
+_TANK: Final = "tank"
+_HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK)
 _STATUSES: Final = ("supply_status", "reported_status")
 
 
@@ -50,6 +53,7 @@ class Sample:
     reported: float | None = None
     emitter: float | None = None
     disturbance: float | None = None
+    hot_water: float | None = None
     supply_status: str | None = None
     reported_status: str | None = None
 
@@ -166,11 +170,23 @@ class PlanHistory:
     def record_setpoint(self, now: float, value: float | None) -> None:
         self._record_held(_SETPOINT, now, value)
 
+    def record_power(self, now: float, value: float | None) -> None:
+        self._record_held(_POWER, now, value)
+
+    def record_tank(self, now: float, value: float | None) -> None:
+        self._record_held(_TANK, now, value)
+
     def forget_supply(self) -> None:
         self._forget(_SUPPLY)
 
     def forget_return(self) -> None:
         self._forget(_RETURN)
+
+    def forget_power(self) -> None:
+        self._forget(_POWER)
+
+    def forget_tank(self) -> None:
+        self._forget(_TANK)
 
     def _forget(self, name: str) -> None:
         self._held[name] = None

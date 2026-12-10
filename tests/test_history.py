@@ -334,3 +334,44 @@ def test_a_replaced_sensor_is_forgotten():
 
     assert [row["supply"] for row in rows] == [None, None, pytest.approx(40.0)]
     assert [row["return"] for row in rows] == [pytest.approx(33.0)] * 3
+
+
+def test_power_tank_and_hot_water_are_kept_per_quarter():
+    history = PlanHistory()
+    history.record_power(START, 1200.0)
+    history.record_power(START + 450, 0.0)
+    history.record_tank(START, 48.0)
+    history.record(
+        START + 60,
+        Sample(
+            indoor=20.0,
+            outdoor=-2.0,
+            told=5.0,
+            heat=50.0,
+            price=None,
+            paused=False,
+            hot_water=0.25,
+        ),
+    )
+
+    (row,) = history.rows(START + 900, 0.1)
+
+    assert row["power"] == pytest.approx(600.0)
+    assert row["tank"] == pytest.approx(48.0)
+    assert row["hot_water"] == pytest.approx(0.25)
+    columns = history.columns(START + 900)
+    assert columns["power"][-1] == pytest.approx(600.0)
+    assert columns["tank"][-1] == pytest.approx(48.0)
+
+
+def test_a_replaced_meter_or_tank_is_forgotten():
+    history = PlanHistory()
+    history.record_power(START, 900.0)
+    history.record_tank(START, 48.0)
+
+    history.forget_power()
+    history.forget_tank()
+    (row,) = history.rows(START + 600, 0.1)
+
+    assert row["power"] is None
+    assert row["tank"] is None

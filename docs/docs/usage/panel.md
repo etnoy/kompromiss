@@ -31,6 +31,6 @@ The settings have these groups:
 | Electricity price | An option to use electricity prices in the plan. The source of the prices. |
 | Heat pump input | The number entity that Kompromiss sets. An optional sensor for the outdoor temperature that the heat pump reports. If you do not select an entity, Kompromiss only makes plans. |
 | Weather forecast | A weather entity with a forecast for each hour, for example Met.no or SMHI. |
-| Heat pump | The optional supply water, return water and heating setpoint sensors. The heat curve. The warmest supply water. The coldest and the warmest sent temperature. Copy the values from the settings of the heat pump. |
+| Heat pump | The optional supply water, return water, hot water tank, power and heating setpoint sensors. The heat curve. The warmest supply water. The coldest and the warmest sent temperature. Copy the values from the settings of the heat pump. |
 | House model | "Forget and start over", which drops what Kompromiss learned from the history of the house. The forecast page shows what it learned. |
 | Planner | The number of steps in the plan, the step length, the largest change for each step, and "Grow into control". |

@@ -1,10 +1,12 @@
 import asyncio
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
 from custom_components.kompromiss.regulator import mpc, planner
+from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.regulator.house import (
     HouseModel,
     HouseParameters,
@@ -893,3 +895,57 @@ async def test_the_learning_square_wave_stays_small_with_more_authority():
     simulated, _, _ = await _plan(regulator, TARGET)
     assert np.abs(simulated - OUTDOOR).max() <= 3.0 + 0.05
     assert np.ptp(simulated) > 1.0
+
+
+MEASURED = Electricity(
+    supply=0.02, outdoor=-0.02, constant=0.3, watts=150.0, base=40.0, source="measured"
+)
+
+
+async def test_without_a_meter_the_plan_has_no_power_or_money():
+    regulator = _priced(PEAK, savings=100.0)
+
+    await _plan(regulator, TARGET)
+
+    state = regulator.get_state()
+    assert state.plan_savings > 0
+    assert state.plan_savings_amount is None
+    assert state.projected_power is None
+    assert state.plan_energy is None
+
+
+async def test_a_meter_turns_the_plan_into_power_and_money():
+    regulator = _priced(PEAK, savings=100.0)
+    regulator._electricity = replace(MEASURED, supply=1 / 35, outdoor=0.0, constant=0.0)
+
+    _, _, heat = await _plan(regulator, TARGET)
+
+    state = regulator.get_state()
+    power = np.array([step["temperature"] for step in state.projected_power])
+    assert len(power) == len(heat)
+    assert power.min() >= 40.0
+    assert state.plan_energy == pytest.approx(power.sum() * 0.25 / 1000)
+    assert state.plan_savings_amount > 0
+    assert state.plan_savings > 0
+
+
+async def test_measured_efficiency_moves_heat_to_mild_hours_at_flat_prices():
+    forecast = [
+        ForecastPoint(1_800_000_000.0 + hour * 3600, -12.0 if hour < 4 else 4.0)
+        for hour in range(10)
+    ]
+
+    async def heat_early(electricity):
+        regulator = _priced([1.0] * 32, savings=100.0, prediction_horizon=32)
+        regulator._electricity = electricity
+        regulator.get_state().outdoor_forecast = forecast
+        regulator._clock = lambda: 1_800_000_000.0
+        _, _, heat = await _plan(regulator, TARGET, outdoor=-12.0)
+        return heat[:16].sum(), regulator.get_state().plan_savings
+
+    assumed_early, assumed_savings = await heat_early(Electricity())
+    measured_early, measured_savings = await heat_early(MEASURED)
+
+    assert assumed_savings == pytest.approx(0.0, abs=1e-3)
+    assert measured_early < assumed_early
+    assert measured_savings > 0.0

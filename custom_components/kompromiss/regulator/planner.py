@@ -27,9 +27,11 @@ PER_STEP: Final = frozenset(
         "probe",
         "prices",
         "efficiency",
+        "efficiency_slope",
         "comfort_heat",
         "comfort_supply",
         "mean_price",
+        "heat_price",
         "guess",
     }
 )
@@ -118,9 +120,11 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     if priced:
         prices = parameter("prices", steps)
         efficiency = parameter("efficiency", steps)
+        efficiency_slope = parameter("efficiency_slope", steps)
         comfort_heat = parameter("comfort_heat", steps)
         comfort_supply = parameter("comfort_supply", steps)
         mean_price = parameter("mean_price", steps)
+        heat_price = parameter("heat_price", steps)
         weight = parameter("weight")
         comfort_room = parameter("comfort_room")
 
@@ -165,15 +169,14 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     if priced:
         midway = 0.5 * (emitter + states[EMITTER, 1:].T)
         heat = water * (supply - midway)
-        electricity = (
-            efficiency * heat + comfort_heat * (planned_supply - comfort_supply) / 35.0
+        electricity = efficiency * heat + comfort_heat * efficiency_slope * (
+            planned_supply - comfort_supply
         )
         stage += (
             count
             * weight
             * (1 - sends_real)
-            * (prices - mean_price)
-            * electricity
+            * ((prices - mean_price) * electricity - heat_price * heat)
             * hours
         )
         opti.subject_to(ca.dot(planned, room) == count * comfort_room)

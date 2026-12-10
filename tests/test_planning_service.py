@@ -15,6 +15,7 @@ from custom_components.kompromiss.models import (
     PriceSource,
     TrackedEntities,
 )
+from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.reported import PERSIST, ReportedStatus
 
@@ -30,6 +31,9 @@ class FakeEntities:
 
     def value(self, entity_id: str | None) -> float | None:
         return self.values.get(entity_id) if entity_id else None
+
+    def watts(self, entity_id: str | None) -> float | None:
+        return self.value(entity_id)
 
     def reading(self, entity_id: str | None) -> EntityReading | None:
         if entity_id not in self.values:
@@ -820,3 +824,112 @@ async def test_a_restored_curve_from_another_sensor_is_dropped():
 
     assert same.regulator.base_curve.source == "measured"
     assert moved.regulator.base_curve.source == "settings"
+
+
+def test_power_is_the_sum_of_the_power_sensors():
+    entities = FakeEntities(phase_a=400.0, phase_b=350.0, phase_c=None)
+    service = _service(
+        entities,
+        **{const.POWER_SENSORS: "sensor.phase_a, sensor.phase_b,sensor.phase_a"},
+    )
+
+    assert service.power_entity_ids == ("sensor.phase_a", "sensor.phase_b")
+    assert service.power == pytest.approx(750.0)
+    assert service.tracked_entities().power == ("sensor.phase_a", "sensor.phase_b")
+
+    service.apply_options({const.POWER_SENSORS: "sensor.phase_a,sensor.phase_c"})
+    assert service.power is None
+
+    service.apply_options({const.POWER_SENSORS: ""})
+    assert service.power is None
+    assert service.power_entity_ids == ()
+
+
+def test_new_power_sensors_forget_the_learned_electricity():
+    service = _service(FakeEntities(), **{const.POWER_SENSORS: "sensor.meter"})
+    learned = Electricity(watts=150.0, base=40.0, source="scaled", count=200)
+    service.regulator._electricity = learned
+
+    service.apply_options({const.POWER_SENSORS: "sensor.meter"})
+    assert service.regulator.electricity == learned
+
+    service.apply_options({const.POWER_SENSORS: "sensor.other"})
+    assert service.regulator.electricity == Electricity()
+
+
+async def test_restored_electricity_is_kept_for_the_same_meter():
+    learned = FakeLearnedModel()
+    first = _service(
+        FakeEntities(), learned_model=learned, **{const.POWER_SENSORS: "sensor.meter"}
+    )
+    electricity = Electricity(watts=150.0, base=40.0, source="scaled", count=200)
+    await first.async_apply_electricity(electricity)
+    learned.saved = first.regulator.learned()
+
+    same = _service(
+        FakeEntities(), learned_model=learned, **{const.POWER_SENSORS: "sensor.meter"}
+    )
+    await same.async_restore()
+    other = _service(
+        FakeEntities(), learned_model=learned, **{const.POWER_SENSORS: "sensor.other"}
+    )
+    await other.async_restore()
+
+    assert same.regulator.electricity == electricity
+    assert same.learning()["electricity"]["watts"] == 150.0
+    assert other.regulator.electricity == Electricity()
+
+
+async def test_a_warming_tank_is_hot_water_without_a_water_sensor():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, tank=45.0)
+    service = _service(
+        entities, clock=clock, **{const.HOT_WATER_TANK_SENSOR: "sensor.tank"}
+    )
+    await service.async_plan()
+    assert service.tank_heating() is False
+    for minute in range(15):
+        clock.now += 60.0
+        entities.values["sensor.tank"] = 45.0 + min(minute, 4) * 1.0
+        service.update_tank()
+    assert service.tank_heating() is True
+
+    await service.async_plan()
+
+    assert service.tracked_entities().tank == "sensor.tank"
+    assert service.tank_temperature == 49.0
+    assert not service.state.supply_trusted
+    assert service.state.hot_water == pytest.approx(5 / 15, abs=0.08)
+
+
+async def test_a_warming_tank_keeps_its_water_out_of_the_supply():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0, tank=45.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.HOT_WATER_TANK_SENSOR: "sensor.tank",
+        },
+    )
+    await service.async_plan()
+    for minute in range(15):
+        clock.now += 60.0
+        warming = minute < 5
+        entities.values["sensor.tank"] = 45.0 + min(minute, 5) * 1.5
+        entities.values["sensor.supply"] = 50.0 if warming else 36.0
+        service.update_tank()
+        service.update_supply()
+
+    await service.async_plan()
+
+    assert service.state.hot_water > 0.2
+    assert service.state.delivered_supply == pytest.approx(36.0)
+
+
+def test_without_a_tank_sensor_the_tank_says_nothing():
+    service = _service(FakeEntities(tank=45.0))
+
+    assert service.tank_heating() is None
+    assert not service.update_tank()

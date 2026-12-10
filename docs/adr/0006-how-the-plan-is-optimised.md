@@ -57,6 +57,7 @@ The details, by the code they apply to:
 - `parameter` › `outside`: What every step pays, planned or not. After the plan these are zero.
 - `parameter` › `stage`: What only the planned steps pay.
 - `parameter` › `electricity`: Electricity, linearized around the comfort plan: the slope of efficiency times heat in the supply.
+- `parameter` › `heat_price`: The mean price taken off per unit of heat rather than per kWh of electricity, once the electricity per heat is fitted to power sensors (see ADR 0021); zero otherwise, and mean_price is zero when it is not.
 - In `parameter`: Price may move heat between hours but not take it away: the house keeps the comfort plan's mean, so a saving cannot come from a colder house on average.
 - `__init__` › `_missing`: Solvers this CasADi lacks: a build without its plugins.
 

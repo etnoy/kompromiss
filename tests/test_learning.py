@@ -200,6 +200,8 @@ class FakePlanning:
         self.confidence = None
         self.margin = None
         self.applied = []
+        self.power_entity_ids = ()
+        self.electricity = []
 
     def set_confidence(self, confidence, probe):
         self.confidence = (confidence, probe)
@@ -210,6 +212,9 @@ class FakePlanning:
     async def async_apply_fit(self, result):
         self.applied.append(result)
         return True
+
+    async def async_apply_electricity(self, electricity):
+        self.electricity.append(electricity)
 
     def water_rows(self, rows):
         return rows
@@ -254,6 +259,28 @@ async def test_too_little_history_is_not_fitted(hass, monkeypatch):
     assert result["status"] == "not_enough_data"
     assert planning.applied == []
     assert learning.result is result
+
+
+async def test_with_a_meter_the_electricity_is_fitted_too(hass, monkeypatch):
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    planning = FakePlanning()
+    planning.power_entity_ids = ("sensor.meter",)
+    learning = HouseLearning(_steady_history(12), planning)
+
+    await learning.async_refresh(hass)
+
+    (electricity,) = planning.electricity
+    assert electricity.source == "assumed"
+
+
+async def test_without_a_meter_no_electricity_is_fitted(hass, monkeypatch):
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(12), planning)
+
+    await learning.async_refresh(hass)
+
+    assert planning.electricity == []
 
 
 def test_progress_counts_the_history_and_the_forecasts_against_their_goals():

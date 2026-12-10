@@ -8,6 +8,7 @@ from custom_components.kompromiss.error import OutputError
 from custom_components.kompromiss.models import (
     EntityReading,
     NumberState,
+    PowerSensor,
     TemperatureSensor,
 )
 from custom_components.kompromiss.repositories import (
@@ -92,3 +93,40 @@ async def test_a_refused_value_becomes_an_output_error(hass):
 
     with pytest.raises(OutputError, match="Device is offline"):
         await HeatPumpRepository(hass).async_set(DEVICE, 1.0)
+
+
+async def test_power_is_read_in_watts_whatever_the_unit(hass):
+    hass.states.async_set("sensor.watts", "400", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.kilowatts", "1.5", {"unit_of_measurement": "kW"})
+    hass.states.async_set("sensor.bare", "250", {})
+    hass.states.async_set("sensor.btu", "100", {"unit_of_measurement": "BTU/h"})
+    hass.states.async_set("sensor.down", "unavailable", {"unit_of_measurement": "W"})
+    entities = EntityRepository(hass)
+
+    assert entities.watts("sensor.watts") == 400.0
+    assert entities.watts("sensor.kilowatts") == 1500.0
+    assert entities.watts("sensor.bare") == 250.0
+    assert entities.watts("sensor.btu") is None
+    assert entities.watts("sensor.down") is None
+    assert entities.watts(None) is None
+
+
+async def test_power_sensors_leave_out_other_sensors(hass):
+    hass.states.async_set(
+        "sensor.phase_a",
+        "400",
+        {"friendly_name": "Phase A", "device_class": "power"},
+    )
+    hass.states.async_set(
+        "sensor.meter", "1.2", {"friendly_name": "Meter", "unit_of_measurement": "kW"}
+    )
+    hass.states.async_set(
+        "sensor.energy",
+        "1200",
+        {"friendly_name": "Energy", "unit_of_measurement": "kWh"},
+    )
+
+    assert EntityRepository(hass).power_sensors() == [
+        PowerSensor("sensor.meter", "Meter", "1.2", "kW", None),
+        PowerSensor("sensor.phase_a", "Phase A", "400", None, None),
+    ]

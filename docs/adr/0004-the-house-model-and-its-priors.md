@@ -16,7 +16,7 @@ The details, by the code they apply to:
 ### `custom_components/kompromiss/regulator/efficiency.py`
 
 - `COLD_SIDE`: Where electricity per heat would fall to zero: the cold side of the lift.
-- `REFERENCE_SUPPLY`: Supply temperature at which a kWh of heat counts as a kWh, as before.
+- `REFERENCE_SUPPLY`: Supply temperature at which a kWh of heat counts as a kWh, as before. With power sensors the shape and scale are fitted instead (see ADR 0021).
 - `LOWEST_SUPPLY`: Supply temperatures the model is used for. A heat curve that leaves this range is held at its edges, so no setting can make heat free or the cost explode.
 
 ### `custom_components/kompromiss/regulator/hot_water.py`

@@ -14,10 +14,12 @@ from ..const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     DOMAIN,
     HEATING_SETPOINT_SENSOR,
+    HOT_WATER_TANK_SENSOR,
     INDOOR_TEMPERATURE_SENSOR,
     MAXIMUM_INDOOR_TEMPERATURE,
     MINIMUM_INDOOR_TEMPERATURE,
     OUTPUT_ENTITY,
+    POWER_SENSORS,
     REPORTED_TEMPERATURE_SENSOR,
     RETURN_TEMPERATURE_SENSOR,
     SUPPLY_TEMPERATURE_SENSOR,
@@ -29,6 +31,7 @@ from ..history import LEADS, RETENTION, accuracy
 from ..models import ControllerState, PriceSource
 from ..repositories import EntityRepository, WeatherRepository
 from ..services.indoor import entity_ids
+from ..services.planning import power_sensor_ids
 from ..status import report, summary
 from .settings import current_settings, describe_settings, validate_settings
 
@@ -49,6 +52,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_history,
         _ws_save_settings,
         _ws_temperature_sensors,
+        _ws_power_sensors,
         _ws_save_sensors,
         _ws_clear_learned,
     ):
@@ -70,6 +74,7 @@ def _plan(state: ControllerState) -> list[dict[str, Any]]:
         "simulated_outdoor": state.simulated_outdoor_temperatures,
         "offset": state.outdoor_temperature_offsets,
         "outdoor": state.projected_outdoor_temperature,
+        "power": state.projected_power,
     }
     steps = series["indoor"] or []
     rows = []
@@ -136,6 +141,17 @@ def snapshot(
         },
         "plan": _plan(state),
         "savings": state.plan_savings,
+        "savings_amount": state.plan_savings_amount,
+        "energy": state.plan_energy,
+        "power": {
+            "entity_ids": list(controller.planning.power_entity_ids),
+            "watts": controller.planning.power,
+        },
+        "tank": {
+            "entity_id": controller.planning.tank_entity_id,
+            "temperature": controller.planning.tank_temperature,
+            "heating": controller.planning.tank_heating(),
+        },
         "supply": {
             "entity_id": controller.planning.supply_temperature_entity_id,
             "return_entity_id": controller.planning.return_temperature_entity_id,
@@ -406,12 +422,18 @@ async def _ws_save_settings(
         for key in (
             SUPPLY_TEMPERATURE_SENSOR,
             RETURN_TEMPERATURE_SENSOR,
+            HOT_WATER_TANK_SENSOR,
             HEATING_SETPOINT_SENSOR,
             REPORTED_TEMPERATURE_SENSOR,
         ):
             chosen = msg["settings"].get(key)
             if chosen and chosen not in temperatures:
                 raise vol.Invalid("not_a_sensor", path=[key])
+        if POWER_SENSORS in msg["settings"]:
+            meters = {sensor.entity_id for sensor in entities.power_sensors()}
+            chosen = power_sensor_ids(options[POWER_SENSORS])
+            if any(entity_id not in meters for entity_id in chosen):
+                raise vol.Invalid("not_a_power_sensor", path=[POWER_SENSORS])
         output = msg["settings"].get(OUTPUT_ENTITY)
         if output and not entities.exists(output):
             raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
@@ -449,6 +471,16 @@ def _ws_temperature_sensors(
     connection.send_result(
         msg["id"],
         [asdict(sensor) for sensor in EntityRepository(hass).temperature_sensors()],
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): "kompromiss/power_sensors"})
+@websocket_api.require_admin
+@callback
+def _ws_power_sensors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    connection.send_result(
+        msg["id"],
+        [asdict(sensor) for sensor in EntityRepository(hass).power_sensors()],
     )
 
 

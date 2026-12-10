@@ -27,6 +27,7 @@
     HomeAssistant,
     SettingDefinition,
     SettingValue,
+    PowerSensor,
     Snapshot,
     TemperatureSensor,
   } from "../types.js";
@@ -55,12 +56,23 @@
 
   let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
+  let powerSensors = $state<ReadonlyArray<PowerSensor> | null>(null);
+
   let picker = $state(false);
 
   onMount(async () => {
     void loadEntityPicker().then((loaded) => {
       picker = loaded;
     });
+
+    void session
+      .powerSensors()
+      .then((found) => {
+        powerSensors = found;
+      })
+      .catch(() => {
+        powerSensors = [];
+      });
 
     try {
       sensors = await session.temperatureSensors();
@@ -311,6 +323,7 @@
               {t}
               {locale}
               {sensors}
+              {powerSensors}
               hass={picker ? hass : null}
               price={snapshot.price}
               onchange={(value) => update(definition.key, value)}

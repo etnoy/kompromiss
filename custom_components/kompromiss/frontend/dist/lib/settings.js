@@ -69,7 +69,7 @@ export function parseField(definition, raw) {
   ) {
     return Result.succeed(text);
   }
-  if (definition.kind === "sensors") {
+  if (definition.kind === "sensors" || definition.kind === "power_sensors") {
     return Result.succeed(joinSensors(splitSensors(text)));
   }
   if (text === "") {

@@ -18,6 +18,9 @@
     locale,
     sensors,
     hass,
+    addLabel = t("indoor_add"),
+    deviceClass = "temperature",
+    unit = "°C",
     onchange,
   }: {
     id: string;
@@ -30,6 +33,9 @@
     locale: string;
     sensors: ReadonlyArray<TemperatureSensor> | null;
     hass: unknown;
+    addLabel?: string;
+    deviceClass?: string;
+    unit?: string;
     onchange: (value: string) => void;
   } = $props();
 
@@ -49,7 +55,7 @@
 
     return number === null
       ? t("vote_missing")
-      : `${formatNumber(number, locale)}\u{A0}${sensor?.unit ?? "°C"}`;
+      : `${formatNumber(number, locale)}\u{A0}${sensor?.unit ?? unit}`;
   }
 
   function missing(entityId: string) {
@@ -110,10 +116,10 @@
         {id}
         {hass}
         value=""
-        label={t("indoor_add")}
+        label={addLabel}
         helper=""
         domains={["sensor"]}
-        deviceClasses={sensors ? undefined : ["temperature"]}
+        deviceClasses={sensors ? undefined : [deviceClass]}
         entities={sensors ? addable.map((sensor) => sensor.entity_id) : null}
         onchange={add}
       />
@@ -122,10 +128,10 @@
         {id}
         class="kmp-indoor-add"
         value=""
-        aria-label={t("indoor_add")}
+        aria-label={addLabel}
         onchange={(event) => add(event.currentTarget.value)}
       >
-        <option value="">{t("indoor_add")}</option>
+        <option value="">{addLabel}</option>
         {#each addable as sensor (sensor.entity_id)}
           <option value={sensor.entity_id}
             >{sensor.name} ({shown(sensor.entity_id)})</option

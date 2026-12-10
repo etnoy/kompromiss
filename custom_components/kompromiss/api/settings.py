@@ -6,6 +6,7 @@ from typing import Any
 import voluptuous as vol
 
 from .. import const
+from ..services.planning import power_sensor_ids
 from ..services.supply import coldest_for_supply
 
 
@@ -25,12 +26,22 @@ class Setting:
             return bool
         if self.kind == "text":
             return vol.All(str, vol.Strip, vol.Length(max=16))
+        if self.kind == "power_sensors":
+            return vol.All(
+                str,
+                _sensor_list,
+                vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+(,sensor\.[a-z0-9_]+)*$")),
+            )
         if self.kind in _CHOICES:
             return vol.All(str, vol.Strip, vol.Any("", vol.Match(_CHOICES[self.kind])))
         coerce = int if self.kind == "integer" else float
         return vol.All(
             vol.Coerce(coerce), vol.Range(min=self.minimum, max=self.maximum)
         )
+
+
+def _sensor_list(value: str) -> str:
+    return ",".join(power_sensor_ids(value))
 
 
 _CHOICES: dict[str, str] = {
@@ -123,6 +134,18 @@ SETTINGS: tuple[Setting, ...] = (
         "heat_pump",
         "sensor",
         const.DEFAULT_RETURN_TEMPERATURE_SENSOR,
+    ),
+    Setting(
+        const.HOT_WATER_TANK_SENSOR,
+        "heat_pump",
+        "sensor",
+        const.DEFAULT_HOT_WATER_TANK_SENSOR,
+    ),
+    Setting(
+        const.POWER_SENSORS,
+        "heat_pump",
+        "power_sensors",
+        const.DEFAULT_POWER_SENSORS,
     ),
     Setting(
         const.HEATING_SETPOINT_SENSOR,

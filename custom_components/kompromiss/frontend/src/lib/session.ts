@@ -13,6 +13,7 @@ import type { Writable } from "svelte/store";
 import {
   EntrySummary,
   History,
+  PowerSensor,
   RecordedStates,
   SaveResult,
   SaveSensorsResult,
@@ -322,6 +323,22 @@ export class PanelSession {
               connection,
               { type: "kompromiss/temperature_sensors" },
               Schema.Array(TemperatureSensor),
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+
+  powerSensors() {
+    const connection = this.connection;
+
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/power_sensors" },
+              Schema.Array(PowerSensor),
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

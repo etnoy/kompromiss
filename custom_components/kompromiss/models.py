@@ -50,6 +50,15 @@ class TemperatureSensor:
 
 
 @dataclass(frozen=True)
+class PowerSensor:
+    entity_id: str
+    name: str
+    state: str
+    unit: str | None
+    area: str | None
+
+
+@dataclass(frozen=True)
 class NumberState:
     value: float | None
     minimum: float | None
@@ -76,6 +85,8 @@ class TrackedEntities:
     weather: str | None = None
     return_water: str | None = None
     setpoint: str | None = None
+    power: tuple[str, ...] = ()
+    tank: str | None = None
 
 
 class ControllerState:
@@ -97,6 +108,9 @@ class ControllerState:
         self.hot_water: float | None = None
         self.learning: dict[str, Any] | None = None
         self.plan_savings: float | None = None
+        self.plan_savings_amount: float | None = None
+        self.plan_energy: float | None = None
+        self.projected_power: list[dict[str, Any]] | None = None
         self.electricity_price: list[ElectricityPriceData] = []
         self.priced: bool | None = None
         self.paused: bool = False

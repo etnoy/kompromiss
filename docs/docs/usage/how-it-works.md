@@ -58,6 +58,10 @@ If the heat pump only reports the return water temperature, set the return water
 
 The sent temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
 
+A hot water tank sensor is optional. It is a temperature sensor in the hot water tank. While the tank gets warmer, Kompromiss knows that the heat pump makes hot water and does not heat the house. This works with or without a supply water sensor.
+
+Power sensors are optional. Choose one sensor with the electric power of the heat pump, or one sensor per phase, for example the three phases of a Shelly 3EM. Kompromiss adds them up. Every six hours it compares the power with the heat that the model expects. It learns how many watts the heat pump uses and, when the weather has varied enough, how much more electricity a warmer supply or a colder day takes. The plan then prefers to heat when the heat pump works efficiently, also when prices are flat. The panel shows the expected saving in money and the electricity that the plan uses. Without power sensors, Kompromiss plans as before.
+
 A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
 
 ## The device

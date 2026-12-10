@@ -11,6 +11,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
+from .regulator.efficiency import fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.weights import DEFAULT_MARGIN
 from .services.planning import PlanningService
@@ -204,10 +205,28 @@ class HouseLearning:
             self.result = result
             if result.get("status") == "ok":
                 await self._planning.async_apply_fit(result)
+            await self._async_fit_electricity(hass, rows)
             self.update_confidence(now)
             return result
         finally:
             self._running = False
+
+    async def _async_fit_electricity(
+        self, hass: HomeAssistant, rows: list[dict[str, Any]]
+    ) -> None:
+        if not self._planning.power_entity_ids:
+            return
+        regulator = self._planning.regulator
+        water = regulator.parameters.water
+        curve = regulator.curve
+        try:
+            electricity = await hass.async_add_executor_job(
+                lambda: fit_electricity(rows, water, curve)
+            )
+        except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
+            _LOGGER.warning("Could not fit the heat pump's electricity: %s", err)
+            return
+        await self._planning.async_apply_electricity(electricity)
 
     def start(self, hass: HomeAssistant) -> CALLBACK_TYPE:
         async def refresh(_now: datetime) -> None:

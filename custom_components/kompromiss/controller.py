@@ -25,7 +25,12 @@ from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
 from .history import PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
-from .models import ControllerState, ElectricityPriceData, OutputCommand
+from .models import (
+    ControllerState,
+    ElectricityPriceData,
+    OutputCommand,
+    TrackedEntities,
+)
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
@@ -86,6 +91,7 @@ class TemperatureController:
         self._subscribers: list[Callable[[ControllerState], Any]] = []
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
         self._next_plan_at: float | None = None
+        self._options_applied = False
         self.history = history or PlanHistory()
         self.learning = HouseLearning(self.history, self.planning)
 
@@ -222,18 +228,38 @@ class TemperatureController:
                     self._output.start()
             tracked = self.planning.tracked_entities()
             self.planning.apply_options(options)
-            if self.planning.supply_temperature_entity_id != tracked.supply:
-                self.history.forget_supply()
-            if self.planning.return_temperature_entity_id != tracked.return_water:
-                self.history.forget_return()
+            self._forget_replaced(tracked)
             if self._started:
                 if self.planning.tracked_entities() != tracked:
                     self._track_sensors()
                 await self._regulate()
 
+    def _forget_replaced(self, before: TrackedEntities) -> None:
+        if not self._options_applied:
+            self._options_applied = True
+            return
+        after = self.planning.tracked_entities()
+        if after.supply != before.supply:
+            self.history.forget_supply()
+        if after.return_water != before.return_water:
+            self.history.forget_return()
+        if after.power != before.power:
+            self.history.forget_power()
+        if after.tank != before.tank:
+            self.history.forget_tank()
+
     def _track_sensors(self) -> None:
         tracked = self.planning.tracked_entities()
-        for name in ("planning", "supply", "return", "setpoint", "reported", "weather"):
+        for name in (
+            "planning",
+            "supply",
+            "return",
+            "setpoint",
+            "power",
+            "tank",
+            "reported",
+            "weather",
+        ):
             self._stop(name)
         if tracked.planning:
             self._listen(
@@ -261,6 +287,20 @@ class TemperatureController:
                 "setpoint",
                 async_track_state_change_event(
                     self._hass, [tracked.setpoint], self._handle_supply_change
+                ),
+            )
+        if tracked.power:
+            self._listen(
+                "power",
+                async_track_state_change_event(
+                    self._hass, list(tracked.power), self._handle_power_change
+                ),
+            )
+        if tracked.tank:
+            self._listen(
+                "tank",
+                async_track_state_change_event(
+                    self._hass, [tracked.tank], self._handle_tank_change
                 ),
             )
         if tracked.weather:
@@ -304,6 +344,19 @@ class TemperatureController:
         changed = self.planning.update_supply()
         now = time.time()
         self._record_water(now)
+        if changed:
+            await self._notify_subscribers()
+
+    async def _handle_power_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        self.history.record_power(time.time(), self.planning.power)
+
+    async def _handle_tank_change(
+        self, _event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        changed = self.planning.update_tank()
+        self.history.record_tank(time.time(), self.planning.tank_temperature)
         if changed:
             await self._notify_subscribers()
 
@@ -359,6 +412,7 @@ class TemperatureController:
                 reported=planning.reported.value,
                 emitter=estimate.get("emitter") if fresh else None,
                 disturbance=estimate.get("disturbance") if fresh else None,
+                hot_water=state.hot_water if fresh else None,
                 supply_status=str(planning.supply_status()),
                 reported_status=str(planning.reported.status(now)),
             ),
@@ -372,6 +426,8 @@ class TemperatureController:
         self.history.record_supply(now, planning.supply_temperature)
         self.history.record_return(now, planning.return_temperature)
         self.history.record_setpoint(now, planning.heating_setpoint)
+        self.history.record_power(now, planning.power)
+        self.history.record_tank(now, planning.tank_temperature)
 
     async def _async_send(self, command: OutputCommand) -> None:
         if command.value is None:
