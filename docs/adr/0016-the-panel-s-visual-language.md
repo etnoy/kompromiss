@@ -162,14 +162,14 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/frontend/src/lib/components/PlanStrip.svelte`
 
-- `adjustment`: How much more the heat pump heats than it would on its own, in degrees of outdoor temperature; negative when it holds back.
+- `offsets`: How much warmer the heat pump is told it is than it is, in degrees; positive when it holds back.
 - `prices`: Empty unless prices steer the plan.
-- `past`: The adjustment sent before now.
-- `ADJUSTMENT_TOP`: The drawing is 100 units wide. The adjustment takes the top, with heating more above its zero line, and the electricity price, when there is one, the bottom.
+- `past`: The offset sent before now.
+- `OFFSET_TOP`: The drawing is 100 units wide. The offset takes the top, with holding back above its zero line as in the panel's temperature chart, where the sent temperature then runs above the outdoor one, and the electricity price, when there is one, the bottom.
 - `end` › `begin`: The strip starts before now only when there is something to show there.
 - `nowAt` › `steps`: What was sent up to now, then the plan from now.
 - `steps` › `reach`: The same distance either side of zero, so holding back and heating more look alike in size.
-- `adjustmentY` › `trace`: A step line through the points, broken where steps are missing, and the area between it and the base.
+- `offsetY` › `trace`: A step line through the points, broken where steps are missing, and the area between it and the base.
 - `height` › `halves`: Above the line is clipped to one colour, below it to the other.
 - In `ticks`: The start of the strip, unless it would run into "Now".
 

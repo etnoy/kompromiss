@@ -11,7 +11,7 @@
     upcoming,
   } from "../card.js";
   import type { CardHass, Overview, PlanPoint } from "../card.js";
-  import { adjustment, priceSegments } from "../chart.js";
+  import { priceSegments } from "../chart.js";
   import {
     formatNumber,
     formatTemperature,
@@ -149,9 +149,9 @@
 
   const plan = $derived(overview?.plan ?? []);
 
-  const adjustmentPlan = $derived(
+  const offsetPlan = $derived(
     upcoming(
-      series(plan, (step) => adjustment(step.offset ?? null)),
+      series(plan, (step) => step.offset ?? null),
       now,
       hours,
     ),
@@ -159,9 +159,9 @@
 
   const history = $derived(overview?.history ?? []);
 
-  const pastAdjustment = $derived(
+  const pastOffset = $derived(
     recent(
-      series(history, (step) => adjustment(step.offset ?? null)),
+      series(history, (step) => step.offset ?? null),
       now,
       historyHours,
     ),
@@ -293,11 +293,11 @@
       </p>
     {/if}
 
-    {#if overview && adjustmentPlan.length > 1}
+    {#if overview && offsetPlan.length > 1}
       <PlanStrip
-        adjustment={adjustmentPlan}
+        offsets={offsetPlan}
         {prices}
-        past={pastAdjustment}
+        past={pastOffset}
         pastHours={historyHours}
         {now}
         {hours}
