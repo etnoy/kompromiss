@@ -484,8 +484,10 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         for name, parameters in candidates.items()
     }
     limit = judged["prior"].run.cost
-    allowed = [name for name in judged if judged[name].run.cost <= limit]
-    origin = min(allowed, key=lambda name: judged[name].score)
+    origin = min(
+        (name for name in ("search", "prior") if judged[name].run.cost <= limit),
+        key=lambda name: judged[name].score,
+    )
     refined, used = _refine(
         candidates[origin], data, noise, limit, max(budget // 3, 20)
     )

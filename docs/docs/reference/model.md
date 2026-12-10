@@ -21,7 +21,7 @@ Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. T
 
 A Nelder–Mead search finds the rates in log-rate space. The search starts from each typical house, and from the rates that are in use.
 
-The best one-step likelihood does not always give the best forecast hours ahead. For example, on a floor-heated house the history often cannot tell a slow slab from a fast slab. Thus a second Nelder–Mead search starts from the best candidate and minimizes the mean absolute error of the replayed forecasts at 3 and 6 hours. This search accepts only rates whose likelihood is at least as good as the likelihood of the typical house.
+The best one-step likelihood does not always give the best forecast hours ahead. For example, on a floor-heated house the history often cannot tell a slow slab from a fast slab. Thus a second Nelder–Mead search starts from the result of the likelihood search or from the typical house, whichever forecasts better, and minimizes the mean absolute error of the replayed forecasts at 3 and 6 hours. This search accepts only rates whose likelihood is at least as good as the likelihood of the typical house.
 
 Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. The typical house that gives the better forecast of the indoor temperature 6 hours ahead tells if the house has radiators or floor heating. It compares the forecasts at 6 hours of these rates on the same history:
 
