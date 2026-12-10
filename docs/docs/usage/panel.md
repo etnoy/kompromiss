@@ -20,6 +20,8 @@ To the left of the current time, the view shows the history. It shows the measur
 
 The history of the measured temperatures, the sent temperature and the measured power comes from the Home Assistant recorder, in steps of 1 minute. If the recorder does not have a sensor, the view shows the mean of each quarter hour. The forecasts, the estimated heat and the prices always have steps of a quarter hour.
 
+With power sensors and prices, the view also shows what heating cost over the last 24 hours. For each quarter hour, Kompromiss multiplies the energy that the power sensors measured by the price of that quarter hour, and adds the results. It compares the sum with the same energy at the average price of those quarter hours. The difference is the saving, in percent and in money. A chart shows how much energy the heat pump used at each price. Quarter hours without a power reading or a price are left out.
+
 Kompromiss keeps 1 month of history in the `.storage` folder of Home Assistant.
 
 ## Settings

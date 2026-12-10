@@ -108,7 +108,6 @@ class ControllerState:
         self.hot_water: float | None = None
         self.learning: dict[str, Any] | None = None
         self.plan_savings: float | None = None
-        self.plan_savings_amount: float | None = None
         self.plan_energy: float | None = None
         self.projected_power: list[dict[str, Any]] | None = None
         self.electricity_price: list[ElectricityPriceData] = []

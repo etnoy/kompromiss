@@ -258,8 +258,6 @@
   "panel_outdoor_sent": "Utomhusprognos och skickad temperatur",
   "panel_outdoor_and_sent": "Utetemperatur och skickad temperatur",
   "accuracy_no_change": "Att anta att inget ändras missade med {still}.",
-  "fact_savings": "Förväntad besparing",
-  "fact_savings_help": "Elkostnad som sparas jämfört med en plan som bara håller målet.",
   "learning_probing": "Lär sig: höjer och sänker värmen lite för att se hur huset svarar.",
   "savings": "Komfort eller besparing",
   "savings_help": "Mot besparing svänger huset kring målet inom det tillåtna intervallet för att värma när elen är billig, så långt Kompromiss är säker på sin plan. Medeltemperaturen ligger kvar på målet.",
@@ -318,7 +316,6 @@
   "fact_power": "Värmepumpen drar",
   "fact_tank": "Varmvattenberedare",
   "fact_tank_heating": "{temperature}, värms",
-  "fact_savings_amount": "{percent}, {amount} {currency}",
   "fact_energy": "Planerad el",
   "fact_energy_help": "El som värmepumpen väntas använda under planen, enligt effektgivarna.",
   "panel_power": "Värmepumpens effekt",
@@ -327,5 +324,15 @@
   "series_tank": "Varmvattenberedare",
   "learned_electricity_waiting": "Effekten är uppmätt under {count} av de 96 kvartar som behövs för att lära sig hur mycket el värmepumpen använder.",
   "learned_electricity_scaled": "Elen kommer från effektgivarna. Varje grad varmare framledning kräver ungefär {supply} % mer el per värme; {base} W går oavsett värme.",
-  "learned_electricity_measured": "Elen kommer från effektgivarna. Varje grad varmare framledning kräver ungefär {supply} % mer el per värme, varje grad kallare ute {outdoor} % mer; {base} W går oavsett värme."
+  "learned_electricity_measured": "Elen kommer från effektgivarna. Varje grad varmare framledning kräver ungefär {supply} % mer el per värme, varje grad kallare ute {outdoor} % mer; {base} W går oavsett värme.",
+  "spend_title": "De senaste 24 timmarna",
+  "spend_less": "Värmen kostade {share} mindre än till elens medelpris.",
+  "spend_more": "Värmen kostade {share} mer än till elens medelpris.",
+  "spend_same": "Värmen kostade lika mycket som till elens medelpris.",
+  "spend_detail": "Värmepumpen använde {energy} för {cost}, i snitt {paid}. Till medelpriset, {average}, hade det kostat {flat}.",
+  "spend_partial": "Räknar de {hours} timmar som har både en effektmätning och ett pris.",
+  "spend_paid": "Betalt {price}",
+  "spend_average": "Medel {price}",
+  "spend_plot": "Energi använd vid varje pris",
+  "spend_unit": "{currency}/kWh"
 }

@@ -1055,19 +1055,18 @@ MEASURED = Electricity(
 )
 
 
-async def test_without_a_meter_the_plan_has_no_power_or_money():
+async def test_without_a_meter_the_plan_has_no_power():
     regulator = _priced(PEAK, savings=100.0)
 
     await _plan(regulator, TARGET)
 
     state = regulator.get_state()
     assert state.plan_savings > 0
-    assert state.plan_savings_amount is None
     assert state.projected_power is None
     assert state.plan_energy is None
 
 
-async def test_a_meter_turns_the_plan_into_power_and_money():
+async def test_a_meter_turns_the_plan_into_power():
     regulator = _priced(PEAK, savings=100.0)
     regulator._electricity = replace(MEASURED, supply=1 / 35, outdoor=0.0, constant=0.0)
 
@@ -1078,7 +1077,6 @@ async def test_a_meter_turns_the_plan_into_power_and_money():
     assert len(power) == len(heat)
     assert power.min() >= 40.0
     assert state.plan_energy == pytest.approx(power.sum() * 0.25 / 1000)
-    assert state.plan_savings_amount > 0
     assert state.plan_savings > 0
 
 

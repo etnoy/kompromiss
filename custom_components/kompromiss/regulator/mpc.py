@@ -654,7 +654,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         comfort = np.clip(np.array(simulated).reshape(-1), lowest, highest)
         comfort_states = np.array(states).reshape(STATES, horizon + 1)
         comfort_idle = np.array(idle).reshape(-1)
-        result: dict[str, Any] = {"savings": None, "savings_amount": None}
+        result: dict[str, Any] = {"savings": None}
         supply = self._supply(sends_real, real_supply, comfort, comfort_idle)
         heat = self._flow(model, supply, comfort_states)
         weight = price_weight(float(self._parameters.savings), self.price_share)
@@ -717,10 +717,6 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             )
             if comfort_cost > 0:
                 result["savings"] = 1.0 - cost / comfort_cost
-                if electricity.watts is not None:
-                    result["savings_amount"] = (
-                        (comfort_cost - cost) * electricity.watts / 1000 * hours
-                    )
             comfort, comfort_states, supply, heat = (
                 planned,
                 planned_states,
@@ -836,7 +832,6 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         )
         self._state.priced = priced
         self._state.plan_savings = result["savings"]
-        self._state.plan_savings_amount = result["savings_amount"]
         power = result["power"]
         self._state.plan_energy = (
             None

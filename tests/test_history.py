@@ -7,6 +7,7 @@ from custom_components.kompromiss.history import (
     Sample,
     accuracy,
     history_store,
+    measured_savings,
 )
 
 START = 1_800_000_000.0
@@ -375,3 +376,74 @@ def test_a_replaced_meter_or_tank_is_forgotten():
 
     assert row["power"] is None
     assert row["tank"] is None
+
+
+def priced_quarter(history, start, price, watts):
+    history.record_power(start, watts)
+    sample(history, start + 60, price=price)
+
+
+def test_metered_quarters_pair_each_price_with_the_energy_used():
+    history = PlanHistory()
+    priced_quarter(history, START, 2.0, 1200.0)
+    priced_quarter(history, START + BUCKET, 0.5, 2400.0)
+    history.record_power(START + 2 * BUCKET, 0.0)
+
+    quarters = history.metered(START + 2 * BUCKET + 300)
+
+    assert quarters == [
+        (pytest.approx(2.0), pytest.approx(0.3)),
+        (pytest.approx(0.5), pytest.approx(0.6)),
+    ]
+
+
+def test_metering_leaves_out_quarters_without_a_price_or_power_and_the_current_one():
+    history = PlanHistory()
+    history.record_power(START, 1200.0)
+    sample(history, START + 60)
+    priced_quarter(history, START + BUCKET, 1.0, 1200.0)
+    sample(history, START + 2 * BUCKET + 60, price=3.0)
+
+    assert history.metered(START + 2 * BUCKET + 600) == [
+        (pytest.approx(1.0), pytest.approx(0.3))
+    ]
+
+
+def test_metering_looks_back_only_a_day():
+    history = PlanHistory()
+    priced_quarter(history, START, 1.0, 1000.0)
+    history.record_power(START + BUCKET, None)
+    priced_quarter(history, START + 25 * HOUR, 2.0, 1000.0)
+
+    assert [price for price, _ in history.metered(START + 25 * HOUR + BUCKET)] == [
+        pytest.approx(2.0)
+    ]
+
+
+def test_heating_in_cheap_quarters_saves_against_the_average_price():
+    result = measured_savings([(2.0, 0.3), (0.5, 0.6), (1.1, 0.0), (0.8, 0.1)])
+
+    assert result["hours"] == 1.0
+    assert result["energy"] == pytest.approx(1.0)
+    assert result["cost"] == pytest.approx(0.98)
+    assert result["average_price"] == pytest.approx(1.1)
+    assert result["flat_cost"] == pytest.approx(1.1)
+    assert result["saved"] == pytest.approx(0.12)
+    assert result["share"] == pytest.approx(0.12 / 1.1)
+    assert len(result["quarters"]) == 4
+
+
+def test_heating_in_dear_quarters_saves_less_than_nothing():
+    result = measured_savings([(2.0, 1.0), (0.5, 0.0)])
+
+    assert result["saved"] == pytest.approx(-0.75)
+    assert result["share"] == pytest.approx(-0.6)
+
+
+def test_no_share_is_measured_when_the_average_price_is_not_positive():
+    assert measured_savings([(-0.5, 1.0), (0.1, 1.0)])["share"] is None
+
+
+def test_no_savings_are_measured_without_energy():
+    assert measured_savings([]) is None
+    assert measured_savings([(1.0, 0.0)]) is None
