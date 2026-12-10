@@ -98,6 +98,7 @@ The details, by the code they apply to:
 - `indoorScale` › `outdoorScale`: The outdoor temperature and the temperature sent share one scale, so the gap between them is the heating adjustment drawn at its real size.
 - `outdoorScale` › `gaps`: One shaded band per step between the outdoor temperature and what is sent: below it the heat pump is told it is colder, so it heats more.
 - In `heatScale`: Percent of what holds the target; 100 % is always in view.
+- `priceScale`: Starts at zero, or below it for negative prices, so a price's height reads as its size and a small spread does not look like a large one.
 - `priceScale` › `averagePrice`: Hours dearer than the average of those shown are shaded gold above it, cheaper ones teal below it, so the plan's cheap and dear hours stand out.
 - `selected` › `selectedMiss`: Measured minus forecast, for a past step.
 - `selectedChange` › `pastAt`: A past line's value under the pointer: the recorded supply sensors have a value for each minute, the rest one for the whole step.

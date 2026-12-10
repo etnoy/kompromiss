@@ -2,8 +2,8 @@
   import { onMount, untrack } from "svelte";
   import * as Result from "effect/Result";
   import { Button } from "kumo-svelte/components/button";
+  import ForgetLearned from "./ForgetLearned.svelte";
   import HeatCurve from "./HeatCurve.svelte";
-  import LearnedModel from "./LearnedModel.svelte";
   import SettingField from "./SettingField.svelte";
   import { formatClock, formatNumber, hour12Preference } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
@@ -343,14 +343,7 @@
             />
           {/if}
           {#if group === "building"}
-            <LearnedModel
-              waterInput={snapshot.supply.input ?? null}
-              learning={snapshot.learning}
-              {session}
-              {t}
-              {locale}
-              hour12={hour12Preference(hass?.locale?.time_format)}
-            />
+            <ForgetLearned {session} {t} />
           {/if}
         </div>
       </section>

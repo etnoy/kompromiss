@@ -60,12 +60,9 @@
 
 <section class="kmp-vote" aria-labelledby="kmp-vote-title">
   <h3 id="kmp-vote-title">{t("vote_title")}</h3>
-  <p class="kmp-vote-intro">
-    {t("vote_middle", { value: formatTemperature(middle, locale) })}
-    {#if reporting === 2}
-      {t("vote_two")}
-    {/if}
-  </p>
+  {#if reporting === 2}
+    <p class="kmp-vote-intro">{t("vote_two")}</p>
+  {/if}
   {#if coldRooms.length > 0 && minimum !== null}
     <p class="kmp-vote-alert" role="alert">
       {t("vote_cold_rooms", {

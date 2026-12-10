@@ -885,7 +885,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
 }
 
 .kmp-vote h3 {
-  margin: 0;
+  margin: 0 0 0.75rem;
   color: var(--text-color-kumo-strong);
   font-size: 1.0625rem;
   font-weight: 500;
@@ -893,7 +893,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-vote-intro {
   max-width: 38rem;
-  margin: 0.25rem 0 1rem;
+  margin: 0 0 1rem;
   color: var(--text-color-kumo-subtle);
   font-size: 0.875rem;
 }
@@ -1627,16 +1627,19 @@ nav button[aria-current="page"]:not(:disabled):hover,
 }
 
 .kmp-learned {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.375rem;
-  max-width: 38rem;
+  max-width: 44rem;
+  margin: 2rem 0;
 }
 
 .kmp-learned h3 {
-  font-size: 0.8125rem;
+  margin: 0 0 0.25rem;
+  color: var(--text-color-kumo-strong);
+  font-size: 1.0625rem;
+  font-weight: 500;
 }
 
 .kmp-learned p {
@@ -1644,7 +1647,16 @@ nav button[aria-current="page"]:not(:disabled):hover,
   color: var(--text-color-kumo-subtle);
 }
 
-.kmp-learned p.error {
+.kmp-forget {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.kmp-forget p.error {
+  margin: 0;
   color: var(--text-color-kumo-danger);
 }
 
