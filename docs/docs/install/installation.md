@@ -30,6 +30,7 @@ An incorrect plan can cause damage to the heat pump or to the house. Before you 
 :::
 
 5. Go to Settings, Heat pump input. Select your device.
+6. If the device has a relay that switches between the simulated temperature and the real sensor, select it as the Active switch. For the Ohmigo Ohm on WiFi, this is the Relay switch: on is Active, off is Bypass. Kompromiss fills it in when the device has one switch. Kompromiss turns the relay on with every temperature it sends. Without this, the Ohmigo stays in Bypass after its safety timer has expired once. When you pause Kompromiss, the relay turns off and the heat pump reads its own sensor.
 
 The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater.
 

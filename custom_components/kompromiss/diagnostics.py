@@ -55,6 +55,7 @@ GUIDE: Final[dict[str, Any]] = {
         const.ELECTRICITY_PRICE_ENABLED: "Whether the plan follows electricity prices. Without enough prices (8 hours ahead) the plan aims for comfort alone.",
         const.ELECTRICITY_PRICE_SOURCE: "Where prices come from: nordpool:<area>, tibber or a price sensor.",
         const.OUTPUT_ENTITY: "Number entity that stands in for the heat pump's outdoor sensor, such as an Ohmigo. Empty: Kompromiss only plans.",
+        const.OUTPUT_SWITCH: "Switch that puts the output device in control, such as the Ohmigo's relay (on: Active, the heat pump gets what Kompromiss sends; off: Bypass, it reads its own sensor). Turned on with every value sent while enabled, so a device that falls back to Bypass without commands stays Active; turned off when paused, unloaded or shut down. Empty: no switch.",
         const.REPORTED_TEMPERATURE_SENSOR: "Sensor with the outdoor temperature the heat pump says it reads, to check that what was sent arrived (within 1 °C, after 10 minutes).",
         const.WEATHER_ENTITY: "Weather entity whose hourly forecast gives the real outdoor temperature through the plan. Empty: the plan holds today's reading.",
         const.SUPPLY_TEMPERATURE_SENSOR: "Sensor on the supply (forward) water. The model's input when set: the filter takes its mean between plans, and the supply curve is fitted to it.",
@@ -173,7 +174,7 @@ def _entities(
         "tank": [settings[const.HOT_WATER_TANK_SENSOR]],
         "power": list(power_sensor_ids(settings[const.POWER_SENSORS])),
         "reported": [settings[const.REPORTED_TEMPERATURE_SENSOR]],
-        "output": [settings[const.OUTPUT_ENTITY]],
+        "output": [settings[const.OUTPUT_ENTITY], settings[const.OUTPUT_SWITCH]],
         "weather": [settings[const.WEATHER_ENTITY]],
         "price": [price_source] if price_source.startswith("sensor.") else [],
     }

@@ -19,6 +19,7 @@ from ..const import (
     MAXIMUM_INDOOR_TEMPERATURE,
     MINIMUM_INDOOR_TEMPERATURE,
     OUTPUT_ENTITY,
+    OUTPUT_SWITCH,
     POWER_SENSORS,
     REPORTED_TEMPERATURE_SENSOR,
     RETURN_TEMPERATURE_SENSOR,
@@ -436,9 +437,10 @@ async def _ws_save_settings(
             chosen = power_sensor_ids(options[POWER_SENSORS])
             if any(entity_id not in meters for entity_id in chosen):
                 raise vol.Invalid("not_a_power_sensor", path=[POWER_SENSORS])
-        output = msg["settings"].get(OUTPUT_ENTITY)
-        if output and not entities.exists(output):
-            raise vol.Invalid("no_such_entity", path=[OUTPUT_ENTITY])
+        for key in (OUTPUT_ENTITY, OUTPUT_SWITCH):
+            chosen = msg["settings"].get(key)
+            if chosen and not entities.exists(chosen):
+                raise vol.Invalid("no_such_entity", path=[key])
         weather = msg["settings"].get(WEATHER_ENTITY)
         if weather:
             if not entities.exists(weather):

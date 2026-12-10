@@ -14,7 +14,10 @@
     GROUPS,
     INDOOR_SENSOR,
     OUTDOOR_SENSOR,
+    OUTPUT_ENTITY,
+    OUTPUT_SWITCH,
     SENSOR_DEFINITIONS,
+    deviceSwitch,
     inGroup,
     parseField,
     reviewDraft,
@@ -128,6 +131,15 @@
 
   function update(key: string, value: DraftValue) {
     draft = { ...draft, [key]: value };
+
+    if (key === OUTPUT_ENTITY && draft[OUTPUT_SWITCH] === "") {
+      const relay = deviceSwitch(hass?.entities, String(value));
+
+      if (relay !== null) {
+        draft = { ...draft, [OUTPUT_SWITCH]: relay };
+      }
+    }
+
     savedNotice = false;
     saveError = null;
 

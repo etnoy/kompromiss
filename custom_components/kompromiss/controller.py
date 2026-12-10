@@ -21,7 +21,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.start import async_at_started
 
-from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
+from .const import OUTPUT_ENTITY, OUTPUT_SWITCH, REPLAN_INTERVAL
 from .history import BUCKET, SPEND_HOURS, PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
@@ -218,7 +218,7 @@ class TemperatureController:
     async def async_release(self) -> None:
         async with self._regulation_lock:
             self._stop_planning()
-            await self._async_send(self.planning.fallback())
+            await self._async_send(self.planning.fallback(), hand_back=True)
             await self.planning.async_store_told()
 
     def _stop_planning(self) -> None:
@@ -253,10 +253,14 @@ class TemperatureController:
     async def update_parameters_from_options(self, options: dict) -> None:
         async with self._regulation_lock:
             output = options.get(OUTPUT_ENTITY, self._output.entity_id or "") or None
-            if output != self._output.entity_id:
-                if self._started:
-                    await self._async_send(self.planning.fallback())
+            switch = options.get(OUTPUT_SWITCH, self._output.switch_id or "") or None
+            if output != self._output.entity_id or switch != self._output.switch_id:
+                if self._started and output != self._output.entity_id:
+                    await self._async_send(self.planning.fallback(), hand_back=True)
+                elif self._started:
+                    await self._output.async_release_switch()
                 self._output.set_entity(output)
+                self._output.set_switch(switch)
                 if self._started:
                     self._output.start()
             tracked = self.planning.tracked_entities()
@@ -465,11 +469,14 @@ class TemperatureController:
         self.history.record_power(now, planning.power)
         self.history.record_tank(now, planning.tank_temperature)
 
-    async def _async_send(self, command: OutputCommand) -> None:
-        if command.value is None:
-            self._output.forget()
-        else:
-            await self._output.async_send(command.value, command.source)
+    async def _async_send(
+        self, command: OutputCommand, *, hand_back: bool = False
+    ) -> None:
+        await self._output.async_send(
+            command.value,
+            command.source,
+            active=self.planning.enabled and not hand_back,
+        )
 
     def _expected_report(self) -> float | None:
         if self._output.entity_id:

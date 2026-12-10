@@ -59,7 +59,7 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/api/settings.py`
 
-- `Setting` › `kind`: "number", "integer", "boolean", "text", "sensor", "power_sensors" (a comma separated list of power sensors), "price_source" (a Nord Pool area, Tibber or a price sensor), "output" (a number entity), "weather" (a weather entity with an hourly forecast) or "slider" (a number the panel shows as a slider between its bounds)
+- `Setting` › `kind`: "number", "integer", "boolean", "text", "sensor", "power_sensors" (a comma separated list of power sensors), "price_source" (a Nord Pool area, Tibber or a price sensor), "output" (a number entity), "switch" (a switch or input_boolean), "weather" (a weather entity with an hourly forecast) or "slider" (a number the panel shows as a slider between its bounds)
 - In `validator`: An entity ID or another choice of this kind, or empty for none.
 - `validator` › `price_source`: "nordpool:<area>", "tibber" or a price sensor.
 - In `validator`: The user always chooses; empty plans without prices until they do.

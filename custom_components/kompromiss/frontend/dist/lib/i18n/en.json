@@ -137,6 +137,8 @@
   "group_output_help": "The device standing in for the heat pump's outdoor sensor, such as an Ohmigo Ohm on WiFi.",
   "output_entity": "Device",
   "output_entity_help": "Set after every plan. Without a plan, or when Home Assistant stops, it gets the real outdoor temperature. Leave empty to send nothing.",
+  "output_switch": "Active switch",
+  "output_switch_help": "Optional. A switch that must be on for the device to pass the temperature on, such as the Ohmigo's relay (on is Active, off is Bypass). Kompromiss turns it on with every temperature it sends, so the device's safety timer falls back to Bypass only if Home Assistant stops. Pausing Kompromiss turns it off, and the heat pump reads its own sensor. Filled in from the device when it has one switch.",
   "reported_temperature_sensor": "Heat pump's outdoor reading",
   "reported_temperature_sensor_help": "Optional. Kompromiss warns if it differs from the simulated temperature by more than 1 °C for 10 minutes.",
   "outdoor_temperature_sensor": "Outdoor sensor",

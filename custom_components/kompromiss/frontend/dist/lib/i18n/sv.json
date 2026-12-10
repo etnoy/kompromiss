@@ -137,6 +137,8 @@
   "group_output_help": "Enheten som ersätter värmepumpens utegivare, till exempel en Ohmigo Ohm on WiFi.",
   "output_entity": "Enhet",
   "output_entity_help": "Ställs in efter varje plan. Utan plan, eller när Home Assistant stängs av, får den den verkliga utetemperaturen. Lämna tomt för att inte skicka något.",
+  "output_switch": "Aktiv-brytare",
+  "output_switch_help": "Valfri. En brytare som måste vara på för att enheten ska skicka temperaturen vidare, till exempel Ohmigons relä (på är Active, av är Bypass). Kompromiss slår på den med varje temperatur den skickar, så att enhetens säkerhetstimer går över till Bypass bara om Home Assistant stannar. När du pausar Kompromiss slås den av, och värmepumpen läser sin egen givare. Fylls i från enheten när den har en brytare.",
   "reported_temperature_sensor": "Värmepumpens utetemperatur",
   "reported_temperature_sensor_help": "Valfri. Kompromiss varnar om den skiljer sig mer än 1 °C från den simulerade temperaturen i 10 minuter.",
   "outdoor_temperature_sensor": "Utegivare",
