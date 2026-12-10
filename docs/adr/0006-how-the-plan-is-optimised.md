@@ -38,7 +38,7 @@ The details, by the code they apply to:
 - `_solve` › `usage`: Electricity of the comfort plan, the yardstick for savings.
 - `_solve` › `mean_prices`: Price differences count (MEAN_SHARE), and the mean room temperature stays the comfort plan's.
 - In `_solve`: Electricity is linearized around the comfort plan, then once more around the first priced plan: large moves of heat change the supply temperatures they need, and with them the electricity.
-- In `_solve`: The first step gives no heat. Any u that asks for water no warmer than the emitter does that in the model, but a heat pump near that edge may still start, so hold back with the warmest the ramp allows on both sides.
+- In `_solve`: The first step gives no heat. Any u that asks for water no warmer than the emitter does that in the model, but a heat pump near that edge may still start, so send the u whose supply sits `IDLE_TOLERANCE` below the emitter. No further: the emitter is an estimate, and a model that has it follow the supply faster than the house does (a floor fitted too fast) lowers it with every cut. Lifted to the warmest the ramp allows, as before December 2026, each plan cut the supply by a whole ramp below that estimate, the next estimate followed it down, and the next lift went higher still: on a simulated underfloor house the told temperature climbed to 14 K above the real one over twelve hours while the room fell from 21.3 to 19.6 °C. The plan's own states never saw the lift, so nothing in the plan pulled it back.
 - `_async_plan` › `forecast_model`: The filter knows when hot water was made; the plan expects it.
 
 ### `custom_components/kompromiss/regulator/planner.py`
