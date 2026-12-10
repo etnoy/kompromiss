@@ -11,3 +11,4 @@ pyopenssl==26.4.0
 urllib3==2.8.0
 uv==0.13.4
 yarl==1.25.1
+zeroconf==0.149.16
