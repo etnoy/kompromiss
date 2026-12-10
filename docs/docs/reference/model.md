@@ -70,8 +70,10 @@ The supply water never cools the emitter, so the input is the warmer of the supp
 $$
 \frac{d}{dt}\begin{bmatrix} T_\text{room} \\ T_\text{emitter} \end{bmatrix}
 = A \begin{bmatrix} T_\text{room} \\ T_\text{emitter} \end{bmatrix}
-+ B \begin{bmatrix} T_\text{supply} \\ T_\text{outdoor} \\ d \end{bmatrix},
-\qquad
++ B \begin{bmatrix} T_\text{supply} \\ T_\text{outdoor} \\ d \end{bmatrix}
+$$
+
+$$
 A = \begin{bmatrix} -(k_{re} + k_{ro}) & k_{re} \\ k_{er} & -(k_w + k_{er}) \end{bmatrix},
 \qquad
 B = \begin{bmatrix} 0 & k_{ro} & 1 \\ k_w & 0 & 0 \end{bmatrix}
