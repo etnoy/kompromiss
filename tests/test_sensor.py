@@ -1,6 +1,7 @@
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss.const import DOMAIN
 from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
@@ -42,7 +43,33 @@ async def test_what_people_watch_are_sensors_and_the_planner_internals_diagnosti
         "kompromiss_projected_indoor_temperature": EntityCategory.DIAGNOSTIC,
         "kompromiss_projected_heat": EntityCategory.DIAGNOSTIC,
         "kompromiss_mpc_computation_time": EntityCategory.DIAGNOSTIC,
+        "kompromiss_plan_updated": EntityCategory.DIAGNOSTIC,
+        "kompromiss_next_plan": EntityCategory.DIAGNOSTIC,
     }
+
+
+async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass):
+    entry = await setup(hass)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    registry = er.async_get(hass)
+
+    def state(unique_id):
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        return hass.states.get(entity_id)
+
+    assert state("kompromiss_plan_updated").state == "unknown"
+
+    await next_plan(hass)
+
+    updated = state("kompromiss_plan_updated")
+    upcoming = state("kompromiss_next_plan")
+    assert updated.attributes["device_class"] == "timestamp"
+    assert dt_util.parse_datetime(updated.state).timestamp() == pytest.approx(
+        controller.planning.solved_at, abs=1
+    )
+    assert dt_util.parse_datetime(upcoming.state).timestamp() == pytest.approx(
+        controller.next_plan_at, abs=1
+    )
 
 
 async def test_the_renamed_thermal_power_sensor_is_removed(hass):

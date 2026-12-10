@@ -173,6 +173,7 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert snapshot["next_plan_at"] == pytest.approx(
         snapshot["solved_at"] + const.REPLAN_INTERVAL, abs=5
     )
+    assert snapshot["problems"] == []
 
     hass.states.async_set(OUTDOOR, "-4.0")
     await hass.async_block_till_done()

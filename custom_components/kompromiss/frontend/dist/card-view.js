@@ -13564,6 +13564,11 @@ var MeasuredSavings = Struct({
   share: NullableNumber,
   quarters: ArraySchema(Struct({ price: Number4, energy: Number4 })),
 });
+var Problem = Struct({
+  key: String5,
+  severity: String5,
+  values: Record(String5, String5),
+});
 var Snapshot = Struct({
   panel_version: optional2(NullableString),
   entry_id: String5,
@@ -13573,6 +13578,7 @@ var Snapshot = Struct({
   solved_at: NullableNumber,
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
+  problems: optional2(ArraySchema(Problem)),
   sensors: Struct({
     outdoor: NullableString,
     indoor: ArraySchema(String5),
@@ -14427,36 +14433,9 @@ var en_default = {
   plan_failed_hint: "Check the settings, or the Home Assistant log.",
   simulation_note:
     "Kompromiss is experimental and controls your heat pump at your own risk. Keep an eye on the indoor temperature, especially in cold weather.",
-  fact_heat: "Heat",
-  fact_solved: "Planned at {time} in {ms} ms",
-  fact_not_solved: "Not planned yet",
-  fact_next: "Next plan in {countdown}",
-  fact_next_due: "Next plan any moment",
-  fact_heat_pump: "Heat pump",
-  fact_output: "On the device",
-  output_none: "None chosen",
-  output_unavailable: "Unavailable",
-  output_failed: "Not set",
   output_note_fallback:
     "No new plan, so the device has the real outdoor temperature, {value}.",
-  output_note_unavailable: "{entity} is unavailable.",
-  output_note_failed: "Could not set {entity}: {error}",
-  fact_reported: "Heat pump reads",
-  reported_note_differs:
-    "The heat pump has read {value} instead of {expected} for over 10 minutes. Check the wiring to the heat pump.",
-  fact_unexplained: "Unexplained warming",
-  fact_unexplained_help:
-    "Warming or cooling the model does not explain, such as sun, people or an open window.",
-  supply_no_sensor: "No supply water sensor",
-  supply_waiting: "Checking\u2026",
-  supply_following: "Follows Kompromiss",
-  supply_catching_up: "Catching up",
-  supply_real_outdoor: "Not connected",
-  supply_warmer: "Heats more than asked",
-  supply_colder: "Heats less than asked",
   supply_note_catching_up: "{water} is {measured}, on its way to {expected}.",
-  supply_note_real_outdoor:
-    "{water} is {measured}. That fits the real outdoor temperature ({real}), not the simulated one ({expected}).",
   supply_note_warmer:
     "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
   supply_note_colder:
@@ -14500,12 +14479,6 @@ var en_default = {
   series_heat_pump_setpoint: "Heat pump setpoint",
   chart_label_history:
     "The last {past} hours and the plan for the next {hours}",
-  history_past: "Look back",
-  history_off: "Off",
-  history_hours: "{hours} h",
-  history_lead: "Forecast made",
-  history_lead_after: "earlier",
-  history_lead_label: "When the forecast was made",
   history_failed: "Could not load the history: {error}",
   series_measured: "Measured",
   series_indoor_forecast: "Forecast from {lead} h earlier",
@@ -14699,15 +14672,6 @@ var en_default = {
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
   savings_value: "{value} % towards savings",
-  fact_outdoor: "Outdoors",
-  fact_learning: "Learning",
-  fact_learning_help:
-    "What Kompromiss still needs before it is fully confident in its plan. Details under the forecast.",
-  learning_short_history: "{left} h of history left",
-  learning_short_variation: "Varying the heat",
-  learning_short_fit: "Fitting at {time}",
-  learning_short_forecasts: "{left} h of checks left",
-  learning_short_confidence: "Confidence {confidence} %",
   learned_progress: "Still to learn",
   learned_step_history: "History",
   learned_step_variation: "Varied heating",
@@ -14738,12 +14702,6 @@ var en_default = {
     "Optional. The heat pump's electric power: one sensor, or one per phase as on a Shelly 3EM, added together. Kompromiss learns how much electricity the heat pump uses for its heat in different weather, plans with it and shows the saving in money.",
   power_add: "Add a power sensor",
   error_not_a_power_sensor: "That sensor does not report power.",
-  fact_power: "Heat pump uses",
-  fact_tank: "Hot water tank",
-  fact_tank_heating: "{temperature}, heating",
-  fact_energy: "Planned electricity",
-  fact_energy_help:
-    "Electricity the heat pump is expected to use over the plan, from its power sensors.",
   panel_power: "Heat pump power",
   series_power_measured: "Power, measured",
   series_power_planned: "Power, planned",
@@ -14768,6 +14726,36 @@ var en_default = {
   spend_tip_energy: "used, {share} % of the heating",
   spend_tip_hours: "at this price",
   spend_unit: "{currency}/kWh",
+  plan_updated: "Plan last updated {time}, took {ms} ms.",
+  plan_not_updated: "No plan yet.",
+  plan_next: "Next plan in {countdown}.",
+  plan_next_due: "Next plan any moment.",
+  problem_output_unavailable_title: "Kompromiss cannot reach the heat pump",
+  problem_output_unavailable_text:
+    "{entity} is unavailable, so the heat pump does not get the plan. Check that the device has power and is connected to Home Assistant.",
+  problem_output_failed_title:
+    "Kompromiss cannot set the heat pump's temperature",
+  problem_output_failed_text:
+    "Could not set {entity}, so the heat pump does not get the plan. The error was: {error}",
+  problem_reported_differs_title:
+    "The heat pump reads the wrong outdoor temperature",
+  problem_reported_differs_text:
+    "The heat pump reads {value} outside but should read {expected}, so it does not get the plan. Check the wiring between the device and the heat pump's outdoor sensor input.",
+  problem_not_following_title: "The heat pump is not getting the plan",
+  problem_not_following_text:
+    "The heat pump heats for the real outdoor temperature and runs on its own heat curve. Check that the device is connected to the heat pump's outdoor sensor input in place of the real sensor.",
+  problem_sensor_missing_title: "A temperature sensor is missing",
+  problem_sensor_missing_text:
+    "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve. Choose another sensor under Settings.",
+  problem_indoor_sensor_silent_title: "An indoor sensor is not reporting",
+  problem_indoor_sensor_silent_text:
+    "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
+  problem_prices_failed_title: "Electricity prices are missing",
+  problem_prices_failed_text:
+    "Could not fetch electricity prices, so the plan aims for comfort alone. Check the price source under Settings.",
+  problem_plan_failed_title: "Kompromiss cannot make a plan",
+  problem_plan_failed_text:
+    "The heat pump runs on its own heat curve until a plan works again. The error was: {error}",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -14842,37 +14830,10 @@ var sv_default = {
     "Kontrollera inst\xE4llningarna eller Home Assistants logg.",
   simulation_note:
     "Kompromiss \xE4r experimentell och styr din v\xE4rmepump p\xE5 egen risk. H\xE5ll koll p\xE5 innetemperaturen, s\xE4rskilt n\xE4r det \xE4r kallt.",
-  fact_heat: "V\xE4rme",
-  fact_solved: "Planerat {time} p\xE5 {ms} ms",
-  fact_not_solved: "Inte planerat \xE4n",
-  fact_next: "N\xE4sta plan om {countdown}",
-  fact_next_due: "N\xE4sta plan n\xE4r som helst",
-  fact_heat_pump: "V\xE4rmepump",
-  fact_output: "P\xE5 enheten",
-  output_none: "Ingen vald",
-  output_unavailable: "Inte tillg\xE4nglig",
-  output_failed: "Inte inst\xE4lld",
   output_note_fallback:
     "Ingen ny plan, s\xE5 enheten har den verkliga utetemperaturen, {value}.",
-  output_note_unavailable: "{entity} \xE4r inte tillg\xE4nglig.",
-  output_note_failed: "Kunde inte st\xE4lla in {entity}: {error}",
-  fact_reported: "V\xE4rmepumpen l\xE4ser",
-  reported_note_differs:
-    "V\xE4rmepumpen har l\xE4st {value} i st\xE4llet f\xF6r {expected} i mer \xE4n 10 minuter. Kontrollera kablarna till v\xE4rmepumpen.",
-  fact_unexplained: "Of\xF6rklarad uppv\xE4rmning",
-  fact_unexplained_help:
-    "Uppv\xE4rmning eller avsvalning som modellen inte f\xF6rklarar, till exempel sol, m\xE4nniskor eller ett \xF6ppet f\xF6nster.",
-  supply_no_sensor: "Ingen framledningsgivare",
-  supply_waiting: "Kontrollerar\u2026",
-  supply_following: "F\xF6ljer Kompromiss",
-  supply_catching_up: "Kommer ikapp",
-  supply_real_outdoor: "Inte ansluten",
-  supply_warmer: "V\xE4rmer mer \xE4n beg\xE4rt",
-  supply_colder: "V\xE4rmer mindre \xE4n beg\xE4rt",
   supply_note_catching_up:
     "{water} \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
-  supply_note_real_outdoor:
-    "{water} \xE4r {measured}. Det passar den verkliga utetemperaturen ({real}), inte den simulerade ({expected}).",
   supply_note_warmer:
     "{water} \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. Varmvatten, eller en v\xE4rmekurva som skiljer sig fr\xE5n Inst\xE4llningar.",
   supply_note_colder:
@@ -14916,12 +14877,6 @@ var sv_default = {
   series_heat_pump_setpoint: "V\xE4rmepumpens b\xF6rv\xE4rde",
   chart_label_history:
     "De senaste {past} timmarna och planen f\xF6r de kommande {hours}",
-  history_past: "Bak\xE5t",
-  history_off: "Av",
-  history_hours: "{hours} h",
-  history_lead: "Prognos gjord",
-  history_lead_after: "tidigare",
-  history_lead_label: "N\xE4r prognosen gjordes",
   history_failed: "Kunde inte l\xE4sa in historiken: {error}",
   series_measured: "Uppm\xE4tt",
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
@@ -15116,15 +15071,6 @@ var sv_default = {
   learned_clear: "Gl\xF6m och b\xF6rja om",
   learned_failed: "Kunde inte nollst\xE4lla: {error}",
   savings_value: "{value} % mot besparing",
-  fact_outdoor: "Ute",
-  fact_learning: "Inl\xE4rning",
-  fact_learning_help:
-    "Vad Kompromiss beh\xF6ver innan den \xE4r helt s\xE4ker p\xE5 sin plan. Detaljer under prognosen.",
-  learning_short_history: "{left} h historik kvar",
-  learning_short_variation: "Varierar v\xE4rmen",
-  learning_short_fit: "Anpassar {time}",
-  learning_short_forecasts: "{left} h kontroller kvar",
-  learning_short_confidence: "F\xF6rtroende {confidence} %",
   learned_progress: "Kvar att l\xE4ra",
   learned_step_history: "Historik",
   learned_step_variation: "Varierad v\xE4rme",
@@ -15156,12 +15102,6 @@ var sv_default = {
     "Valfri. V\xE4rmepumpens eleffekt: en givare, eller en per fas som p\xE5 en Shelly 3EM, som l\xE4ggs ihop. Kompromiss l\xE4r sig hur mycket el v\xE4rmepumpen anv\xE4nder f\xF6r sin v\xE4rme i olika v\xE4der, planerar med det och visar besparingen i pengar.",
   power_add: "L\xE4gg till en effektgivare",
   error_not_a_power_sensor: "Den givaren rapporterar ingen effekt.",
-  fact_power: "V\xE4rmepumpen drar",
-  fact_tank: "Varmvattenberedare",
-  fact_tank_heating: "{temperature}, v\xE4rms",
-  fact_energy: "Planerad el",
-  fact_energy_help:
-    "El som v\xE4rmepumpen v\xE4ntas anv\xE4nda under planen, enligt effektgivarna.",
   panel_power: "V\xE4rmepumpens effekt",
   series_power_measured: "Effekt, uppm\xE4tt",
   series_power_planned: "Effekt, planerad",
@@ -15184,6 +15124,35 @@ var sv_default = {
   spend_tip_energy: "anv\xE4nt, {share} % av uppv\xE4rmningen",
   spend_tip_hours: "till det h\xE4r priset",
   spend_unit: "{currency}/kWh",
+  plan_updated: "Planen uppdaterades senast {time} och tog {ms} ms.",
+  plan_not_updated: "Ingen plan \xE4n.",
+  plan_next: "N\xE4sta plan om {countdown}.",
+  plan_next_due: "N\xE4sta plan n\xE4r som helst.",
+  problem_output_unavailable_title: "Kompromiss n\xE5r inte v\xE4rmepumpen",
+  problem_output_unavailable_text:
+    "{entity} \xE4r inte tillg\xE4nglig, s\xE5 v\xE4rmepumpen f\xE5r inte planen. Kontrollera att enheten har str\xF6m och \xE4r ansluten till Home Assistant.",
+  problem_output_failed_title:
+    "Kompromiss kan inte st\xE4lla in v\xE4rmepumpens temperatur",
+  problem_output_failed_text:
+    "Kunde inte st\xE4lla in {entity}, s\xE5 v\xE4rmepumpen f\xE5r inte planen. Felet var: {error}",
+  problem_reported_differs_title: "V\xE4rmepumpen l\xE4ser fel utetemperatur",
+  problem_reported_differs_text:
+    "V\xE4rmepumpen l\xE4ser {value} ute men borde l\xE4sa {expected}, s\xE5 den f\xE5r inte planen. Kontrollera kopplingen mellan enheten och v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren.",
+  problem_not_following_title: "V\xE4rmepumpen f\xE5r inte planen",
+  problem_not_following_text:
+    "V\xE4rmepumpen v\xE4rmer f\xF6r den verkliga utetemperaturen och g\xE5r p\xE5 sin egen v\xE4rmekurva. Kontrollera att enheten sitter p\xE5 v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren i st\xE4llet f\xF6r den riktiga givaren.",
+  problem_sensor_missing_title: "En temperaturgivare saknas",
+  problem_sensor_missing_text:
+    "{entity} finns inte, s\xE5 Kompromiss kan inte planera och v\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva. V\xE4lj en annan givare under Inst\xE4llningar.",
+  problem_indoor_sensor_silent_title: "En innegivare rapporterar inte",
+  problem_indoor_sensor_silent_text:
+    "Ingen temperatur har kommit fr\xE5n {entity} p\xE5 ett tag. Planen f\xF6ljer de innegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inst\xE4llningar.",
+  problem_prices_failed_title: "Elpriserna saknas",
+  problem_prices_failed_text:
+    "Kunde inte h\xE4mta elpriser, s\xE5 planen siktar bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar.",
+  problem_plan_failed_title: "Kompromiss kan inte g\xF6ra en plan",
+  problem_plan_failed_text:
+    "V\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva tills en plan fungerar igen. Felet var: {error}",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

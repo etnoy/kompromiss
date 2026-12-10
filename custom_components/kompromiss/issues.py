@@ -68,6 +68,13 @@ def active(problems: Iterable[Report]) -> dict[str, dict[str, str]]:
     return found
 
 
+def listed(problems: Iterable[Report]) -> list[dict[str, object]]:
+    return [
+        {"key": key, "severity": str(RULES[key].severity), "values": values}
+        for key, values in active(problems).items()
+    ]
+
+
 def _placeholders(key: str, problem: Report) -> dict[str, str]:
     values = problem.values
     if key == "reported_differs":

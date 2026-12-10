@@ -15,6 +15,7 @@ from custom_components.kompromiss.issues import (
     IssueTracker,
     Severity,
     active,
+    listed,
 )
 from custom_components.kompromiss.status import Report, Status
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
@@ -42,6 +43,23 @@ def test_a_fault_is_shown_once_it_lasts():
     assert tracker.update(fault, 599) == []
     assert tracker.update(fault, 600) == [
         Issue("output_unavailable", Severity.ERROR, {"entity": DEVICE})
+    ]
+
+
+def test_the_panel_lists_each_fault_at_once_with_its_severity():
+    found = [
+        Report(Status.ERROR, "error_not_following"),
+        Report(Status.ERROR, "error_indoor_silent", {"entity": "sensor.bedroom"}),
+        Report(Status.WAITING, "waiting_plan"),
+    ]
+
+    assert listed(found) == [
+        {"key": "not_following", "severity": "error", "values": {}},
+        {
+            "key": "indoor_sensor_silent",
+            "severity": "warning",
+            "values": {"entity": "sensor.bedroom"},
+        },
     ]
 
 

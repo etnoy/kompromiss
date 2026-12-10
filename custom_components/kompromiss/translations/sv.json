@@ -96,6 +96,12 @@
       "mpc_computation_time": {
         "name": "MPC-beräkningstid"
       },
+      "plan_updated": {
+        "name": "Plan uppdaterad"
+      },
+      "next_plan": {
+        "name": "Nästa plan"
+      },
       "status": {
         "name": "Status",
         "state": {

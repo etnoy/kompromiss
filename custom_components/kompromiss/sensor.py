@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any, ClassVar, Final
 
 from homeassistant.components.sensor import (
@@ -14,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -52,6 +54,8 @@ async def async_setup_entry(
         ProjectedHeatSensor(config_entry, device.id, controller),
         TemperatureOffsetSensor(config_entry, device.id, controller),
         MPCComputationTimeSensor(config_entry, device.id, controller),
+        PlanUpdatedSensor(config_entry, device.id, controller),
+        NextPlanSensor(config_entry, device.id, controller),
         CostVersusAverageSensor(config_entry, device.id, controller),
         StatusSensor(config_entry, device.id, controller),
         SummarySensor(config_entry, device.id, controller),
@@ -333,6 +337,58 @@ class MPCComputationTimeSensor(_ControllerBoundSensor):
     @property
     def translation_key(self) -> str:
         return "mpc_computation_time"
+
+
+class _PlanTimeSensor(_BaseKompromissSensor):
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        config_entry: ConfigEntry,
+        device_id: str,
+        controller: TemperatureController,
+    ):
+        super().__init__(config_entry, device_id)
+        self._controller = controller
+
+    async def async_added_to_hass(self):
+        self._controller.async_subscribe_sensor(self._on_update)
+        return await super().async_added_to_hass()
+
+    async def async_will_remove_from_hass(self):
+        self._controller.async_unsubscribe_sensor(self._on_update)
+        return await super().async_will_remove_from_hass()
+
+    def _on_update(self, _state: ControllerState) -> None:
+        self.schedule_update_ha_state()
+
+    def _seconds(self) -> float | None:
+        raise NotImplementedError
+
+    @property
+    def native_value(self) -> datetime | None:  # type: ignore[override]
+        seconds = self._seconds()
+        return None if seconds is None else dt_util.utc_from_timestamp(seconds)
+
+
+class PlanUpdatedSensor(_PlanTimeSensor):
+    _attr_name = "Plan Updated"
+    _attr_unique_id = "kompromiss_plan_updated"
+    _attr_translation_key = "plan_updated"
+
+    def _seconds(self) -> float | None:
+        return self._controller.planning.solved_at
+
+
+class NextPlanSensor(_PlanTimeSensor):
+    _attr_name = "Next Plan"
+    _attr_unique_id = "kompromiss_next_plan"
+    _attr_translation_key = "next_plan"
+
+    def _seconds(self) -> float | None:
+        return self._controller.next_plan_at
 
 
 class CostVersusAverageSensor(_BaseKompromissSensor):
