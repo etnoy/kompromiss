@@ -13971,9 +13971,6 @@ function priceSegments(prices, windowStart, windowEnd) {
   }
   return result2;
 }
-function adjustment(offset) {
-  return offset === null ? null : 0 - offset;
-}
 function timeWeightedMean(items) {
   let total = 0;
   let duration = 0;
@@ -14010,15 +14007,15 @@ function PlanStrip($$anchor, $$props) {
   push($$props, true);
   let past = prop($$props, "past", 19, () => []),
     pastHours = prop($$props, "pastHours", 3, 0);
-  const ADJUSTMENT_TOP = 2;
-  const ADJUSTMENT_BOTTOM = 30;
+  const OFFSET_TOP = 2;
+  const OFFSET_BOTTOM = 30;
   const PRICE_TOP = 38;
   const PRICE_BOTTOM = 56;
   const end = user_derived(() =>
     Math.min(
       $$props.now + $$props.hours * 36e5,
       Math.max(
-        ...$$props.adjustment.map((point) => point.end),
+        ...$$props.offsets.map((point) => point.end),
         $$props.now + 36e5,
       ),
     ),
@@ -14040,7 +14037,7 @@ function PlanStrip($$anchor, $$props) {
     ...past()
       .filter((point) => point.start < $$props.now)
       .map((point) => ({ ...point, end: Math.min(point.end, $$props.now) })),
-    ...$$props.adjustment
+    ...$$props.offsets
       .filter((point) => point.end > $$props.now)
       .map((point) => ({
         ...point,
@@ -14051,9 +14048,9 @@ function PlanStrip($$anchor, $$props) {
     () =>
       Math.max(2, ...get(steps).map((point) => Math.abs(point.value))) * 1.1,
   );
-  const zero = (ADJUSTMENT_TOP + ADJUSTMENT_BOTTOM) / 2;
-  function adjustmentY(value) {
-    return zero - (value / get(reach)) * (zero - ADJUSTMENT_TOP);
+  const zero = (OFFSET_TOP + OFFSET_BOTTOM) / 2;
+  function offsetY(value) {
+    return zero - (value / get(reach)) * (zero - OFFSET_TOP);
   }
   function trace2(points, level, base) {
     let line = "";
@@ -14077,9 +14074,7 @@ function PlanStrip($$anchor, $$props) {
     }
     return { line, area: area ? `${area}V${base}Z` : "" };
   }
-  const adjustmentTrace = user_derived(() =>
-    trace2(get(steps), adjustmentY, zero),
-  );
+  const offsetTrace = user_derived(() => trace2(get(steps), offsetY, zero));
   const priceShown = user_derived(() =>
     $$props.prices
       .filter((point) => point.end > get(begin) && point.start < get(end))
@@ -14107,15 +14102,15 @@ function PlanStrip($$anchor, $$props) {
   });
   const hasPrices = user_derived(() => get(priceTrace) !== null);
   const height = user_derived(
-    () => (get(hasPrices) ? PRICE_BOTTOM : ADJUSTMENT_BOTTOM) + 2,
+    () => (get(hasPrices) ? PRICE_BOTTOM : OFFSET_BOTTOM) + 2,
   );
   const halves = user_derived(() => [
-    { id: `${uid2}-more`, class: "kc-plan-more", y: 0, height: zero },
+    { id: `${uid2}-less`, class: "kc-plan-less", y: 0, height: zero },
     {
-      id: `${uid2}-less`,
-      class: "kc-plan-less",
+      id: `${uid2}-more`,
+      class: "kc-plan-more",
       y: zero,
-      height: ADJUSTMENT_BOTTOM + 2 - zero,
+      height: OFFSET_BOTTOM + 2 - zero,
     },
   ]);
   const priceHalves = user_derived(() =>
@@ -14258,8 +14253,8 @@ function PlanStrip($$anchor, $$props) {
       template_effect(() => {
         set_class(g, 0, clsx2(get(half).class));
         set_attribute2(g, "clip-path", `url(#${get(half).id})`);
-        set_attribute2(path, "d", get(adjustmentTrace).area);
-        set_attribute2(path_1, "d", get(adjustmentTrace).line);
+        set_attribute2(path, "d", get(offsetTrace).area);
+        set_attribute2(path_1, "d", get(offsetTrace).line);
       });
       append($$anchor2, g);
     },
@@ -15339,17 +15334,17 @@ function OverviewCard($$anchor, $$props) {
     return () => clearInterval(timer);
   });
   const plan = user_derived(() => get(overview)?.plan ?? []);
-  const adjustmentPlan = user_derived(() =>
+  const offsetPlan = user_derived(() =>
     upcoming(
-      series(get(plan), (step) => adjustment(step.offset ?? null)),
+      series(get(plan), (step) => step.offset ?? null),
       get(now),
       $$props.hours,
     ),
   );
   const history = user_derived(() => get(overview)?.history ?? []);
-  const pastAdjustment = user_derived(() =>
+  const pastOffset = user_derived(() =>
     recent(
-      series(get(history), (step) => adjustment(step.offset ?? null)),
+      series(get(history), (step) => step.offset ?? null),
       get(now),
       historyHours(),
     ),
@@ -15513,14 +15508,14 @@ function OverviewCard($$anchor, $$props) {
   {
     var consequent_5 = ($$anchor2) => {
       PlanStrip($$anchor2, {
-        get adjustment() {
-          return get(adjustmentPlan);
+        get offsets() {
+          return get(offsetPlan);
         },
         get prices() {
           return get(prices);
         },
         get past() {
-          return get(pastAdjustment);
+          return get(pastOffset);
         },
         get pastHours() {
           return historyHours();
@@ -15543,8 +15538,7 @@ function OverviewCard($$anchor, $$props) {
       });
     };
     if_block(node_7, ($$render) => {
-      if (get(overview) && get(adjustmentPlan).length > 1)
-        $$render(consequent_5);
+      if (get(overview) && get(offsetPlan).length > 1) $$render(consequent_5);
     });
   }
   var node_8 = sibling(node_7, 2);

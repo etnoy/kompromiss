@@ -5,7 +5,7 @@
   import type { Translate } from "../i18n/translations.js";
 
   let {
-    adjustment,
+    offsets,
     prices,
     past = [],
     pastHours = 0,
@@ -15,7 +15,7 @@
     locale,
     hour12,
   }: {
-    adjustment: Array<PlanPoint>;
+    offsets: Array<PlanPoint>;
     prices: Array<PlanPoint>;
     past?: Array<PlanPoint>;
     pastHours?: number;
@@ -28,15 +28,15 @@
 
   const uid = $props.id();
 
-  const ADJUSTMENT_TOP = 2;
-  const ADJUSTMENT_BOTTOM = 30;
+  const OFFSET_TOP = 2;
+  const OFFSET_BOTTOM = 30;
   const PRICE_TOP = 38;
   const PRICE_BOTTOM = 56;
 
   const end = $derived(
     Math.min(
       now + hours * 3_600_000,
-      Math.max(...adjustment.map((point) => point.end), now + 3_600_000),
+      Math.max(...offsets.map((point) => point.end), now + 3_600_000),
     ),
   );
 
@@ -56,7 +56,7 @@
     ...past
       .filter((point) => point.start < now)
       .map((point) => ({ ...point, end: Math.min(point.end, now) })),
-    ...adjustment
+    ...offsets
       .filter((point) => point.end > now)
       .map((point) => ({ ...point, start: Math.max(point.start, now) })),
   ]);
@@ -65,10 +65,10 @@
     Math.max(2, ...steps.map((point) => Math.abs(point.value))) * 1.1,
   );
 
-  const zero = (ADJUSTMENT_TOP + ADJUSTMENT_BOTTOM) / 2;
+  const zero = (OFFSET_TOP + OFFSET_BOTTOM) / 2;
 
-  function adjustmentY(value: number) {
-    return zero - (value / reach) * (zero - ADJUSTMENT_TOP);
+  function offsetY(value: number) {
+    return zero - (value / reach) * (zero - OFFSET_TOP);
   }
 
   function trace(
@@ -103,7 +103,7 @@
     return { line, area: area ? `${area}V${base}Z` : "" };
   }
 
-  const adjustmentTrace = $derived(trace(steps, adjustmentY, zero));
+  const offsetTrace = $derived(trace(steps, offsetY, zero));
 
   const priceShown = $derived(
     prices
@@ -133,20 +133,20 @@
   });
 
   const hasPrices = $derived(priceTrace !== null);
-  const height = $derived((hasPrices ? PRICE_BOTTOM : ADJUSTMENT_BOTTOM) + 2);
+  const height = $derived((hasPrices ? PRICE_BOTTOM : OFFSET_BOTTOM) + 2);
 
   const halves = $derived([
     {
-      id: `${uid}-more`,
-      class: "kc-plan-more",
+      id: `${uid}-less`,
+      class: "kc-plan-less",
       y: 0,
       height: zero,
     },
     {
-      id: `${uid}-less`,
-      class: "kc-plan-less",
+      id: `${uid}-more`,
+      class: "kc-plan-more",
       y: zero,
-      height: ADJUSTMENT_BOTTOM + 2 - zero,
+      height: OFFSET_BOTTOM + 2 - zero,
     },
   ]);
 
@@ -248,8 +248,8 @@
     <line class="kc-plan-zero" x1="0" x2="100" y1={zero} y2={zero} />
     {#each halves as half (half.id)}
       <g class={half.class} clip-path={`url(#${half.id})`}>
-        <path class="kc-plan-area" d={adjustmentTrace.area} />
-        <path class="kc-plan-step" d={adjustmentTrace.line} />
+        <path class="kc-plan-area" d={offsetTrace.area} />
+        <path class="kc-plan-step" d={offsetTrace.line} />
       </g>
     {/each}
     {#if priceTrace && averageY !== null}
