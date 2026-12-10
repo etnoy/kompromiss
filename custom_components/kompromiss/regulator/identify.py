@@ -28,6 +28,8 @@ HOT_WATER_MARGIN: Final = 8.0
 CURVE_ROWS: Final = 16
 CURVE_SPAN: Final = 3.0
 SEARCH_BUDGET: Final = 400
+REFINE_LEADS: Final = (3, 6)
+REFINE_STEP: Final = 0.3
 
 
 @dataclass(frozen=True)
@@ -467,17 +469,44 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         if best is None or found_cost < cost:
             best, cost = found, found_cost
 
-    fitted = HouseParameters.from_array(np.exp(best))
-    fitted_model = HouseModel(fitted)
-    fitted_run = run_filter(fitted_model, data, noise)
-    fitted_skill = skill(fitted_model, data, fitted_run)
+    searched = HouseParameters.from_array(np.exp(best))
     typical = {
-        name: _judged(HouseModel(parameters), data, noise)
-        for name, parameters in PRIORS.items()
+        name: _judge(parameters, data, noise) for name, parameters in PRIORS.items()
     }
-    heating = _best_heating(typical, fitted)
+    heating = _best_heating(typical, searched)
     prior = PRIORS[heating]
-    prior_run, prior_skill = typical[heating]
+    candidates = {"search": searched}
+    if start is not None and start not in (searched, prior):
+        candidates["start"] = start
+    candidates["prior"] = prior
+    judged = {
+        name: typical[heating] if name == "prior" else _judge(parameters, data, noise)
+        for name, parameters in candidates.items()
+    }
+    limit = judged["prior"].run.cost
+    origin = min(
+        (name for name in ("search", "prior") if judged[name].run.cost <= limit),
+        key=lambda name: judged[name].score,
+    )
+    refined, used = _refine(
+        candidates[origin], data, noise, limit, max(budget // 3, 20)
+    )
+    evaluations += used
+    candidates["refined"] = refined
+    judged["refined"] = _judge(refined, data, noise)
+    chosen = min(
+        (name for name in judged if judged[name].run.cost <= limit),
+        key=lambda name: judged[name].six_hours,
+    )
+    fitted = candidates[chosen]
+    fitted_model, fitted_run, fitted_skill = (
+        judged[chosen].model,
+        judged[chosen].run,
+        judged[chosen].skill,
+    )
+    prior_run, prior_skill = judged["prior"].run, judged["prior"].skill
+    if chosen != "search":
+        cost = objective(np.log(fitted.as_array()))
     confidence = "low"
     if swing >= MINIMUM_SWING:
         confidence = "medium"
@@ -488,11 +517,14 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "prior": prior.as_dict(),
         "prior_model": HouseModel(prior).describe(),
         "heating_skill": {
-            name: skills[-1]["mean_abs"] for name, (_, skills) in typical.items()
+            name: judged.skill[-1]["mean_abs"] for name, judged in typical.items()
         },
         "parameters": fitted.as_dict(),
         "model": fitted_model.describe(),
         "cost": cost,
+        "chosen": chosen,
+        "search_parameters": searched.as_dict(),
+        "search_skill": judged["search"].skill,
         "evaluations": evaluations,
         "distance_from_prior": log_distance(fitted, prior),
         "readings": fitted_run.counted,
@@ -506,21 +538,62 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
     }
 
 
-def _judged(
-    model: HouseModel, data: Series, noise: FilterNoise
-) -> tuple[FilterRun, list[dict[str, Any]]]:
+@dataclass
+class Judged:
+    model: HouseModel
+    run: FilterRun
+    skill: list[dict[str, Any]]
+
+    @property
+    def six_hours(self) -> float:
+        error = self.skill[-1]["mean_abs"]
+        return math.inf if error is None else error
+
+    @property
+    def score(self) -> float:
+        errors = [
+            entry["mean_abs"] for entry in self.skill if entry["lead"] in REFINE_LEADS
+        ]
+        if any(error is None for error in errors):
+            return math.inf
+        return float(sum(errors))
+
+
+def _judge(parameters: HouseParameters, data: Series, noise: FilterNoise) -> Judged:
+    model = HouseModel(parameters)
     run = run_filter(model, data, noise)
-    return run, skill(model, data, run)
+    return Judged(model, run, skill(model, data, run))
 
 
-def _best_heating(
-    typical: dict[str, tuple[FilterRun, list[dict[str, Any]]]],
-    fitted: HouseParameters,
-) -> str:
+def _refine(
+    start: HouseParameters,
+    data: Series,
+    noise: FilterNoise,
+    limit: float,
+    budget: int,
+) -> tuple[HouseParameters, int]:
+    def error(log_rates: np.ndarray) -> float:
+        model = HouseModel(HouseParameters.from_array(np.exp(log_rates)))
+        run = run_filter(model, data, noise)
+        if run.counted == 0 or run.cost > limit:
+            return math.inf
+        total = 0.0
+        for lead in REFINE_LEADS:
+            errors, _ = forecast_errors(model, data, run, lead)
+            if len(errors) == 0:
+                return math.inf
+            total += float(np.mean(np.abs(errors)))
+        return total
+
+    best, _, used = _nelder_mead(error, np.log(start.as_array()), REFINE_STEP, budget)
+    return HouseParameters.from_array(np.exp(best)), used
+
+
+def _best_heating(typical: dict[str, Judged], fitted: HouseParameters) -> str:
     errors = {
-        name: skills[-1]["mean_abs"]
-        for name, (_, skills) in typical.items()
-        if skills[-1]["mean_abs"] is not None
+        name: judged.six_hours
+        for name, judged in typical.items()
+        if judged.six_hours != math.inf
     }
     if not errors:
         return nearest_heating(fitted)

@@ -29,6 +29,7 @@ The details, by the code they apply to:
 - `__init__` › `_planners`: The built problems by whether priced and by solver, each with what it was built for.
 - `__init__` › `_planning`: Held while a plan is made in a worker thread, so a fit does not change the house halfway through it.
 - `apply_fit` › `_curve_correction`: The new curve already holds what the correction learned.
+- In `apply_fit`: A fit that chose the prior, or whose rates do not beat it at six hours, puts the prior back even when earlier fitted rates are in use: the fit judged those on the same data. Low confidence only stops new rates from being adopted.
 - `apply_fit` › `_filter`: The fit's filter ran over the same history with this model, so its emitter and disturbance replace what the live filter may still hold from an older model.
 - `set_confidence` › `_pending_confidence`: A plan is being made with the old confidence; take it after.
 - `learning` › `price_share`: How much of the savings slider's weight on prices confidence lets count; at 0 the plan is the comfort plan.

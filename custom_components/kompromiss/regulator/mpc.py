@@ -197,8 +197,11 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         before = self.parameters
         if result.get("heating") in HEATING:
             self._heating = result["heating"]
-        accepted = better_than_prior(result) and result.get("confidence") != "low"
-        if accepted:
+        accepted = False
+        if result.get("chosen") == "prior" or not better_than_prior(result):
+            self._fitted = None
+        elif result.get("confidence") != "low":
+            accepted = True
             self._fitted = HouseParameters.from_dict(result["parameters"])
         changed = self.parameters != before
         if changed:
