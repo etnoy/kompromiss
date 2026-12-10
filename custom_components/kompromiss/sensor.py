@@ -56,6 +56,7 @@ async def async_setup_entry(
         MPCComputationTimeSensor(config_entry, device.id, controller),
         PlanUpdatedSensor(config_entry, device.id, controller),
         NextPlanSensor(config_entry, device.id, controller),
+        ModelConfidenceSensor(config_entry, device.id, controller),
         CostVersusAverageSensor(config_entry, device.id, controller),
         StatusSensor(config_entry, device.id, controller),
         SummarySensor(config_entry, device.id, controller),
@@ -389,6 +390,31 @@ class NextPlanSensor(_PlanTimeSensor):
 
     def _seconds(self) -> float | None:
         return self._controller.next_plan_at
+
+
+def _confidence(state: ControllerState) -> float | None:
+    confidence = (state.learning or {}).get("confidence")
+    return None if confidence is None else round(100 * float(confidence), 1)
+
+
+class ModelConfidenceSensor(_ControllerBoundSensor):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "%"
+    _attr_suggested_display_precision = 0
+    _attr_has_entity_name = True
+    _attr_name = "Model Confidence"
+    _attr_unique_id = "kompromiss_model_confidence"
+    _attr_translation_key = "model_confidence"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        config_entry: ConfigEntry,
+        device_id: str,
+        controller: TemperatureController,
+    ):
+        super().__init__(config_entry, device_id, controller)
+        self._extract_value = _confidence
 
 
 class CostVersusAverageSensor(_BaseKompromissSensor):

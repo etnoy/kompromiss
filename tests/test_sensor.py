@@ -7,6 +7,7 @@ from custom_components.kompromiss.const import DOMAIN
 from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
 
 COST = "sensor.kompromiss_cost_versus_average_price"
+CONFIDENCE = "sensor.kompromiss_model_confidence"
 
 
 async def setup(hass):
@@ -45,6 +46,7 @@ async def test_what_people_watch_are_sensors_and_the_planner_internals_diagnosti
         "kompromiss_mpc_computation_time": EntityCategory.DIAGNOSTIC,
         "kompromiss_plan_updated": EntityCategory.DIAGNOSTIC,
         "kompromiss_next_plan": EntityCategory.DIAGNOSTIC,
+        "kompromiss_model_confidence": EntityCategory.DIAGNOSTIC,
     }
 
 
@@ -122,3 +124,15 @@ async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price
     assert float(state.state) == pytest.approx(percent)
     assert state.attributes["unit_of_measurement"] == "%"
     assert state.attributes["hours"] == 0.5
+
+
+async def test_model_confidence_is_the_plans_confidence_in_percent(hass):
+    entry = await setup(hass)
+    controller = hass.data[DOMAIN][entry.entry_id]
+
+    await next_plan(hass)
+
+    state = hass.states.get(CONFIDENCE)
+    expected = 100 * controller.planning.regulator.confidence
+    assert float(state.state) == pytest.approx(expected, abs=0.05)
+    assert state.attributes["unit_of_measurement"] == "%"

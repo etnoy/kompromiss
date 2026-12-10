@@ -15,7 +15,9 @@ description: Kompromiss entities, its dashboard card and an overview built from 
 - `sensor.kompromiss_actual_outdoor_temperature` is the real outdoor temperature. `sensor.kompromiss_simulated_outdoor_temperature` is the temperature that the heat pump gets. `sensor.kompromiss_temperature_offset` is the difference between the two.
 - `sensor.kompromiss_cost_versus_average_price` compares what the heat pump's electricity cost over the last 7 days with what the same energy would have cost at the average price. A negative value is a saving, and a positive value is an extra cost. For example, -8 % means that the heating cost 8 % less than at the average price. The attributes give the hours measured, the energy in kWh, the cost and the cost at the average price. The sensor needs power sensors and prices. It shows the same measurement as the panel.
 
-The projected indoor temperature, the projected heat, the MPC computation time, the time of the last plan (`sensor.kompromiss_plan_updated`) and the time of the next plan (`sensor.kompromiss_next_plan`) are diagnostic entities. Home Assistant shows them under Diagnostic on the device page.
+`sensor.kompromiss_model_confidence` is the confidence of the learned thermal model, from 0 to 100 %. The panel shows the same score.
+
+The projected indoor temperature, the projected heat, the MPC computation time, the model confidence, the time of the last plan (`sensor.kompromiss_plan_updated`) and the time of the next plan (`sensor.kompromiss_next_plan`) are diagnostic entities. Home Assistant shows them under Diagnostic on the device page.
 
 ## The Kompromiss card
 

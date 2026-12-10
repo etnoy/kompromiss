@@ -54,7 +54,7 @@ You set Kompromiss up in its own panel, in English or Swedish, without helpers o
 
 * The forecast chart shows the coming hours: the room temperature, the temperature sent to the heat pump, the heat and the prices. Left of now, it puts the measured room temperature next to what the plan expected one, three and six hours earlier, so you can check the plan before you trust it
 * The heat curve chart shows your curve, the range Kompromiss may send and where the supply water actually is
-* "What Kompromiss has learned" describes your house in plain words, such as how many hours the radiators and the rooms take to settle
+* "Learned thermal model" lists the time constants of your house, how many hours the heating system and the rooms take to settle, and how confident Kompromiss is in its plan
 * A dashboard card shows the plan and the prices to everyone in the household
 
 ## When Kompromiss stops

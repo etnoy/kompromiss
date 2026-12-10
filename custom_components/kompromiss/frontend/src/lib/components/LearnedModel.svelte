@@ -11,13 +11,11 @@
 
   let {
     learning,
-    waterInput = null,
     t,
     locale,
     hour12,
   }: {
     learning: Learning;
-    waterInput?: "supply" | "return" | null;
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
@@ -27,41 +25,10 @@
   const progress = $derived(learning.progress);
   const steps = $derived(learningSteps(learning));
 
-  const curveSource = {
-    measured: "learned_curve_measured",
-    setpoint: "learned_curve_setpoint",
-    settings: "learned_curve_settings",
-  } as const;
-
-  const electricity = $derived(learning.electricity ?? null);
-
-  const electricityText = $derived.by(() => {
-    if (!electricity || electricity.source === "assumed") {
-      return electricity && electricity.count > 0
-        ? t("learned_electricity_waiting", {
-            count: formatNumber(electricity.count, locale, 0),
-          })
-        : null;
-    }
-
-    const supply = formatNumber(electricity.supply * 100, locale, 1);
-
-    return electricity.source === "measured"
-      ? t("learned_electricity_measured", {
-          supply,
-          outdoor: formatNumber(-electricity.outdoor * 100, locale, 1),
-          base: formatNumber(electricity.base ?? 0, locale, 0),
-        })
-      : t("learned_electricity_scaled", {
-          supply,
-          base: formatNumber(electricity.base ?? 0, locale, 0),
-        });
-  });
-
-  const curveKey = $derived(
-    learning.supply_curve.source === "measured" && waterInput === "return"
-      ? "learned_curve_return"
-      : curveSource[learning.supply_curve.source],
+  const confidence = $derived(
+    learning.authority === null
+      ? 1
+      : Math.min(Math.max(learning.confidence, 0), 1),
   );
 
   function hours(value: number) {
@@ -130,36 +97,26 @@
 
 <section class="kmp-learned" aria-labelledby="kmp-learned-title">
   <h3 id="kmp-learned-title">{t("learned_model")}</h3>
-  <p>
-    {t(learning.fitted ? "learned_fitted" : "learned_prior")}
-    {#if learning.heating}
-      {t(`learned_heating_${learning.heating}`)}
-    {/if}
-    {t("learned_gain", {
-      gain: formatNumber(model.supply_gain, locale, 2),
-    })}
-    {t("learned_times", {
-      fast: hours(model.fast_hours),
-      slow: hours(model.slow_hours),
-    })}
-  </p>
-  <p>
-    {t(curveKey, {
-      intercept: formatNumber(learning.supply_curve.intercept, locale, 1),
-      slope: formatNumber(learning.supply_curve.slope, locale, 2),
-    })}
-  </p>
-  {#if electricityText}
-    <p>{electricityText}</p>
-  {/if}
-  <p role="status">
-    {learning.authority === null
-      ? t("learned_authority_full")
-      : t("learned_authority", {
-          confidence: percent(learning.confidence),
-          authority: formatNumber(learning.authority, locale, 0),
-        })}
-  </p>
+  <p id="kmp-learned-times" class="kmp-learned-label">{t("learned_times")}</p>
+  <dl class="kmp-learned-times" aria-labelledby="kmp-learned-times">
+    <div>
+      <dt>{t("learned_time_heating")}</dt>
+      <dd>{t("learned_hours", { hours: hours(model.fast_hours) })}</dd>
+    </div>
+    <div>
+      <dt>{t("learned_time_rooms")}</dt>
+      <dd>{t("learned_hours", { hours: hours(model.slow_hours) })}</dd>
+    </div>
+  </dl>
+  <div class="kmp-learned-confidence" role="status">
+    <p class="kmp-learned-score">
+      <span class="kmp-learned-label">{t("learned_confidence")}</span>
+      <strong>{t("learned_percent", { value: percent(confidence) })}</strong>
+    </p>
+    <span class="kmp-learning-meter" aria-hidden="true">
+      <span style:inline-size="{confidence * 100}%"></span>
+    </span>
+  </div>
   {#if learning.authority !== null}
     <ol class="kmp-learning-steps" aria-label={t("learned_progress")}>
       {#each steps as item (item.step)}

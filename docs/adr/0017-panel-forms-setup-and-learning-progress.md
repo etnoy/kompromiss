@@ -15,7 +15,7 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/frontend/src/lib/components/LearnedModel.svelte`
 
-- Module: What Kompromiss has learned about the house, in words, and what confidence still waits for. It sits on the forecast page, below the indoor sensors, since it changes with every fit and is read, not set.
+- Module: The learned thermal model: the time constants Kompromiss found for the house, its confidence, and what confidence still waits for. It sits on the forecast page, below the indoor sensors, since it changes with every fit and is read, not set.
 - `percent` › `detail`: The sentence under an unfinished step: where it stands and, where time alone settles it, how long is left.
 
 ### `custom_components/kompromiss/frontend/src/lib/components/ForgetLearned.svelte`

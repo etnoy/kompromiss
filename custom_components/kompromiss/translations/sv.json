@@ -119,6 +119,9 @@
       "projected_heat": {
         "name": "Planerad värme"
       },
+      "model_confidence": {
+        "name": "Modellförtroende"
+      },
       "cost_versus_average": {
         "name": "Kostnad mot snittpris"
       }
