@@ -94,6 +94,25 @@ void test("prices are clipped to the plan window", () => {
   assert.equal(segmentAt(clipped, 20 * 60 * 1000)?.value, 2);
 });
 
+void test("a price without an end lasts as long as the prices are apart", () => {
+  const hour = 60 * 60 * 1000;
+
+  const prices = [
+    { start: at(0), end: null, price: 1 },
+    { start: at(60), end: null, price: 2 },
+    { start: at(120), end: null, price: 3 },
+  ];
+
+  assert.deepEqual(
+    priceSegments(prices, 0, 4 * hour).map((item) => [item.start, item.end]),
+    [
+      [0, hour],
+      [hour, 2 * hour],
+      [2 * hour, 3 * hour],
+    ],
+  );
+});
+
 void test("hour ticks land on whole hours", () => {
   const start = new Date(2026, 0, 1, 15, 2).getTime();
   const end = new Date(2026, 0, 1, 21, 2).getTime();

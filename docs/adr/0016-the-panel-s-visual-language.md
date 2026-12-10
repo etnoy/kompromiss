@@ -61,7 +61,8 @@ The details, by the code they apply to:
 - `segments` › `recordedPoints`: One entity's recorded states, oldest first.
 - `recordedPoints` › `recordedSegments`: Recorded states as means over `width`, each state weighted by how long it held. The last state holds until `until`. A slot with less than half of it covered by numbers is null, which breaks the line.
 - In `recordedSegments`: Skip to the state in force when the slot starts.
-- `recordedSegments` › `priceSegments`: Price points clipped to the plan window. A missing end means the point lasts until the next one starts, or one quarter hour for the last point.
+- `recordedSegments` › `usualSpacing`: The most common time between price points, or an hour with fewer than two. Price areas differ in resolution, and Sweden moved from hours to quarter hours, so nothing assumes either.
+- `usualSpacing` › `priceSegments`: Price points clipped to the plan window. A missing end means the point lasts until the next one starts, or the usual spacing for the last point.
 - `priceSegments` › `adjustment`: How much more the heat pump heats than it would on its own, in degrees of outdoor temperature. The offset raises the temperature the heat pump is told, so a positive offset means less heat.
 - `adjustment` › `timeWeightedMean`: The mean of the segments' values, each weighted by how long it lasts, or null without any. Prices may come per hour or per quarter, so a plain mean would count an hour as much as a quarter.
 - `definedValues` › `stepPath`: A step line: flat across each segment, vertical between them, broken at gaps.
@@ -91,22 +92,21 @@ The details, by the code they apply to:
 - `hasPredicted` › `forecastAhead`: Plan rows carry an outdoor temperature only when a weather forecast was used.
 - `forecastAhead` › `outdoorAt`: The outdoor temperature a step is drawn against: measured before now, then the forecast, or without one what the plan assumed.
 - `outdoorAhead` › `sent`: What the heat pump was told before now, and what the plan sends after.
-- `heat` › `supply`: What the heat curve gave for what the heat pump was told before now, and what the supply sensor measured.
+- `sent` › `supply`: What the heat curve gave for what the heat pump was told before now, and what the supply sensor measured.
 - `supply` › `plannedSupply`: The supply water ahead: from what is measured now toward what the heat curve gives for each planned step, drawn like the planned indoor temperature, which starts from the indoor reading.
 - `plannedSupply` › `pastSupply`: The past at the sensors' own resolution where Home Assistant recorded it, in minutes; otherwise in quarter hours.
 - `measuredSupply` › `setpointSupply`: What the heat pump reported it aimed for before now, with that sensor.
 - `indoorScale` › `outdoorScale`: The outdoor temperature and the temperature sent share one scale, so the gap between them is the heating adjustment drawn at its real size.
 - `outdoorScale` › `gaps`: One shaded band per step between the outdoor temperature and what is sent: below it the heat pump is told it is colder, so it heats more.
-- In `heatScale`: Percent of what holds the target; 100 % is always in view.
 - `priceScale`: Starts at zero, or below it for negative prices, so a price's height reads as its size and a small spread does not look like a large one.
 - `priceScale` › `averagePrice`: Hours dearer than the average of those shown are shaded gold above it, cheaper ones teal below it, so the plan's cheap and dear hours stand out.
-- `selected` › `selectedMiss`: Measured minus forecast, for a past step.
 - `selectedChange` › `pastAt`: A past line's value under the pointer: the recorded supply sensors have a value for each minute, the rest one for the whole step.
 - `selectedPrice` › `selectedPriceColor`: The tooltip's price key wears the colour of its side of the average.
-- `bar` › `gap`: A 2px gap between bars, unless the bars are too thin to spare it.
+- `selectedPrice` › `selectedPriceText`: The tooltip's price carries its unit, the currency per kWh, when the price sensor gives a currency.
+- `measureCursor` › `plots`: The cursor is one line over all panels, from the top of the first plot to the bottom of the last, so it is not cut where the panel headings sit.
 - `keys` › `current`: The arrow keys start from now.
-- `keys` › `crosshair`: The cursor follows the pointer, or marks the middle of a step chosen with the arrow keys.
-- `crosshair` › `tooltipLeft`: Keep the tooltip inside the chart: flip it left of the pointer near the edge.
+- `keys` › `selectedTime`: The cursor follows the pointer, or marks the middle of a step chosen with the arrow keys. The tooltip shows this time rather than the step's window, whose length depends on the history and the plan.
+- `crosshair` › `tooltipLeft`: Keep the tooltip inside the chart: flip it left of the pointer near the edge, using its measured width, since labels and units vary.
 - `selectedLabel` › `readout`: What a screen reader announces as the arrow keys move between steps.
 - In `clock`: The past is tinted and ends at a line marking now.
 - In `clock`: The plot reads values for the step under the pointer or the arrow keys.

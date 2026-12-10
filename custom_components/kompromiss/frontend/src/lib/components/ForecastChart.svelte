@@ -28,7 +28,6 @@
   import {
     formatClock,
     formatNumber,
-    formatHeat,
     formatPower,
     formatSigned,
     formatTemperature,
@@ -100,6 +99,10 @@
 
   let hoveredTime = $state<number | null>(null);
   let pointerX = $state(0);
+  let plotElement = $state<HTMLElement>();
+  let cursorTop = $state(0);
+  let cursorHeight = $state(0);
+  let tooltipWidth = $state(224);
 
   const plotWidth = $derived(Math.max(width - GUTTER - RIGHT, 120));
 
@@ -190,7 +193,6 @@
   );
 
   const sent = $derived([...sentPast, ...sentAhead]);
-  const heat = $derived(segments(steps, (step) => step.heat));
 
   const supply = $derived(
     segments(steps, (step) => (step.past ? (step.supply ?? null) : null)),
@@ -342,10 +344,6 @@
     ),
   );
 
-  const heatScale = $derived.by(() => {
-    return scale([0, 100, ...definedValues(heat)], 10, SHORT);
-  });
-
   const priceScale = $derived(scale([0, ...definedValues(price)], 0.1, SHORT));
 
   const averagePrice = $derived(timeWeightedMean(price));
@@ -355,6 +353,13 @@
   );
 
   const selected = $derived(hovered === null ? undefined : steps[hovered]);
+
+  const selectedTime = $derived(
+    selected
+      ? (hoveredTime ??
+          (Date.parse(selected.start) + Date.parse(selected.end)) / 2)
+      : null,
+  );
 
   function pastAt(items: ReadonlyArray<Segment>, stepValue: number | null) {
     if (hoveredTime === null) {
@@ -382,12 +387,6 @@
     selected?.past
       ? pastAt(sentPast, selected.simulated_outdoor)
       : (selected?.simulated_outdoor ?? null),
-  );
-
-  const selectedMiss = $derived(
-    selected?.past && selectedIndoor !== null && selected.predicted !== null
-      ? selectedIndoor - selected.predicted
-      : null,
   );
 
   const selectedChange = $derived(adjustment(selected?.offset ?? null));
@@ -431,11 +430,17 @@
   });
 
   const selectedPrice = $derived.by(() => {
-    if (!selected) {
+    if (selectedTime === null) {
       return;
     }
 
-    return segmentAt(price, Date.parse(selected.start))?.value ?? undefined;
+    return segmentAt(price, selectedTime)?.value ?? undefined;
+  });
+
+  const selectedPriceText = $derived.by(() => {
+    const number = formatNumber(selectedPrice, locale, priceDigits);
+
+    return currency ? `${number}\u{A0}${currency}/kWh` : number;
   });
 
   const selectedPriceColor = $derived.by(() => {
@@ -466,18 +471,22 @@
     return value > 0 ? "more" : "less";
   }
 
-  function bar(item: Segment, y: (value: number) => number, height: number) {
-    const left = x(item.start);
-    const full = x(item.end) - left;
-    const gap = full > 4 ? 2 : 0;
-    const top = y(item.value ?? 0);
+  function measureCursor() {
+    if (!plotElement) {
+      return;
+    }
 
-    return {
-      x: left + gap / 2,
-      y: Math.min(top, height - 1),
-      width: Math.max(full - gap, 1),
-      height: Math.max(height - 1 - top, 0),
-    };
+    const plots = [...plotElement.querySelectorAll(".kmp-panel svg")];
+    const first = plots[0]?.getBoundingClientRect();
+    const last = plots.at(-1)?.getBoundingClientRect();
+
+    if (!first || !last) {
+      return;
+    }
+
+    const top = plotElement.getBoundingClientRect().top;
+    cursorTop = first.top - top;
+    cursorHeight = last.bottom - first.top;
   }
 
   function track(event: PointerEvent & { currentTarget: HTMLElement }) {
@@ -499,6 +508,7 @@
     hovered = index === -1 ? null : index;
     hoveredTime = index === -1 ? null : time;
     pointerX = local;
+    measureCursor();
   }
 
   function keys(event: KeyboardEvent) {
@@ -543,20 +553,14 @@
     hovered = next;
     hoveredTime = null;
     pointerX = x(Date.parse(steps[hovered]?.start ?? "")) + 20;
+    measureCursor();
   }
 
-  const crosshair = $derived(
-    selected
-      ? x(
-          hoveredTime ??
-            (Date.parse(selected.start) + Date.parse(selected.end)) / 2,
-        )
-      : null,
-  );
+  const crosshair = $derived(selectedTime === null ? null : x(selectedTime));
 
   const tooltipLeft = $derived(
-    pointerX + 16 + 224 > width
-      ? Math.max(pointerX - 16 - 224, 0)
+    pointerX + 16 + tooltipWidth > width
+      ? Math.max(pointerX - 16 - tooltipWidth, 0)
       : pointerX + 16,
   );
 
@@ -571,16 +575,22 @@
   const selectedLabel = $derived(t(changeKey[selectedWay ?? "none"]));
 
   const readout = $derived.by(() => {
-    if (!selected) {
+    if (!selected || selectedTime === null) {
       return t("chart_hint");
     }
 
+    const price =
+      selectedPrice === undefined || selectedPrice === null
+        ? []
+        : [`${t("series_price")} ${selectedPriceText}`];
+
     if (selected.past) {
       return [
-        clock(Date.parse(selected.start)),
-        `${t("series_measured")} ${formatTemperature(selectedIndoor, locale)}`,
+        clock(selectedTime),
+        `${t("step_outdoor_sensor")} ${formatTemperature(selectedOutdoor, locale)}`,
+        `${t(selected.paused ? "series_sent_paused" : "series_sent")} ${formatTemperature(selectedSent, locale)}`,
+        `${t("panel_indoor")} ${formatTemperature(selectedIndoor, locale)}`,
         `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
-        `${t("series_told")} ${formatTemperature(selectedSent, locale)}`,
         ...(hasMeasuredSupply
           ? [
               `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
@@ -604,27 +614,27 @@
               `${t("series_power_measured")} ${formatPower(selectedPower, locale)}`,
             ]
           : []),
-        `${t("series_heat_estimated")} ${formatHeat(selected.heat, locale)}`,
+        ...price,
       ].join(", ");
     }
 
     return [
-      clock(Date.parse(selected.start)),
+      t("tooltip_forecast", { time: clock(selectedTime) }),
       `${selectedLabel} ${formatSigned(selectedChange, locale)} °C`,
       `${t("series_sent")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
       ...(forecastAhead
         ? [
-            `${t("series_forecast")} ${formatTemperature(selected.outdoor ?? null, locale)}`,
+            `${t("series_outdoors")} ${formatTemperature(selected.outdoor ?? null, locale)}`,
           ]
         : []),
       `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
       `${t("series_supply")} ${formatTemperature(selected.supply ?? null, locale)}`,
-      `${t("series_heat")} ${formatHeat(selected.heat, locale)}`,
       ...(selectedPower === null
         ? []
         : [
             `${t("series_power_planned")} ${formatPower(selectedPower, locale)}`,
           ]),
+      ...price,
     ].join(", ");
   });
 
@@ -662,19 +672,6 @@
         : formatNumber(tick, locale, tickDigits(yTicks))}</text
     >
   {/each}
-{/snippet}
-
-{#snippet cursor(height: number)}
-  {#if crosshair !== null}
-    <line
-      x1={crosshair}
-      x2={crosshair}
-      y1="0"
-      y2={height}
-      stroke="var(--text-color-kumo-subtle)"
-      stroke-width="1"
-    />
-  {/if}
 {/snippet}
 
 {#snippet past(height: number)}
@@ -721,6 +718,7 @@
     aria-valuemax={Math.max(steps.length - 1, 0)}
     aria-valuenow={hovered ?? 0}
     aria-valuetext={readout}
+    bind:this={plotElement}
     bind:clientWidth={width}
     onkeydown={keys}
     onblur={() => (hovered = null)}
@@ -794,7 +792,6 @@
             stroke-width="2"
             stroke-linejoin="round"
           />
-          {@render cursor(TALL)}
         </svg>
       </figure>
     {/if}
@@ -887,7 +884,6 @@
           stroke-linejoin="round"
           stroke-linecap="round"
         />
-        {@render cursor(TALL)}
       </svg>
     </figure>
 
@@ -983,7 +979,6 @@
             stroke-linejoin="round"
             stroke-linecap="round"
           />
-          {@render cursor(SHORT)}
         </svg>
       </figure>
     {/if}
@@ -1023,42 +1018,9 @@
             stroke-width="2"
             stroke-linejoin="round"
           />
-          {@render cursor(SHORT)}
         </svg>
       </figure>
     {/if}
-
-    <figure class="kmp-panel">
-      <figcaption class="kmp-panel-head">
-        <h3>{t("panel_heat")}, %</h3>
-      </figcaption>
-      <svg {width} height={SHORT} aria-hidden="true">
-        {@render grid(heatScale.ticks, heatScale.y, SHORT)}
-        {@render past(SHORT)}
-        {#each heat as item, index (item.start)}
-          {#if item.value !== null && item.value > 0}
-            {@const rect = bar(item, heatScale.y, SHORT)}
-            <rect
-              x={rect.x}
-              y={rect.y}
-              width={rect.width}
-              height={rect.height}
-              rx={Math.min(2, rect.width / 2)}
-              fill="var(--kmp-heat)"
-              opacity={(hovered === null || hovered === index ? 1 : 0.55) *
-                (steps[index]?.past ? 0.5 : 1)}
-            />
-          {/if}
-        {/each}
-        <line
-          x1={GUTTER}
-          x2={GUTTER + plotWidth}
-          y1={SHORT - 0.5}
-          y2={SHORT - 0.5}
-          stroke="var(--kmp-axis)"
-        />
-      </svg>
-    </figure>
 
     <figure class="kmp-panel">
       <figcaption class="kmp-panel-head">
@@ -1138,7 +1100,6 @@
               stroke-dasharray="6 4"
             />
           {/if}
-          {@render cursor(SHORT)}
         </svg>
       {/if}
     </figure>
@@ -1165,42 +1126,54 @@
       {/if}
     </svg>
 
-    {#if selected}
-      <div class="kmp-tooltip" style:left="{tooltipLeft}px">
+    {#if crosshair !== null}
+      <div
+        class="kmp-crosshair"
+        style:left="{crosshair}px"
+        style:top="{cursorTop}px"
+        style:height="{cursorHeight}px"
+      ></div>
+    {/if}
+
+    {#if selected && selectedTime !== null}
+      <div
+        class="kmp-tooltip"
+        style:left="{tooltipLeft}px"
+        bind:offsetWidth={tooltipWidth}
+      >
         <strong
-          >{clock(Date.parse(selected.start))}–{clock(
-            Date.parse(selected.end),
-          )}</strong
+          >{selected.past
+            ? clock(selectedTime)
+            : t("tooltip_forecast", { time: clock(selectedTime) })}</strong
         >
         {#if selected.past}
           <dl>
-            <dt>{formatTemperature(selectedIndoor, locale)}</dt>
-            <dd>
-              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
-                "series_measured",
-              )}
-            </dd>
-            <dt>{formatTemperature(selected.predicted, locale)}</dt>
-            <dd>
-              <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
-              ></span>{t("series_indoor_forecast", { lead })}
-            </dd>
-            {#if selectedMiss !== null}
-              <dt>{formatSigned(selectedMiss, locale)}&nbsp;°C</dt>
-              <dd><span class="kmp-key none"></span>{t("series_miss")}</dd>
+            {#if hasForecast}
+              <dt>{formatTemperature(selectedOutdoor, locale)}</dt>
+              <dd>
+                <span class="kmp-key" style:color="var(--kmp-outdoor)"
+                ></span>{t("step_outdoor_sensor")}
+              </dd>
             {/if}
             <dt>{formatTemperature(selectedSent, locale)}</dt>
             <dd>
               <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-                selected.paused ? "series_told_paused" : "series_told",
+                selected.paused ? "series_sent_paused" : "series_sent",
               )}
             </dd>
-            <dt>{formatTemperature(selectedOutdoor, locale)}</dt>
+            <dt>{formatTemperature(selectedIndoor, locale)}</dt>
             <dd>
-              <span class="kmp-key" style:color="var(--kmp-outdoor)"></span>{t(
-                "step_outdoor_sensor",
+              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
+                "panel_indoor",
               )}
             </dd>
+            {#if hasPredicted}
+              <dt>{formatTemperature(selected.predicted, locale)}</dt>
+              <dd>
+                <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
+                ></span>{t("series_indoor_forecast", { lead })}
+              </dd>
+            {/if}
             {#if selectedSupply !== null}
               <dt>{formatTemperature(selectedSupply, locale)}</dt>
               <dd>
@@ -1245,13 +1218,8 @@
                 ></span>{t("series_power_measured")}
               </dd>
             {/if}
-            <dt>{formatHeat(selected.heat, locale)}</dt>
-            <dd>
-              <span class="kmp-key block" style:color="var(--kmp-heat)"
-              ></span>{t("series_heat_estimated")}
-            </dd>
             {#if selectedPrice !== undefined && selectedPrice !== null}
-              <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
+              <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}
                 ></span>{t("series_price")}
@@ -1281,7 +1249,7 @@
               <dt>{formatTemperature(selected.outdoor, locale)}</dt>
               <dd>
                 <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-                ></span>{t("series_forecast")}
+                ></span>{t("series_outdoors")}
               </dd>
             {/if}
             <dt>{formatTemperature(selected.indoor, locale)}</dt>
@@ -1298,11 +1266,6 @@
                 )}
               </dd>
             {/if}
-            <dt>{formatHeat(selected.heat, locale)}</dt>
-            <dd>
-              <span class="kmp-key block" style:color="var(--kmp-heat)"
-              ></span>{t("series_heat")}
-            </dd>
             {#if selectedPower !== null}
               <dt>{formatPower(selectedPower, locale)}</dt>
               <dd>
@@ -1312,7 +1275,7 @@
               </dd>
             {/if}
             {#if selectedPrice !== undefined && selectedPrice !== null}
-              <dt>{formatNumber(selectedPrice, locale, priceDigits)}</dt>
+              <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}
                 ></span>{t("series_price")}
