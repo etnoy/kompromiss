@@ -43,6 +43,7 @@ jobs:
                 orjson: 3.11.6
                 h11: 0.16.0
                 zeroconf: 0.149.16
+                requests: 2.33.1
                 httpcore: 1.0.9
                 urllib3: 2.8.0
                 hass-nabucasa: 0.106.0

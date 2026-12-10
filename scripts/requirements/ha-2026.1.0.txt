@@ -1,6 +1,6 @@
 # Kompromiss lane: ha-2026.1.0; metadata-sha256=74a25af39bba61b131be1a165169fd98257a001e13002252d6a8101b01f61fdc
 # Regenerate: python scripts/ha_matrix.py compile
-# Security overrides: aiohttp==3.14.4, anyio==4.14.2, cryptography==50.0.0, orjson==3.11.6, pillow==13.0.0, pyjwt==2.15.1, pyopenssl==26.4.0, urllib3==2.8.0, uv==0.13.4, yarl==1.25.1, zeroconf==0.149.16; see README compatibility tooling notes
+# Security overrides: aiohttp==3.14.4, anyio==4.14.2, cryptography==50.0.0, orjson==3.11.6, pillow==13.0.0, pyjwt==2.15.1, pyopenssl==26.4.0, requests==2.33.1, urllib3==2.8.0, uv==0.13.4, yarl==1.25.1, zeroconf==0.149.16; see README compatibility tooling notes
 acme==5.1.0 \
     --hash=sha256:7b97820857d9baffed98bca50ab82bb6a636e447865d7a013a7bdd7972f03cda \
     --hash=sha256:80e9c315d82302bb97279f4516ff31230d29195ab9d4a6c9411ceec20481b61e
@@ -3321,11 +3321,11 @@ regex==2026.12.2 \
     # via
     #   sentence-stream
     #   tiktoken
-requests==2.32.5 \
-    --hash=sha256:2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6 \
-    --hash=sha256:dbba0bac56e100853db0ea71b82b4dfd5fe2bf6d3754a8893c3af500cec7d7cf
+requests==2.33.1 \
+    --hash=sha256:18817f8c57c6263968bc123d237e3b8b08ac046f5456bd1e307ee8f4250d3517 \
+    --hash=sha256:4e6d1ef462f3626a1f0a0a9c42dd93c63bad33f9f1c1937509b8c5c8718ab56a
     # via
-    #   -c scripts/requirements/ha-2026.1.0.constraints
+    #   --override scripts/requirements/ha-2026.1.0.overrides
     #   acme
     #   homeassistant
     #   pycognito
