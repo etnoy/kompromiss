@@ -49,9 +49,19 @@ The details, by the code they apply to:
 - `QUIET`: How long after its last rise the tank still counts as heating, in seconds. Sensors that report in whole degrees, or are polled every few minutes, go quiet that long while the tank still warms.
 - `update` › `_runs`: A run starts at the lowest reading before the rise and ends at the last rise, so the time a quiet sensor still counted as heating is not counted again.
 
+### `custom_components/kompromiss/history.py`
+
+- `SPEND_HOURS`: How far back the measured cost looks. A day holds too few quarter hours at each price for a histogram to show where the heating went; a week fits in the recorder's default ten days of five-minute statistics.
+- `metered`: Energy comes from the recorder's statistics where they cover the quarter, since they reach back before the power sensors were chosen here, and otherwise from the power held in the history. Prices always come from the history: they are the prices Kompromiss followed.
+
+### `custom_components/kompromiss/repositories/recorded_power.py`
+
+- `quarter_energy`: A quarter counts only when every sensor has all three five-minute means, so a phase that was not recorded never reads as lower power.
+
 ### `custom_components/kompromiss/controller.py`
 
 - In `_forget_replaced`: The first options applied at a start find nothing set yet; they are not a change and forget no history.
+- `RECORDED_POWER_INTERVAL`: Recorded power is read again every quarter hour, as quarters complete; the read is a week of five-minute rows per sensor, too much to repeat for every panel update and sensor write.
 
 ## Consequences
 

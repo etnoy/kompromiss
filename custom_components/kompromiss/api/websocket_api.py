@@ -140,7 +140,7 @@ def snapshot(
             "heat": _first(state.projected_heat),
         },
         "plan": _plan(state),
-        "measured_savings": measured_savings(controller.history.metered(time.time())),
+        "measured_savings": measured_savings(controller.metered(time.time())),
         "energy": state.plan_energy,
         "power": {
             "entity_ids": list(controller.planning.power_entity_ids),

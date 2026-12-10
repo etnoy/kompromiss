@@ -3,6 +3,7 @@
   "name": "Kompromiss",
   "after_dependencies": [
     "nordpool",
+    "recorder",
     "tibber"
   ],
   "codeowners": [

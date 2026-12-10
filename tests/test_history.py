@@ -409,14 +409,35 @@ def test_metering_leaves_out_quarters_without_a_price_or_power_and_the_current_o
     ]
 
 
-def test_metering_looks_back_only_a_day():
+def test_metering_looks_back_only_a_week():
     history = PlanHistory()
     priced_quarter(history, START, 1.0, 1000.0)
     history.record_power(START + BUCKET, None)
-    priced_quarter(history, START + 25 * HOUR, 2.0, 1000.0)
+    priced_quarter(history, START + 2 * HOUR, 1.5, 1000.0)
+    history.record_power(START + 2 * HOUR + BUCKET, None)
+    priced_quarter(history, START + 169 * HOUR, 2.0, 1000.0)
 
-    assert [price for price, _ in history.metered(START + 25 * HOUR + BUCKET)] == [
-        pytest.approx(2.0)
+    now = START + 169 * HOUR + BUCKET
+    assert [price for price, _ in history.metered(now)] == [
+        pytest.approx(1.5),
+        pytest.approx(2.0),
+    ]
+
+
+def test_metering_prefers_recorded_energy_and_fills_quarters_without_held_power():
+    history = PlanHistory()
+    sample(history, START + 60, price=1.0)
+    priced_quarter(history, START + BUCKET, 2.0, 1200.0)
+    priced_quarter(history, START + 2 * BUCKET, 3.0, 1200.0)
+    history.record_power(START + 3 * BUCKET, None)
+
+    recorded = {START: 0.5, START + BUCKET: 0.25}
+    quarters = history.metered(START + 3 * BUCKET, recorded=recorded)
+
+    assert quarters == [
+        (pytest.approx(1.0), pytest.approx(0.5)),
+        (pytest.approx(2.0), pytest.approx(0.25)),
+        (pytest.approx(3.0), pytest.approx(0.3)),
     ]
 
 

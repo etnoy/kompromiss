@@ -645,6 +645,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if tank_share is not None:
             hot_water = tank_share if hot_water is None else max(hot_water, tank_share)
         self._state.delivered_supply = interval.supply
+        self._state.delivered_setpoint = (
+            None
+            if self._state.supply_status is SupplyStatus.COLDER
+            else interval.setpoint
+        )
         self._state.supply_trusted = interval.plausible and not tank_share
         self._state.hot_water = hot_water
         self._regulator.set_state(self._state)

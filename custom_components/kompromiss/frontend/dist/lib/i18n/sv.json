@@ -323,14 +323,15 @@
   "learned_electricity_waiting": "Effekten är uppmätt under {count} av de 96 kvartar som behövs för att lära sig hur mycket el värmepumpen använder.",
   "learned_electricity_scaled": "Elen kommer från effektgivarna. Varje grad varmare framledning kräver ungefär {supply} % mer el per värme; {base} W går oavsett värme.",
   "learned_electricity_measured": "Elen kommer från effektgivarna. Varje grad varmare framledning kräver ungefär {supply} % mer el per värme, varje grad kallare ute {outdoor} % mer; {base} W går oavsett värme.",
-  "spend_title": "De senaste 24 timmarna",
+  "spend_title": "Prishistogram för de senaste 7 dagarna",
   "spend_less": "Värmen kostade {share} mindre än till elens medelpris.",
   "spend_more": "Värmen kostade {share} mer än till elens medelpris.",
   "spend_same": "Värmen kostade lika mycket som till elens medelpris.",
-  "spend_detail": "Värmepumpen använde {energy} för {cost}, i snitt {paid}. Till medelpriset, {average}, hade det kostat {flat}.",
-  "spend_partial": "Räknar de {hours} timmar som har både en effektmätning och ett pris.",
+  "spend_partial": "Bara {hours} timmar har både en effektmätning och ett pris än så länge.",
   "spend_paid": "Betalt {price}",
   "spend_average": "Medel {price}",
   "spend_plot": "Energi använd vid varje pris",
+  "spend_tip_energy": "använt, {share} % av uppvärmningen",
+  "spend_tip_hours": "till det här priset",
   "spend_unit": "{currency}/kWh"
 }

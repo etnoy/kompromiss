@@ -86,6 +86,33 @@ def test_without_a_supply_sensor_the_setpoint_will_do():
     assert curve.slope == pytest.approx(-0.9, abs=0.05)
 
 
+def test_the_setpoint_comes_before_the_supply_sensor():
+    rows = _history(
+        FLOOR,
+        days=2.0,
+        pump=HeatPump(slope=-0.9, intercept=40.0),
+        setpoint_sensor=True,
+    )
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "setpoint"
+    assert curve.slope == pytest.approx(-0.9, abs=0.05)
+
+
+def test_the_house_is_driven_by_the_setpoint_or_else_the_curve():
+    rows = [
+        {"told": 0.0, "outdoor": 0.0, "indoor": 21.0, "supply": 31.0},
+        {"told": 0.0, "outdoor": 0.0, "indoor": 21.0, "supply": 31.0, "setpoint": 33.0},
+        {"told": 0.0, "outdoor": 0.0, "indoor": 21.0, "supply": 55.0, "setpoint": 33.0},
+    ]
+
+    data = series(rows, SETTINGS)
+
+    assert data.supply.tolist() == pytest.approx([35.0, 33.0, 33.0])
+    assert data.hot_water.tolist() == [False, False, True]
+
+
 def test_without_either_the_settings_stand():
     rows = _history(FLOOR, days=1.0, supply_sensor=False)
 
@@ -240,4 +267,4 @@ def test_quarters_of_hot_water_are_quarters_without_heat(heating):
 
     assert data.trusted.sum() == len(rows) - 12 * 2
     assert learned == pytest.approx(0.0, abs=0.02)
-    assert as_heat < -0.04
+    assert as_heat < learned - 0.008

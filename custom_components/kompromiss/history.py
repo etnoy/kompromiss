@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import math
 from bisect import bisect_right
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
@@ -21,7 +22,7 @@ PLAN_RETENTION: Final = 7 * 24 * 3600
 LEADS: Final = (1, 3, 6)
 LONGEST_LEAD: Final = max(LEADS) * 3600
 SAVE_DELAY: Final = 300
-SPEND_HOURS: Final = 24
+SPEND_HOURS: Final = 7 * 24
 JOULES_PER_KWH: Final = 3_600_000
 STORAGE_VERSION: Final = 1
 _MEANS: Final = (
@@ -272,7 +273,10 @@ class PlanHistory:
         return rows
 
     def metered(
-        self, now: float, hours: float = SPEND_HOURS
+        self,
+        now: float,
+        hours: float = SPEND_HOURS,
+        recorded: Mapping[int, float] | None = None,
     ) -> list[tuple[float, float]]:
         self._hold(_POWER, now)
         current = _bucket(now)
@@ -280,9 +284,15 @@ class PlanHistory:
         for start in range(current - round(hours * 3600), current, BUCKET):
             bucket = self._buckets.get(start, {})
             price = _mean(bucket.get("price"))
-            power = bucket.get(_POWER)
-            if price is not None and power and power[1]:
-                quarters.append((price, power[0] / JOULES_PER_KWH))
+            if price is None:
+                continue
+            energy = recorded.get(start) if recorded else None
+            if energy is None:
+                power = bucket.get(_POWER)
+                if power and power[1]:
+                    energy = power[0] / JOULES_PER_KWH
+            if energy is not None:
+                quarters.append((price, energy))
         return quarters
 
     def columns(self, now: float) -> dict[str, Any]:

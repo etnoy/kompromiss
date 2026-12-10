@@ -22,7 +22,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.start import async_at_started
 
 from .const import OUTPUT_ENTITY, REPLAN_INTERVAL
-from .history import PlanHistory, Sample
+from .history import BUCKET, SPEND_HOURS, PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
 from .models import (
@@ -39,6 +39,8 @@ from .status import cold_room_notice, problems
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_CHECK_INTERVAL = timedelta(seconds=60)
+
+RECORDED_POWER_INTERVAL = timedelta(seconds=BUCKET)
 
 SENSOR_COOLDOWN = 60
 
@@ -78,6 +80,8 @@ class TemperatureController:
         self._issues = repositories.issues
         self._issue_tracker = IssueTracker()
         self._notifications = repositories.notifications
+        self._recorded_power = repositories.recorded_power
+        self._recorded: dict[int, float] = {}
         self._noticed: tuple[str, ...] = ()
         self._regulation_lock = asyncio.Lock()
         self._started = False
@@ -102,6 +106,23 @@ class TemperatureController:
     @property
     def next_plan_at(self) -> float | None:
         return self._next_plan_at
+
+    def metered(self, now: float) -> list[tuple[float, float]]:
+        return self.history.metered(now, recorded=self._recorded)
+
+    async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:
+        entity_ids = list(self.planning.power_entity_ids)
+        now = time.time()
+        recorded = await self._recorded_power.async_quarter_energy(
+            entity_ids, now - SPEND_HOURS * 3600 - BUCKET, now
+        )
+        if list(self.planning.power_entity_ids) == entity_ids:
+            self._recorded = recorded
+
+    def _read_recorded_power_soon(self) -> None:
+        self._hass.async_create_background_task(
+            self._async_read_recorded_power(), "Read the heat pump's recorded power"
+        )
 
     def readiness(self) -> list[dict[str, Any]]:
         return self.planning.readiness(self._hass.state is CoreState.running)
@@ -175,6 +196,17 @@ class TemperatureController:
             ),
         )
         self._listen("learning", self.learning.start(self._hass))
+        self._listen(
+            "recorded_power",
+            async_track_time_interval(
+                self._hass,
+                self._async_read_recorded_power,
+                RECORDED_POWER_INTERVAL,
+                cancel_on_shutdown=True,
+            ),
+        )
+        if self._hass.state is CoreState.running:
+            self._read_recorded_power_soon()
         await self._plan_now()
 
     def async_unsubscribe(self) -> None:
@@ -246,6 +278,8 @@ class TemperatureController:
             self.history.forget_return()
         if after.power != before.power:
             self.history.forget_power()
+            self._recorded = {}
+            self._read_recorded_power_soon()
         if after.tank != before.tank:
             self.history.forget_tank()
 
@@ -378,6 +412,7 @@ class TemperatureController:
 
     async def _async_started(self, _hass: HomeAssistant) -> None:
         self._unsubs.pop("started", None)
+        self._read_recorded_power_soon()
         await self._plan_now()
 
     async def _regulate(self) -> None:

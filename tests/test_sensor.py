@@ -87,7 +87,7 @@ async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price
 ):
     entry = await setup(hass)
     controller = hass.data[DOMAIN][entry.entry_id]
-    controller.history.metered = lambda now: quarters
+    controller.history.metered = lambda now, **_: quarters
 
     await next_plan(hass)
 

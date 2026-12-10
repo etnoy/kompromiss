@@ -226,7 +226,7 @@ def test_without_readings_there_is_no_interval():
     for minute in range(61):
         monitor.update(minute * 60.0, None, BOOST, OUTDOOR)
 
-    assert monitor.take_interval() == (None, True, None)
+    assert monitor.take_interval() == (None, True, None, None)
 
 
 OFFSET = 2.0
@@ -241,7 +241,12 @@ def test_with_a_setpoint_the_supply_is_judged_against_it():
 
     assert monitor.status(now, configured=True) is SupplyStatus.FOLLOWING
     assert monitor.expected == pytest.approx(_setpoint(SENT))
-    assert monitor.take_interval() == (pytest.approx(_setpoint(SENT)), True, 0.0)
+    assert monitor.take_interval() == (
+        pytest.approx(_setpoint(SENT)),
+        True,
+        0.0,
+        pytest.approx(_setpoint(SENT)),
+    )
 
 
 def test_a_setpoint_short_of_its_target_is_learned_from():
@@ -249,7 +254,12 @@ def test_a_setpoint_short_of_its_target_is_learned_from():
     monitor, now = _watch(lambda _now: short, sent=BOOST, setpoint=_setpoint(BOOST))
 
     assert monitor.status(now, configured=True) is SupplyStatus.COLDER
-    assert monitor.take_interval() == (pytest.approx(short), True, 0.0)
+    assert monitor.take_interval() == (
+        pytest.approx(short),
+        True,
+        0.0,
+        pytest.approx(_setpoint(BOOST)),
+    )
 
 
 def test_a_setpoint_tells_a_heat_pump_at_its_limit_from_one_not_connected():
@@ -321,3 +331,17 @@ def test_no_fit_without_enough_to_go_on(rows):
     assert fit["slope"] is None
     assert fit["intercept"] is None
     assert fit["count"] == len(rows)
+
+
+def test_the_setpoint_is_averaged_without_a_water_sensor():
+    monitor = SupplyMonitor()
+    monitor.curve = (SLOPE, INTERCEPT)
+    for minute in range(61):
+        setpoint = 30.0 if minute < 30 else 36.0
+        monitor.update(minute * 60.0, None, SENT, OUTDOOR, setpoint=setpoint)
+
+    interval = monitor.take_interval()
+
+    assert interval.supply is None
+    assert interval.setpoint == pytest.approx(33.0)
+    assert monitor.take_interval().setpoint is None

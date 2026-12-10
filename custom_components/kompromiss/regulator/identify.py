@@ -122,7 +122,7 @@ def fit_supply_curve(
         if row.get("setpoint") is not None:
             setpoints.append((float(told), float(row["setpoint"])))
 
-    for source, points in (("measured", measured), ("setpoint", setpoints)):
+    for source, points in (("setpoint", setpoints), ("measured", measured)):
         if len(points) < CURVE_ROWS:
             continue
         told = [x for x, _ in points]
@@ -172,11 +172,10 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
             outdoor[index] = float(out)
             offset[index] = float(told) - float(out)
             expected = float(curve(float(told)))
+            aimed = row.get("setpoint")
+            supply[index] = expected if aimed is None else float(aimed)
             measured = row.get("supply")
-            if measured is None:
-                supply[index] = expected
-            else:
-                supply[index] = float(measured)
+            if measured is not None:
                 hot_water[index] = float(measured) > expected + HOT_WATER_MARGIN
                 trusted[index] = not hot_water[index]
         restart[index] = usable and not usable_before

@@ -22,6 +22,7 @@ class Interval(NamedTuple):
     supply: float | None
     plausible: bool
     hot_water: float | None
+    setpoint: float | None = None
 
 
 class SupplyStatus(StrEnum):
@@ -116,6 +117,9 @@ class SupplyMonitor:
         self._settle = settle
         self._persist = persist
         self.curve = (DEFAULT_HEAT_CURVE_SLOPE, DEFAULT_HEAT_CURVE_INTERCEPT)
+        self._setpoint: tuple[float, float] | None = None
+        self._setpoint_integral = 0.0
+        self._setpoint_seconds = 0.0
         self.reset()
 
     def reset(self) -> None:
@@ -160,6 +164,7 @@ class SupplyMonitor:
         return_water: float | None = None,
         tank_heating: bool = False,
     ) -> None:
+        self._hold_setpoint(now, setpoint)
         if self._last is not None:
             dt = now - self._last
             for lag in (
@@ -206,6 +211,15 @@ class SupplyMonitor:
             self._candidate_since = now
         self._promote(now)
 
+    def _hold_setpoint(self, now: float, setpoint: float | None) -> None:
+        if self._setpoint is not None:
+            since, value = self._setpoint
+            dt = now - since
+            if dt > 0 and not self._latest_hot:
+                self._setpoint_integral += value * dt
+                self._setpoint_seconds += dt
+        self._setpoint = None if setpoint is None else (now, setpoint)
+
     def _promote(self, now: float) -> None:
         if (
             self._candidate is not None
@@ -227,7 +241,14 @@ class SupplyMonitor:
             self._supply_integral / self._heating if self._heating > 0 else None,
             self._plausible,
             self._hot_water / covered if covered > 0 else None,
+            (
+                self._setpoint_integral / self._setpoint_seconds
+                if self._setpoint_seconds > 0
+                else None
+            ),
         )
+        self._setpoint_integral = 0.0
+        self._setpoint_seconds = 0.0
         self._supply_integral = 0.0
         self._heating = 0.0
         self._hot_water = 0.0
