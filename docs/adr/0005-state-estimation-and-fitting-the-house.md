@@ -32,7 +32,7 @@ The details, by the code they apply to:
 - `run_filter` › `running`: Whether the filter is running; it starts over after a gap.
 - `run_filter` › `a00`: transition @ covariance @ transition.T + process noise
 - In `objective`: A search from the last result can sit in a poorer valley than one from a typical house, and one from radiators rarely finds its way to a slab; keep the best of them. The last result gets the whole budget, the typical houses half each.
-- `_best_heating`: Radiators or floor heating is decided by forecasts, the same yardstick that decides whether fitted rates are used: the typical house with the smaller error 6 hours ahead. Its forecasts are what the fit has to beat, and the plan falls back on it while fitted rates are not trusted.
+- `_best_heating`: Radiators or floor heating is decided by forecasts, the same yardstick that decides whether fitted rates are used: the typical house with the smaller error 6 hours ahead. Its forecasts are what the fit has to beat, and the plan falls back on it while fitted rates are not used.
 
 ### `custom_components/kompromiss/regulator/kalman.py`
 

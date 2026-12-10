@@ -13670,8 +13670,8 @@ function ForecastView($$anchor, $$props) {
         break;
       }
     }
-    return $$props.t("learning_short_trust", {
-      trust: formatNumber(learning.trust * 100, $$props.locale, 0),
+    return $$props.t("learning_short_confidence", {
+      confidence: formatNumber(learning.confidence * 100, $$props.locale, 0),
     });
   });
   const values = user_derived(() => ({
@@ -13952,7 +13952,7 @@ function ForecastView($$anchor, $$props) {
           var text_26 = only_child(p_7, true);
           template_effect(
             ($0) => set_text(text_26, $0),
-            [() => $$props.t("prices_wait_for_trust")],
+            [() => $$props.t("prices_wait_for_confidence")],
           );
           append($$anchor3, p_7);
         };
@@ -16770,7 +16770,7 @@ function LearnedModel($$anchor, $$props) {
         $$props.learning.authority === null
           ? $$props.t("learned_authority_full")
           : $$props.t("learned_authority", {
-              trust: percent($$props.learning.trust),
+              confidence: percent($$props.learning.confidence),
               authority: formatNumber(
                 $$props.learning.authority,
                 $$props.locale,
@@ -24904,8 +24904,8 @@ var en_default = {
   water_return: "The return water",
   prices_missing_plan:
     "No electricity prices, so the plan aims for comfort until they return.",
-  prices_wait_for_trust:
-    "Prices count once Kompromiss trusts its plan; until then it aims for comfort.",
+  prices_wait_for_confidence:
+    "Prices count once Kompromiss is confident in its plan; until then it aims for comfort.",
   chart_label: "Plan for the next {hours} hours",
   chart_hint: "Use the arrow keys to read values.",
   panel_indoor: "Indoor temperature",
@@ -25110,7 +25110,7 @@ var en_default = {
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
   savings_help:
-    "Towards savings, the house swings around the target within the allowed range to heat when electricity is cheap, as far as Kompromiss trusts its plan. The average stays at the target.",
+    "Towards savings, the house swings around the target within the allowed range to heat when electricity is cheap, as far as Kompromiss is confident in its plan. The average stays at the target.",
   savings_low: "Comfort",
   savings_high: "Savings",
   learning_gate: "Grow into control",
@@ -25136,20 +25136,21 @@ var en_default = {
   learned_curve_settings:
     "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat curve settings.",
   learned_authority:
-    "Trust {trust} %: up to {authority} \xB0C from the real outdoor temperature.",
-  learned_authority_full: "Full trust: any temperature in the allowed range.",
+    "Confidence {confidence} %: up to {authority} \xB0C from the real outdoor temperature.",
+  learned_authority_full:
+    "Full confidence: any temperature in the allowed range.",
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
   savings_value: "{value} % towards savings",
   fact_outdoor: "Outdoors",
   fact_learning: "Learning",
   fact_learning_help:
-    "What Kompromiss still needs before it fully trusts its plan. Details under Settings, House model.",
+    "What Kompromiss still needs before it is fully confident in its plan. Details under Settings, House model.",
   learning_short_history: "{left} h of history left",
   learning_short_variation: "Varying the heat",
   learning_short_fit: "Fitting at {time}",
   learning_short_forecasts: "{left} h of checks left",
-  learning_short_trust: "Trust {trust} %",
+  learning_short_confidence: "Confidence {confidence} %",
   learned_progress: "Still to learn",
   learned_step_history: "History",
   learned_step_variation: "Varied heating",
@@ -25165,7 +25166,7 @@ var en_default = {
     "The typical house still forecasts better. Next try at {time}.",
   learned_forecasts_left: "{have} of {need}, about {left} h left.",
   learned_error_left:
-    "Off by {have} \xB0C on average six hours ahead. {need} \xB0C earns full trust.",
+    "Off by {have} \xB0C on average six hours ahead. {need} \xB0C earns full confidence.",
   learned_error_waiting: "Not checked yet.",
   learned_clear_title: "Forget what was learned?",
   learned_clear_text:
@@ -25286,8 +25287,8 @@ var sv_default = {
   water_return: "Returen",
   prices_missing_plan:
     "Inga elpriser, s\xE5 planen siktar p\xE5 komfort tills de \xE4r tillbaka.",
-  prices_wait_for_trust:
-    "Priserna r\xE4knas n\xE4r Kompromiss litar p\xE5 sin plan; tills dess siktar den p\xE5 komfort.",
+  prices_wait_for_confidence:
+    "Priserna r\xE4knas n\xE4r Kompromiss \xE4r s\xE4ker p\xE5 sin plan; tills dess siktar den p\xE5 komfort.",
   chart_label: "Plan f\xF6r de kommande {hours} timmarna",
   chart_hint: "Anv\xE4nd piltangenterna f\xF6r att l\xE4sa v\xE4rden.",
   panel_indoor: "Innetemperatur",
@@ -25495,7 +25496,7 @@ var sv_default = {
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",
   savings_help:
-    "Mot besparing sv\xE4nger huset kring m\xE5let inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss litar p\xE5 sin plan. Medeltemperaturen ligger kvar p\xE5 m\xE5let.",
+    "Mot besparing sv\xE4nger huset kring m\xE5let inom det till\xE5tna intervallet f\xF6r att v\xE4rma n\xE4r elen \xE4r billig, s\xE5 l\xE5ngt Kompromiss \xE4r s\xE4ker p\xE5 sin plan. Medeltemperaturen ligger kvar p\xE5 m\xE5let.",
   savings_low: "Komfort",
   savings_high: "Besparing",
   learning_gate: "V\xE4x in i styrningen",
@@ -25520,7 +25521,7 @@ var sv_default = {
   learned_curve_settings:
     "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
   learned_authority:
-    "F\xF6rtroende {trust} %: upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
+    "F\xF6rtroende {confidence} %: upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
   learned_authority_full:
     "Fullt f\xF6rtroende: vilken temperatur som helst inom det till\xE5tna.",
   learned_clear: "Gl\xF6m och b\xF6rja om",
@@ -25534,7 +25535,7 @@ var sv_default = {
   learning_short_variation: "Varierar v\xE4rmen",
   learning_short_fit: "Anpassar {time}",
   learning_short_forecasts: "{left} h kontroller kvar",
-  learning_short_trust: "F\xF6rtroende {trust} %",
+  learning_short_confidence: "F\xF6rtroende {confidence} %",
   learned_progress: "Kvar att l\xE4ra",
   learned_step_history: "Historik",
   learned_step_variation: "Varierad v\xE4rme",
@@ -32739,7 +32740,7 @@ var Learning = Struct({
     intercept: Number5,
     source: Literals(["measured", "setpoint", "settings"]),
   }),
-  trust: Number5,
+  confidence: Number5,
   authority: NullableNumber,
   price_share: Number5,
   probing: Boolean3,

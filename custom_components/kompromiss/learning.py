@@ -18,11 +18,11 @@ from .services.planning import PlanningService
 _LOGGER: Final = logging.getLogger(__name__)
 
 FIT_INTERVAL: Final = timedelta(hours=6)
-TRUST_INTERVAL: Final = timedelta(hours=1)
+CONFIDENCE_INTERVAL: Final = timedelta(hours=1)
 FIRST_FIT_DELAY: Final = 300.0
-FULL_TRUST_SHARE: Final = 0.25
-FULL_TRUST_COUNT: Final = 96
-TRUST_WINDOW_HOURS: Final = 7 * 24
+FULL_CONFIDENCE_SHARE: Final = 0.25
+FULL_CONFIDENCE_COUNT: Final = 96
+CONFIDENCE_WINDOW_HOURS: Final = 7 * 24
 RECENT_HOURS: Final = 24
 RECENT_MINIMUM_COUNT: Final = 48
 CAP_RISE_PER_HOUR: Final = 1.0 / RECENT_HOURS
@@ -31,13 +31,13 @@ PROBE_WINDOW_HOURS: Final = 48
 MARGIN_MINIMUM_COUNT: Final = 48
 
 
-def full_trust_error(margin: float) -> float:
-    return max(margin, 0.0) * FULL_TRUST_SHARE
+def full_confidence_error(margin: float) -> float:
+    return max(margin, 0.0) * FULL_CONFIDENCE_SHARE
 
 
 def earned(judged: list[dict[str, Any]], margin: float) -> float | None:
     mean_abs = judged[-1].get("mean_abs")
-    full = full_trust_error(margin)
+    full = full_confidence_error(margin)
     if mean_abs is None or judged[-1]["count"] == 0:
         return None
     if full <= 0:
@@ -53,11 +53,11 @@ def margin_from(judged: list[dict[str, Any]]) -> float:
     return float(error)
 
 
-def trust_from(judged: list[dict[str, Any]], margin: float) -> float:
+def confidence_from(judged: list[dict[str, Any]], margin: float) -> float:
     close = earned(judged, margin)
     if close is None:
         return 0.0
-    believed = min(judged[-1]["count"] / FULL_TRUST_COUNT, 1.0)
+    believed = min(judged[-1]["count"] / FULL_CONFIDENCE_COUNT, 1.0)
     return close * believed
 
 
@@ -77,11 +77,11 @@ def held_cap(
     return min(cap, held + CAP_RISE_PER_HOUR * hours)
 
 
-def fit_trust(result: dict[str, Any] | None, in_use: bool, margin: float) -> float:
+def fit_confidence(result: dict[str, Any] | None, in_use: bool, margin: float) -> float:
     if not result or not in_use or "skill" not in result:
         return 0.0
     share = FIT_CONFIDENCE_SHARE.get(str(result.get("confidence")), 0.0)
-    return share * trust_from(result["skill"], margin)
+    return share * confidence_from(result["skill"], margin)
 
 
 def readable_hours(rows: list[dict[str, Any]]) -> float:
@@ -112,37 +112,37 @@ class HouseLearning:
         self._started: float | None = None
         self.result: dict[str, Any] | None = None
         self._cap: tuple[float, float] | None = None
-        self.trust: dict[str, Any] = {
-            "trust": 0.0,
+        self.confidence: dict[str, Any] = {
+            "confidence": 0.0,
             "probe": False,
             "accuracy": None,
             "swing": None,
             "history_hours": 0.0,
         }
 
-    def update_trust(self, now: float | None = None) -> dict[str, Any]:
+    def update_confidence(self, now: float | None = None) -> dict[str, Any]:
         now = time.time() if now is None else now
-        rows = self._history.rows(now, TRUST_WINDOW_HOURS)
+        rows = self._history.rows(now, CONFIDENCE_WINDOW_HOURS)
         judged = accuracy(rows)
         swing = offset_swing(rows[-int(PROBE_WINDOW_HOURS * 4) :])
         regulator = self._planning.regulator
         comfort = regulator.comfort_margin
-        live = trust_from(judged, comfort)
-        fitted = fit_trust(self.result, regulator.fitted, comfort)
+        live = confidence_from(judged, comfort)
+        fitted = fit_confidence(self.result, regulator.fitted, comfort)
         recent = accuracy(rows[-int(RECENT_HOURS * 3600 / BUCKET) :])
         earned_recently = recent_cap(recent, comfort)
         cap = held_cap(earned_recently, self._cap, now)
         self._cap = None if cap is None else (cap, now)
-        trust = max(live, fitted)
+        confidence = max(live, fitted)
         if cap is not None:
-            trust = min(trust, cap)
+            confidence = min(confidence, cap)
         confident = (self.result or {}).get("confidence") == "high"
         probe = swing < MINIMUM_SWING and not confident
         margin = margin_from(judged)
-        self.trust = {
-            "trust": trust,
-            "live_trust": live,
-            "fit_trust": fitted,
+        self.confidence = {
+            "confidence": confidence,
+            "live_confidence": live,
+            "fit_confidence": fitted,
             "recent_cap": cap,
             "recent_earned": earned_recently,
             "comfort_margin": comfort,
@@ -152,9 +152,9 @@ class HouseLearning:
             "history_hours": readable_hours(rows),
             "margin": margin,
         }
-        self._planning.set_trust(trust, probe)
+        self._planning.set_confidence(confidence, probe)
         self._planning.set_margin(margin)
-        return self.trust
+        return self.confidence
 
     def next_fit_at(self, now: float | None = None) -> float | None:
         if self._started is None:
@@ -168,17 +168,19 @@ class HouseLearning:
         return self._started + passed * interval
 
     def progress(self, now: float | None = None) -> dict[str, Any]:
-        judged = self.trust.get("accuracy") or []
+        judged = self.confidence.get("accuracy") or []
         longest = judged[-1] if judged else {}
         return {
-            "history_hours": self.trust.get("history_hours", 0.0),
+            "history_hours": self.confidence.get("history_hours", 0.0),
             "history_needed": MINIMUM_HOURS,
-            "swing": self.trust.get("swing"),
+            "swing": self.confidence.get("swing"),
             "swing_needed": MINIMUM_SWING,
             "forecasts": longest.get("count", 0),
-            "forecasts_needed": FULL_TRUST_COUNT,
+            "forecasts_needed": FULL_CONFIDENCE_COUNT,
             "error": longest.get("mean_abs") if longest.get("count") else None,
-            "error_needed": full_trust_error(self._planning.regulator.comfort_margin),
+            "error_needed": full_confidence_error(
+                self._planning.regulator.comfort_margin
+            ),
             "next_fit_at": self.next_fit_at(now),
         }
 
@@ -202,7 +204,7 @@ class HouseLearning:
             self.result = result
             if result.get("status") == "ok":
                 await self._planning.async_apply_fit(result)
-            self.update_trust(now)
+            self.update_confidence(now)
             return result
         finally:
             self._running = False
@@ -212,17 +214,17 @@ class HouseLearning:
             await self.async_refresh(hass)
 
         async def judge(_now: datetime) -> None:
-            self.update_trust()
+            self.update_confidence()
 
         self._started = time.time()
-        self.update_trust()
+        self.update_confidence()
         stops = [
             async_call_later(hass, FIRST_FIT_DELAY, refresh),
             async_track_time_interval(
                 hass, refresh, FIT_INTERVAL, cancel_on_shutdown=True
             ),
             async_track_time_interval(
-                hass, judge, TRUST_INTERVAL, cancel_on_shutdown=True
+                hass, judge, CONFIDENCE_INTERVAL, cancel_on_shutdown=True
             ),
         ]
 

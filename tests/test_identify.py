@@ -135,7 +135,7 @@ def test_the_fit_forecasts_better_than_the_prior_and_than_no_change(floor_fit):
     assert six_hours["mean_abs"] < 0.5 * six_hours["no_change_mean_abs"]
 
 
-def test_with_no_variation_the_fit_is_not_trusted():
+def test_with_no_variation_the_fit_is_not_confident():
     house = SimulatedHouse(FLOOR, outdoor_mean=-2.0, outdoor_swing=0.5)
     house.settle(house.outdoor(), 72)
     rows = run(house, lambda h: h.outdoor(), 2 * 96)

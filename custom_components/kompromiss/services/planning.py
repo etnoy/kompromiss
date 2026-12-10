@@ -147,8 +147,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         await self._async_store_learned(force=True)
         return changed
 
-    def set_trust(self, trust: float, probe: bool) -> None:
-        self._regulator.set_trust(trust, probe)
+    def set_confidence(self, confidence: float, probe: bool) -> None:
+        self._regulator.set_confidence(confidence, probe)
 
     def set_margin(self, margin: float) -> None:
         self._regulator.set_margin(margin)

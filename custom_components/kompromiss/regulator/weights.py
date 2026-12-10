@@ -17,12 +17,12 @@ def cost_weight(savings: float) -> float:
     return 0.3 * 10 ** (2 * min(savings, 100.0) / 100)
 
 
-def price_weight(savings: float, trust: float) -> float:
-    return cost_weight(savings) * min(max(trust, 0.0), 1.0)
+def price_weight(savings: float, confidence: float) -> float:
+    return cost_weight(savings) * min(max(confidence, 0.0), 1.0)
 
 
-def authority(trust: float) -> float:
-    if trust >= 1:
+def authority(confidence: float) -> float:
+    if confidence >= 1:
         return math.inf
-    trust = max(trust, 0.0)
-    return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** trust
+    confidence = max(confidence, 0.0)
+    return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** confidence

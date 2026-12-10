@@ -15,7 +15,7 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/frontend/src/lib/components/LearnedModel.svelte`
 
-- Module: What Kompromiss has learned about the house, in words, what trust still waits for, and a button to start over. Clearing asks first, then acts at once and is not part of the settings form's unsaved changes.
+- Module: What Kompromiss has learned about the house, in words, what confidence still waits for, and a button to start over. Clearing asks first, then acts at once and is not part of the settings form's unsaved changes.
 - `percent` › `detail`: The sentence under an unfinished step: where it stands and, where time alone settles it, how long is left.
 - `confirmed` › `backdrop`: A click on the backdrop lands on the dialog itself and cancels.
 - In `clear`: Native, so it opens above Home Assistant and keeps the panel's styles. Cancel comes first and takes the focus.
@@ -68,9 +68,9 @@ The details, by the code they apply to:
 - `phase`: Current while it moves, or while it is the first unfinished step; pending while it waits for an earlier one.
 - `share`: How far towards its goal, 0 to 1; null for the fit, which is done or not.
 - `CHECKS_PER_HOUR`: Six-hour forecasts are made, and so checked, every quarter hour.
-- `clamp` › `learningSteps`: What trust still waits for, in the order it usually arrives: enough history, enough variation in what the heat pump was told, a fit that beats the typical house, and forecasts that, checked often enough, come close enough to what was measured. The forecasts are checked whether or not the house is fitted, so a later step can move while an earlier one is unfinished.
+- `clamp` › `learningSteps`: What confidence still waits for, in the order it usually arrives: enough history, enough variation in what the heat pump was told, a fit that beats the typical house, and forecasts that, checked often enough, come close enough to what was measured. The forecasts are checked whether or not the house is fitted, so a later step can move while an earlier one is unfinished.
 - `learningSteps` › `done`: A confident fit has seen enough variation, wherever it was.
-- `learningSteps` › `share`: As trust earns it: full at error_needed, nothing at twice that.
+- `learningSteps` › `share`: As confidence earns it: full at error_needed, nothing at twice that.
 - `learningSteps` › `checksHoursLeft`: Whole hours until enough forecasts have been checked, rounded up.
 - `checksHoursLeft` › `historyHoursLeft`: Whole hours until there is enough history to fit, rounded up.
 

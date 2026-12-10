@@ -4,17 +4,17 @@ from custom_components.kompromiss import learning as learning_module
 from custom_components.kompromiss.history import PlanHistory, Sample
 from custom_components.kompromiss.learning import (
     CAP_RISE_PER_HOUR,
-    FULL_TRUST_COUNT,
+    FULL_CONFIDENCE_COUNT,
     MARGIN_MINIMUM_COUNT,
     RECENT_MINIMUM_COUNT,
     HouseLearning,
-    fit_trust,
-    full_trust_error,
+    confidence_from,
+    fit_confidence,
+    full_confidence_error,
     held_cap,
     margin_from,
     offset_swing,
     recent_cap,
-    trust_from,
 )
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
@@ -30,57 +30,57 @@ def _judged(mean_abs, count, skill=None):
     return [{"lead": 6, "count": count, "mean_abs": mean_abs, "skill": skill}]
 
 
-def test_no_forecasts_earn_no_trust():
-    assert trust_from(_judged(None, 0), MARGIN) == 0.0
+def test_no_forecasts_earn_no_confidence():
+    assert confidence_from(_judged(None, 0), MARGIN) == 0.0
 
 
-def test_full_trust_is_a_quarter_of_the_way_to_the_lowest_allowed():
-    assert full_trust_error(MARGIN) == pytest.approx(FULL)
-    assert full_trust_error(3.0) == pytest.approx(0.75)
-    assert full_trust_error(-1.0) == 0.0
+def test_full_confidence_is_a_quarter_of_the_way_to_the_lowest_allowed():
+    assert full_confidence_error(MARGIN) == pytest.approx(FULL)
+    assert full_confidence_error(3.0) == pytest.approx(0.75)
+    assert full_confidence_error(-1.0) == 0.0
 
 
-def test_trust_grows_as_the_error_shrinks_and_with_how_many_forecasts_show_it():
-    assert trust_from(_judged(FULL, FULL_TRUST_COUNT), MARGIN) == 1.0
-    assert trust_from(_judged(0.1, 10 * FULL_TRUST_COUNT), MARGIN) == 1.0
-    assert trust_from(_judged(1.5 * FULL, FULL_TRUST_COUNT), MARGIN) == (
+def test_confidence_grows_as_the_error_shrinks_and_with_how_many_forecasts_show_it():
+    assert confidence_from(_judged(FULL, FULL_CONFIDENCE_COUNT), MARGIN) == 1.0
+    assert confidence_from(_judged(0.1, 10 * FULL_CONFIDENCE_COUNT), MARGIN) == 1.0
+    assert confidence_from(_judged(1.5 * FULL, FULL_CONFIDENCE_COUNT), MARGIN) == (
         pytest.approx(0.5)
     )
-    assert trust_from(_judged(2 * FULL, FULL_TRUST_COUNT), MARGIN) == 0.0
-    assert trust_from(_judged(1.0, FULL_TRUST_COUNT), MARGIN) == 0.0
-    assert trust_from(_judged(0.2, FULL_TRUST_COUNT // 2), MARGIN) == (
+    assert confidence_from(_judged(2 * FULL, FULL_CONFIDENCE_COUNT), MARGIN) == 0.0
+    assert confidence_from(_judged(1.0, FULL_CONFIDENCE_COUNT), MARGIN) == 0.0
+    assert confidence_from(_judged(0.2, FULL_CONFIDENCE_COUNT // 2), MARGIN) == (
         pytest.approx(0.5)
     )
 
 
 def test_a_wider_comfort_band_forgives_a_larger_error():
-    judged = _judged(0.5, FULL_TRUST_COUNT)
+    judged = _judged(0.5, FULL_CONFIDENCE_COUNT)
 
-    assert trust_from(judged, MARGIN) == pytest.approx(2.0 - 0.5 / FULL)
-    assert trust_from(judged, 2.0) == 1.0
-    assert trust_from(judged, 0.0) == 0.0
+    assert confidence_from(judged, MARGIN) == pytest.approx(2.0 - 0.5 / FULL)
+    assert confidence_from(judged, 2.0) == 1.0
+    assert confidence_from(judged, 0.0) == 0.0
 
 
-def test_a_steady_room_earns_trust_though_no_change_forecasts_it_better():
-    judged = _judged(0.25, FULL_TRUST_COUNT, skill=1.0 - 0.25 / 0.15)
+def test_a_steady_room_earns_confidence_though_no_change_forecasts_it_better():
+    judged = _judged(0.25, FULL_CONFIDENCE_COUNT, skill=1.0 - 0.25 / 0.15)
 
-    assert trust_from(judged, MARGIN) == 1.0
+    assert confidence_from(judged, MARGIN) == 1.0
     assert recent_cap(judged, MARGIN) == 1.0
 
 
-def test_a_fit_in_use_earns_trust_by_its_confidence():
-    close = {"skill": _judged(0.3, 4 * FULL_TRUST_COUNT, skill=-0.5)}
+def test_a_fit_in_use_earns_confidence_by_how_confident_it_is():
+    close = {"skill": _judged(0.3, 4 * FULL_CONFIDENCE_COUNT, skill=-0.5)}
 
-    assert fit_trust(close | {"confidence": "high"}, True, MARGIN) == 1.0
-    assert fit_trust(close | {"confidence": "medium"}, True, MARGIN) == 0.5
-    assert fit_trust(close | {"confidence": "low"}, True, MARGIN) == 0.0
-    assert fit_trust(close | {"confidence": "high"}, False, MARGIN) == 0.0
-    assert fit_trust(None, True, MARGIN) == 0.0
-    far = {"skill": _judged(1.0, 4 * FULL_TRUST_COUNT), "confidence": "high"}
-    assert fit_trust(far, True, MARGIN) == 0.0
+    assert fit_confidence(close | {"confidence": "high"}, True, MARGIN) == 1.0
+    assert fit_confidence(close | {"confidence": "medium"}, True, MARGIN) == 0.5
+    assert fit_confidence(close | {"confidence": "low"}, True, MARGIN) == 0.0
+    assert fit_confidence(close | {"confidence": "high"}, False, MARGIN) == 0.0
+    assert fit_confidence(None, True, MARGIN) == 0.0
+    far = {"skill": _judged(1.0, 4 * FULL_CONFIDENCE_COUNT), "confidence": "high"}
+    assert fit_confidence(far, True, MARGIN) == 0.0
 
 
-def test_the_last_days_forecasts_cap_trust_at_what_their_error_earns():
+def test_the_last_days_forecasts_cap_confidence_at_what_their_error_earns():
     count = RECENT_MINIMUM_COUNT
     assert recent_cap(_judged(1.5 * FULL, count), MARGIN) == pytest.approx(0.5)
     assert recent_cap(_judged(0.1, count), MARGIN) == 1.0
@@ -103,34 +103,34 @@ def test_the_cap_falls_at_once_and_rises_slowly():
 def test_a_cap_hovering_around_the_line_does_not_flap(monkeypatch):
     planning = FakePlanning()
     learning = HouseLearning(_steady_history(30), planning)
-    monkeypatch.setattr(learning_module, "fit_trust", lambda *_: 1.0)
+    monkeypatch.setattr(learning_module, "fit_confidence", lambda *_: 1.0)
     errors = iter([FULL, FULL, FULL, 2 * FULL, FULL, FULL])
     monkeypatch.setattr(
         learning_module,
         "accuracy",
-        lambda _rows: _judged(next(errors), FULL_TRUST_COUNT),
+        lambda _rows: _judged(next(errors), FULL_CONFIDENCE_COUNT),
     )
-    trusts = []
+    confidences = []
     for hour in range(3):
-        learning.update_trust(START + (30 + hour) * 3600)
-        trusts.append(planning.trust[0])
+        learning.update_confidence(START + (30 + hour) * 3600)
+        confidences.append(planning.confidence[0])
 
-    assert trusts == [1.0, 0.0, pytest.approx(CAP_RISE_PER_HOUR)]
+    assert confidences == [1.0, 0.0, pytest.approx(CAP_RISE_PER_HOUR)]
 
 
-def test_a_fit_that_forecasts_badly_live_loses_its_trust(monkeypatch):
+def test_a_fit_that_forecasts_badly_live_loses_its_confidence(monkeypatch):
     planning = FakePlanning()
     learning = HouseLearning(_steady_history(30), planning)
-    monkeypatch.setattr(learning_module, "fit_trust", lambda *_: 0.8)
+    monkeypatch.setattr(learning_module, "fit_confidence", lambda *_: 0.8)
     monkeypatch.setattr(
-        learning_module, "accuracy", lambda _rows: _judged(1.0, FULL_TRUST_COUNT)
+        learning_module, "accuracy", lambda _rows: _judged(1.0, FULL_CONFIDENCE_COUNT)
     )
 
-    judged = learning.update_trust(START + 30 * 3600)
+    judged = learning.update_confidence(START + 30 * 3600)
 
-    assert judged["fit_trust"] == 0.8
+    assert judged["fit_confidence"] == 0.8
     assert judged["recent_cap"] == 0.0
-    assert planning.trust[0] == 0.0
+    assert planning.confidence[0] == 0.0
 
 
 def _erred(mean_abs, count):
@@ -153,29 +153,29 @@ def test_judging_the_forecasts_tells_the_plan_the_margin(monkeypatch):
     planning = FakePlanning()
     learning = HouseLearning(_steady_history(30), planning)
     monkeypatch.setattr(
-        learning_module, "accuracy", lambda _rows: _erred(0.3, FULL_TRUST_COUNT)
+        learning_module, "accuracy", lambda _rows: _erred(0.3, FULL_CONFIDENCE_COUNT)
     )
 
-    judged = learning.update_trust(START + 30 * 3600)
+    judged = learning.update_confidence(START + 30 * 3600)
 
     assert judged["margin"] == pytest.approx(0.3)
     assert planning.margin == pytest.approx(0.3)
 
 
-def test_trust_is_judged_against_the_configured_comfort_band(monkeypatch):
+def test_confidence_is_judged_against_the_configured_comfort_band(monkeypatch):
     planning = FakePlanning()
     planning.regulator.update_parameters_from_options(
         {"target_temperature": 22.0, "minimum_indoor_temperature": 19.0}
     )
     learning = HouseLearning(_steady_history(30), planning)
     monkeypatch.setattr(
-        learning_module, "accuracy", lambda _rows: _judged(0.6, FULL_TRUST_COUNT)
+        learning_module, "accuracy", lambda _rows: _judged(0.6, FULL_CONFIDENCE_COUNT)
     )
 
-    judged = learning.update_trust(START + 30 * 3600)
+    judged = learning.update_confidence(START + 30 * 3600)
 
     assert judged["comfort_margin"] == 3.0
-    assert judged["live_trust"] == 1.0
+    assert judged["live_confidence"] == 1.0
     assert learning.progress(START + 30 * 3600)["error_needed"] == 0.75
 
 
@@ -197,12 +197,12 @@ def test_the_swing_is_the_spread_of_what_was_sent_around_the_outdoors():
 class FakePlanning:
     def __init__(self) -> None:
         self.regulator = MPCRegulator()
-        self.trust = None
+        self.confidence = None
         self.margin = None
         self.applied = []
 
-    def set_trust(self, trust, probe):
-        self.trust = (trust, probe)
+    def set_confidence(self, confidence, probe):
+        self.confidence = (confidence, probe)
 
     def set_margin(self, margin):
         self.margin = margin
@@ -238,10 +238,10 @@ def test_a_house_told_the_same_all_along_is_probed():
     planning = FakePlanning()
     learning = HouseLearning(_steady_history(12), planning)
 
-    judged = learning.update_trust(START + 12 * 3600)
+    judged = learning.update_confidence(START + 12 * 3600)
 
     assert judged["swing"] == 0.0
-    assert planning.trust == (0.0, True)
+    assert planning.confidence == (0.0, True)
 
 
 async def test_too_little_history_is_not_fitted(hass, monkeypatch):
@@ -259,14 +259,14 @@ async def test_too_little_history_is_not_fitted(hass, monkeypatch):
 def test_progress_counts_the_history_and_the_forecasts_against_their_goals():
     learning = HouseLearning(_steady_history(12), FakePlanning())
 
-    learning.update_trust(START + 12 * 3600)
+    learning.update_confidence(START + 12 * 3600)
     progress = learning.progress(START + 12 * 3600)
 
     assert progress["history_hours"] == pytest.approx(12.0)
     assert progress["history_needed"] == 24.0
     assert progress["swing"] == 0.0
     assert progress["forecasts"] == 0
-    assert progress["forecasts_needed"] == FULL_TRUST_COUNT
+    assert progress["forecasts_needed"] == FULL_CONFIDENCE_COUNT
     assert progress["error"] is None
     assert progress["error_needed"] == pytest.approx(FULL)
     assert progress["next_fit_at"] is None

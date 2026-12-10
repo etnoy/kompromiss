@@ -5,7 +5,7 @@
 
 ## Context
 
-Trust and the panel's look back need what was measured and what each plan forecast, stored compactly.
+Confidence and the panel's look back need what was measured and what each plan forecast, stored compactly.
 
 ## Decision
 

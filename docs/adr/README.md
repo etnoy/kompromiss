@@ -8,7 +8,7 @@ Why Kompromiss is built the way it is. Code carries no comments ([ADR 0001](0001
 - [0004. The house model and its priors](0004-the-house-model-and-its-priors.md)
 - [0005. State estimation and fitting the house](0005-state-estimation-and-fitting-the-house.md)
 - [0006. How the plan is optimised](0006-how-the-plan-is-optimised.md)
-- [0007. Trust: how far the plan may act](0007-trust-how-far-the-plan-may-act.md)
+- [0007. Confidence: how far the plan may act](0007-confidence-how-far-the-plan-may-act.md)
 - [0008. Checking that the heat pump follows](0008-checking-that-the-heat-pump-follows.md)
 - [0009. Indoor sensors: the median and cold rooms](0009-indoor-sensors-the-median-and-cold-rooms.md)
 - [0010. The control loop and handing the heat pump back](0010-the-control-loop-and-handing-the-heat-pump-back.md)

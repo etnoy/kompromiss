@@ -22,7 +22,7 @@ The details, by the code they apply to:
 - `CURVE_CORRECTION_HOURS`: How slowly the curve correction follows the supply sensor, in hours, and the most it may shift the curve, in °C. Water this much warmer than the emitter shows the heat pump heats.
 - `__init__` › `_filtered_at`: When the filter last took a reading, and the outdoor temperature and told temperature then, held until the next.
 - `__init__` › `_fitted`: The house rates the fit found, and the summary of that fit. None until a fit has been applied: the prior is used meanwhile.
-- `__init__` › `_heating`: Radiators or floor heating, as the last fit found it: the prior the plan uses while it has no fitted rates. Taken from every fit, also one that is not trusted, since a day of history already tells a slab from radiators. None until then, which plans as radiators.
+- `__init__` › `_heating`: Radiators or floor heating, as the last fit found it: the prior the plan uses while it has no fitted rates. Taken from every fit, also one that is not used, since a day of history already tells a slab from radiators. None until then, which plans as radiators.
 - In `restore_learned`: Version 2 was saved while the user chose floor heating or radiators in the settings. That choice becomes the learned kind until the next fit, and rates fitted for the other choice are dropped, as they were then.
 - `__init__` › `_curve_correction`: °C the supply sensor shows above the curve, learned between fits.
 - `__init__` › `_margin`: The forecast error to plan above the lowest allowed, in K, uncapped.
@@ -30,10 +30,10 @@ The details, by the code they apply to:
 - `__init__` › `_planning`: Held while a plan is made in a worker thread, so a fit does not change the house halfway through it.
 - `apply_fit` › `_curve_correction`: The new curve already holds what the correction learned.
 - `apply_fit` › `_filter`: The fit's filter ran over the same history with this model, so its emitter and disturbance replace what the live filter may still hold from an older model.
-- `set_trust` › `_pending_trust`: A plan is being made with the old trust; take it after.
-- `learning` › `price_share`: How much of the savings slider's weight on prices trust lets count; at 0 the plan is the comfort plan.
+- `set_confidence` › `_pending_confidence`: A plan is being made with the old confidence; take it after.
+- `learning` › `price_share`: How much of the savings slider's weight on prices confidence lets count; at 0 the plan is the comfort plan.
 - `_settles_at` › `room`: Too cold to heat: the emitter follows the room.
-- In `_solve`: The plan ends aimed at where the house settles with the u that holds the target. Low trust may keep u from that for now, but it limits the plan, not the heat pump: aimed at where u settles within the authority, the plan would steer the house down to it.
+- In `_solve`: The plan ends aimed at where the house settles with the u that holds the target. Low confidence may keep u from that for now, but it limits the plan, not the heat pump: aimed at where u settles within the authority, the plan would steer the house down to it.
 - In `_solve`: Without a weight on prices the plan is the comfort plan: it follows no prices and claims no savings.
 - `_solve` › `usage`: Electricity of the comfort plan, the yardstick for savings.
 - `_solve` › `mean_prices`: Price differences count (MEAN_SHARE), and the mean room temperature stays the comfort plan's.
@@ -62,7 +62,7 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/regulator/weights.py`
 
-- `LOWEST_AUTHORITY`: How far u may move from the real outdoor temperature with no trust, and with almost full trust, in °C. Full trust lifts the limit. Trust can stay near 0 for weeks, so the start alone must be enough to move heat between hours; the comfort band, not the authority, keeps the rooms warm meanwhile.
+- `LOWEST_AUTHORITY`: How far u may move from the real outdoor temperature with no confidence, and with almost full confidence, in °C. Full confidence lifts the limit. Confidence can stay near 0 for weeks, so the start alone must be enough to move heat between hours; the comfort band, not the authority, keeps the rooms warm meanwhile.
 - `DEFAULT_MARGIN`: How far above the lowest allowed temperature the plan keeps the room, in K: before its forecasts have been judged, and at most. The margin also takes no more than this share of the distance from the lowest allowed to the target, so a bad week cannot squeeze the band shut.
 - `MEAN_SHARE`: The share of the mean price taken off every price. The priced plan keeps the comfort plan's mean room temperature (see mpc.py), so the house needs about the same heat whatever the plan does; what is left for the whole bill to decide is how much heat the plan leaves stored at its end. Below 1 it pays to end colder, which the next plan never does: each plan warms the house now to make up for it in its mean. In a simulated house over two days of varied prices at slider 50, the daily mean ran 0.12 to 0.15 K above the target at 0 and up to 0.07 K above it at 0.5, against 0.04 K below it at 1. At 1 only price differences count: when heat is used, not how much.
 

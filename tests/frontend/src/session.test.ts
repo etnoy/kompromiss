@@ -49,7 +49,7 @@ function snapshot(entryId: string) {
       fitted: false,
       model: { supply_gain: 0.5, fast_hours: 0.3, slow_hours: 14 },
       supply_curve: { slope: -0.7, intercept: 35, source: "settings" },
-      trust: 0,
+      confidence: 0,
       authority: 6,
       price_share: 0,
       probing: false,

@@ -316,46 +316,46 @@ async def test_negative_prices_count_as_free():
     np.testing.assert_allclose(paid, free, atol=1e-3)
 
 
-def test_prices_weigh_as_far_as_the_plan_is_trusted():
+def test_prices_weigh_as_far_as_the_plan_is_confident():
     assert price_weight(50.0, 0.0) == 0.0
     assert price_weight(50.0, 0.5) == pytest.approx(0.5 * cost_weight(50.0))
     assert price_weight(50.0, 1.0) == pytest.approx(cost_weight(50.0))
     assert price_weight(100.0, 1.0) == pytest.approx(cost_weight(100.0))
 
 
-async def test_an_untrusted_plan_plans_for_comfort():
+async def test_an_unconfident_plan_plans_for_comfort():
     day = [0.5] * 16 + [2.5] * 16
-    untrusted = _priced(day, learning_gate=True, savings=100.0)
-    untrusted.set_trust(0.0, False)
+    unconfident = _priced(day, learning_gate=True, savings=100.0)
+    unconfident.set_confidence(0.0, False)
     plain = _regulator(learning_gate=True)
-    plain.set_trust(0.0, False)
+    plain.set_confidence(0.0, False)
 
-    simulated, indoor, _ = await _plan(untrusted, TARGET)
+    simulated, indoor, _ = await _plan(unconfident, TARGET)
     plain_simulated, plain_indoor, _ = await _plan(plain, TARGET)
 
     np.testing.assert_allclose(simulated, plain_simulated, atol=1e-6)
     np.testing.assert_allclose(indoor, plain_indoor, atol=1e-6)
-    state = untrusted.get_state()
+    state = unconfident.get_state()
     assert state.priced is True
     assert state.plan_savings is None
-    assert untrusted.learning()["price_share"] == 0.0
+    assert unconfident.learning()["price_share"] == 0.0
 
 
-async def test_full_trust_and_no_gate_weigh_prices_in_full():
+async def test_full_confidence_and_no_gate_weigh_prices_in_full():
     day = [0.5] * 16 + [2.5] * 16
-    trusted = _priced(day, learning_gate=True)
-    trusted.set_trust(1.0, False)
+    confident = _priced(day, learning_gate=True)
+    confident.set_confidence(1.0, False)
     ungated = _priced(day, learning_gate=False)
-    ungated.set_trust(0.0, False)
+    ungated.set_confidence(0.0, False)
 
-    trusted_simulated, _, _ = await _plan(trusted, TARGET)
+    confident_simulated, _, _ = await _plan(confident, TARGET)
     ungated_simulated, _, _ = await _plan(ungated, TARGET)
 
-    assert trusted.price_share == 1.0
+    assert confident.price_share == 1.0
     assert ungated.price_share == 1.0
     assert ungated.learning()["price_share"] == 1.0
-    assert trusted.get_state().plan_savings > 0
-    np.testing.assert_allclose(trusted_simulated, ungated_simulated, atol=1e-6)
+    assert confident.get_state().plan_savings > 0
+    np.testing.assert_allclose(confident_simulated, ungated_simulated, atol=1e-6)
 
 
 async def test_a_priced_plan_solves_quickly():
@@ -743,7 +743,7 @@ def test_without_a_cold_room_the_plan_may_send_up_to_the_top_of_the_range():
     np.testing.assert_allclose(highest, top)
 
 
-async def test_low_trust_does_not_plan_the_house_down_to_what_it_allows():
+async def test_low_confidence_does_not_plan_the_house_down_to_what_it_allows():
     regulator = _regulator(
         learning_gate=True,
         prediction_horizon=48,
@@ -754,7 +754,7 @@ async def test_low_trust_does_not_plan_the_house_down_to_what_it_allows():
         water=0.025, emitter_room=0.16, room_emitter=0.7, room_outdoor=0.07
     )
     regulator._fitted = slow  # pylint: disable=protected-access
-    regulator.set_trust(0.4, False)
+    regulator.set_confidence(0.4, False)
     await _plan(regulator, 21.7, outdoor=0.0)
     regulator._filter.mean[1] += 1.0  # pylint: disable=protected-access
     regulator._filter.mean[2] = -0.75  # pylint: disable=protected-access
@@ -849,23 +849,23 @@ def test_learned_state_from_the_floor_heating_switch_keeps_the_choice(
     assert regulator.parameters == (parameters if fitted else prior(regulator.heating))
 
 
-async def test_trust_and_a_fit_wait_for_the_plan_being_made():
+async def test_confidence_and_a_fit_wait_for_the_plan_being_made():
     regulator = _regulator(learning_gate=True)
-    regulator.set_trust(0.2, False)
+    regulator.set_confidence(0.2, False)
     planning = asyncio.ensure_future(_plan(regulator, TARGET))
     await asyncio.sleep(0)
 
-    regulator.set_trust(0.9, True)
+    regulator.set_confidence(0.9, True)
     fitting = asyncio.ensure_future(
         regulator.async_apply_fit(_fit_result(prior("floor")))
     )
     await asyncio.sleep(0)
-    assert regulator.trust == 0.2
+    assert regulator.confidence == 0.2
     assert regulator.fit is None
 
     await planning
     await fitting
-    assert regulator.trust == 0.9
+    assert regulator.confidence == 0.9
     assert regulator.fit is not None
 
 
@@ -883,7 +883,7 @@ async def test_without_osqp_ipopt_plans(monkeypatch):
 
 async def test_the_learning_square_wave_stays_small_with_more_authority():
     regulator = _regulator(learning_gate=True)
-    regulator.set_trust(0.0, True)
+    regulator.set_confidence(0.0, True)
     assert regulator.authority == pytest.approx(6.0)
 
     targets = regulator._probe_targets(0.0, np.full(24, OUTDOOR))  # pylint: disable=protected-access

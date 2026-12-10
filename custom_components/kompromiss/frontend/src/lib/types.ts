@@ -205,7 +205,7 @@ export const Learning = Schema.Struct({
     intercept: Schema.Number,
     source: Schema.Literals(["measured", "setpoint", "settings"]),
   }),
-  trust: Schema.Number,
+  confidence: Schema.Number,
   authority: NullableNumber,
   price_share: Schema.Number,
   probing: Schema.Boolean,
