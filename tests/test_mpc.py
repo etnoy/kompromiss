@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import numpy as np
 import pytest
@@ -824,16 +825,37 @@ async def test_trust_and_a_fit_wait_for_the_plan_being_made():
     assert regulator.fit is not None
 
 
-async def test_without_osqp_ipopt_plans(monkeypatch):
+async def test_without_ipopt_osqp_plans(monkeypatch):
     expected, _, _ = await _plan(_regulator(), TARGET - 1.0)
-    method, options = planner.SOLVERS["osqp"]
-    monkeypatch.setitem(
-        planner.SOLVERS, "osqp", (method, options | {"qpsol": "missing"})
-    )
+    _, options = planner.SOLVERS["ipopt"]
+    monkeypatch.setitem(planner.SOLVERS, "ipopt", ("missing", options))
 
     simulated, _, _ = await _plan(_regulator(), TARGET - 1.0)
 
     np.testing.assert_allclose(simulated, expected, atol=1e-3)
+
+
+async def test_ipopt_plans_first():
+    assert next(iter(planner.SOLVERS)) == "ipopt"
+
+
+@pytest.mark.parametrize("indoor", [TARGET - 2.0, TARGET, TARGET + 1.0])
+async def test_priced_plans_at_full_savings_settle_well_within_the_budget(
+    indoor, caplog
+):
+    caplog.set_level(logging.DEBUG, logger=planner.__name__)
+    prices = [0.3, 4.0, 0.1, 6.0] * 8
+    regulator = _priced(prices, savings=100.0, prediction_horizon=64)
+    budget = planner.SOLVERS["ipopt"][1]["ipopt"]["max_iter"]
+
+    await _plan(regulator, indoor)
+
+    assert "did not settle" not in caplog.text
+    built = regulator._planners._built  # pylint: disable=protected-access
+    for priced in (False, True):
+        _, solved = built[(priced, "ipopt")]
+        assert solved.stats()["success"]
+        assert solved.stats()["iter_count"] < budget / 2
 
 
 async def test_the_learning_square_wave_stays_small_with_more_authority():

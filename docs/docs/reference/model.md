@@ -25,7 +25,7 @@ Kompromiss starts from a typical house with radiators or floor heating. Every 6 
 
 ## How Kompromiss solves the plan
 
-Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. OSQP solves the program in a worker thread. If OSQP cannot solve it, Kompromiss uses IPOPT.
+Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. IPOPT solves the program in a worker thread. If IPOPT cannot solve it, Kompromiss uses OSQP.
 
 The default time step is 15 minutes. Kompromiss makes a new plan at each step. Refer to [When Kompromiss makes a plan](../usage/how-it-works.md#when-kompromiss-makes-a-plan).
 

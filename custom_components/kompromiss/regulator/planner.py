@@ -35,6 +35,14 @@ PER_STEP: Final = frozenset(
 )
 
 SOLVERS: Final = {
+    "ipopt": (
+        "ipopt",
+        {
+            "expand": True,
+            "print_time": False,
+            "ipopt": {"print_level": 0, "sb": "yes", "max_iter": 100, "tol": 1e-8},
+        },
+    ),
     "osqp": (
         "sqpmethod",
         {
@@ -56,14 +64,6 @@ SOLVERS: Final = {
                     "polish": True,
                 },
             },
-        },
-    ),
-    "ipopt": (
-        "ipopt",
-        {
-            "expand": True,
-            "print_time": False,
-            "ipopt": {"print_level": 0, "sb": "yes", "max_iter": 300, "tol": 1e-8},
         },
     ),
 }
