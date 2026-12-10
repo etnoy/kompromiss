@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
-from typing import ClassVar, Final
+from typing import Any, ClassVar, Final
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -20,12 +21,16 @@ from .const import (
 )
 from .controller import ControllerState, TemperatureController
 from .device import ensure_device
+from .history import measured_savings
 from .repositories import EntityRepository
 from .status import Report, Status, report, summary
 
 _LOGGER: Final = logging.getLogger(__name__)
 
-_REMOVED_SENSOR_UNIQUE_IDS: Final = ("kompromiss_projected_medium_temperature",)
+_REMOVED_SENSOR_UNIQUE_IDS: Final = (
+    "kompromiss_projected_medium_temperature",
+    "kompromiss_projected_thermal_power",
+)
 
 
 async def async_setup_entry(
@@ -47,6 +52,7 @@ async def async_setup_entry(
         ProjectedHeatSensor(config_entry, device.id, controller),
         TemperatureOffsetSensor(config_entry, device.id, controller),
         MPCComputationTimeSensor(config_entry, device.id, controller),
+        CostVersusAverageSensor(config_entry, device.id, controller),
         StatusSensor(config_entry, device.id, controller),
         SummarySensor(config_entry, device.id, controller),
     ]
@@ -147,10 +153,10 @@ def _offset(state: ControllerState) -> float | None:
 
 class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Actual Outdoor Temperature"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, config_entry: ConfigEntry, device_id: str):
         super().__init__(config_entry, device_id)
@@ -169,7 +175,6 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
     _attr_has_entity_name = True
     _attr_name = "Indoor Temperature"
     _attr_unique_id = "kompromiss_indoor_temperature"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,
@@ -288,11 +293,11 @@ class ProjectedHeatSensor(_ControllerBoundSensor):
 
 class TemperatureOffsetSensor(_ControllerBoundSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Temperature Offset"
     _attr_unique_id = "kompromiss_temperature_offset"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,
@@ -328,6 +333,56 @@ class MPCComputationTimeSensor(_ControllerBoundSensor):
     @property
     def translation_key(self) -> str:
         return "mpc_computation_time"
+
+
+class CostVersusAverageSensor(_BaseKompromissSensor):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "%"
+    _attr_suggested_display_precision = 1
+    _attr_has_entity_name = True
+    _attr_name = "Cost Versus Average Price"
+    _attr_unique_id = "kompromiss_cost_versus_average"
+    _attr_translation_key = "cost_versus_average"
+
+    def __init__(
+        self,
+        config_entry: ConfigEntry,
+        device_id: str,
+        controller: TemperatureController,
+    ):
+        super().__init__(config_entry, device_id)
+        self._controller = controller
+        self._measured: dict[str, Any] | None = None
+
+    async def async_added_to_hass(self):
+        self._controller.async_subscribe_sensor(self._on_update)
+        self._measure()
+        return await super().async_added_to_hass()
+
+    async def async_will_remove_from_hass(self):
+        self._controller.async_unsubscribe_sensor(self._on_update)
+        return await super().async_will_remove_from_hass()
+
+    def _measure(self) -> None:
+        self._measured = measured_savings(self._controller.history.metered(time.time()))
+
+    def _on_update(self, _state: ControllerState) -> None:
+        self._measure()
+        self.schedule_update_ha_state()
+
+    @property
+    def native_value(self) -> float | None:
+        share = self._measured and self._measured["share"]
+        return None if share is None else round(-100 * share, 2) + 0.0
+
+    @property
+    def extra_state_attributes(self) -> dict[str, float] | None:
+        if not self._measured:
+            return None
+        return {
+            name: round(self._measured[name], 4)
+            for name in ("hours", "energy", "cost", "flat_cost", "average_price")
+        }
 
 
 class _ReportSensor(_BaseKompromissSensor):

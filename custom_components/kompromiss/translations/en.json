@@ -112,6 +112,9 @@
       },
       "projected_heat": {
         "name": "Projected heat"
+      },
+      "cost_versus_average": {
+        "name": "Cost Versus Average Price"
       }
     },
     "number": {

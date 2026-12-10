@@ -12,6 +12,10 @@ description: Kompromiss entities, its dashboard card and an overview built from 
 - `switch.kompromiss_enabled` pauses Kompromiss. When the switch is off, the heat pump gets the real outdoor temperature. The switch keeps its state after a restart.
 - `sensor.kompromiss_indoor_temperature` is the median of the indoor sensors. Refer to [Indoor sensors](how-it-works.md#indoor-sensors).
 - `binary_sensor.kompromiss_room_below_lowest_allowed` is on when a room is below the lowest allowed temperature for too long. Refer to [The lowest allowed temperature](how-it-works.md#the-lowest-allowed-temperature).
+- `sensor.kompromiss_actual_outdoor_temperature` is the real outdoor temperature. `sensor.kompromiss_simulated_outdoor_temperature` is the temperature that the heat pump gets. `sensor.kompromiss_temperature_offset` is the difference between the two.
+- `sensor.kompromiss_cost_versus_average_price` compares what the heat pump's electricity cost over the last 24 hours with what the same energy would have cost at the average price. A negative value is a saving, and a positive value is an extra cost. For example, -8 % means that the heating cost 8 % less than at the average price. The attributes give the hours measured, the energy in kWh, the cost and the cost at the average price. The sensor needs power sensors and prices. It shows the same measurement as the panel.
+
+The projected indoor temperature, the projected heat and the MPC computation time are diagnostic entities. Home Assistant shows them under Diagnostic on the device page.
 
 ## The Kompromiss card
 
