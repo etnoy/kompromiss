@@ -16,7 +16,7 @@ A slider sets the balance between comfort and savings.
 
 At all positions of the slider, the average indoor temperature stays at the target. Toward savings, only the changes around the target become larger.
 
-Each quarter of the slider adds a comparable part of the saving. In a simulated house with radiators, the plan saved approximately 1 %, 2 %, 4 % and 5 % at 25, 50, 75 and 100. In a simulated house with floor heating, it saved approximately 3 %, 6 %, 8 % and 10 %. Toward savings, the indoor temperature can go near the lowest and the highest allowed temperature, but the plan keeps a small margin from both.
+Each quarter of the slider adds a comparable part of the saving. In a simulation of two winter weeks with Swedish spot prices, a house with radiators paid approximately 1 %, 2 %, 4 % and 5 % less for the electricity of the heat pump at 25, 50, 75 and 100 than with the heat pump alone. A house with floor heating paid approximately 3 %, 6 %, 8 % and 10 % less. These are simulated results. Your house and your prices will give different numbers. Toward savings, the indoor temperature can go near the lowest and the highest allowed temperature, but the plan keeps a small margin from both.
 
 ## How Kompromiss learns the house
 
