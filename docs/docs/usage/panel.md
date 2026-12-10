@@ -18,6 +18,8 @@ The forecast view shows the plan:
 
 To the left of the current time, the view shows the history. It shows the measured indoor temperature and the forecasts that plans made 1, 3 and 6 hours before. The view does not show plans that Kompromiss made while it was paused.
 
+The history of the measured temperatures, the sent temperature and the measured power comes from the Home Assistant recorder, in steps of 1 minute. If the recorder does not have a sensor, the view shows the mean of each quarter hour. The forecasts, the estimated heat and the prices always have steps of a quarter hour.
+
 Kompromiss keeps 1 month of history in the `.storage` folder of Home Assistant.
 
 ## Settings

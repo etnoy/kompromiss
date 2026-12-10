@@ -279,6 +279,7 @@ export const Snapshot = Schema.Struct({
     Schema.Struct({
       entity_ids: Schema.Array(Schema.String),
       watts: NullableNumber,
+      scales: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
     }),
   ),
   tank: Schema.optional(

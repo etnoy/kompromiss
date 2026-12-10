@@ -343,7 +343,11 @@ async def test_power_sensors_are_chosen_in_settings(hass, hass_ws_client):
     await hass.async_block_till_done()
 
     result = await snapshot(hass, hass_ws_client, entry)
-    assert result["power"] == {"entity_ids": [PHASE_A, PHASE_B], "watts": 750.0}
+    assert result["power"] == {
+        "entity_ids": [PHASE_A, PHASE_B],
+        "watts": 750.0,
+        "scales": {PHASE_A: 1.0, PHASE_B: 1000.0},
+    }
     assert result["learning"]["electricity"]["source"] == "assumed"
     hass.states.async_set(
         PHASE_A, "1000", {"device_class": "power", "unit_of_measurement": "W"}

@@ -13586,6 +13586,7 @@ var Snapshot = Struct({
     Struct({
       entity_ids: ArraySchema(String5),
       watts: NullableNumber,
+      scales: optional2(Record(String5, Number4)),
     }),
   ),
   tank: optional2(

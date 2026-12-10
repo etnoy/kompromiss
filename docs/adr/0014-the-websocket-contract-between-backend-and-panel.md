@@ -114,7 +114,8 @@ The details, by the code they apply to:
 - `setpoint`: The heat pump's reported heating setpoint, averaged over time. Null without a setpoint sensor.
 - `supply_expected`: What the supply curve gives for `told`, only from kompromiss/history.
 - `predicted`: Keyed by lead in hours, as a string.
-- `RecordedStates`: Home Assistant's recorded states, as history/history_during_period sends them with minimal_response: the state and when it began, in Unix seconds.
+- `RecordedStates`: Home Assistant's recorded states, as history/history_during_period sends them with minimal_response: the state and when it began, in Unix seconds. The panel draws what was measured and sent from these at 1 minute steps, since the quarter-hour history hides how a heat pump cycles. A line falls back to the quarter hours when the recorder lacks any of its sensors.
+- `power` › `scales`: Watts per unit of each power sensor's reading. The recorded states carry no unit.
 - `TemperatureSensor`: A sensor that reports a temperature, offered when choosing sensors.
 - `language`: For kompromiss/overview's summary sentence.
 - `hours`: How far back kompromiss/history reaches.

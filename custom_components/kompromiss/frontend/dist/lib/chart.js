@@ -98,6 +98,84 @@ export function recordedSegments(points, from, until, width = MINUTE) {
   }
   return result;
 }
+export function combinedSegments(sensors, combine, from, until) {
+  const each = sensors.map((points) => recordedSegments(points, from, until));
+  return (each[0] ?? []).map(({ start, end }, slot) => {
+    const values = each.flatMap((items) => items[slot]?.value ?? []);
+    return { start, end, value: combine(values, each.length) };
+  });
+}
+export function median(values) {
+  const sorted = values.toSorted((a, b) => a - b);
+  const low = sorted[Math.floor((sorted.length - 1) / 2)];
+  const high = sorted[Math.ceil((sorted.length - 1) / 2)];
+  return low === undefined || high === undefined ? null : (low + high) / 2;
+}
+export function completeSum(values, sensors) {
+  return values.length === sensors
+    ? values.reduce((total, value) => total + value, 0)
+    : null;
+}
+export function alongLine(line, slots) {
+  const middle = (item) => (item.start + item.end) / 2;
+  let index = 0;
+  return slots.map(({ start, end }) => {
+    const time = (start + end) / 2;
+    let next = line[index + 1];
+    while (next !== undefined && middle(next) <= time) {
+      index++;
+      next = line[index + 1];
+    }
+    const before = line[index];
+    let value = null;
+    if (before && before.value !== null && middle(before) <= time) {
+      if (next && next.value !== null) {
+        const share = (time - middle(before)) / (middle(next) - middle(before));
+        value = before.value + (next.value - before.value) * share;
+      } else if (time < before.end) {
+        value = before.value;
+      }
+    }
+    return { start, end, value };
+  });
+}
+export function bands(values, references, least) {
+  const result = [];
+  let index = 0;
+  for (const item of values) {
+    while ((references[index]?.end ?? Infinity) <= item.start) {
+      index++;
+    }
+    for (let at = index; at < references.length; at++) {
+      const reference = references[at];
+      if (reference.start >= item.end) {
+        break;
+      }
+      if (
+        item.value !== null &&
+        reference.value !== null &&
+        Math.abs(item.value - reference.value) >= least
+      ) {
+        result.push({
+          start: Math.max(item.start, reference.start),
+          end: Math.min(item.end, reference.end),
+          from: reference.value,
+          to: item.value,
+        });
+      }
+    }
+  }
+  return result;
+}
+export function bandPath(items, x, y) {
+  return items
+    .map((item) => {
+      const top = y(Math.max(item.from, item.to)).toFixed(1);
+      const bottom = y(Math.min(item.from, item.to)).toFixed(1);
+      return `M${x(item.start).toFixed(1)},${top}H${x(item.end).toFixed(1)}V${bottom}H${x(item.start).toFixed(1)}Z`;
+    })
+    .join("");
+}
 export function priceSegments(prices, windowStart, windowEnd) {
   const result = [];
   for (const [index, point] of prices.entries()) {

@@ -5,6 +5,12 @@ import {
   gapArea,
   hourTicks,
   linePath,
+  alongLine,
+  bandPath,
+  bands,
+  combinedSegments,
+  completeSum,
+  median,
   niceDomain,
   niceStep,
   priceSegments,
@@ -354,4 +360,57 @@ void test("before the first recorded state there is nothing to draw", () => {
     ),
     [null, null, 30],
   );
+});
+
+void test("several recorded sensors are combined minute by minute", () => {
+  const rooms = [
+    [{ time: 0, value: 20 }],
+    [
+      { time: 0, value: 21 },
+      { time: MINUTE, value: 23 },
+    ],
+    [
+      { time: 0, value: 25 },
+      { time: MINUTE, value: null },
+    ],
+  ];
+
+  assert.deepEqual(
+    combinedSegments(rooms, median, 0, 2 * MINUTE).map((item) => item.value),
+    [21, 21.5],
+  );
+  assert.deepEqual(
+    combinedSegments(rooms, completeSum, 0, 2 * MINUTE).map(
+      (item) => item.value,
+    ),
+    [66, null],
+  );
+  assert.equal(median([]), null);
+});
+
+const flat = (values: Array<number | null>, width: number): Array<Segment> =>
+  values.map((value, index) => ({
+    start: index * width,
+    end: (index + 1) * width,
+    value,
+  }));
+
+void test("a coarse line is read where it is drawn at each fine slot", () => {
+  const slots = flat([0, 0, 0, 0, 0, 0], 2);
+
+  assert.deepEqual(
+    alongLine(flat([10, 16], 6), slots).map((item) => item.value),
+    [null, 10, 12, 14, 16, 16],
+  );
+  assert.deepEqual(
+    alongLine(flat([10, null], 6), slots).map((item) => item.value),
+    [null, 10, 10, null, null, null],
+  );
+});
+
+void test("bands cover where two series with different steps differ", () => {
+  const items = bands(flat([5, 1], 4), flat([1, null, 1, 1], 2), 0.05);
+
+  assert.deepEqual(items, [{ start: 0, end: 2, from: 1, to: 5 }]);
+  assert.equal(bandPath(items, identity, identity), "M0.0,5.0H2.0V1.0H0.0Z");
 });

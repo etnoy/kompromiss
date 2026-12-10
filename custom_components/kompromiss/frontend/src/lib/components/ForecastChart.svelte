@@ -2,11 +2,17 @@
   import type { Snippet } from "svelte";
   import {
     adjustment,
+    alongLine,
+    bandPath,
+    bands,
+    combinedSegments,
+    completeSum,
     definedValues,
     gapArea,
     hourTicks,
     linear,
     linePath,
+    median,
     niceDomain,
     priceSegments,
     recordedSegments,
@@ -18,7 +24,7 @@
     timeline,
     timeWeightedMean,
   } from "../chart.js";
-  import type { RecordedPoint, Segment, TimelineStep } from "../chart.js";
+  import type { Band, RecordedPoint, Segment, TimelineStep } from "../chart.js";
   import {
     formatClock,
     formatNumber,
@@ -39,6 +45,10 @@
     priceEnabled,
     currency,
     supplyNow = null,
+    recordedOutdoor = [],
+    recordedIndoor = [],
+    recordedSent = [],
+    recordedPower = [],
     recordedSupply = [],
     recordedSetpoint = [],
     recordedReturn = [],
@@ -60,6 +70,10 @@
     priceEnabled: boolean;
     currency: string | null;
     supplyNow?: number | null;
+    recordedOutdoor?: ReadonlyArray<RecordedPoint>;
+    recordedIndoor?: ReadonlyArray<ReadonlyArray<RecordedPoint>>;
+    recordedSent?: ReadonlyArray<RecordedPoint>;
+    recordedPower?: ReadonlyArray<ReadonlyArray<RecordedPoint>>;
     recordedSupply?: ReadonlyArray<RecordedPoint>;
     recordedSetpoint?: ReadonlyArray<RecordedPoint>;
     recordedReturn?: ReadonlyArray<RecordedPoint>;
@@ -105,16 +119,46 @@
     ),
   );
 
+  function pastSeries(
+    recorded: ReadonlyArray<RecordedPoint>,
+    pick: (step: TimelineStep) => number | null,
+  ) {
+    return hasPast && recorded.length > 0
+      ? recordedSegments(recorded, start, now)
+      : segments(
+          steps.filter((step) => step.past),
+          pick,
+        );
+  }
+
+  function pastCombined(
+    sensors: ReadonlyArray<ReadonlyArray<RecordedPoint>>,
+    combine: (values: Array<number>, sensors: number) => number | null,
+    pick: (step: TimelineStep) => number | null,
+  ) {
+    return hasPast &&
+      sensors.length > 0 &&
+      sensors.every((points) => points.length > 0)
+      ? combinedSegments(sensors, combine, start, now)
+      : segments(
+          steps.filter((step) => step.past),
+          pick,
+        );
+  }
+
+  const planned = $derived(steps.filter((step) => !step.past));
+
   const measured = $derived(
-    segments(steps, (step) => (step.past ? step.indoor : null)),
+    pastCombined(recordedIndoor, median, (step) => step.indoor),
   );
 
-  const indoor = $derived(
-    segments(steps, (step) => (step.past ? null : step.indoor)),
-  );
+  const indoor = $derived(segments(planned, (step) => step.indoor));
 
   const predicted = $derived(
-    segments(steps, (step) => (step.past ? step.predicted : null)),
+    segments(
+      steps.filter((step) => step.past),
+      (step) => step.predicted,
+    ),
   );
 
   const hasPredicted = $derived(definedValues(predicted).length > 0);
@@ -133,15 +177,19 @@
       : step.simulated_outdoor - step.offset;
   }
 
-  const outdoor = $derived(
-    segments(steps, (step) => (step.past ? outdoorAt(step) : null)),
+  const outdoor = $derived(pastSeries(recordedOutdoor, outdoorAt));
+
+  const outdoorAhead = $derived(segments(planned, outdoorAt));
+
+  const sentPast = $derived(
+    pastSeries(recordedSent, (step) => step.simulated_outdoor),
   );
 
-  const outdoorAhead = $derived(
-    segments(steps, (step) => (step.past ? null : outdoorAt(step))),
+  const sentAhead = $derived(
+    segments(planned, (step) => step.simulated_outdoor),
   );
 
-  const sent = $derived(segments(steps, (step) => step.simulated_outdoor));
+  const sent = $derived([...sentPast, ...sentAhead]);
   const heat = $derived(segments(steps, (step) => step.heat));
 
   const supply = $derived(
@@ -156,28 +204,19 @@
     ),
   ]);
 
-  function pastSupply(
-    recorded: ReadonlyArray<RecordedPoint>,
-    pick: (step: TimelineStep) => number | null,
-  ) {
-    return hasPast && recorded.length > 0
-      ? recordedSegments(recorded, start, now)
-      : segments(steps, (step) => (step.past ? pick(step) : null));
-  }
-
   const measuredSupply = $derived(
-    pastSupply(recordedSupply, (step) => step.supply_measured),
+    pastSeries(recordedSupply, (step) => step.supply_measured),
   );
 
   const setpointSupply = $derived(
-    pastSupply(recordedSetpoint, (step) => step.supply_setpoint),
+    pastSeries(recordedSetpoint, (step) => step.supply_setpoint),
   );
 
   const returnSupply = $derived(
-    pastSupply(recordedReturn, (step) => step.supply_return),
+    pastSeries(recordedReturn, (step) => step.supply_return),
   );
 
-  const tankWater = $derived(pastSupply(recordedTank, (step) => step.tank));
+  const tankWater = $derived(pastSeries(recordedTank, (step) => step.tank));
 
   const hasTank = $derived(definedValues(tankWater).length > 0);
 
@@ -186,8 +225,8 @@
   }
 
   const measuredPower = $derived(
-    segments(steps, (step) =>
-      step.past ? kilowatts(step.power_measured) : null,
+    pastCombined(recordedPower, completeSum, (step) => step.power_measured).map(
+      (item) => ({ ...item, value: kilowatts(item.value) }),
     ),
   );
 
@@ -268,43 +307,25 @@
     ),
   );
 
-  const gaps = $derived.by(() => {
-    const bands: Array<{
-      index: number;
-      way: "more" | "less";
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-    }> = [];
+  const gaps = $derived([
+    ...bands(sentPast, outdoor, 0.05),
+    ...bands(sentAhead, outdoorAhead, 0.05),
+  ]);
 
-    for (const [index, step] of steps.entries()) {
-      const reference = outdoorAt(step);
-      const told = step.simulated_outdoor;
+  function gapPaths(items: ReadonlyArray<Band>) {
+    return (["more", "less"] as const).map((way) => ({
+      way,
+      d: bandPath(
+        items.filter((item) => item.to < item.from === (way === "more")),
+        x,
+        outdoorScale.y,
+      ),
+    }));
+  }
 
-      if (
-        reference === null ||
-        told === null ||
-        Math.abs(told - reference) < 0.05
-      ) {
-        continue;
-      }
-
-      const left = x(Date.parse(step.start));
-      const top = outdoorScale.y(Math.max(told, reference));
-
-      bands.push({
-        index,
-        way: told < reference ? "more" : "less",
-        x: left,
-        y: top,
-        width: Math.max(x(Date.parse(step.end)) - left, 1),
-        height: Math.max(outdoorScale.y(Math.min(told, reference)) - top, 1),
-      });
-    }
-
-    return bands;
-  });
+  const difference = $derived(
+    gapArea(measured, alongLine(predicted, measured), x, indoorScale.y),
+  );
 
   const supplyScale = $derived(
     scale(
@@ -335,14 +356,6 @@
 
   const selected = $derived(hovered === null ? undefined : steps[hovered]);
 
-  const selectedMiss = $derived(
-    selected?.past && selected.indoor !== null && selected.predicted !== null
-      ? selected.indoor - selected.predicted
-      : null,
-  );
-
-  const selectedChange = $derived(adjustment(selected?.offset ?? null));
-
   function pastAt(items: ReadonlyArray<Segment>, stepValue: number | null) {
     if (hoveredTime === null) {
       return stepValue;
@@ -352,6 +365,44 @@
 
     return found === undefined ? stepValue : found.value;
   }
+
+  const selectedIndoor = $derived(
+    selected?.past
+      ? pastAt(measured, selected.indoor)
+      : (selected?.indoor ?? null),
+  );
+
+  const selectedOutdoor = $derived(
+    selected?.past
+      ? pastAt(outdoor, selected.outdoor ?? null)
+      : (selected?.outdoor ?? null),
+  );
+
+  const selectedSent = $derived(
+    selected?.past
+      ? pastAt(sentPast, selected.simulated_outdoor)
+      : (selected?.simulated_outdoor ?? null),
+  );
+
+  const selectedMiss = $derived(
+    selected?.past && selectedIndoor !== null && selected.predicted !== null
+      ? selectedIndoor - selected.predicted
+      : null,
+  );
+
+  const selectedChange = $derived(adjustment(selected?.offset ?? null));
+
+  const selectedGaps = $derived(
+    selected
+      ? gaps
+          .map((gap) => ({
+            ...gap,
+            start: Math.max(gap.start, Date.parse(selected.start)),
+            end: Math.min(gap.end, Date.parse(selected.end)),
+          }))
+          .filter((gap) => gap.end > gap.start)
+      : [],
+  );
 
   const selectedSupply = $derived(
     selected?.past ? pastAt(measuredSupply, selected.supply_measured) : null,
@@ -369,9 +420,15 @@
     selected?.past ? pastAt(tankWater, selected.tank) : null,
   );
 
-  const selectedPower = $derived(
-    (selected?.past ? selected.power_measured : selected?.power) ?? null,
-  );
+  const selectedPower = $derived.by(() => {
+    if (!selected?.past) {
+      return selected?.power ?? null;
+    }
+
+    const kw = pastAt(measuredPower, kilowatts(selected.power_measured));
+
+    return kw === null ? null : kw * 1000;
+  });
 
   const selectedPrice = $derived.by(() => {
     if (!selected) {
@@ -521,9 +578,9 @@
     if (selected.past) {
       return [
         clock(Date.parse(selected.start)),
-        `${t("series_measured")} ${formatTemperature(selected.indoor, locale)}`,
+        `${t("series_measured")} ${formatTemperature(selectedIndoor, locale)}`,
         `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
-        `${t("series_told")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
+        `${t("series_told")} ${formatTemperature(selectedSent, locale)}`,
         ...(hasMeasuredSupply
           ? [
               `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
@@ -709,15 +766,11 @@
         <svg {width} height={TALL} aria-hidden="true">
           {@render grid(outdoorScale.ticks, outdoorScale.y, TALL)}
           {@render past(TALL)}
-          {#each gaps as gap (gap.index)}
-            <rect
-              x={gap.x}
-              y={gap.y}
-              width={gap.width}
-              height={gap.height}
-              fill="var(--kmp-{gap.way})"
-              opacity={hovered === gap.index ? 0.4 : 0.2}
-            />
+          {#each gapPaths(gaps) as gap (gap.way)}
+            <path d={gap.d} fill="var(--kmp-{gap.way})" opacity="0.2" />
+          {/each}
+          {#each gapPaths(selectedGaps) as gap (gap.way)}
+            <path d={gap.d} fill="var(--kmp-{gap.way})" opacity="0.25" />
           {/each}
           <path
             d={stepPath(outdoor, x, outdoorScale.y)}
@@ -809,11 +862,7 @@
             stroke-linecap="round"
           />
         {/each}
-        <path
-          d={gapArea(measured, predicted, x, indoorScale.y)}
-          fill="var(--kmp-indoor)"
-          opacity="0.22"
-        />
+        <path d={difference} fill="var(--kmp-indoor)" opacity="0.22" />
         <path
           d={linePath(predicted, x, indoorScale.y)}
           fill="none"
@@ -1125,7 +1174,7 @@
         >
         {#if selected.past}
           <dl>
-            <dt>{formatTemperature(selected.indoor, locale)}</dt>
+            <dt>{formatTemperature(selectedIndoor, locale)}</dt>
             <dd>
               <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
                 "series_measured",
@@ -1140,13 +1189,13 @@
               <dt>{formatSigned(selectedMiss, locale)}&nbsp;°C</dt>
               <dd><span class="kmp-key none"></span>{t("series_miss")}</dd>
             {/if}
-            <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
+            <dt>{formatTemperature(selectedSent, locale)}</dt>
             <dd>
               <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
                 selected.paused ? "series_told_paused" : "series_told",
               )}
             </dd>
-            <dt>{formatTemperature(selected.outdoor ?? null, locale)}</dt>
+            <dt>{formatTemperature(selectedOutdoor, locale)}</dt>
             <dd>
               <span class="kmp-key" style:color="var(--kmp-outdoor)"></span>{t(
                 "step_outdoor_sensor",
