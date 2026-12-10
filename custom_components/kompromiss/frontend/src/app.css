@@ -451,8 +451,7 @@ main {
   margin-bottom: 1.75rem;
 }
 
-nav,
-.kmp-segmented {
+nav {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -462,9 +461,7 @@ nav,
 }
 
 nav button,
-nav button:not([data-kumo-part]),
-.kmp-segmented button,
-.kmp-segmented button:not([data-kumo-part]) {
+nav button:not([data-kumo-part]) {
   min-height: 2rem;
   padding: 0 0.875rem;
   border-radius: 0.5rem;
@@ -473,16 +470,13 @@ nav button:not([data-kumo-part]),
   color: var(--text-color-kumo-subtle);
 }
 
-nav button:not(:disabled):hover,
-.kmp-segmented button:not(:disabled):hover {
+nav button:not(:disabled):hover {
   background: transparent;
   color: var(--text-color-kumo-default);
 }
 
 nav button[aria-current="page"],
-nav button[aria-current="page"]:not(:disabled):hover,
-.kmp-segmented button[aria-pressed="true"],
-.kmp-segmented button[aria-pressed="true"]:not(:disabled):hover {
+nav button[aria-current="page"]:not(:disabled):hover {
   background: var(--color-kumo-base);
   color: var(--text-color-kumo-strong);
   box-shadow:
@@ -566,41 +560,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   text-decoration-color: var(--kmp-indoor);
 }
 
-.kmp-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-  margin: 0 0 1.25rem;
-}
-
-.kmp-facts div {
-  display: flex;
-  flex-direction: column;
-}
-
-.kmp-facts dt {
-  color: var(--text-color-kumo-subtle);
-  font-size: 0.8125rem;
-}
-
-.kmp-facts dd {
-  margin: 0;
-  color: var(--text-color-kumo-strong);
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.kmp-solved .kmp-next {
-  display: block;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.kmp-facts dd.muted {
-  color: var(--text-color-kumo-subtle);
-  font-weight: 400;
-}
-
 .kmp-check {
   max-width: 48rem;
   margin: -0.5rem 0 1.25rem;
@@ -610,11 +569,36 @@ nav button[aria-current="page"]:not(:disabled):hover,
   font-size: 0.875rem;
 }
 
-.kmp-facts .kmp-solved {
-  align-self: flex-end;
-  margin-left: auto;
+.kmp-problems {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin: -0.75rem 0 1.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-kumo-warning);
+  border-radius: 0.625rem;
+  background: var(--color-kumo-warning-tint);
+  color: var(--text-color-kumo-default);
+}
+
+.kmp-problems h2 {
+  margin: 0 0 0.25rem;
+  color: var(--text-color-kumo-strong);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.kmp-problems p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.kmp-solved {
+  margin: 1.5rem 0 0;
   color: var(--text-color-kumo-subtle);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .kmp-checklist {
@@ -2042,11 +2026,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
     padding: 1rem 0.75rem 0.5rem;
   }
 
-  .kmp-facts .kmp-solved {
-    margin-left: 0;
-    flex-basis: 100%;
-  }
-
   .kmp-savebar {
     right: 1rem;
     left: 1rem;
@@ -2073,29 +2052,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   width: 1px;
   background: var(--text-color-kumo-subtle);
   pointer-events: none;
-}
-
-.kmp-history {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-}
-
-.kmp-history-choice {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-color-kumo-subtle);
-  font-size: 0.8125rem;
-}
-
-.kmp-segmented button,
-.kmp-segmented button:not([data-kumo-part]) {
-  white-space: nowrap;
-  min-height: 1.75rem;
-  padding: 0 0.625rem;
-  font-size: 0.8125rem;
 }
 
 .kmp-accuracy {

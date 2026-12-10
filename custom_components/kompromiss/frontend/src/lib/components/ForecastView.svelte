@@ -10,18 +10,11 @@
     formatClock,
     formatCountdown,
     formatNumber,
-    formatHeat,
-    formatPower,
-    formatSigned,
     formatTemperature,
   } from "../format.js";
+  import { isMessageKey } from "../i18n/translations.js";
   import type { MessageKey, Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
-  import {
-    checksHoursLeft,
-    historyHoursLeft,
-    learningSteps,
-  } from "../learning.js";
   import { recordedPoints } from "../chart.js";
   import type {
     History,
@@ -46,48 +39,16 @@
 
   const HISTORY_HOURS = 24;
 
-  const PAST_CHOICES = [0, 6, 24];
-
-  const LEAD_CHOICES = [1, 3, 6];
+  const LEAD = 3;
 
   const ENOUGH = 4;
 
   const REFRESH = 60_000;
 
-  function remembered(key: string, choices: Array<number>, fallback: number) {
-    try {
-      const stored = globalThis.localStorage.getItem(key);
-
-      return stored !== null && choices.includes(Number(stored))
-        ? Number(stored)
-        : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function remember(key: string, value: number) {
-    try {
-      globalThis.localStorage.setItem(key, String(value));
-    } catch {}
-  }
-
-  let pastHours = $state(remembered("kompromiss.past", PAST_CHOICES, 6));
-  let lead = $state(remembered("kompromiss.lead", LEAD_CHOICES, 3));
   let history = $state<History | null>(null);
   let historyError = $state<string | null>(null);
 
   let recorded = $state<RecordedStates | null>(null);
-
-  function choosePast(hours: number) {
-    pastHours = hours;
-    remember("kompromiss.past", hours);
-  }
-
-  function chooseLead(hours: number) {
-    lead = hours;
-    remember("kompromiss.lead", hours);
-  }
 
   let loadedEntry = "";
   let loadedAt = 0;
@@ -168,7 +129,7 @@
   }
 
   const accuracy = $derived(
-    history?.accuracy.find((item) => item.lead === lead),
+    history?.accuracy.find((item) => item.lead === LEAD),
   );
 
   const accuracyText = $derived.by(() => {
@@ -181,12 +142,12 @@
       accuracy.mean_abs === null ||
       accuracy.bias === null
     ) {
-      return t("accuracy_collecting", { lead });
+      return t("accuracy_collecting", { lead: LEAD });
     }
 
     const measured = t("accuracy", {
       hours: HISTORY_HOURS,
-      lead,
+      lead: LEAD,
       error: formatTemperature(accuracy.mean_abs, locale),
     });
 
@@ -257,11 +218,8 @@
 
   const supply = $derived(snapshot.supply);
 
-  const disturbance = $derived(snapshot.learning.filter.disturbance);
-
   const supplyNotes: Partial<Record<SupplyStatus, MessageKey>> = {
     catching_up: "supply_note_catching_up",
-    real_outdoor: "supply_note_real_outdoor",
     warmer: "supply_note_warmer",
     colder: "supply_note_colder",
   };
@@ -297,111 +255,49 @@
     const left = snapshot.next_plan_at * 1000 - clock;
 
     return left > 0
-      ? t("fact_next", { countdown: formatCountdown(left) })
-      : t("fact_next_due");
+      ? t("plan_next", { countdown: formatCountdown(left) })
+      : t("plan_next_due");
   });
 
   const output = $derived(snapshot.output);
 
-  const outputFact = $derived.by(() => {
-    if (!output.entity_id) {
-      return t("output_none");
-    }
-
-    if (output.error === "unavailable") {
-      return t("output_unavailable");
-    }
-
-    return output.error
-      ? t("output_failed")
-      : formatTemperature(output.value, locale);
-  });
-
-  const outputNote = $derived.by(() => {
-    if (!output.entity_id || paused) {
-      return null;
-    }
-
-    if (output.error === "unavailable") {
-      return t("output_note_unavailable", { entity: output.entity_id });
-    }
-
-    if (output.error) {
-      return t("output_note_failed", {
-        entity: output.entity_id,
-        error: output.error,
-      });
-    }
-
-    return output.source === "fallback"
+  const outputNote = $derived(
+    output.entity_id && !paused && !output.error && output.source === "fallback"
       ? t("output_note_fallback", {
           value: formatTemperature(output.value, locale),
-        })
-      : null;
-  });
-
-  const reported = $derived(snapshot.reported);
-
-  const reportedNote = $derived(
-    reported.status === "differs"
-      ? t("reported_note_differs", {
-          value: formatTemperature(reported.value, locale),
-          expected: formatTemperature(reported.expected, locale),
         })
       : null,
   );
 
-  const heroParts = $derived(parts(t(heroKey)));
+  const TEMPERATURES = new Set(["value", "expected"]);
 
-  const learningFact = $derived.by(() => {
-    const learning = snapshot.learning;
+  function problemText(key: string, values: Record<string, string>) {
+    const title = `problem_${key}_title`;
+    const text = `problem_${key}_text`;
 
-    if (learning.authority === null) {
+    if (!isMessageKey(title) || !isMessageKey(text)) {
       return null;
     }
 
-    const waiting = learningSteps(learning).find(
-      (item) => item.phase !== "done",
+    const shown = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [
+        name,
+        TEMPERATURES.has(name) && value !== "" && Number.isFinite(Number(value))
+          ? formatTemperature(Number(value), locale)
+          : value,
+      ]),
     );
 
-    switch (waiting?.step) {
-      case "history": {
-        return t("learning_short_history", {
-          left: formatNumber(historyHoursLeft(learning), locale, 0),
-        });
-      }
+    return { key, title: t(title), text: t(text, shown) };
+  }
 
-      case "variation": {
-        return t("learning_short_variation");
-      }
+  const problems = $derived(
+    (snapshot.problems ?? [])
+      .map((problem) => problemText(problem.key, problem.values))
+      .filter((problem) => problem !== null),
+  );
 
-      case "fit": {
-        const at = learning.progress.next_fit_at;
-
-        if (at !== null) {
-          return t("learning_short_fit", {
-            time: formatClock(at * 1000, locale, hour12),
-          });
-        }
-
-        break;
-      }
-
-      case "forecasts": {
-        return t("learning_short_forecasts", {
-          left: formatNumber(checksHoursLeft(learning), locale, 0),
-        });
-      }
-
-      default: {
-        break;
-      }
-    }
-
-    return t("learning_short_confidence", {
-      confidence: formatNumber(learning.confidence * 100, locale, 0),
-    });
-  });
+  const heroParts = $derived(parts(t(heroKey)));
 
   const power = $derived(snapshot.power ?? null);
 
@@ -446,100 +342,28 @@
   {/each}
 {/snippet}
 
+{#snippet problemBox()}
+  {#if problems.length > 0}
+    <section class="kmp-problems" role="alert">
+      {#each problems as problem (problem.key)}
+        <div>
+          <h2>{problem.title}</h2>
+          <p>{problem.text}</p>
+        </div>
+      {/each}
+    </section>
+  {/if}
+{/snippet}
+
 {#if hasPlan}
   <section class="kmp-hero" aria-live="polite">
     <p>{@render sentence(heroParts)}</p>
   </section>
 
-  <dl class="kmp-facts">
-    <div>
-      <dt>{t("fact_outdoor")}</dt>
-      <dd>{formatTemperature(now.outdoor, locale)}</dd>
-    </div>
-    <div>
-      <dt>{t("fact_heat")}</dt>
-      <dd>{formatHeat(now.heat, locale)}</dd>
-    </div>
-    <div>
-      <dt>{t("fact_output")}</dt>
-      <dd class:muted={!output.entity_id || output.error !== null}>
-        {outputFact}
-      </dd>
-    </div>
-    {#if reported.status !== "no_sensor"}
-      <div>
-        <dt>{t("fact_reported")}</dt>
-        <dd class:muted={reported.status === "unavailable"}>
-          {reported.status === "unavailable"
-            ? t("output_unavailable")
-            : formatTemperature(reported.value, locale)}
-        </dd>
-      </div>
-    {/if}
-    {#if supply.status !== "no_sensor"}
-      <div>
-        <dt>{t("fact_heat_pump")}</dt>
-        <dd>{t(`supply_${supply.status}`)}</dd>
-      </div>
-    {/if}
-    {#if power && power.entity_ids.length > 0}
-      <div>
-        <dt>{t("fact_power")}</dt>
-        <dd class:muted={power.watts === null}>
-          {power.watts === null
-            ? t("output_unavailable")
-            : formatPower(power.watts, locale)}
-        </dd>
-      </div>
-    {/if}
-    {#if tank?.entity_id}
-      <div>
-        <dt>{t("fact_tank")}</dt>
-        <dd class:muted={tank.temperature === null}>
-          {tank.heating
-            ? t("fact_tank_heating", {
-                temperature: formatTemperature(tank.temperature, locale),
-              })
-            : formatTemperature(tank.temperature, locale)}
-        </dd>
-      </div>
-    {/if}
-    <div>
-      <dt title={t("fact_unexplained_help")}>{t("fact_unexplained")}</dt>
-      <dd>{formatSigned(disturbance, locale)}&nbsp;°C/h</dd>
-    </div>
-    {#if learningFact}
-      <div>
-        <dt title={t("fact_learning_help")}>{t("fact_learning")}</dt>
-        <dd>{learningFact}</dd>
-      </div>
-    {/if}
-    {#if snapshot.energy !== null && snapshot.energy !== undefined}
-      <div>
-        <dt title={t("fact_energy_help")}>{t("fact_energy")}</dt>
-        <dd>{formatNumber(snapshot.energy, locale, 1)}&nbsp;kWh</dd>
-      </div>
-    {/if}
-    <p class="kmp-solved">
-      {#if snapshot.solved_at}
-        {t("fact_solved", {
-          time: formatClock(snapshot.solved_at * 1000, locale, hour12, true),
-          ms: formatNumber(snapshot.computation_ms, locale, 0),
-        })}
-      {:else}
-        {t("fact_not_solved")}
-      {/if}
-      {#if nextPlan}
-        <span class="kmp-next">{nextPlan}</span>
-      {/if}
-    </p>
-  </dl>
+  {@render problemBox()}
 
   {#if outputNote}
     <p class="kmp-check" role="status">{outputNote}</p>
-  {/if}
-  {#if reportedNote}
-    <p class="kmp-check" role="status">{reportedNote}</p>
   {/if}
   {#if supplyNote}
     <p class="kmp-check" role="status">{supplyNote}</p>
@@ -556,8 +380,8 @@
   <ForecastChart
     plan={snapshot.plan}
     history={history?.rows ?? []}
-    {lead}
-    {pastHours}
+    lead={LEAD}
+    pastHours={HISTORY_HOURS}
     prices={snapshot.prices}
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
@@ -579,47 +403,6 @@
     {locale}
     {hour12}
   >
-    {#snippet tools()}
-      <div class="kmp-history">
-        <div class="kmp-history-choice">
-          <span id="kmp-past-label">{t("history_past")}</span>
-          <div
-            class="kmp-segmented"
-            role="group"
-            aria-labelledby="kmp-past-label"
-          >
-            {#each PAST_CHOICES as hours (hours)}
-              <button
-                type="button"
-                aria-pressed={pastHours === hours}
-                onclick={() => choosePast(hours)}
-                >{hours === 0
-                  ? t("history_off")
-                  : t("history_hours", { hours })}</button
-              >
-            {/each}
-          </div>
-        </div>
-        <div class="kmp-history-choice">
-          <span aria-hidden="true">{t("history_lead")}</span>
-          <div
-            class="kmp-segmented"
-            role="group"
-            aria-label={t("history_lead_label")}
-          >
-            {#each LEAD_CHOICES as hours (hours)}
-              <button
-                type="button"
-                aria-pressed={lead === hours}
-                onclick={() => chooseLead(hours)}
-                >{t("history_hours", { hours })}</button
-              >
-            {/each}
-          </div>
-          <span aria-hidden="true">{t("history_lead_after")}</span>
-        </div>
-      </div>
-    {/snippet}
     {#snippet lede()}
       {#if historyError}
         <p class="kmp-check" role="status">
@@ -670,9 +453,24 @@
     {hour12}
   />
 {:else}
+  {@render problemBox()}
   <StartupChecklist {snapshot} {t} {locale} />
 {/if}
 
 <div class="kmp-footnote">
   <Banner variant="secondary" size="sm" text={t("simulation_note")} />
 </div>
+
+<p class="kmp-solved">
+  {#if snapshot.solved_at}
+    {t("plan_updated", {
+      time: formatClock(snapshot.solved_at * 1000, locale, hour12, true),
+      ms: formatNumber(snapshot.computation_ms, locale, 0),
+    })}
+  {:else}
+    {t("plan_not_updated")}
+  {/if}
+  {#if nextPlan}
+    {nextPlan}
+  {/if}
+</p>

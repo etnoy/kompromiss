@@ -262,6 +262,14 @@ export const MeasuredSavings = Schema.Struct({
 
 export type MeasuredSavings = typeof MeasuredSavings.Type;
 
+export const Problem = Schema.Struct({
+  key: Schema.String,
+  severity: Schema.String,
+  values: Schema.Record(Schema.String, Schema.String),
+});
+
+export type Problem = typeof Problem.Type;
+
 export const Snapshot = Schema.Struct({
   panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
@@ -271,6 +279,7 @@ export const Snapshot = Schema.Struct({
   solved_at: NullableNumber,
   next_plan_at: NullableNumber,
   computation_ms: NullableNumber,
+  problems: Schema.optional(Schema.Array(Problem)),
   sensors: Schema.Struct({
     outdoor: NullableString,
     indoor: Schema.Array(Schema.String),

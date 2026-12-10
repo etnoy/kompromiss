@@ -28,11 +28,12 @@ from ..const import (
 )
 from ..controller import TemperatureController
 from ..history import LEADS, RETENTION, accuracy, measured_savings
+from ..issues import listed
 from ..models import ControllerState, PriceSource
 from ..repositories import EntityRepository, WeatherRepository
 from ..services.indoor import entity_ids
 from ..services.planning import power_sensor_ids
-from ..status import report, summary
+from ..status import problems, report, summary
 from .settings import current_settings, describe_settings, validate_settings
 
 _REGISTERED = "websocket_registered"
@@ -127,6 +128,7 @@ def snapshot(
         "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
         "computation_ms": state.computation_time,
+        "problems": listed(problems(controller, time.time())),
         "sensors": {
             "outdoor": controller.planning.outdoor_temperature_entity_id,
             "indoor": controller.planning.indoor_temperature_entity_ids,

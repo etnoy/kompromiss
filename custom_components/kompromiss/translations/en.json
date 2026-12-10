@@ -96,6 +96,12 @@
       "mpc_computation_time": {
         "name": "MPC Computation Time"
       },
+      "plan_updated": {
+        "name": "Plan Updated"
+      },
+      "next_plan": {
+        "name": "Next Plan"
+      },
       "status": {
         "name": "Status",
         "state": {

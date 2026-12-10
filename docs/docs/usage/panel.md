@@ -17,13 +17,17 @@ The forecast view shows the plan:
 - the power
 - the prices
 
-To the left of the current time, the view shows the history. It shows the measured indoor temperature and the forecasts that plans made 1, 3 and 6 hours before. The view does not show plans that Kompromiss made while it was paused.
+To the left of the current time, the view shows the last 24 hours. It shows the measured indoor temperature and the forecast that plans made 3 hours before. To the right, it shows the full plan, 16 hours with the default settings. The view does not show plans that Kompromiss made while it was paused.
 
 The history of the measured temperatures, the simulated temperature and the measured power comes from the Home Assistant recorder, in steps of 1 minute. If the recorder does not have a sensor, the view shows the mean of each quarter hour. The forecasts and the prices always have steps of a quarter hour.
 
 With power sensors and prices, the view also shows what heating cost over the last 7 days. For each quarter hour, Kompromiss multiplies the energy that the power sensors measured by the price of that quarter hour, and adds the results. It compares the sum with the same energy at the average price of those quarter hours. The difference is the saving, in percent. A price histogram shows how much energy the heat pump used at each price, with lines at the average price and at the average price paid. The energy comes from the statistics that the Home Assistant recorder keeps for the power sensors, so the week is complete as soon as the sensors are chosen, if the recorder has kept them that long. Quarter hours without a power reading or a price are left out.
 
 Kompromiss keeps 1 month of history in the `.storage` folder of Home Assistant.
+
+If there is a problem, an orange box below the headline tells what is wrong and what to do. Examples are a device that is unavailable, a missing sensor, missing prices, or a heat pump that does not follow the simulated temperature. The same problems show in Settings, Repairs when they continue.
+
+At the bottom, the view shows when Kompromiss last made the plan, how long the calculation took and when the next plan is due.
 
 ## Settings
 

@@ -95,6 +95,7 @@ The details, by the code they apply to:
 - `name`: Null when Home Assistant has no such entity.
 - `panel_version`: Hash of the panel bundle Home Assistant serves.
 - `next_plan_at`: When the next plan is due if no sensor changes first.
+- `problems`: What is wrong now, each with the same `key` and `values` as the Repairs issue it raises. The panel shows them at once; Repairs waits until each has lasted its delay. Older backends leave it out.
 - `sensors`: Null and empty until the sensors are chosen in the panel. The plan follows the median of the indoor sensors.
 - `indoor_sensors`: Each indoor sensor's reading at the last plan.
 - `measured_savings`: What the heat pump's electricity cost over the complete quarter hours of the last 7 days that have both a power reading and a price, against the mean of those prices times the same energy. `saved` is in the price's currency, `share` is `saved` over that flat cost, and `quarters` holds each quarter's price and kWh. Null without power sensors, without followed prices or with no energy used.
