@@ -36,8 +36,16 @@ PER_STEP: Final = frozenset(
     }
 )
 
-SOLVERS: Final = {
-    "osqp": (
+_OSQP_SETTINGS: Final = {
+    "verbose": False,
+    "eps_abs": 1e-7,
+    "eps_rel": 1e-7,
+    "polish": True,
+}
+
+
+def _osqp(steps: int, iterations: int) -> tuple[str, dict[str, Any]]:
+    return (
         "sqpmethod",
         {
             "expand": True,
@@ -45,29 +53,33 @@ SOLVERS: Final = {
             "print_header": False,
             "print_iteration": False,
             "print_status": False,
-            "max_iter": 20,
+            "max_iter": steps,
             "error_on_fail": False,
             "qpsol": "osqp",
             "qpsol_options": {
                 "error_on_fail": False,
-                "osqp": {
-                    "verbose": False,
-                    "eps_abs": 1e-7,
-                    "eps_rel": 1e-7,
-                    "max_iter": 20000,
-                    "polish": True,
-                },
+                "osqp": _OSQP_SETTINGS | {"max_iter": iterations},
             },
         },
-    ),
+    )
+
+
+SOLVERS: Final = {
+    "quick_osqp": _osqp(1, 1000),
     "ipopt": (
         "ipopt",
         {
             "expand": True,
             "print_time": False,
-            "ipopt": {"print_level": 0, "sb": "yes", "max_iter": 300, "tol": 1e-8},
+            "ipopt": {"print_level": 0, "sb": "yes", "max_iter": 100, "tol": 1e-8},
         },
     ),
+    "osqp": _osqp(20, 20000),
+}
+
+SOLVER_ORDER: Final = {
+    False: ("quick_osqp", "ipopt", "osqp"),
+    True: ("ipopt", "osqp"),
 }
 
 
@@ -233,7 +245,7 @@ class Planners:
             "count": float(horizon),
         }
         status = None
-        for solver in SOLVERS:
+        for solver in SOLVER_ORDER[priced]:
             if solver in self._missing:
                 continue
             try:

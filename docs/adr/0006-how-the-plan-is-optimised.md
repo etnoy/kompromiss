@@ -9,7 +9,7 @@ Kompromiss steers the heat pump by changing the outdoor temperature it is told (
 
 ## Decision
 
-The plan is a quadratic program solved with OSQP, with IPOPT as a fallback. It is first solved for comfort alone. A priced plan then keeps the comfort plan's mean room temperature, is linearised around the comfort plan and once more around the first priced plan, and only counts price differences. Weights, the band, the margin above the lowest allowed and the ramp limit are fixed constants.
+The plan is a quadratic program. The comfort plan gets a short try with OSQP and then IPOPT; the priced plan goes to IPOPT. OSQP with a long budget is the last resort for both. It is first solved for comfort alone. A priced plan then keeps the comfort plan's mean room temperature, is linearised around the comfort plan and once more around the first priced plan, and only counts price differences. Weights, the band, the margin above the lowest allowed and the ramp limit are fixed constants.
 
 The details, by the code they apply to:
 
@@ -48,7 +48,11 @@ The details, by the code they apply to:
 - `IDLE_WEIGHT`: Each degree of supply the plan counts on that the heat pump would not give because it idles. High, so it never stands in for real heat.
 - `LIFTED`: Lifts the band and idle limits of the steps after a short plan, in K.
 - `PER_STEP`: The inputs with one value per step, padded to the capacity.
-- `SOLVERS`: A quadratic program, so OSQP through one step of SQP is exact and several times faster than an interior point method. IPOPT stays as the fallback for a problem OSQP does not settle.
+- `SOLVERS`: A quadratic program of a few hundred variables. OSQP, through one step of SQP, is exact for it and settles most comfort plans in about 0.05 s on a desktop core, half the time IPOPT takes. IPOPT settles every plan, comfort or priced, in 10 to 25 iterations and about 0.1 s, whatever the prices.
+- `SOLVERS` › `quick_osqp`: One SQP step and 1000 OSQP iterations, about 0.07 s. A comfort plan OSQP has not settled by then can take it seconds more, so IPOPT takes over.
+- `SOLVERS` › `ipopt`: 100 iterations, four times the most a plan has needed, bound a solve at about 0.8 s on a desktop core.
+- `SOLVERS` › `osqp`: 20 SQP steps of up to 20000 OSQP iterations: the last resort, and all there is in a CasADi built without IPOPT.
+- `SOLVER_ORDER`: Until December 2026 every plan tried the long OSQP first. It stalls when the price weight is high: at savings 100 in the closed-loop benchmark it did not settle about one priced solve in eight, and each of those ran 25 to 38 s before IPOPT solved the same problem in 0.1 to 0.2 s. A three-week run took 95 to 105 minutes against 7 to 14 at savings 75. OSQP is no faster than IPOPT on a priced plan even when it settles, so priced plans go to IPOPT. The comfort plan has the same tail, more rarely (a comfort solve of 25 s that OSQP did settle), which the short try cuts off. With this order, three-week runs at savings 100 took 11 to 12 minutes, every solve was under 0.25 s and the plans were those of the old order; a plan takes longest, about 1.5 s, when the problems are built.
 - `build_planner` › `given`: The inputs of the built function, by name, in the order made.
 - `parameter` › `ad`: The house, discretized for one step, and what a deviation from where it settles costs after the plan (model.cost_to_go).
 - `parameter` › `planned`: Which steps are planned: 1 for each, and the last one alone.

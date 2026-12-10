@@ -871,16 +871,63 @@ async def test_confidence_and_a_fit_wait_for_the_plan_being_made():
     assert regulator.fit is not None
 
 
+async def test_without_ipopt_osqp_plans(monkeypatch):
+    expected, _, _ = await _plan(_priced(DEAR_FIRST, savings=100.0), TARGET - 1.0)
+    _, options = planner.SOLVERS["ipopt"]
+    monkeypatch.setitem(planner.SOLVERS, "ipopt", ("missing", options))
+
+    simulated, _, _ = await _plan(_priced(DEAR_FIRST, savings=100.0), TARGET - 1.0)
+
+    np.testing.assert_allclose(simulated, expected, atol=1e-3)
+
+
 async def test_without_osqp_ipopt_plans(monkeypatch):
     expected, _, _ = await _plan(_regulator(), TARGET - 1.0)
-    method, options = planner.SOLVERS["osqp"]
-    monkeypatch.setitem(
-        planner.SOLVERS, "osqp", (method, options | {"qpsol": "missing"})
-    )
+    for solver in ("quick_osqp", "osqp"):
+        method, options = planner.SOLVERS[solver]
+        monkeypatch.setitem(
+            planner.SOLVERS, solver, (method, options | {"qpsol": "missing"})
+        )
 
     simulated, _, _ = await _plan(_regulator(), TARGET - 1.0)
 
     np.testing.assert_allclose(simulated, expected, atol=1e-3)
+
+
+async def test_a_quick_osqp_that_gives_up_hands_the_comfort_plan_to_ipopt(
+    monkeypatch,
+):
+    expected, _, _ = await _plan(_regulator(), TARGET - 1.0)
+    method, options = planner.SOLVERS["quick_osqp"]
+    hopeless = options["qpsol_options"] | {
+        "osqp": options["qpsol_options"]["osqp"] | {"max_iter": 1}
+    }
+    monkeypatch.setitem(
+        planner.SOLVERS, "quick_osqp", (method, options | {"qpsol_options": hopeless})
+    )
+    regulator = _regulator()
+
+    simulated, _, _ = await _plan(regulator, TARGET - 1.0)
+
+    np.testing.assert_allclose(simulated, expected, atol=1e-3)
+    built = regulator._planners._built  # pylint: disable=protected-access
+    assert set(built) == {(False, "quick_osqp"), (False, "ipopt")}
+
+
+@pytest.mark.parametrize("indoor", [TARGET - 2.0, TARGET, TARGET + 1.0])
+async def test_priced_plans_at_full_savings_settle_well_within_the_budget(indoor):
+    prices = [0.3, 4.0, 0.1, 6.0] * 8
+    regulator = _priced(prices, savings=100.0, prediction_horizon=64)
+    budget = planner.SOLVERS["ipopt"][1]["ipopt"]["max_iter"]
+
+    await _plan(regulator, indoor)
+
+    built = regulator._planners._built  # pylint: disable=protected-access
+    assert (False, "osqp") not in built
+    assert (True, "osqp") not in built
+    stats = built[(True, "ipopt")][1].stats()
+    assert stats["success"]
+    assert stats["iter_count"] < budget / 2
 
 
 async def test_the_learning_square_wave_stays_small_with_more_authority():

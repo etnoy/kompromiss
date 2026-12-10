@@ -25,7 +25,7 @@ Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of histor
 
 ## How Kompromiss solves the plan
 
-Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. OSQP solves the program in a worker thread. If OSQP cannot solve it, Kompromiss uses IPOPT.
+Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. The program is solved in a worker thread. The plan for comfort alone gets a short try with OSQP, then IPOPT. The plan with prices goes to IPOPT. If IPOPT cannot solve a plan, Kompromiss gives OSQP more time.
 
 The default time step is 15 minutes. Kompromiss makes a new plan at each step. Refer to [When Kompromiss makes a plan](../usage/how-it-works.md#when-kompromiss-makes-a-plan).
 
