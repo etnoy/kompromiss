@@ -9,12 +9,16 @@ DEFAULT_MARGIN: Final = 0.2
 HIGHEST_MARGIN: Final = 0.5
 MARGIN_BAND_SHARE: Final = 0.5
 MEAN_SHARE: Final = 1.0
+HIGHEST_COST_WEIGHT: Final = 30.0
+HALF_SLIDER_FACTOR: Final = 4.5
 
 
 def cost_weight(savings: float) -> float:
     if savings <= 0:
         return 0.0
-    return 0.3 * 10 ** (2 * min(savings, 100.0) / 100)
+    return HIGHEST_COST_WEIGHT / HALF_SLIDER_FACTOR ** (
+        (100.0 - min(savings, 100.0)) / 50
+    )
 
 
 def price_weight(savings: float, confidence: float) -> float:

@@ -126,6 +126,7 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     settles_at = parameter("settles_at", 2)
     probe = parameter("probe", steps)
     margin = parameter("margin")
+    upper_margin = parameter("upper_margin")
     probe_weight = parameter("probe_weight")
     curve_slope = parameter("curve_slope")
     curve_intercept = parameter("curve_intercept")
@@ -161,7 +162,9 @@ def build_planner(  # pylint: disable=too-many-locals,too-many-statements
     inputs = ca.vertcat(supply.T, outdoor.T, ca.repmat(disturbance, 1, steps))
     opti.subject_to(states[:, 1:] == ad @ states[:, :steps] + bd @ inputs)
     opti.subject_to(room + too_cold >= settings.minimum + margin - LIFTED * unplanned)
-    opti.subject_to(room - too_warm <= settings.maximum + LIFTED * unplanned)
+    opti.subject_to(
+        room - too_warm <= settings.maximum - upper_margin + LIFTED * unplanned
+    )
 
     previous = ca.vertcat(previous_simulated, simulated[: steps - 1])
     move = simulated - previous

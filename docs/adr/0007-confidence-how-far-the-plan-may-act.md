@@ -22,7 +22,7 @@ The details, by the code they apply to:
 - `RECENT_HOURS`: The recent forecasts that cap confidence, and how many of them it takes.
 - `CAP_RISE_PER_HOUR`: Most the cap may rise per hour, as a share of full confidence. It falls at once. From none to full takes a day: as long as it takes the forecasts that set the cap low to leave the last day.
 - `FIT_CONFIDENCE_SHARE`: How much of the confidence a fit's own forecasts earn counts, by how confident the fit is (high, medium or low).
-- `MARGIN_MINIMUM_COUNT`: How many forecasts at the longest lead it takes before their error, rather than mpc.DEFAULT_MARGIN, sets the margin above the lowest allowed.
+- `MARGIN_MINIMUM_COUNT`: How many forecasts at the longest lead it takes before their error, rather than mpc.DEFAULT_MARGIN, sets the margin above the lowest allowed and below the highest allowed.
 - In `earned`: No margin to miss by: only perfect forecasts would do.
 - `__init__` › `_started`: When the fit timers started, which sets when the next fit runs.
 - `__init__` › `_cap`: The last day's cap and when it was set, so it rises slowly.

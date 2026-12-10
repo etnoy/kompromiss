@@ -353,6 +353,18 @@ async def test_negative_prices_count_as_free():
     np.testing.assert_allclose(paid, free, atol=1e-3)
 
 
+def test_the_savings_slider_weighs_prices_in_even_ratios():
+    assert cost_weight(0.0) == 0.0
+    assert cost_weight(-5.0) == 0.0
+    assert cost_weight(25.0) == pytest.approx(30.0 / 4.5**1.5)
+    assert cost_weight(50.0) == pytest.approx(30.0 / 4.5)
+    assert cost_weight(100.0) == pytest.approx(30.0)
+    assert cost_weight(150.0) == pytest.approx(30.0)
+    for savings in (25.0, 50.0, 75.0):
+        step = cost_weight(savings + 25.0) / cost_weight(savings)
+        assert step == pytest.approx(4.5**0.5)
+
+
 def test_prices_weigh_as_far_as_the_plan_is_confident():
     assert price_weight(50.0, 0.0) == 0.0
     assert price_weight(50.0, 0.5) == pytest.approx(0.5 * cost_weight(50.0))
@@ -430,6 +442,34 @@ async def test_prices_push_the_forecast_no_lower_than_the_margin_above_the_minim
     assert bare.min() == pytest.approx(lowest, abs=0.02)
     assert indoor.min() >= lowest + 0.3 - 0.02
     assert indoor.min() < lowest + 0.3 + 0.05
+
+
+async def test_prices_push_the_forecast_no_higher_than_the_margin_below_the_maximum():
+    prices = [0.5] * 8 + [3.0] * 24
+    highest = 21.3
+    without = _priced(prices, savings=100.0, maximum_indoor_temperature=highest)
+    without.set_margin(0.0)
+    _, bare, _ = await _plan(without, TARGET)
+
+    regulator = _priced(prices, savings=100.0, maximum_indoor_temperature=highest)
+    regulator.set_margin(0.1)
+    _, indoor, _ = await _plan(regulator, TARGET)
+
+    assert bare.max() == pytest.approx(highest, abs=0.02)
+    assert indoor.max() <= highest - 0.1 + 0.02
+    assert indoor.max() > highest - 0.1 - 0.05
+
+
+def test_the_upper_margin_is_capped_by_the_band_above_the_target():
+    regulator = _regulator(maximum_indoor_temperature=22.0)
+    assert regulator.upper_margin == mpc.DEFAULT_MARGIN
+
+    regulator.set_margin(5.0)
+    assert regulator.upper_margin == mpc.HIGHEST_MARGIN
+    regulator.update_parameters_from_options({"maximum_indoor_temperature": 21.2})
+    assert regulator.upper_margin == pytest.approx(0.2 * mpc.MARGIN_BAND_SHARE)
+    regulator.update_parameters_from_options({"maximum_indoor_temperature": 20.5})
+    assert regulator.upper_margin == 0.0
 
 
 def test_the_margin_starts_small_and_is_capped():
