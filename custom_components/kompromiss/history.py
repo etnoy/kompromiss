@@ -21,6 +21,8 @@ PLAN_RETENTION: Final = 7 * 24 * 3600
 LEADS: Final = (1, 3, 6)
 LONGEST_LEAD: Final = max(LEADS) * 3600
 SAVE_DELAY: Final = 300
+SPEND_HOURS: Final = 24
+JOULES_PER_KWH: Final = 3_600_000
 STORAGE_VERSION: Final = 1
 _MEANS: Final = (
     "indoor",
@@ -269,6 +271,20 @@ class PlanHistory:
             start += BUCKET
         return rows
 
+    def metered(
+        self, now: float, hours: float = SPEND_HOURS
+    ) -> list[tuple[float, float]]:
+        self._hold(_POWER, now)
+        current = _bucket(now)
+        quarters = []
+        for start in range(current - round(hours * 3600), current, BUCKET):
+            bucket = self._buckets.get(start, {})
+            price = _mean(bucket.get("price"))
+            power = bucket.get(_POWER)
+            if price is not None and power and power[1]:
+                quarters.append((price, power[0] / JOULES_PER_KWH))
+        return quarters
+
     def columns(self, now: float) -> dict[str, Any]:
         rows = self.rows(now, RETENTION / 3600)
         names = (*_MEANS, *_HELD)
@@ -283,6 +299,28 @@ class PlanHistory:
                 for name in names
             },
         }
+
+
+def measured_savings(quarters: list[tuple[float, float]]) -> dict[str, Any] | None:
+    energy = sum(used for _, used in quarters)
+    if not quarters or energy <= 0:
+        return None
+    cost = sum(price * used for price, used in quarters)
+    average = sum(price for price, _ in quarters) / len(quarters)
+    flat = average * energy
+    return {
+        "hours": len(quarters) * BUCKET / 3600,
+        "energy": energy,
+        "cost": cost,
+        "average_price": average,
+        "flat_cost": flat,
+        "saved": flat - cost,
+        "share": (flat - cost) / flat if flat > 0 else None,
+        "quarters": [
+            {"price": round(price, 4), "energy": round(used, 4)}
+            for price, used in quarters
+        ],
+    }
 
 
 def accuracy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

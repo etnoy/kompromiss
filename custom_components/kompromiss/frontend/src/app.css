@@ -884,6 +884,189 @@ nav button[aria-current="page"]:not(:disabled):hover,
   }
 }
 
+.kmp-spend {
+  --kmp-spend: var(--kmp-ink-muted);
+
+  max-width: 44rem;
+  margin: 2rem 0;
+}
+
+.kmp-spend:has([data-direction="less"]) {
+  --kmp-spend: var(--kmp-cheap);
+}
+
+.kmp-spend:has([data-direction="more"]) {
+  --kmp-spend: var(--kmp-dear);
+}
+
+.kmp-spend h3 {
+  margin: 0 0 0.75rem;
+  color: var(--text-color-kumo-strong);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.kmp-spend-headline {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--text-color-kumo-strong);
+  font-size: 1.25rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.kmp-spend-headline .kmp-value.mark {
+  text-decoration-color: var(--kmp-spend);
+}
+
+.kmp-spend-detail {
+  max-width: 38rem;
+  margin: 0.5rem 0 0;
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.kmp-spend-plot {
+  --kmp-spend-label: 1.375rem;
+  --kmp-spend-axis: 1.5rem;
+
+  position: relative;
+  margin: 1.25rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-spend-plot::before,
+.kmp-spend-plot::after {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--kmp-spend-axis);
+  content: "";
+  pointer-events: none;
+}
+
+.kmp-spend-plot::before {
+  top: 0.25rem;
+  left: var(--average);
+  margin-left: -1px;
+  border-left: 2px dotted var(--kmp-ink-muted);
+}
+
+.kmp-spend-plot::after {
+  top: calc(var(--kmp-spend-label) + 0.25rem);
+  left: var(--paid);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-color-kumo-strong);
+}
+
+.kmp-spend-label {
+  position: relative;
+  height: var(--kmp-spend-label);
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: var(--kmp-spend-label);
+  white-space: nowrap;
+}
+
+.kmp-spend-label[data-line="average"] {
+  --at: var(--average);
+
+  color: var(--text-color-kumo-subtle);
+}
+
+.kmp-spend-label[data-line="paid"] {
+  --at: var(--paid);
+
+  color: var(--text-color-kumo-strong);
+  font-weight: 600;
+}
+
+.kmp-spend-label span {
+  position: absolute;
+  top: 0;
+}
+
+.kmp-spend-label [data-side="right"] {
+  left: var(--at);
+  padding-left: 0.375rem;
+}
+
+.kmp-spend-label [data-side="left"] {
+  right: calc(100% - var(--at));
+  padding-right: 0.375rem;
+}
+
+.kmp-spend-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 5rem;
+  border-bottom: 1px solid var(--kmp-axis);
+}
+
+.kmp-spend-gap {
+  position: absolute;
+  top: 0;
+  right: calc(100% - max(var(--paid), var(--average)));
+  bottom: 0;
+  left: min(var(--paid), var(--average));
+  background: color-mix(in srgb, var(--kmp-spend) 16%, transparent);
+}
+
+.kmp-spend-bar {
+  position: relative;
+  flex: 1;
+  height: calc(var(--height) * 100%);
+  border-radius: 2px 2px 0 0;
+  transition: height 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.kmp-spend-bar[data-price="cheap"] {
+  background: color-mix(in srgb, var(--kmp-cheap) 80%, transparent);
+}
+
+.kmp-spend-bar[data-price="dear"] {
+  background: color-mix(in srgb, var(--kmp-dear) 80%, transparent);
+}
+
+.kmp-spend-axis {
+  display: flex;
+  justify-content: space-between;
+  height: var(--kmp-spend-axis);
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.75rem;
+  line-height: var(--kmp-spend-axis);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kmp-spend-bar {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kmp-spend-bar,
+  .kmp-spend-plot::after {
+    forced-color-adjust: none;
+  }
+
+  .kmp-spend-bar[data-price="cheap"],
+  .kmp-spend-plot::after {
+    background: CanvasText;
+  }
+
+  .kmp-spend-bar[data-price="dear"] {
+    background: Highlight;
+  }
+
+  .kmp-spend-gap {
+    background: transparent;
+  }
+}
+
 .kmp-vote {
   max-width: 44rem;
   margin: 2rem 0;

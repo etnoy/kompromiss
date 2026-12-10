@@ -4,6 +4,7 @@
   import ForecastTable from "./ForecastTable.svelte";
   import IndoorVote from "./IndoorVote.svelte";
   import LearnedModel from "./LearnedModel.svelte";
+  import MeasuredSavings from "./MeasuredSavings.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
@@ -423,26 +424,6 @@
 
   const tank = $derived(snapshot.tank ?? null);
 
-  const savingsText = $derived.by(() => {
-    const share = snapshot.savings;
-
-    if (share === null || share === undefined) {
-      return null;
-    }
-
-    const percent = `${formatNumber(share * 100, locale, 0)}\u{A0}%`;
-    const amount = snapshot.savings_amount;
-    const currency = snapshot.price.source?.currency;
-
-    return amount === null || amount === undefined || !currency
-      ? percent
-      : t("fact_savings_amount", {
-          percent,
-          amount: formatNumber(amount, locale, 2),
-          currency,
-        });
-  });
-
   const values = $derived<Record<string, { text: string; mark: string }>>({
     "{offset}": {
       text: formatTemperature(Math.abs(now.offset ?? 0), locale),
@@ -531,12 +512,6 @@
       <div>
         <dt title={t("fact_learning_help")}>{t("fact_learning")}</dt>
         <dd>{learningFact}</dd>
-      </div>
-    {/if}
-    {#if savingsText}
-      <div>
-        <dt title={t("fact_savings_help")}>{t("fact_savings")}</dt>
-        <dd>{savingsText}</dd>
       </div>
     {/if}
     {#if snapshot.energy !== null && snapshot.energy !== undefined}
@@ -657,6 +632,15 @@
       {/if}
     {/snippet}
   </ForecastChart>
+
+  {#if snapshot.measured_savings}
+    <MeasuredSavings
+      spend={snapshot.measured_savings}
+      currency={snapshot.price.source?.currency ?? null}
+      {t}
+      {locale}
+    />
+  {/if}
 
   {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
     <IndoorVote

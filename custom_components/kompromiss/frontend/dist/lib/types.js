@@ -185,6 +185,18 @@ export const IndoorSensor = Schema.Struct({
   // heat. Older backends leave it out.
   too_cold: Schema.optional(Schema.Boolean),
 });
+export const MeasuredSavings = Schema.Struct({
+  hours: Schema.Number,
+  energy: Schema.Number,
+  cost: Schema.Number,
+  average_price: Schema.Number,
+  flat_cost: Schema.Number,
+  saved: Schema.Number,
+  share: NullableNumber,
+  quarters: Schema.Array(
+    Schema.Struct({ price: Schema.Number, energy: Schema.Number }),
+  ),
+});
 export const Snapshot = Schema.Struct({
   panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
@@ -210,8 +222,7 @@ export const Snapshot = Schema.Struct({
   supply: Supply,
   reported: Reported,
   learning: Learning,
-  savings: Schema.optional(NullableNumber),
-  savings_amount: Schema.optional(NullableNumber),
+  measured_savings: Schema.optional(Schema.NullOr(MeasuredSavings)),
   energy: Schema.optional(NullableNumber),
   power: Schema.optional(
     Schema.Struct({

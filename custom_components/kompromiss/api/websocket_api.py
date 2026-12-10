@@ -27,7 +27,7 @@ from ..const import (
     WEATHER_ENTITY,
 )
 from ..controller import TemperatureController
-from ..history import LEADS, RETENTION, accuracy
+from ..history import LEADS, RETENTION, accuracy, measured_savings
 from ..models import ControllerState, PriceSource
 from ..repositories import EntityRepository, WeatherRepository
 from ..services.indoor import entity_ids
@@ -140,8 +140,7 @@ def snapshot(
             "heat": _first(state.projected_heat),
         },
         "plan": _plan(state),
-        "savings": state.plan_savings,
-        "savings_amount": state.plan_savings_amount,
+        "measured_savings": measured_savings(controller.history.metered(time.time())),
         "energy": state.plan_energy,
         "power": {
             "entity_ids": list(controller.planning.power_entity_ids),

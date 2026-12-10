@@ -306,9 +306,6 @@ var en_default = {
   panel_outdoor_sent: "Outdoor forecast and sent temperature",
   panel_outdoor_and_sent: "Outdoor and sent temperature",
   accuracy_no_change: "Assuming no change missed by {still}.",
-  fact_savings: "Expected saving",
-  fact_savings_help:
-    "Electricity cost saved against a plan that only holds the target.",
   learning_probing:
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
@@ -387,7 +384,6 @@ var en_default = {
   fact_power: "Heat pump uses",
   fact_tank: "Hot water tank",
   fact_tank_heating: "{temperature}, heating",
-  fact_savings_amount: "{percent}, {amount} {currency}",
   fact_energy: "Planned electricity",
   fact_energy_help:
     "Electricity the heat pump is expected to use over the plan, from its power sensors.",
@@ -401,6 +397,20 @@ var en_default = {
     "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat; {base} W runs whatever the heat.",
   learned_electricity_measured:
     "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat.",
+  spend_title: "The last 24 hours",
+  spend_less:
+    "Heating cost {share} less than at the average electricity price.",
+  spend_more:
+    "Heating cost {share} more than at the average electricity price.",
+  spend_same: "Heating cost the same as at the average electricity price.",
+  spend_detail:
+    "The heat pump used {energy} for {cost}, {paid} on average. At the average price, {average}, it would have cost {flat}.",
+  spend_partial:
+    "Counts the {hours} hours that have both a power reading and a price.",
+  spend_paid: "Paid {price}",
+  spend_average: "Average {price}",
+  spend_plot: "Energy used at each price",
+  spend_unit: "{currency}/kWh",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -716,9 +726,6 @@ var sv_default = {
   panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
   panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
   accuracy_no_change: "Att anta att inget \xE4ndras missade med {still}.",
-  fact_savings: "F\xF6rv\xE4ntad besparing",
-  fact_savings_help:
-    "Elkostnad som sparas j\xE4mf\xF6rt med en plan som bara h\xE5ller m\xE5let.",
   learning_probing:
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",
@@ -797,7 +804,6 @@ var sv_default = {
   fact_power: "V\xE4rmepumpen drar",
   fact_tank: "Varmvattenberedare",
   fact_tank_heating: "{temperature}, v\xE4rms",
-  fact_savings_amount: "{percent}, {amount} {currency}",
   fact_energy: "Planerad el",
   fact_energy_help:
     "El som v\xE4rmepumpen v\xE4ntas anv\xE4nda under planen, enligt effektgivarna.",
@@ -811,6 +817,18 @@ var sv_default = {
     "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme; {base} W g\xE5r oavsett v\xE4rme.",
   learned_electricity_measured:
     "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme, varje grad kallare ute {outdoor} % mer; {base} W g\xE5r oavsett v\xE4rme.",
+  spend_title: "De senaste 24 timmarna",
+  spend_less: "V\xE4rmen kostade {share} mindre \xE4n till elens medelpris.",
+  spend_more: "V\xE4rmen kostade {share} mer \xE4n till elens medelpris.",
+  spend_same: "V\xE4rmen kostade lika mycket som till elens medelpris.",
+  spend_detail:
+    "V\xE4rmepumpen anv\xE4nde {energy} f\xF6r {cost}, i snitt {paid}. Till medelpriset, {average}, hade det kostat {flat}.",
+  spend_partial:
+    "R\xE4knar de {hours} timmar som har b\xE5de en effektm\xE4tning och ett pris.",
+  spend_paid: "Betalt {price}",
+  spend_average: "Medel {price}",
+  spend_plot: "Energi anv\xE4nd vid varje pris",
+  spend_unit: "{currency}/kWh",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

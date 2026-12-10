@@ -258,8 +258,6 @@
   "panel_outdoor_sent": "Outdoor forecast and sent temperature",
   "panel_outdoor_and_sent": "Outdoor and sent temperature",
   "accuracy_no_change": "Assuming no change missed by {still}.",
-  "fact_savings": "Expected saving",
-  "fact_savings_help": "Electricity cost saved against a plan that only holds the target.",
   "learning_probing": "Learning: nudging the heat up and down to see how the house responds.",
   "savings": "Comfort or savings",
   "savings_help": "Towards savings, the house swings around the target within the allowed range to heat when electricity is cheap, as far as Kompromiss is confident in its plan. The average stays at the target.",
@@ -318,7 +316,6 @@
   "fact_power": "Heat pump uses",
   "fact_tank": "Hot water tank",
   "fact_tank_heating": "{temperature}, heating",
-  "fact_savings_amount": "{percent}, {amount} {currency}",
   "fact_energy": "Planned electricity",
   "fact_energy_help": "Electricity the heat pump is expected to use over the plan, from its power sensors.",
   "panel_power": "Heat pump power",
@@ -327,5 +324,15 @@
   "series_tank": "Hot water tank",
   "learned_electricity_waiting": "Power measured for {count} of the 96 quarter hours needed to learn how much electricity the heat pump uses.",
   "learned_electricity_scaled": "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat; {base} W runs whatever the heat.",
-  "learned_electricity_measured": "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat."
+  "learned_electricity_measured": "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat.",
+  "spend_title": "The last 24 hours",
+  "spend_less": "Heating cost {share} less than at the average electricity price.",
+  "spend_more": "Heating cost {share} more than at the average electricity price.",
+  "spend_same": "Heating cost the same as at the average electricity price.",
+  "spend_detail": "The heat pump used {energy} for {cost}, {paid} on average. At the average price, {average}, it would have cost {flat}.",
+  "spend_partial": "Counts the {hours} hours that have both a power reading and a price.",
+  "spend_paid": "Paid {price}",
+  "spend_average": "Average {price}",
+  "spend_plot": "Energy used at each price",
+  "spend_unit": "{currency}/kWh"
 }
