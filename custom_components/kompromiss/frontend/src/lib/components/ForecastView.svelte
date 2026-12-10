@@ -3,6 +3,7 @@
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
   import IndoorVote from "./IndoorVote.svelte";
+  import LearnedModel from "./LearnedModel.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
@@ -593,6 +594,14 @@
       {locale}
     />
   {/if}
+
+  <LearnedModel
+    learning={snapshot.learning}
+    waterInput={snapshot.supply.input ?? null}
+    {t}
+    {locale}
+    {hour12}
+  />
 
   <ForecastTable
     plan={snapshot.plan}

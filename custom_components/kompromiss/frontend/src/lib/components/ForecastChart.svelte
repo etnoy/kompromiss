@@ -288,7 +288,7 @@
     return scale([0, 100, ...definedValues(heat)], 10, SHORT);
   });
 
-  const priceScale = $derived(scale(definedValues(price), 0.1, SHORT));
+  const priceScale = $derived(scale([0, ...definedValues(price)], 0.1, SHORT));
 
   const averagePrice = $derived(timeWeightedMean(price));
 

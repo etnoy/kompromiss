@@ -15,8 +15,12 @@ The details, by the code they apply to:
 
 ### `custom_components/kompromiss/frontend/src/lib/components/LearnedModel.svelte`
 
-- Module: What Kompromiss has learned about the house, in words, what confidence still waits for, and a button to start over. Clearing asks first, then acts at once and is not part of the settings form's unsaved changes.
+- Module: What Kompromiss has learned about the house, in words, and what confidence still waits for. It sits on the forecast page, below the indoor sensors, since it changes with every fit and is read, not set.
 - `percent` › `detail`: The sentence under an unfinished step: where it stands and, where time alone settles it, how long is left.
+
+### `custom_components/kompromiss/frontend/src/lib/components/ForgetLearned.svelte`
+
+- Module: The button that forgets what was learned, under Settings, House model. Clearing asks first, then acts at once and is not part of the settings form's unsaved changes.
 - `confirmed` › `backdrop`: A click on the backdrop lands on the dialog itself and cancels.
 - In `clear`: Native, so it opens above Home Assistant and keeps the panel's styles. Cancel comes first and takes the focus.
 

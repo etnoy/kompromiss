@@ -19,7 +19,6 @@ var en_default = {
   hero_same: "Heating as usual.",
   hero_indoor: "Indoors {indoor}, target {target}.",
   vote_title: "Indoor sensors",
-  vote_middle: "Planning from the middle reading, {value}.",
   vote_minimum: "Lowest allowed",
   vote_maximum: "Highest allowed",
   vote_below: "Below the lowest allowed",
@@ -349,7 +348,7 @@ var en_default = {
   fact_outdoor: "Outdoors",
   fact_learning: "Learning",
   fact_learning_help:
-    "What Kompromiss still needs before it is fully confident in its plan. Details under Settings, House model.",
+    "What Kompromiss still needs before it is fully confident in its plan. Details under the forecast.",
   learning_short_history: "{left} h of history left",
   learning_short_variation: "Varying the heat",
   learning_short_fit: "Fitting at {time}",
@@ -400,7 +399,6 @@ var sv_default = {
   hero_same: "V\xE4rmer som vanligt.",
   hero_indoor: "Inne {indoor}, m\xE5l {target}.",
   vote_title: "Innegivare",
-  vote_middle: "Planerar efter mittv\xE4rdet, {value}.",
   vote_minimum: "L\xE4gsta till\xE5tna",
   vote_maximum: "H\xF6gsta till\xE5tna",
   vote_below: "Under l\xE4gsta till\xE5tna",
@@ -734,7 +732,7 @@ var sv_default = {
   fact_outdoor: "Ute",
   fact_learning: "Inl\xE4rning",
   fact_learning_help:
-    "Vad Kompromiss beh\xF6ver innan den litar fullt p\xE5 sin plan. Detaljer under Inst\xE4llningar, Husmodell.",
+    "Vad Kompromiss beh\xF6ver innan den \xE4r helt s\xE4ker p\xE5 sin plan. Detaljer under prognosen.",
   learning_short_history: "{left} h historik kvar",
   learning_short_variation: "Varierar v\xE4rmen",
   learning_short_fit: "Anpassar {time}",
