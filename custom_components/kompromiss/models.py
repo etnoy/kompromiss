@@ -104,6 +104,7 @@ class ControllerState:
         self.projected_supply_temperature: list[dict[str, Any]] | None = None
         self.supply_status: str | None = None
         self.delivered_supply: float | None = None
+        self.delivered_setpoint: float | None = None
         self.supply_trusted: bool = True
         self.hot_water: float | None = None
         self.learning: dict[str, Any] | None = None

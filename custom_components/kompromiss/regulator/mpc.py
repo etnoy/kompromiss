@@ -517,16 +517,21 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         indoor = float(state.indoor_temperature)
         outdoor = float(state.actual_outdoor_temperature)
         supply = (
-            state.delivered_supply
-            if state.delivered_supply is not None
+            state.delivered_setpoint
+            if state.delivered_setpoint is not None
             else float(self.curve(self._told_since()))
+        )
+        delivered = (
+            state.delivered_setpoint
+            if state.delivered_setpoint is not None
+            else state.delivered_supply
         )
         gap = None if self._filtered_at is None else now - self._filtered_at
         if not self._filter.started or gap is None or gap > 3 * 3600 or gap < 0:
             self._filter.start(model, indoor, supply, outdoor)
         else:
-            if state.delivered_supply is not None and state.supply_trusted:
-                self._correct_curve(gap / 3600, float(state.delivered_supply))
+            if delivered is not None and state.supply_trusted:
+                self._correct_curve(gap / 3600, float(delivered))
             hot_water = 0.0 if state.hot_water is None else float(state.hot_water)
             if state.hot_water is not None:
                 self.hot_water.learn(gap / 3600, hot_water)

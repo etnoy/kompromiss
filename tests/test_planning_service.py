@@ -303,6 +303,29 @@ async def test_the_supply_water_between_plans_reaches_the_regulator():
     assert service.state.supply_trusted
 
 
+async def test_the_heat_pump_setpoint_between_plans_reaches_the_regulator():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)
+    entities.values["sensor.setpoint"] = 38.0
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.HEATING_SETPOINT_SENSOR: "sensor.setpoint",
+        },
+    )
+    await service.async_plan()
+    for minute in range(15):
+        clock.now += 60.0
+        entities.values["sensor.supply"] = 30.0 if minute % 3 else 44.0
+        service.update_supply()
+
+    await service.async_plan()
+
+    assert service.state.delivered_setpoint == pytest.approx(38.0)
+
+
 async def test_hot_water_is_not_taken_for_space_heating():
     clock = Clock()
     entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=36.0)

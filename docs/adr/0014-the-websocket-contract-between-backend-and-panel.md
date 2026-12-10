@@ -97,7 +97,7 @@ The details, by the code they apply to:
 - `next_plan_at`: When the next plan is due if no sensor changes first.
 - `sensors`: Null and empty until the sensors are chosen in the panel. The plan follows the median of the indoor sensors.
 - `indoor_sensors`: Each indoor sensor's reading at the last plan.
-- `measured_savings`: What the heat pump's electricity cost over the complete quarter hours of the last 24 hours that have both a power reading and a price, against the mean of those prices times the same energy. `saved` is in the price's currency, `share` is `saved` over that flat cost, and `quarters` holds each quarter's price and kWh. Null without power sensors, without followed prices or with no energy used.
+- `measured_savings`: What the heat pump's electricity cost over the complete quarter hours of the last 7 days that have both a power reading and a price, against the mean of those prices times the same energy. `saved` is in the price's currency, `share` is `saved` over that flat cost, and `quarters` holds each quarter's price and kWh. Null without power sensors, without followed prices or with no energy used.
 - `source`: The chosen source; null until the user chooses one, or when it is gone.
 - `followed`: Whether the last plan followed the prices: false when they were missing, null before the first plan.
 - `weather`: The weather entity whose hourly forecast the plan follows.

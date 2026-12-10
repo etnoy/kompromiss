@@ -887,7 +887,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
 .kmp-spend {
   --kmp-spend: var(--kmp-ink-muted);
 
-  max-width: 44rem;
   margin: 2rem 0;
 }
 
@@ -927,12 +926,20 @@ nav button[aria-current="page"]:not(:disabled):hover,
   line-height: 1.5;
 }
 
+.kmp-spend-scroll {
+  margin: 1.25rem 0 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
 .kmp-spend-plot {
   --kmp-spend-label: 1.375rem;
-  --kmp-spend-axis: 1.5rem;
+  --kmp-spend-axis: 2.75rem;
 
   position: relative;
-  margin: 1.25rem 0 0;
+  min-width: 36rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1003,8 +1010,17 @@ nav button[aria-current="page"]:not(:disabled):hover,
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 5rem;
+  height: 8rem;
   border-bottom: 1px solid var(--kmp-axis);
+  border-radius: 2px;
+  outline: none;
+  cursor: crosshair;
+}
+
+.kmp-spend-bars:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--color-kumo-canvas),
+    0 0 0 4px var(--kmp-spend);
 }
 
 .kmp-spend-gap {
@@ -1016,12 +1032,22 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: color-mix(in srgb, var(--kmp-spend) 16%, transparent);
 }
 
+.kmp-spend-grid {
+  position: absolute;
+  top: 0;
+  bottom: -0.3125rem;
+  border-left: 1px solid var(--kmp-grid);
+  pointer-events: none;
+}
+
 .kmp-spend-bar {
   position: relative;
   flex: 1;
   height: calc(var(--height) * 100%);
   border-radius: 2px 2px 0 0;
-  transition: height 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    height 400ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 120ms ease-out;
 }
 
 .kmp-spend-bar[data-price="cheap"] {
@@ -1032,13 +1058,50 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: color-mix(in srgb, var(--kmp-dear) 80%, transparent);
 }
 
+.kmp-spend-bars[data-active] .kmp-spend-bar:not([data-active]) {
+  opacity: 0.55;
+}
+
+.kmp-spend-bar[data-active]::before {
+  position: absolute;
+  inset: -0.5rem 0 0;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--text-color-kumo-strong) 8%, transparent);
+  content: "";
+}
+
+.kmp-spend-tip {
+  top: 0.5rem;
+  white-space: nowrap;
+}
+
 .kmp-spend-axis {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
   height: var(--kmp-spend-axis);
   color: var(--text-color-kumo-subtle);
   font-size: 0.75rem;
-  line-height: var(--kmp-spend-axis);
+}
+
+.kmp-spend-ticks span {
+  position: absolute;
+  top: 0.375rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.kmp-spend-ticks [data-edge="start"] {
+  transform: none;
+}
+
+.kmp-spend-ticks [data-edge="end"] {
+  transform: translateX(-100%);
+}
+
+.kmp-spend-unit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: var(--text-color-kumo-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {

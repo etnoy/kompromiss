@@ -14754,19 +14754,19 @@ var en_default = {
     "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat; {base} W runs whatever the heat.",
   learned_electricity_measured:
     "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat.",
-  spend_title: "The last 24 hours",
+  spend_title: "Price histogram for the past 7 days",
   spend_less:
     "Heating cost {share} less than at the average electricity price.",
   spend_more:
     "Heating cost {share} more than at the average electricity price.",
   spend_same: "Heating cost the same as at the average electricity price.",
-  spend_detail:
-    "The heat pump used {energy} for {cost}, {paid} on average. At the average price, {average}, it would have cost {flat}.",
   spend_partial:
-    "Counts the {hours} hours that have both a power reading and a price.",
+    "Only {hours} hours have both a power reading and a price so far.",
   spend_paid: "Paid {price}",
   spend_average: "Average {price}",
   spend_plot: "Energy used at each price",
+  spend_tip_energy: "used, {share} % of the heating",
+  spend_tip_hours: "at this price",
   spend_unit: "{currency}/kWh",
 };
 
@@ -15172,17 +15172,17 @@ var sv_default = {
     "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme; {base} W g\xE5r oavsett v\xE4rme.",
   learned_electricity_measured:
     "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme, varje grad kallare ute {outdoor} % mer; {base} W g\xE5r oavsett v\xE4rme.",
-  spend_title: "De senaste 24 timmarna",
+  spend_title: "Prishistogram f\xF6r de senaste 7 dagarna",
   spend_less: "V\xE4rmen kostade {share} mindre \xE4n till elens medelpris.",
   spend_more: "V\xE4rmen kostade {share} mer \xE4n till elens medelpris.",
   spend_same: "V\xE4rmen kostade lika mycket som till elens medelpris.",
-  spend_detail:
-    "V\xE4rmepumpen anv\xE4nde {energy} f\xF6r {cost}, i snitt {paid}. Till medelpriset, {average}, hade det kostat {flat}.",
   spend_partial:
-    "R\xE4knar de {hours} timmar som har b\xE5de en effektm\xE4tning och ett pris.",
+    "Bara {hours} timmar har b\xE5de en effektm\xE4tning och ett pris \xE4n s\xE5 l\xE4nge.",
   spend_paid: "Betalt {price}",
   spend_average: "Medel {price}",
   spend_plot: "Energi anv\xE4nd vid varje pris",
+  spend_tip_energy: "anv\xE4nt, {share} % av uppv\xE4rmningen",
+  spend_tip_hours: "till det h\xE4r priset",
   spend_unit: "{currency}/kWh",
 };
 
