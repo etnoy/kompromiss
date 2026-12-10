@@ -714,15 +714,14 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             )
 
         sent = np.where(sends_real, real, comfort)
+        emitter = float(comfort_states[EMITTER, 0])
+        idles_at = curve.told_for(emitter - IDLE_TOLERANCE)
         if (
             not sends_real[0]
-            and len(sent) > 1
-            and curve(float(sent[0])) <= comfort_states[EMITTER, 0] + IDLE_TOLERANCE
+            and idles_at is not None
+            and curve(float(sent[0])) <= emitter + IDLE_TOLERANCE
         ):
-            sent[0] = max(
-                float(sent[0]),
-                min(float(highest[0]), float(sent[1]) + self.ramp_limit),
-            )
+            sent[0] = max(float(sent[0]), min(float(highest[0]), idles_at))
         result |= {
             "sends_real": sends_real,
             "sent": sent,

@@ -179,6 +179,41 @@ async def test_closed_loop_settles_at_target():
     assert max(rooms) < TARGET + 0.7
 
 
+async def test_a_floor_fitted_too_fast_does_not_let_the_sun_ratchet_the_room_down():
+    floor = prior("floor")
+    fitted = HouseParameters(
+        water=0.9, emitter_room=0.105, room_emitter=0.17, room_outdoor=0.052
+    )
+    pump = HeatPump(slope=-0.355, intercept=28.4)
+    settled = HouseModel(floor).steady_state(pump.setpoint(0.0), 0.0, 0.0)
+    extra = (TARGET - 0.2 - settled[0]) / HouseModel(floor).disturbance_gain()
+    house = SimulatedHouse(floor, pump=pump, outdoor_swing=0.0, extra=extra, sun=0.3)
+    house.settle(0.0, 240)
+    clock = [0.0]
+    regulator = _regulator(
+        clock=lambda: clock[0],
+        prediction_horizon=64,
+        heat_curve_slope=pump.slope,
+        heat_curve_intercept=pump.intercept,
+    )
+    regulator.restore_learned(
+        {"version": 3, "heating": "floor", "parameters": fitted.as_dict()}
+    )
+    rooms = []
+    for _ in range(192):
+        state = regulator.get_state()
+        state.delivered_supply = house.measured_supply()
+        state.supply_trusted = True
+        simulated, _, _ = await _plan(regulator, house.reading(), house.outdoor())
+        regulator.set_told((clock[0], float(simulated[0])))
+        for _minute in range(15):
+            house.step(float(simulated[0]))
+        clock[0] += 900.0
+        rooms.append(house.room)
+
+    assert min(rooms) > 20.4
+
+
 async def test_hot_water_of_late_is_made_up_for():
     plain = _regulator()
     simulated_plain, _, _ = await _plan(plain, TARGET)
@@ -679,7 +714,9 @@ async def test_below_the_highest_simulated_temperature_the_plan_is_unchanged(ind
     if indoor < TARGET:
         assert simulated[0] < 18.5
     if indoor > TARGET:
-        assert simulated[0] == pytest.approx(19.0)
+        emitter = regulator.learning()["filter"]["emitter"]
+        idle = regulator.curve.told_for(emitter - mpc.IDLE_TOLERANCE)
+        assert simulated[0] == pytest.approx(min(idle, 19.0))
 
 
 async def test_a_warm_afternoon_sends_the_real_temperature_only_while_warm():
