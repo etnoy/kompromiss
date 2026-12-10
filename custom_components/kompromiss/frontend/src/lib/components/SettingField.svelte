@@ -227,6 +227,21 @@
       <small id="{id}-error" class="error">{error}</small>
     {/if}
   </div>
+{:else if definition.kind === "switch" && hass}
+  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
+    <EntityPicker
+      {id}
+      {hass}
+      value={String(value)}
+      {label}
+      helper={help}
+      domains={["switch", "input_boolean"]}
+      onchange={(entity) => onchange(entity)}
+    />
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+  </div>
 {:else if definition.kind === "weather" && hass}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <EntityPicker
@@ -319,7 +334,9 @@
       <input
         {id}
         type="text"
-        inputmode={["text", "output", "weather"].includes(definition.kind)
+        inputmode={["text", "output", "switch", "weather"].includes(
+          definition.kind,
+        )
           ? "text"
           : "decimal"}
         autocomplete="off"

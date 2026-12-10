@@ -10,6 +10,7 @@ export const SettingKind = Schema.Literals([
   "power_sensors",
   "price_source",
   "output",
+  "switch",
   "weather",
   "slider",
 ]);

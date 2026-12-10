@@ -10,6 +10,7 @@ export const SettingKind = Schema.Literals([
   "power_sensors",
   "price_source",
   "output",
+  "switch",
   "weather",
   "slider",
 ]);
@@ -445,6 +446,7 @@ export interface Connection {
 
 export interface HomeAssistant {
   connection: Connection;
+  entities?: Readonly<Record<string, { device_id?: string | null }>>;
   language?: string;
   locale?: { language?: string; time_format?: string };
   themes?: { darkMode?: boolean };

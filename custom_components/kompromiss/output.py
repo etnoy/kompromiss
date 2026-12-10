@@ -38,6 +38,9 @@ class HeatPumpOutput:
         self._entity_id: str | None = None
         self._unsub = None
         self._unsub_repeat = None
+        self._switch_id: str | None = None
+        self._active = True
+        self._switched: bool | None = None
         self._wanted: float | None = None
         self.source: OutputSource | None = None
         self.sent: float | None = None
@@ -48,12 +51,23 @@ class HeatPumpOutput:
     def entity_id(self) -> str | None:
         return self._entity_id
 
+    @property
+    def switch_id(self) -> str | None:
+        return self._switch_id
+
     def set_entity(self, entity_id: str | None) -> None:
         if entity_id == self._entity_id:
             return
         self.stop()
         self._entity_id = entity_id
         self.forget()
+
+    def set_switch(self, entity_id: str | None) -> None:
+        if entity_id == self._switch_id:
+            return
+        self.stop()
+        self._switch_id = entity_id
+        self._switched = None
 
     def forget(self) -> None:
         self._wanted = None
@@ -64,8 +78,11 @@ class HeatPumpOutput:
     def start(self) -> None:
         if self._unsub or not self._entity_id:
             return
+        watched = [self._entity_id]
+        if self._switch_id:
+            watched.append(self._switch_id)
         self._unsub = async_track_state_change_event(
-            self._hass, [self._entity_id], self._handle_change
+            self._hass, watched, self._handle_change
         )
         self._unsub_repeat = async_track_time_interval(
             self._hass, self._handle_repeat, REPEAT_INTERVAL, cancel_on_shutdown=True
@@ -79,10 +96,20 @@ class HeatPumpOutput:
             self._unsub_repeat()
             self._unsub_repeat = None
 
-    async def async_send(self, value: float, source: OutputSource) -> None:
-        self._wanted = value
-        self.source = source
+    async def async_send(
+        self, value: float | None, source: OutputSource, *, active: bool = True
+    ) -> None:
+        self._active = active
+        if value is None:
+            self.forget()
+        else:
+            self._wanted = value
+            self.source = source
         await self._apply()
+
+    async def async_release_switch(self) -> None:
+        self._active = False
+        await self._apply_switch(renew=False)
 
     async def _handle_change(self, _event: Event[EventStateChangedData]) -> None:
         if self._wanted is not None:
@@ -98,29 +125,59 @@ class HeatPumpOutput:
             await self.on_error_change()
 
     async def _apply(self, *, repeat: bool = False) -> None:
+        placed = await self._apply_number(repeat=repeat)
+        if placed is not None or not self._active:
+            await self._apply_switch(renew=bool(placed))
+
+    async def _apply_number(self, *, repeat: bool) -> bool | None:
         entity_id = self._entity_id
         if not entity_id or self._wanted is None:
-            return
+            return None
         number = self._device.read(entity_id)
         if number is None:
             self.error = "unavailable"
-            return
+            return None
 
         value = fit(number, self._wanted)
         step = number.step or 0.0
         unchanged = number.value is not None and abs(number.value - value) <= max(
             step / 2, 1e-6
         )
-        if unchanged and not repeat:
-            self.sent = value
-            self.error = None
-            return
-
-        try:
-            await self._device.async_set(entity_id, value)
-        except OutputError as err:
-            _LOGGER.warning("Could not set %s to %s: %s", entity_id, value, err)
-            self.error = str(err)
-            return
+        written = repeat or not unchanged
+        if written:
+            try:
+                await self._device.async_set(entity_id, value)
+            except OutputError as err:
+                _LOGGER.warning("Could not set %s to %s: %s", entity_id, value, err)
+                self.error = str(err)
+                return None
         self.sent = value
         self.error = None
+        return written
+
+    async def _apply_switch(self, *, renew: bool) -> None:
+        switch_id = self._switch_id
+        if not switch_id or not self._entity_id:
+            return
+        if self._active:
+            on = self._device.switch_on(switch_id)
+            if on is None:
+                self.error = f"{switch_id} is unavailable"
+                return
+            if on and not renew:
+                self._switched = True
+                return
+        elif self._switched is False:
+            return
+        self._switched = self._active
+        try:
+            await self._device.async_switch(switch_id, self._active)
+        except OutputError as err:
+            _LOGGER.warning(
+                "Could not turn %s %s: %s",
+                switch_id,
+                "on" if self._active else "off",
+                err,
+            )
+            self._switched = None
+            self.error = f"{switch_id}: {err}"

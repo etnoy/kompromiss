@@ -224,3 +224,142 @@ async def test_the_heat_pump_reading_is_compared_with_what_was_sent(hass, device
     assert (
         controller.planning.reported.status(time.time()) is ReportedStatus.UNAVAILABLE
     )
+
+
+RELAY = "switch.ohmigo_relay"
+
+
+@pytest.fixture
+async def relay(hass):
+    calls: list[str] = []
+    assert await async_setup_component(hass, "switch", {})
+
+    async def switch(call: ServiceCall) -> None:
+        calls.append(call.service)
+        hass.states.async_set(
+            call.data["entity_id"], "on" if call.service == "turn_on" else "off"
+        )
+
+    hass.services.async_register("switch", "turn_on", switch)
+    hass.services.async_register("switch", "turn_off", switch)
+    hass.states.async_set(RELAY, "off")
+    return calls
+
+
+async def test_the_relay_is_turned_on_after_the_temperature(hass, device, relay):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+
+    assert device
+    assert set(relay) == {"turn_on"}
+    assert hass.states.get(RELAY).state == "on"
+    assert controller.output.error is None
+
+
+async def test_the_relay_is_renewed_with_every_repeat(hass, device, relay):
+    await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    before = len(relay)
+
+    await repeat_due(hass)
+    await repeat_due(hass)
+
+    assert relay[before:] == ["turn_on", "turn_on"]
+
+
+async def test_a_relay_that_falls_to_bypass_is_turned_on_again(hass, device, relay):
+    await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    before = len(relay)
+
+    hass.states.async_set(RELAY, "off")
+    await hass.async_block_till_done()
+
+    assert relay[before:] == ["turn_on"]
+    assert hass.states.get(RELAY).state == "on"
+
+
+async def test_pausing_turns_the_relay_off(hass, device, relay):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    before = len(relay)
+
+    await controller.async_set_enabled(False)
+    assert relay[before:] == ["turn_off"]
+    assert device[-1] == -2.0
+
+    await repeat_due(hass)
+    assert relay[before:] == ["turn_off"]
+
+    await controller.async_set_enabled(True)
+    assert relay[before:] == ["turn_off", "turn_on"]
+
+
+async def test_a_paused_relay_turned_on_by_hand_is_left_alone(hass, device, relay):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    await controller.async_set_enabled(False)
+    before = len(relay)
+
+    hass.states.async_set(RELAY, "on")
+    await hass.async_block_till_done()
+    await repeat_due(hass)
+
+    assert relay[before:] == []
+
+
+async def test_unloading_turns_the_relay_off(hass, device, relay):
+    entry, _ = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert relay[-1] == "turn_off"
+    assert device[-1] == -2.0
+
+
+async def test_without_a_temperature_the_relay_is_not_renewed(
+    hass, device, relay, monkeypatch
+):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+
+    hass.states.async_set(OUTDOOR, STATE_UNAVAILABLE)
+    later = time.time() + const.SENSOR_GRACE_PERIOD + 1
+    monkeypatch.setattr(time, "time", lambda: later)
+    hass.states.async_set(INDOOR, "20.6")
+    await end_sensor_cooldown(hass, later)
+    assert controller.output.sent is None
+    renewed = len(relay)
+
+    await repeat_due(hass)
+
+    assert len(relay) == renewed
+    assert relay[-1] == "turn_on"
+
+
+async def test_an_unavailable_relay_is_reported(hass, device, relay):
+    hass.states.async_set(RELAY, STATE_UNAVAILABLE)
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+
+    assert relay == []
+    assert controller.output.error == f"{RELAY} is unavailable"
+
+
+async def test_a_relay_without_a_device_is_left_alone(hass, device, relay):
+    _, controller = await setup(
+        hass, **{const.OUTPUT_ENTITY: "", const.OUTPUT_SWITCH: RELAY}
+    )
+    await controller.async_set_enabled(False)
+
+    assert relay == []
+
+
+async def test_choosing_another_relay_releases_the_old_one(hass, device, relay):
+    entry, _ = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    other = "switch.other_relay"
+    hass.states.async_set(other, "off")
+    before = len(relay)
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.OUTPUT_SWITCH: other}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert relay[before:] == ["turn_off", "turn_on"]
+    assert hass.states.get(RELAY).state == "off"
+    assert hass.states.get(other).state == "on"

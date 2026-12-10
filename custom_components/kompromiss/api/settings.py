@@ -47,6 +47,7 @@ def _sensor_list(value: str) -> str:
 _CHOICES: dict[str, str] = {
     "sensor": r"^sensor\.[a-z0-9_]+$",
     "output": r"^(number|input_number)\.[a-z0-9_]+$",
+    "switch": r"^(switch|input_boolean)\.[a-z0-9_]+$",
     "weather": r"^weather\.[a-z0-9_]+$",
     "price_source": r"^(nordpool:\S+|tibber|sensor\.[a-z0-9_]+)$",
 }
@@ -110,6 +111,12 @@ SETTINGS: tuple[Setting, ...] = (
         "output",
         "output",
         const.DEFAULT_OUTPUT_ENTITY,
+    ),
+    Setting(
+        const.OUTPUT_SWITCH,
+        "output",
+        "switch",
+        const.DEFAULT_OUTPUT_SWITCH,
     ),
     Setting(
         const.REPORTED_TEMPERATURE_SENSOR,

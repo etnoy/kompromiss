@@ -7,6 +7,7 @@ import {
   SENSOR_DEFINITIONS,
   coldestForSupply,
   crossFieldErrors,
+  deviceSwitch,
   parseField,
   reviewDraft,
   splitChanges,
@@ -197,4 +198,27 @@ void test("power sensors are a tidy comma separated list", () => {
     Result.succeed("sensor.phase_a,sensor.phase_b"),
   );
   assert.deepEqual(parseField(power, ""), Result.succeed(""));
+});
+
+void test("the active switch is the one switch on the output's device", () => {
+  const entities = {
+    "number.relay_board_temperature": { device_id: "board" },
+    "number.relay_board_resistance": { device_id: "board" },
+    "switch.relay_board_relay": { device_id: "board" },
+    "switch.kitchen_lamp": { device_id: "lamp" },
+  };
+
+  assert.equal(
+    deviceSwitch(entities, "number.relay_board_temperature"),
+    "switch.relay_board_relay",
+  );
+  assert.equal(deviceSwitch(entities, "number.unknown"), null);
+  assert.equal(deviceSwitch(undefined, "number.relay_board_temperature"), null);
+  assert.equal(
+    deviceSwitch(
+      { ...entities, "switch.relay_board_second": { device_id: "board" } },
+      "number.relay_board_temperature",
+    ),
+    null,
+  );
 });

@@ -17,6 +17,29 @@ export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
 
+export const OUTPUT_ENTITY = "output_entity";
+
+export const OUTPUT_SWITCH = "output_switch";
+
+export function deviceSwitch(
+  entities: Readonly<Record<string, { device_id?: string | null }>> | undefined,
+  entityId: string,
+) {
+  const device = entities?.[entityId]?.device_id;
+
+  if (!entities || !device) {
+    return null;
+  }
+
+  const switches = Object.entries(entities)
+    .filter(
+      ([id, entry]) => entry.device_id === device && id.startsWith("switch."),
+    )
+    .map(([id]) => id);
+
+  return switches.length === 1 ? (switches[0] ?? null) : null;
+}
+
 export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
   [
     [OUTDOOR_SENSOR, "sensor"],
@@ -114,7 +137,7 @@ export function parseField(
   const text = String(raw).trim();
 
   if (
-    ["text", "sensor", "price_source", "output", "weather"].includes(
+    ["text", "sensor", "price_source", "output", "switch", "weather"].includes(
       definition.kind,
     )
   ) {

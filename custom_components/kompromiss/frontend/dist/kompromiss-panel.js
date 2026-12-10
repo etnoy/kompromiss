@@ -14589,6 +14589,9 @@ var en_default = {
   output_entity: "Device",
   output_entity_help:
     "Set after every plan. Without a plan, or when Home Assistant stops, it gets the real outdoor temperature. Leave empty to send nothing.",
+  output_switch: "Active switch",
+  output_switch_help:
+    "Optional. A switch that must be on for the device to pass the temperature on, such as the Ohmigo's relay (on is Active, off is Bypass). Kompromiss turns it on with every temperature it sends, so the device's safety timer falls back to Bypass only if Home Assistant stops. Pausing Kompromiss turns it off, and the heat pump reads its own sensor. Filled in from the device when it has one switch.",
   reported_temperature_sensor: "Heat pump's outdoor reading",
   reported_temperature_sensor_help:
     "Optional. Kompromiss warns if it differs from the simulated temperature by more than 1 \xB0C for 10 minutes.",
@@ -14965,6 +14968,9 @@ var sv_default = {
   output_entity: "Enhet",
   output_entity_help:
     "St\xE4lls in efter varje plan. Utan plan, eller n\xE4r Home Assistant st\xE4ngs av, f\xE5r den den verkliga utetemperaturen. L\xE4mna tomt f\xF6r att inte skicka n\xE5got.",
+  output_switch: "Aktiv-brytare",
+  output_switch_help:
+    "Valfri. En brytare som m\xE5ste vara p\xE5 f\xF6r att enheten ska skicka temperaturen vidare, till exempel Ohmigons rel\xE4 (p\xE5 \xE4r Active, av \xE4r Bypass). Kompromiss sl\xE5r p\xE5 den med varje temperatur den skickar, s\xE5 att enhetens s\xE4kerhetstimer g\xE5r \xF6ver till Bypass bara om Home Assistant stannar. N\xE4r du pausar Kompromiss sl\xE5s den av, och v\xE4rmepumpen l\xE4ser sin egen givare. Fylls i fr\xE5n enheten n\xE4r den har en brytare.",
   reported_temperature_sensor: "V\xE4rmepumpens utetemperatur",
   reported_temperature_sensor_help:
     "Valfri. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den simulerade temperaturen i 10 minuter.",
@@ -17721,6 +17727,20 @@ var GROUPS = [
 ];
 var OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 var INDOOR_SENSOR = "indoor_temperature_sensor";
+var OUTPUT_ENTITY = "output_entity";
+var OUTPUT_SWITCH = "output_switch";
+function deviceSwitch(entities, entityId) {
+  const device = entities?.[entityId]?.device_id;
+  if (!entities || !device) {
+    return null;
+  }
+  const switches = Object.entries(entities)
+    .filter(
+      ([id, entry]) => entry.device_id === device && id.startsWith("switch."),
+    )
+    .map(([id]) => id);
+  return switches.length === 1 ? (switches[0] ?? null) : null;
+}
 var SENSOR_DEFINITIONS = [
   [OUTDOOR_SENSOR, "sensor"],
   [INDOOR_SENSOR, "sensors"],
@@ -17771,7 +17791,7 @@ function parseField(definition, raw) {
   }
   const text2 = String(raw).trim();
   if (
-    ["text", "sensor", "price_source", "output", "weather"].includes(
+    ["text", "sensor", "price_source", "output", "switch", "weather"].includes(
       definition.kind,
     )
   ) {
@@ -26628,10 +26648,7 @@ function SettingField($$anchor, $$props) {
           get helper() {
             return get(help);
           },
-          domains: ["weather"],
-          get filter() {
-            return hasHourlyForecast;
-          },
+          domains: ["switch", "input_boolean"],
           onchange: (entity) => $$props.onchange(entity),
         });
       }
@@ -26660,28 +26677,82 @@ function SettingField($$anchor, $$props) {
       );
       append($$anchor2, div_6);
     };
-    var consequent_17 = ($$anchor2) => {
-      var div_7 = root_94();
+    var consequent_14 = ($$anchor2) => {
+      var div_7 = root_410();
       let classes_7;
       var node_10 = child(div_7);
       {
-        var consequent_16 = ($$anchor3) => {
+        let $0 = user_derived(() => String($$props.value));
+        EntityPicker(node_10, {
+          get id() {
+            return get(id);
+          },
+          get hass() {
+            return hass();
+          },
+          get value() {
+            return get($0);
+          },
+          get label() {
+            return get(label);
+          },
+          get helper() {
+            return get(help);
+          },
+          domains: ["weather"],
+          get filter() {
+            return hasHourlyForecast;
+          },
+          onchange: (entity) => $$props.onchange(entity),
+        });
+      }
+      var node_11 = sibling(node_10, 2);
+      {
+        var consequent_13 = ($$anchor3) => {
+          var small_6 = root_218();
+          var text_11 = only_child(small_6, true);
+          template_effect(() => {
+            set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
+            set_text(text_11, $$props.error);
+          });
+          append($$anchor3, small_6);
+        };
+        if_block(node_11, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_13);
+        });
+      }
+      reset(div_7);
+      template_effect(
+        () =>
+          (classes_7 = set_class(div_7, 1, "kmp-field wide", null, classes_7, {
+            changed: $$props.changed,
+            invalid: $$props.error !== null,
+          })),
+      );
+      append($$anchor2, div_7);
+    };
+    var consequent_19 = ($$anchor2) => {
+      var div_8 = root_94();
+      let classes_8;
+      var node_12 = child(div_8);
+      {
+        var consequent_18 = ($$anchor3) => {
           var fragment_3 = root_76();
           var label_3 = first_child(fragment_3);
-          var text_11 = only_child(label_3, true);
+          var text_12 = only_child(label_3, true);
           var select = sibling(label_3, 2);
           var option2 = child(select);
-          var text_12 = only_child(option2, true);
+          var text_13 = only_child(option2, true);
           option2.value = option2.__value = "";
-          var node_11 = sibling(option2);
+          var node_13 = sibling(option2);
           {
-            var consequent_13 = ($$anchor4) => {
+            var consequent_15 = ($$anchor4) => {
               var option_1 = root_510();
-              var text_13 = only_child(option_1, true);
+              var text_14 = only_child(option_1, true);
               var option_1_value = {};
               template_effect(
                 ($0, $1) => {
-                  set_text(text_13, $0);
+                  set_text(text_14, $0);
                   if (option_1_value !== (option_1_value = $1)) {
                     option_1.value = (option_1.__value = option_1_value) ?? "";
                   }
@@ -26690,13 +26761,13 @@ function SettingField($$anchor, $$props) {
               );
               append($$anchor4, option_1);
             };
-            if_block(node_11, ($$render) => {
-              if (get(missingSource)) $$render(consequent_13);
+            if_block(node_13, ($$render) => {
+              if (get(missingSource)) $$render(consequent_15);
             });
           }
-          var node_12 = sibling(node_11);
+          var node_14 = sibling(node_13);
           each(
-            node_12,
+            node_14,
             16,
             () => providers,
             (provider) => provider,
@@ -26707,9 +26778,9 @@ function SettingField($$anchor, $$props) {
                 ),
               );
               var fragment_4 = comment();
-              var node_13 = first_child(fragment_4);
+              var node_15 = first_child(fragment_4);
               {
-                var consequent_14 = ($$anchor5) => {
+                var consequent_16 = ($$anchor5) => {
                   var optgroup = root_67();
                   each(
                     optgroup,
@@ -26718,10 +26789,10 @@ function SettingField($$anchor, $$props) {
                     (source2) => source2.id,
                     ($$anchor6, source2) => {
                       var option_2 = root_510();
-                      var text_14 = only_child(option_2, true);
+                      var text_15 = only_child(option_2, true);
                       var option_2_value = {};
                       template_effect(() => {
-                        set_text(text_14, get(source2).name);
+                        set_text(text_15, get(source2).name);
                         if (
                           option_2_value !== (option_2_value = get(source2).id)
                         ) {
@@ -26739,8 +26810,8 @@ function SettingField($$anchor, $$props) {
                   );
                   append($$anchor5, optgroup);
                 };
-                if_block(node_13, ($$render) => {
-                  if (get(choices).length > 0) $$render(consequent_14);
+                if_block(node_15, ($$render) => {
+                  if (get(choices).length > 0) $$render(consequent_16);
                 });
               }
               append($$anchor4, fragment_4);
@@ -26749,27 +26820,27 @@ function SettingField($$anchor, $$props) {
           reset(select);
           var select_value;
           init_select(select);
-          var node_14 = sibling(select, 2);
+          var node_16 = sibling(select, 2);
           {
-            var consequent_15 = ($$anchor4) => {
-              var small_6 = root_218();
-              var text_15 = only_child(small_6, true);
+            var consequent_17 = ($$anchor4) => {
+              var small_7 = root_218();
+              var text_16 = only_child(small_7, true);
               template_effect(() => {
-                set_attribute2(small_6, "id", `${get(id) ?? ""}-error`);
-                set_text(text_15, $$props.error);
+                set_attribute2(small_7, "id", `${get(id) ?? ""}-error`);
+                set_text(text_16, $$props.error);
               });
-              append($$anchor4, small_6);
+              append($$anchor4, small_7);
             };
-            if_block(node_14, ($$render) => {
-              if ($$props.error !== null) $$render(consequent_15);
+            if_block(node_16, ($$render) => {
+              if ($$props.error !== null) $$render(consequent_17);
             });
           }
-          var small_7 = sibling(node_14, 2);
-          var text_16 = only_child(small_7, true);
+          var small_8 = sibling(node_16, 2);
+          var text_17 = only_child(small_8, true);
           template_effect(
             ($0, $1, $2, $3) => {
               set_attribute2(label_3, "for", get(id));
-              set_text(text_11, get(label));
+              set_text(text_12, get(label));
               set_attribute2(select, "id", get(id));
               set_attribute2(
                 select,
@@ -26782,13 +26853,13 @@ function SettingField($$anchor, $$props) {
                 `${get(id) ?? ""}-help${$$props.error === null ? "" : ` ${get(id)}-error`}`,
               );
               option2.disabled = $0;
-              set_text(text_12, $1);
+              set_text(text_13, $1);
               if (select_value !== (select_value = $2)) {
                 ((select.value = (select.__value = select_value) ?? ""),
                   select_option(select, select_value));
               }
-              set_attribute2(small_7, "id", `${get(id) ?? ""}-help`);
-              set_text(text_16, $3);
+              set_attribute2(small_8, "id", `${get(id) ?? ""}-help`);
+              set_text(text_17, $3);
             },
             [
               () => String($$props.value) !== "",
@@ -26812,59 +26883,59 @@ function SettingField($$anchor, $$props) {
         );
         var alternate = ($$anchor3) => {
           var p = root_84();
-          var text_17 = only_child(p, true);
+          var text_18 = only_child(p, true);
           template_effect(
-            ($0) => set_text(text_17, $0),
+            ($0) => set_text(text_18, $0),
             [() => $$props.t("price_source_missing")],
           );
           append($$anchor3, p);
         };
-        if_block(node_10, ($$render) => {
-          if (get(d)) $$render(consequent_16);
+        if_block(node_12, ($$render) => {
+          if (get(d)) $$render(consequent_18);
           else $$render(alternate, -1);
         });
       }
-      reset(div_7);
+      reset(div_8);
       template_effect(
         () =>
-          (classes_7 = set_class(div_7, 1, "kmp-field wide", null, classes_7, {
+          (classes_8 = set_class(div_8, 1, "kmp-field wide", null, classes_8, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           })),
       );
-      append($$anchor2, div_7);
+      append($$anchor2, div_8);
     };
-    var consequent_22 = ($$anchor2) => {
-      var div_8 = root_104();
-      let classes_8;
-      var label_4 = child(div_8);
-      var text_18 = only_child(label_4, true);
+    var consequent_24 = ($$anchor2) => {
+      var div_9 = root_104();
+      let classes_9;
+      var label_4 = child(div_9);
+      var text_19 = only_child(label_4, true);
       var select_1 = sibling(label_4, 2);
-      var node_15 = child(select_1);
+      var node_17 = child(select_1);
       {
-        var consequent_18 = ($$anchor3) => {
+        var consequent_20 = ($$anchor3) => {
           var option_3 = root_510();
-          var text_19 = only_child(option_3, true);
+          var text_20 = only_child(option_3, true);
           option_3.value = option_3.__value = "";
           template_effect(
-            ($0) => set_text(text_19, $0),
+            ($0) => set_text(text_20, $0),
             [() => $$props.t("sensor_none")],
           );
           append($$anchor3, option_3);
         };
-        if_block(node_15, ($$render) => {
-          if (!get(required)) $$render(consequent_18);
+        if_block(node_17, ($$render) => {
+          if (!get(required)) $$render(consequent_20);
         });
       }
-      var node_16 = sibling(node_15);
+      var node_18 = sibling(node_17);
       {
-        var consequent_19 = ($$anchor3) => {
+        var consequent_21 = ($$anchor3) => {
           var option_4 = root_510();
-          var text_20 = only_child(option_4, true);
+          var text_21 = only_child(option_4, true);
           var option_4_value = {};
           template_effect(
             ($0, $1) => {
-              set_text(text_20, $0);
+              set_text(text_21, $0);
               if (option_4_value !== (option_4_value = $1)) {
                 option_4.value = (option_4.__value = option_4_value) ?? "";
               }
@@ -26873,23 +26944,23 @@ function SettingField($$anchor, $$props) {
           );
           append($$anchor3, option_4);
         };
-        if_block(node_16, ($$render) => {
-          if (get(missing2)) $$render(consequent_19);
+        if_block(node_18, ($$render) => {
+          if (get(missing2)) $$render(consequent_21);
         });
       }
-      var node_17 = sibling(node_16);
+      var node_19 = sibling(node_18);
       each(
-        node_17,
+        node_19,
         17,
         () => sensors() ?? [],
         (sensor) => sensor.entity_id,
         ($$anchor3, sensor) => {
           var option_5 = root_510();
-          var text_21 = only_child(option_5, true);
+          var text_22 = only_child(option_5, true);
           var option_5_value = {};
           template_effect(
             ($0) => {
-              set_text(text_21, $0);
+              set_text(text_22, $0);
               if (option_5_value !== (option_5_value = get(sensor).entity_id)) {
                 option_5.value = (option_5.__value = option_5_value) ?? "";
               }
@@ -26902,45 +26973,45 @@ function SettingField($$anchor, $$props) {
       reset(select_1);
       var select_1_value;
       init_select(select_1);
-      var node_18 = sibling(select_1, 2);
+      var node_20 = sibling(select_1, 2);
       {
-        var consequent_20 = ($$anchor3) => {
-          var small_8 = root_218();
-          var text_22 = only_child(small_8, true);
-          template_effect(() => {
-            set_attribute2(small_8, "id", `${get(id) ?? ""}-error`);
-            set_text(text_22, $$props.error);
-          });
-          append($$anchor3, small_8);
-        };
-        if_block(node_18, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_20);
-        });
-      }
-      var node_19 = sibling(node_18, 2);
-      {
-        var consequent_21 = ($$anchor3) => {
-          var small_9 = root15();
+        var consequent_22 = ($$anchor3) => {
+          var small_9 = root_218();
           var text_23 = only_child(small_9, true);
           template_effect(() => {
-            set_attribute2(small_9, "id", `${get(id) ?? ""}-help`);
-            set_text(text_23, get(help));
+            set_attribute2(small_9, "id", `${get(id) ?? ""}-error`);
+            set_text(text_23, $$props.error);
           });
           append($$anchor3, small_9);
         };
-        if_block(node_19, ($$render) => {
-          if (get(help)) $$render(consequent_21);
+        if_block(node_20, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_22);
         });
       }
-      reset(div_8);
+      var node_21 = sibling(node_20, 2);
+      {
+        var consequent_23 = ($$anchor3) => {
+          var small_10 = root15();
+          var text_24 = only_child(small_10, true);
+          template_effect(() => {
+            set_attribute2(small_10, "id", `${get(id) ?? ""}-help`);
+            set_text(text_24, get(help));
+          });
+          append($$anchor3, small_10);
+        };
+        if_block(node_21, ($$render) => {
+          if (get(help)) $$render(consequent_23);
+        });
+      }
+      reset(div_9);
       template_effect(
         ($0) => {
-          classes_8 = set_class(div_8, 1, "kmp-field wide", null, classes_8, {
+          classes_9 = set_class(div_9, 1, "kmp-field wide", null, classes_9, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
           set_attribute2(label_4, "for", get(id));
-          set_text(text_18, get(label));
+          set_text(text_19, get(label));
           set_attribute2(select_1, "id", get(id));
           set_attribute2(
             select_1,
@@ -26962,67 +27033,67 @@ function SettingField($$anchor, $$props) {
       delegated("change", select_1, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_8);
+      append($$anchor2, div_9);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_9 = root_123();
-      let classes_9;
-      var label_5 = child(div_9);
-      var text_24 = only_child(label_5, true);
-      var div_10 = sibling(label_5, 2);
-      var input_2 = child(div_10);
+      var div_10 = root_123();
+      let classes_10;
+      var label_5 = child(div_10);
+      var text_25 = only_child(label_5, true);
+      var div_11 = sibling(label_5, 2);
+      var input_2 = child(div_11);
       remove_input_defaults(input_2);
-      var node_20 = sibling(input_2, 2);
-      {
-        var consequent_23 = ($$anchor3) => {
-          var span_3 = root_1110();
-          var text_25 = only_child(span_3, true);
-          template_effect(() => set_text(text_25, $$props.definition.unit));
-          append($$anchor3, span_3);
-        };
-        if_block(node_20, ($$render) => {
-          if ($$props.definition.unit) $$render(consequent_23);
-        });
-      }
-      reset(div_10);
-      var node_21 = sibling(div_10, 2);
-      {
-        var consequent_24 = ($$anchor3) => {
-          var small_10 = root_218();
-          var text_26 = only_child(small_10, true);
-          template_effect(() => {
-            set_attribute2(small_10, "id", `${get(id) ?? ""}-error`);
-            set_text(text_26, $$props.error);
-          });
-          append($$anchor3, small_10);
-        };
-        if_block(node_21, ($$render) => {
-          if ($$props.error !== null) $$render(consequent_24);
-        });
-      }
-      var small_11 = sibling(node_21, 2);
-      var text_27 = child(small_11);
-      var node_22 = sibling(text_27);
+      var node_22 = sibling(input_2, 2);
       {
         var consequent_25 = ($$anchor3) => {
-          var text_28 = text();
-          template_effect(() => set_text(text_28, `${get(fallback2) ?? ""}.`));
-          append($$anchor3, text_28);
+          var span_3 = root_1110();
+          var text_26 = only_child(span_3, true);
+          template_effect(() => set_text(text_26, $$props.definition.unit));
+          append($$anchor3, span_3);
         };
         if_block(node_22, ($$render) => {
-          if (get(fallback2)) $$render(consequent_25);
+          if ($$props.definition.unit) $$render(consequent_25);
         });
       }
-      reset(small_11);
-      reset(div_9);
+      reset(div_11);
+      var node_23 = sibling(div_11, 2);
+      {
+        var consequent_26 = ($$anchor3) => {
+          var small_11 = root_218();
+          var text_27 = only_child(small_11, true);
+          template_effect(() => {
+            set_attribute2(small_11, "id", `${get(id) ?? ""}-error`);
+            set_text(text_27, $$props.error);
+          });
+          append($$anchor3, small_11);
+        };
+        if_block(node_23, ($$render) => {
+          if ($$props.error !== null) $$render(consequent_26);
+        });
+      }
+      var small_12 = sibling(node_23, 2);
+      var text_28 = child(small_12);
+      var node_24 = sibling(text_28);
+      {
+        var consequent_27 = ($$anchor3) => {
+          var text_29 = text();
+          template_effect(() => set_text(text_29, `${get(fallback2) ?? ""}.`));
+          append($$anchor3, text_29);
+        };
+        if_block(node_24, ($$render) => {
+          if (get(fallback2)) $$render(consequent_27);
+        });
+      }
+      reset(small_12);
+      reset(div_10);
       template_effect(
         ($0, $1) => {
-          classes_9 = set_class(div_9, 1, "kmp-field", null, classes_9, {
+          classes_10 = set_class(div_10, 1, "kmp-field", null, classes_10, {
             changed: $$props.changed,
             invalid: $$props.error !== null,
           });
           set_attribute2(label_5, "for", get(id));
-          set_text(text_24, get(label));
+          set_text(text_25, get(label));
           set_attribute2(input_2, "id", get(id));
           set_attribute2(input_2, "inputmode", $0);
           set_value(input_2, $1);
@@ -27036,12 +27107,14 @@ function SettingField($$anchor, $$props) {
             "aria-describedby",
             `${get(id) ?? ""}-help${$$props.error === null ? "" : ` ${get(id)}-error`}`,
           );
-          set_attribute2(small_11, "id", `${get(id) ?? ""}-help`);
-          set_text(text_27, `${get(help) ?? ""} `);
+          set_attribute2(small_12, "id", `${get(id) ?? ""}-help`);
+          set_text(text_28, `${get(help) ?? ""} `);
         },
         [
           () =>
-            ["text", "output", "weather"].includes($$props.definition.kind)
+            ["text", "output", "switch", "weather"].includes(
+              $$props.definition.kind,
+            )
               ? "text"
               : "decimal",
           () => String($$props.value),
@@ -27050,7 +27123,7 @@ function SettingField($$anchor, $$props) {
       delegated("input", input_2, (event2) =>
         $$props.onchange(event2.currentTarget.value),
       );
-      append($$anchor2, div_9);
+      append($$anchor2, div_10);
     };
     if_block(node, ($$render) => {
       if ($$props.definition.kind === "boolean") $$render(consequent_1);
@@ -27062,11 +27135,13 @@ function SettingField($$anchor, $$props) {
         $$render(consequent_8, 4);
       else if ($$props.definition.kind === "output" && hass())
         $$render(consequent_10, 5);
-      else if ($$props.definition.kind === "weather" && hass())
+      else if ($$props.definition.kind === "switch" && hass())
         $$render(consequent_12, 6);
+      else if ($$props.definition.kind === "weather" && hass())
+        $$render(consequent_14, 7);
       else if ($$props.definition.kind === "price_source")
-        $$render(consequent_17, 7);
-      else if ($$props.definition.kind === "sensor") $$render(consequent_22, 8);
+        $$render(consequent_19, 8);
+      else if ($$props.definition.kind === "sensor") $$render(consequent_24, 9);
       else $$render(alternate_1, -1);
     });
   }
@@ -27161,6 +27236,12 @@ function SettingsView($$anchor, $$props) {
   });
   function update3(key2, value) {
     set(draft, { ...get(draft), [key2]: value }, true);
+    if (key2 === OUTPUT_ENTITY && get(draft)[OUTPUT_SWITCH] === "") {
+      const relay = deviceSwitch($$props.hass?.entities, String(value));
+      if (relay !== null) {
+        set(draft, { ...get(draft), [OUTPUT_SWITCH]: relay }, true);
+      }
+    }
     set(savedNotice, false);
     set(saveError, null);
     if (!(key2 in get(serverErrors))) {
@@ -33554,6 +33635,7 @@ var SettingKind = Literals([
   "power_sensors",
   "price_source",
   "output",
+  "switch",
   "weather",
   "slider",
 ]);

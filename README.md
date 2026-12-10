@@ -58,7 +58,7 @@ You set Kompromiss up in its own panel, in English or Swedish, without helpers o
 * A dashboard card shows the plan and the prices to everyone in the household
 
 ## When Kompromiss stops
-When you pause it, when it has no plan and when Home Assistant shuts down, the heat pump gets the real outdoor temperature and runs on its own heat curve. Kompromiss sends its value every 60 seconds, so a safety timer like the Ohmigo's runs out only if Home Assistant stops sending.
+When you pause it, when it has no plan and when Home Assistant shuts down, the heat pump gets the real outdoor temperature and runs on its own heat curve. Kompromiss sends its value every 60 seconds, so a safety timer like the Ohmigo's runs out only if Home Assistant stops sending. With the Ohmigo's relay chosen as the Active switch, Kompromiss turns it on with every value and off when you pause it, so the heat pump then reads its own sensor.
 
 # Get started
 You need Home Assistant 2026.1 or newer, HACS, a device in place of the heat pump's outdoor sensor that shows up as a number entity, an outdoor temperature sensor and one or more indoor sensors. Follow the [installation guide](https://kompromiss-docs.jogenfors.workers.dev/install/installation). Kompromiss only plans until you choose the device, so you can watch the plan for a few days first.
