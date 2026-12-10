@@ -9,7 +9,7 @@ Kompromiss runs inside Home Assistant, plans every quarter hour or on sensor cha
 
 ## Decision
 
-Sensor changes are debounced, attribute-only changes are ignored, and plans run under a lock. Short sensor dropouts are bridged with the last reading. Without a plan, while paused or on shutdown, the heat pump is handed back to the real outdoor temperature within the ramp limit. The device is written repeatedly, well inside its safety timer.
+Sensor changes are debounced, attribute-only changes are ignored, and plans run under a lock. Short sensor dropouts are bridged with the last reading. Without a plan, while paused or on shutdown, the heat pump is handed back to the real outdoor temperature within the ramp limit. What it was told before that is written down, and a restart within `TOLD_KEPT` plans on from it, so restarting Home Assistant does not throw away the plan's course. The device is written repeatedly, well inside its safety timer.
 
 The details, by the code they apply to:
 
@@ -23,6 +23,7 @@ The details, by the code they apply to:
 - In `async_subscribe`: During startup Nord Pool or a sensor's integration may still be loading. Plan again once Home Assistant has started instead of waiting for the next sensor change.
 - `async_subscribe` › `_listen`: A fault has to last before it shows in Repairs, and nothing else happens when it has lasted long enough.
 - `async_release` › `_stop_planning`: Otherwise a plan waiting on a sensor or the timer would send Kompromiss's temperature again after this.
+- In `async_release`: The handed-back temperature is not saved over what the plan last told, so a restart moves on from the plan. A restart used to start from the real outdoor temperature: on one house the plan had held back to 7 °C at −4 °C outside and was easing down a little each quarter, and after the restart it sent −4 °C at once.
 - In `update_parameters_from_options`: Hand the old device back before switching away from it.
 - In `_track_sensors`: The supply water changes every few seconds. It only feeds the check that the heat pump follows its input, so it does not trigger a plan.
 - In `_track_sensors`: The heat pump's setpoint is what the supply is judged against.
@@ -57,6 +58,7 @@ The details, by the code they apply to:
 ### `custom_components/kompromiss/services/planning.py`
 
 - `_SUPPLY_NEWS`: Supply water readings closer than this to the last one shown are not news.
+- `TOLD_KEPT`: Seconds a saved told temperature stays good for a restart. A restart takes minutes; after a longer stop the heat pump has run on the real outdoor temperature for so long that the plan should start from that.
 - `STORE_INTERVAL`: Seconds between writes of what was learned. A restart loses at most this much of the filter's progress; the fit is written as soon as it is applied.
 - `__init__` › `_stored_at`: When what was learned was last written. The filter moves with every reading, so it is written at most every STORE_INTERVAL.
 - `__init__` › `_indoor_entity_ids`: The plan follows the median of these.

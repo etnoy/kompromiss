@@ -16,7 +16,11 @@ from custom_components.kompromiss.models import (
     TrackedEntities,
 )
 from custom_components.kompromiss.regulator.efficiency import Electricity
-from custom_components.kompromiss.services.planning import PlanningService
+from custom_components.kompromiss.services.planning import (
+    TOLD_KEPT,
+    PlanningService,
+    kept_told,
+)
 from custom_components.kompromiss.services.reported import PERSIST, ReportedStatus
 
 OUTDOOR = "sensor.outdoor"
@@ -451,6 +455,39 @@ async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
     assert not service.learning()["fitted"]
     assert store.saved["parameters"] is None
     assert store.saved["supply_curve"] is None
+
+
+@pytest.mark.parametrize(
+    ("saved", "kept"),
+    [
+        ([999_400.0, 7.5], (999_400.0, 7.5)),
+        ([1_000_000.0 - TOLD_KEPT, 7.5], (1_000_000.0 - TOLD_KEPT, 7.5)),
+        ([1_000_000.0 - TOLD_KEPT - 1, 7.5], None),
+        ([1_000_060.0, 7.5], None),
+        ([999_400.0, float("nan")], None),
+        ([999_400.0], None),
+        (["soon", 7.5], None),
+        (None, None),
+    ],
+)
+def test_only_a_recent_told_temperature_is_kept(saved, kept):
+    assert kept_told(saved, 1_000_000.0) == kept
+
+
+async def test_the_told_temperature_is_restored_with_what_was_learned():
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
+    clock = Clock()
+    store = FakeLearnedModel()
+    first = _service(entities, learned_model=store, clock=clock)
+    await first.async_plan()
+    await first.async_store_told()
+
+    clock.now += 120
+    second = _service(entities, learned_model=store, clock=clock)
+    await second.async_restore()
+
+    assert store.saved["told"] == [clock.now - 120, first.told]
+    assert second.told == first.told
 
 
 async def test_prices_for_quarters_that_are_over_are_dropped_before_planning():
