@@ -13,6 +13,7 @@ from custom_components.kompromiss.regulator.identify import (
     identify,
     run_filter,
     series,
+    skill,
 )
 from custom_components.kompromiss.regulator.kalman import HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
@@ -133,6 +134,31 @@ def test_the_fit_forecasts_better_than_the_prior_and_than_no_change(floor_fit):
 
     assert better_than_prior(floor_fit)
     assert six_hours["mean_abs"] < 0.5 * six_hours["no_change_mean_abs"]
+
+
+def test_the_fit_forecasts_hours_ahead_nearly_as_well_as_the_house_itself(
+    floor_fit,
+):
+    rows = _history(FLOOR)
+    data = series(rows, fit_supply_curve(rows, SETTINGS))
+    truth = HouseModel(FLOOR)
+    true_six_hours = skill(truth, data, run_filter(truth, data))[-1]["mean_abs"]
+
+    assert floor_fit["skill"][-1]["mean_abs"] < 2.0 * true_six_hours
+    assert floor_fit["parameters"]["water"] < 2.0 * FLOOR.water
+
+
+def test_rates_in_use_that_forecast_worse_than_the_prior_are_not_kept():
+    rows = _history(FLOOR)
+    fast = HouseParameters(
+        water=1.5, emitter_room=0.25, room_emitter=0.08, room_outdoor=0.03
+    )
+
+    result = identify(rows, SETTINGS, start=fast, budget=60)
+
+    assert result["chosen"] != "start"
+    assert result["parameters"] != fast.as_dict()
+    assert better_than_prior(result)
 
 
 def test_with_no_variation_the_fit_is_not_confident():

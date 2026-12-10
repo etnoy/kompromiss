@@ -9,7 +9,7 @@ The emitter temperature and an unexplained disturbance cannot be measured, and t
 
 ## Decision
 
-A Kalman filter tracks room, emitter and disturbance from the indoor readings. A fit searches the house rates by likelihood over the stored history, with the prior as a penalty, and keeps the best of a search from the last result and one from each typical house. The typical house that forecasts the history better names the kind of heating. Quarters that look like hot water count as quarters without heat.
+A Kalman filter tracks room, emitter and disturbance from the indoor readings. A fit searches the house rates by likelihood over the stored history, with the prior as a penalty, and keeps the best of a search from the last result and one from each typical house. The typical house that forecasts the history better names the kind of heating. That search ranks rates by the one-step likelihood, which can be nearly flat where the data cannot tell rates apart; on an underfloor house it is nearly flat between a slow and a fast slab, and the fast slab it prefers forecasts six hours ahead with twice the prior's error. So the rates are chosen by replayed forecasts: a second search starts from the candidate with the smallest 3 and 6 hour error and minimises that error, over rates whose one-step likelihood is no worse than the prior's (the typical house of that heating), and the fit returns whichever of the likelihood search, the rates in use, the prior and the second search forecasts best at six hours. The plan goes back to the prior when the prior wins or the returned rates do not beat it, so the rates it uses never forecast worse at six hours than the prior on the fit's own data. Quarters that look like hot water count as quarters without heat.
 
 The details, by the code they apply to:
 
@@ -20,7 +20,12 @@ The details, by the code they apply to:
 - `CONFIDENT_HOURS`: Hours and offset spread for a fit to count as confident.
 - `HOT_WATER_MARGIN`: A quarter's supply this far above the supply curve is not space heating: hot water, most likely, through a sensor before the diverter valve. The radiators got no water then, so the quarter counts as one without heat.
 - `CURVE_ROWS`: A supply curve fitted to measurements needs this many quarters, spanning this many degrees of told.
-- `SEARCH_BUDGET`: How many evaluations the search may spend.
+- `SEARCH_BUDGET`: How many evaluations the search may spend. The forecast search gets a third of it.
+- `REFINE_LEADS`: Lead times, in hours, whose mean absolute errors the forecast search adds up. Three hours as well as six keep it from rates that only happen to land well at one lead.
+- `REFINE_STEP`: The forecast search's first step in log rates. It starts at rates that already fit, so it looks closer than the likelihood search.
+- `Judged`: A candidate's model, filter run and replayed forecasts at each lead.
+- `_refine` › `limit`: The prior's one-step cost. Rates that explain the quarter-to-quarter readings worse than the prior are not taken, however well they happen to forecast; this keeps the forecast search from settling on rates far from any house.
+- In `identify`: `chosen` names the rates returned: "search", "start" (the rates in use), "prior" or "refined" (the forecast search). `search_parameters` and `search_skill` keep what the likelihood search found, for diagnostics.
 - `SupplyCurve` › `source`: "measured", "setpoint" or "settings": what it was fitted to.
 - In `fit_supply_curve`: A curve that does not get warmer as it gets colder outside is not a heat curve; something else went on.
 - `Series` › `hot_water`: True where the heat pump made hot water: the emitter got no water.

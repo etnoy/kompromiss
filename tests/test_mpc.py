@@ -834,6 +834,35 @@ def test_a_fit_in_use_hands_the_live_filter_its_estimate():
     assert house_filter.disturbance == 0.05
 
 
+def test_a_fit_that_loses_to_the_prior_puts_the_prior_back():
+    regulator = _regulator()
+    slow = HouseParameters(
+        water=0.05, emitter_room=0.15, room_emitter=0.5, room_outdoor=0.06
+    )
+    assert regulator.apply_fit(_fit_result(slow))
+    assert regulator.fitted
+
+    losing = _fit_result(slow) | {
+        "skill": [{"lead": 6, "count": 96, "mean_abs": 0.6, "skill": -0.8}]
+    }
+
+    assert regulator.apply_fit(losing)
+    assert not regulator.fitted
+    assert regulator.parameters == prior("floor")
+    assert not regulator.apply_fit(losing)
+
+
+def test_a_fit_that_chose_the_prior_puts_the_prior_back():
+    regulator = _regulator()
+    slow = HouseParameters(
+        water=0.05, emitter_room=0.15, room_emitter=0.5, room_outdoor=0.06
+    )
+    regulator.apply_fit(_fit_result(slow))
+
+    assert regulator.apply_fit(_fit_result(prior("floor")) | {"chosen": "prior"})
+    assert not regulator.fitted
+
+
 def test_a_fit_the_plan_does_not_use_leaves_the_live_filter_alone():
     regulator = _regulator()
     house_filter = regulator._filter  # pylint: disable=protected-access
