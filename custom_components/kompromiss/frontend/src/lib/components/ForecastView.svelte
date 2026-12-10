@@ -436,13 +436,7 @@
     />
   {/if}
 
-  <LearnedModel
-    learning={snapshot.learning}
-    waterInput={snapshot.supply.input ?? null}
-    {t}
-    {locale}
-    {hour12}
-  />
+  <LearnedModel learning={snapshot.learning} {t} {locale} {hour12} />
 
   <ForecastTable
     plan={snapshot.plan}

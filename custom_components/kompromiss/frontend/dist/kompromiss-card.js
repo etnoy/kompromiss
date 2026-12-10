@@ -282,29 +282,13 @@ var en_default = {
   learning_gate: "Grow into control",
   learning_gate_help:
     "Start near the heat pump's own curve and widen the range as the forecasts prove right. Off gives full control at once.",
-  learned_model: "What Kompromiss has learned",
-  learned_fitted: "Fitted to this house's history.",
-  learned_prior: "Still a typical house. Not enough history to fit this one.",
-  learned_gain:
-    "Each degree warmer supply water holds the rooms {gain} \xB0C warmer.",
-  learned_heating_radiators:
-    "The history looks most like a house with radiators.",
-  learned_heating_floor:
-    "The history looks most like a house with floor heating.",
-  learned_times:
-    "Radiators or floor settle in about {fast} h, the rooms in about {slow} h.",
-  learned_curve_measured:
-    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the supply sensor.",
-  learned_curve_setpoint:
-    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the heat pump's setpoint.",
-  learned_curve_return:
-    "Return water \u2248 {intercept} {slope} \xD7 simulated, from the return sensor.",
-  learned_curve_settings:
-    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the heat curve settings.",
-  learned_authority:
-    "Confidence {confidence} %: up to {authority} \xB0C from the real outdoor temperature.",
-  learned_authority_full:
-    "Full confidence: any temperature in the allowed range.",
+  learned_model: "Learned thermal model",
+  learned_times: "Time constants",
+  learned_time_heating: "Heating system",
+  learned_time_rooms: "Rooms",
+  learned_hours: "{hours} h",
+  learned_confidence: "Confidence",
+  learned_percent: "{value} %",
   learned_clear: "Forget and start over",
   learned_failed: "Could not clear: {error}",
   savings_value: "{value} % towards savings",
@@ -342,12 +326,6 @@ var en_default = {
   series_power_measured: "Power, measured",
   series_power_planned: "Power, planned",
   series_tank: "Hot water tank",
-  learned_electricity_waiting:
-    "Power measured for {count} of the 96 quarter hours needed to learn how much electricity the heat pump uses.",
-  learned_electricity_scaled:
-    "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat; {base} W runs whatever the heat.",
-  learned_electricity_measured:
-    "Electricity from the power sensors. Each degree warmer supply water takes about {supply} % more electricity per heat, each degree colder outdoors {outdoor} % more; {base} W runs whatever the heat.",
   spend_title: "Price histogram for the past 7 days",
   spend_less:
     "Heating cost {share} less than at the average electricity price.",
@@ -682,28 +660,13 @@ var sv_default = {
   learning_gate: "V\xE4x in i styrningen",
   learning_gate_help:
     "B\xF6rja n\xE4ra v\xE4rmepumpens egen kurva och vidga utrymmet n\xE4r prognoserna visar sig st\xE4mma. Av ger full styrning direkt.",
-  learned_model: "Vad Kompromiss har l\xE4rt sig",
-  learned_fitted: "Anpassad till husets historik.",
-  learned_prior:
-    "Fortfarande ett typiskt hus. F\xF6r lite historik f\xF6r att anpassa till det h\xE4r.",
-  learned_gain:
-    "Varje grad varmare framledning h\xE5ller rummen {gain} \xB0C varmare.",
-  learned_heating_radiators: "Historiken liknar mest ett hus med element.",
-  learned_heating_floor: "Historiken liknar mest ett hus med golvv\xE4rme.",
-  learned_times:
-    "Element eller golv st\xE4ller in sig p\xE5 ungef\xE4r {fast} h, rummen p\xE5 ungef\xE4r {slow} h.",
-  learned_curve_measured:
-    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n framledningsgivaren.",
-  learned_curve_setpoint:
-    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
-  learned_curve_return:
-    "Retur \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n returgivaren.",
-  learned_curve_settings:
-    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
-  learned_authority:
-    "F\xF6rtroende {confidence} %: upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
-  learned_authority_full:
-    "Fullt f\xF6rtroende: vilken temperatur som helst inom det till\xE5tna.",
+  learned_model: "Inl\xE4rd v\xE4rmemodell",
+  learned_times: "Tidskonstanter",
+  learned_time_heating: "V\xE4rmesystem",
+  learned_time_rooms: "Rum",
+  learned_hours: "{hours} h",
+  learned_confidence: "F\xF6rtroende",
+  learned_percent: "{value} %",
   learned_clear: "Gl\xF6m och b\xF6rja om",
   learned_failed: "Kunde inte nollst\xE4lla: {error}",
   savings_value: "{value} % mot besparing",
@@ -742,12 +705,6 @@ var sv_default = {
   series_power_measured: "Effekt, uppm\xE4tt",
   series_power_planned: "Effekt, planerad",
   series_tank: "Varmvattenberedare",
-  learned_electricity_waiting:
-    "Effekten \xE4r uppm\xE4tt under {count} av de 96 kvartar som beh\xF6vs f\xF6r att l\xE4ra sig hur mycket el v\xE4rmepumpen anv\xE4nder.",
-  learned_electricity_scaled:
-    "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme; {base} W g\xE5r oavsett v\xE4rme.",
-  learned_electricity_measured:
-    "Elen kommer fr\xE5n effektgivarna. Varje grad varmare framledning kr\xE4ver ungef\xE4r {supply} % mer el per v\xE4rme, varje grad kallare ute {outdoor} % mer; {base} W g\xE5r oavsett v\xE4rme.",
   spend_title: "Prishistogram f\xF6r de senaste 7 dagarna",
   spend_less: "V\xE4rmen kostade {share} mindre \xE4n till elens medelpris.",
   spend_more: "V\xE4rmen kostade {share} mer \xE4n till elens medelpris.",

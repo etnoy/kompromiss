@@ -30,7 +30,7 @@ Kompromiss also uses a Kalman filter on the indoor temperatures. The filter find
 
 At the start, the simulated temperature can be a maximum of 6 °C from the real outdoor temperature. The range increases when the 6-hour forecasts are better than a forecast with no change. The range decreases again if the forecasts of the last day are not better. When Kompromiss has little data, it moves the simulated temperature up and down by some degrees, for some hours at a time.
 
-The forecast view shows what Kompromiss waits for. "What Kompromiss has learned", below the forecast, shows each step and its progress. For a step that only needs time, it also shows the time that is left.
+The forecast view shows what Kompromiss waits for. "Learned thermal model", below the forecast, lists the time constants that Kompromiss found and its confidence, then each step and its progress. For a step that only needs time, it also shows the time that is left.
 
 To give the plan the full range immediately, turn off "Grow into control" in Settings, Planner.
 
