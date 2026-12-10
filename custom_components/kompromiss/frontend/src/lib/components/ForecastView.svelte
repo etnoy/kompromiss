@@ -41,8 +41,6 @@
 
   const LEAD = 3;
 
-  const ENOUGH = 4;
-
   const REFRESH = 60_000;
 
   let history = $state<History | null>(null);
@@ -127,49 +125,6 @@
       historyError = error instanceof Error ? error.message : String(error);
     }
   }
-
-  const accuracy = $derived(
-    history?.accuracy.find((item) => item.lead === LEAD),
-  );
-
-  const accuracyText = $derived.by(() => {
-    if (!history || !accuracy) {
-      return null;
-    }
-
-    if (
-      accuracy.count < ENOUGH ||
-      accuracy.mean_abs === null ||
-      accuracy.bias === null
-    ) {
-      return t("accuracy_collecting", { lead: LEAD });
-    }
-
-    const measured = t("accuracy", {
-      hours: HISTORY_HOURS,
-      lead: LEAD,
-      error: formatTemperature(accuracy.mean_abs, locale),
-    });
-
-    const still = accuracy.no_change_mean_abs;
-
-    const sentence =
-      still === null || still === undefined
-        ? measured
-        : `${measured} ${t("accuracy_no_change", {
-            still: formatTemperature(still, locale),
-          })}`;
-
-    if (Math.abs(accuracy.bias) < 0.05) {
-      return sentence;
-    }
-
-    const lean = t(accuracy.bias > 0 ? "accuracy_warmer" : "accuracy_colder", {
-      bias: formatTemperature(Math.abs(accuracy.bias), locale),
-    });
-
-    return `${sentence} ${lean}`;
-  });
 
   const THRESHOLD = 0.2;
 
@@ -407,10 +362,6 @@
       {#if historyError}
         <p class="kmp-check" role="status">
           {t("history_failed", { error: historyError })}
-        </p>
-      {:else if accuracyText}
-        <p class="kmp-accuracy">
-          {accuracyText}
         </p>
       {/if}
     {/snippet}

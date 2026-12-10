@@ -58,7 +58,6 @@
     t,
     locale,
     hour12,
-    tools,
     lede,
   }: {
     plan: ReadonlyArray<PlanStep>;
@@ -83,7 +82,6 @@
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
-    tools?: Snippet;
     lede?: Snippet;
   } = $props();
 
@@ -695,16 +693,6 @@
 {/snippet}
 
 <div class="kmp-chart" style:--kmp-gutter="{GUTTER}px">
-  <header class="kmp-chart-head">
-    <div>
-      <h2>
-        {hasPast
-          ? t("chart_label_history", { past: pastHours, hours })
-          : t("chart_label", { hours })}
-      </h2>
-    </div>
-    {@render tools?.()}
-  </header>
   {@render lede?.()}
 
   <div

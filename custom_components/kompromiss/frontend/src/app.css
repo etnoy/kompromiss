@@ -1385,23 +1385,6 @@ nav button[aria-current="page"]:not(:disabled):hover {
   outline-offset: 2px;
 }
 
-.kmp-chart-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.kmp-chart-head h2 {
-  font-size: 1rem;
-}
-
-.kmp-chart-head small {
-  font-size: 0.8125rem;
-}
-
 .kmp-panel + .kmp-panel {
   margin-top: 0.875rem;
 }
@@ -2112,21 +2095,6 @@ nav button[aria-current="page"]:not(:disabled):hover {
   width: 1px;
   background: var(--text-color-kumo-subtle);
   pointer-events: none;
-}
-
-.kmp-accuracy {
-  max-width: 44rem;
-  margin: 0 0 1.25rem;
-  color: var(--text-color-kumo-default);
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-
-.kmp-accuracy small {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--text-color-kumo-subtle);
-  font-size: 0.8125rem;
 }
 
 .kmp-confirm {

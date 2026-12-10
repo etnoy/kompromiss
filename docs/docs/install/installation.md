@@ -7,8 +7,8 @@ description: Install Kompromiss from HACS, choose sensors and hand it the heat p
 
 ## Install Kompromiss
 
-1. In HACS, add `https://github.com/etnoy/kompromiss` as a custom repository.
-2. In HACS, download the Kompromiss integration.
+1. In Marketplace, add `https://github.com/etnoy/kompromiss` as a custom repository.
+2. In Marketplace, download the Kompromiss integration.
 3. Restart Home Assistant.
 4. Go to Settings, Devices & services. Add the Kompromiss integration.
 5. Open Kompromiss from its page in Settings, Devices & services.
@@ -38,5 +38,5 @@ Kompromiss sets the number entity after each plan and every 60 seconds. A safety
 
 ## Update Kompromiss
 
-1. Update Kompromiss in HACS.
+1. Update Kompromiss in Marketplace.
 2. Refresh the browser one time. The browser keeps an old copy of the dashboard card until you refresh it.

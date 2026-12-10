@@ -32,4 +32,9 @@ Add new keys to the English file first.
 
 ## Home Assistant releases
 
-Refer to [Compatibility](../reference/compatibility.md) for the release window and how to move it forward.
+CI tests each monthly Home Assistant release from the last 12 months. Move the window forward one time each month:
+
+```sh
+mise run ha:roll 2027.1   # rewrites the matrix, hacs.json, pyproject.toml, uv.lock and lane files
+mise run ha:test --lane all
+```

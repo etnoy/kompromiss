@@ -7,25 +7,26 @@ description: Kompromiss plans a heat pump's hours ahead in Home Assistant and mo
 
 # Kompromiss
 
-Kompromiss is an integration for Home Assistant. It makes a plan for the heat pump for the subsequent hours. It uses model predictive control to make the plan. Kompromiss sends the plan to the heat pump as an outdoor temperature.
+Kompromiss is a Home Assistant integration that smarts up your heater. It will increase indoor comfort by reducing temperature swings and optimize cost control if you have spot electricity pricing. It uses model predictive control to compensate for the thermal inertia of your home.
 
-In Swedish, **kompromiss** means compromise. The word is almost the same as **kompressor**, the Swedish word for compressor. The compressor drives the heat pump. The heat for a house is always a compromise between comfort, cost and the environment. That is the origin of the name.
+You control it with a slider where you choose between optimal comfort or optimal price control. Hence the name,  **kompromiss** which is Swedish for compromise. The word also alludes to **compressor**, the central part of a heat pump. While we initially developed the system to run geothermal heat pumps, it is likely to work on a wide range of heaters.
 
 :::warning[Caution]
 
 Kompromiss is experimental. Use it at your own risk. An incorrect configuration can cause damage to your heat pump or to your house.
 
-Your heat also depends on Home Assistant and on the device that sends the temperature to the heat pump. Kompromiss sends the real outdoor temperature when it has no plan. It also sends the real outdoor temperature when Home Assistant stops normally. If Home Assistant crashes, Kompromiss cannot send a temperature. If the device loses its connection, Kompromiss also cannot send a temperature. Find out what your device does in these conditions. Monitor the indoor temperature.
-
 :::
 
-## What Kompromiss does
+## Features
 
-- A slider sets the balance between comfort and savings. At comfort, the plan keeps the target temperature and ignores prices. Toward savings, the house gets warmer before expensive hours and cooler during them. The average temperature stays at the target.
-- Kompromiss learns the house from its history. You do not enter thermal data.
-- At the start, the plan can change the outdoor temperature by a small range only. The range increases when the forecasts of the plan are correct.
-- Kompromiss uses electricity prices from Nord Pool, Tibber or a price sensor with the prices for today and tomorrow.
-- Kompromiss keeps each room above the lowest allowed temperature.
+- An advanced control algorithm based on model predictive control and Kalman filtering
+- A slider to choose between your desired balance of cost and savings.
+- Automatic adaptation to your home's thermal performance, no need to think about hard-to-estimate numbers
+- Supports closed-loop control if Home Asisstant tracks the inner state of your heat pump
+- Supports optimization against weather forecasts
+- Supports measuring temperature in several rooms to compensate for uneven sun heating, an open window, or a fireplace
+- Supports optimization against electricity prices like NordPool and Tibber
+- Safety temperatures under which any room is not allowed to go under
 
 [How it works](usage/how-it-works.md) gives more data about each item.
 
@@ -37,7 +38,3 @@ Your heat also depends on Home Assistant and on the device that sends the temper
 - [Diagnostics](usage/diagnostics.md), if there is a problem
 - [The house model](reference/model.md), for the technical details
 - [Kompromiss on GitHub](https://github.com/etnoy/kompromiss)
-
-## Credits
-
-Two products gave the idea for Kompromiss: Ngenic Tune, a commercial product, and [PumpSteer](https://github.com/JohanAlvedal/PumpSteer) by Johan Älvedal.

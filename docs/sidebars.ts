@@ -23,7 +23,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "category",
       label: "Reference",
-      items: ["reference/model", "reference/compatibility"],
+      items: ["reference/model"],
     },
     {
       type: "category",

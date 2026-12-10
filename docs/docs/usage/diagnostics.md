@@ -31,3 +31,7 @@ The file contains the IDs and the names of your entities. It does not contain yo
 ## Fit the house to a diagnostics file
 
 Use `scripts/replay.py` in the repository to fit the house to a diagnostics file outside Home Assistant.
+
+## Ask your agent
+
+Give the diagnostic file to your agent if you have trouble getting Kompromiss to work right. Usually you'll get good advice, or it will give advice on filing an issue on the Kompromiss github page with relevant information

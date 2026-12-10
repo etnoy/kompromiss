@@ -26,6 +26,8 @@
   --code-surface: #2b2724;
   --code-text: #f5f2ed;
   --code-border: #47413c;
+  --diagram-supply: #a3283a;
+  --diagram-return: #3f6fa8;
 
   --ifm-font-family-base: var(--font-docs);
   --ifm-heading-font-family: var(--font-docs);
@@ -94,6 +96,8 @@
   --success: #a7e0b8;
   --warning: #ffc18b;
   --danger: #ffb4b4;
+  --diagram-supply: #f78a9a;
+  --diagram-return: #8db4e2;
 }
 
 body {
@@ -442,4 +446,22 @@ pre.prism-code code {
   .theme-doc-markdown h2 {
     font-size: 1.5rem;
   }
+}
+
+/* Diagrams: inline SVGs that take the page's colors and font. On a phone they
+   keep a readable size and scroll sideways. */
+.diagram {
+  margin: 1.5rem 0 2rem;
+  overflow-x: auto;
+}
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  height: auto;
+}
+
+/* Keep identifiers in tables on one line; a wide table scrolls. */
+.markdown table code {
+  white-space: nowrap;
 }

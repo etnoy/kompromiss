@@ -36,7 +36,7 @@ To give the plan the full range immediately, turn off "Grow into control" in Set
 
 ## Electricity prices
 
-Kompromiss uses electricity prices to make the plan. [Price sources](../install/requirements.md#price-sources) gives the sources and the formats.
+Kompromiss uses electricity prices to make the plan. [Requirements](../install/requirements.md#optional-sensors) lists the price integrations.
 
 If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices. In the plan, heat at a high supply water temperature costs more. The reason is that the heat pump then makes less heat for each kWh.
 
