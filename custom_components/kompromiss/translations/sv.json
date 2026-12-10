@@ -67,7 +67,7 @@
         "data_description": {
           "prediction_horizon": "Antal tidssteg som planen tittar framåt.",
           "time_step": "Längden på varje tidssteg (sekunder).",
-          "outdoor_ramp_limit": "Det mesta den skickade temperaturen får ändras mellan två steg (°C).",
+          "outdoor_ramp_limit": "Det mesta den simulerade temperaturen får ändras mellan två steg (°C).",
           "learning_gate": "Låt planen styra värmepumpen bara så långt som dess prognoser har förtjänat. Av ger den hela intervallet från början."
         }
       }

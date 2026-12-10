@@ -55,6 +55,7 @@ export function segments(plan, pick) {
   }));
 }
 const MINUTE = 60_000;
+const HOUR = 3_600_000;
 export function recordedPoints(states) {
   return (states ?? []).map(({ s, lu }) => {
     const value = Number(s);
@@ -176,12 +177,27 @@ export function bandPath(items, x, y) {
     })
     .join("");
 }
+export function usualSpacing(starts) {
+  const counts = new Map();
+  for (const [index, start] of starts.entries()) {
+    const next = starts[index + 1];
+    if (next === undefined || next <= start) {
+      continue;
+    }
+    counts.set(next - start, (counts.get(next - start) ?? 0) + 1);
+  }
+  const [usual] = [...counts].toSorted(
+    ([, fewer], [, more]) => more - fewer,
+  )[0] ?? [HOUR];
+  return usual;
+}
 export function priceSegments(prices, windowStart, windowEnd) {
   const result = [];
+  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
   for (const [index, point] of prices.entries()) {
     const start = Date.parse(point.start);
     const next = prices[index + 1];
-    let end = start + 15 * 60 * 1000;
+    let end = start + usual;
     if (point.end) {
       end = Date.parse(point.end);
     } else if (next) {
@@ -330,7 +346,6 @@ export function hourTicks(start, end, every) {
   }
   return ticks;
 }
-const HOUR = 3_600_000;
 function iso(time) {
   return new Date(time).toISOString();
 }

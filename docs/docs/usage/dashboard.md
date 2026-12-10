@@ -33,7 +33,7 @@ history_hours: 3
 The card shows these items:
 
 - the change to the heat
-- the outdoor temperature and the sent temperature
+- the outdoor temperature and the simulated temperature
 - the indoor temperature and the target
 - small charts of the plan and the price
 

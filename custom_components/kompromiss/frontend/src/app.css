@@ -2002,6 +2002,14 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-plot .kmp-tooltip {
   top: 1.5rem;
+  white-space: nowrap;
+}
+
+.kmp-crosshair {
+  position: absolute;
+  width: 1px;
+  background: var(--text-color-kumo-subtle);
+  pointer-events: none;
 }
 
 .kmp-history {

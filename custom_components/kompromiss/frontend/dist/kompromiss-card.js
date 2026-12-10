@@ -98,7 +98,7 @@ var en_default = {
   supply_colder: "Heats less than asked",
   supply_note_catching_up: "{water} is {measured}, on its way to {expected}.",
   supply_note_real_outdoor:
-    "{water} is {measured}. That fits the real outdoor temperature ({real}), not the one sent ({expected}).",
+    "{water} is {measured}. That fits the real outdoor temperature ({real}), not the simulated one ({expected}).",
   supply_note_warmer:
     "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
   supply_note_colder:
@@ -115,14 +115,14 @@ var en_default = {
   panel_projected_indoor: "Projected indoor temperature",
   panel_projected_supply: "Projected supply water temperature",
   panel_change: "Heating adjustment",
-  panel_heat: "Heat",
   panel_price: "Electricity price",
   panel_price_unit: "Electricity price, {currency}/kWh",
   series_planned: "Planned",
   series_target: "Target",
   series_minimum: "Lowest allowed",
   series_maximum: "Highest allowed",
-  series_sent: "Sent to heat pump",
+  series_sent: "Simulated temperature",
+  series_sent_paused: "Simulated temperature while paused",
   series_more: "Heats more",
   series_less: "Holds back",
   series_none: "No change",
@@ -151,12 +151,8 @@ var en_default = {
   history_failed: "Could not load the history: {error}",
   series_measured: "Measured",
   series_indoor_forecast: "Forecast from {lead} h earlier",
-  series_miss: "Measured minus forecast",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  series_told: "Told the heat pump",
-  series_told_paused: "Told the heat pump while paused",
-  series_heat_estimated: "Estimated heat",
   accuracy:
     "Over the last {hours} hours, forecasts from {lead} h earlier missed by {error} on average.",
   accuracy_warmer: "The house ended up {bias} warmer.",
@@ -183,9 +179,10 @@ var en_default = {
   error_too_high: "Enter {maximum} or less.",
   error_minimum_above_target: "Must be at or below the target.",
   error_maximum_below_target: "Must be at or above the target.",
-  error_lowest_above_highest: "Must be below the warmest temperature to send.",
+  error_lowest_above_highest:
+    "Must be below the highest simulated temperature.",
   error_supply_limit_above_highest:
-    "The heat curve needs warmer water than this even at the warmest temperature to send. Raise it or check the heat curve.",
+    "The heat curve needs warmer water than this even at the highest simulated temperature. Raise it or check the heat curve.",
   error_not_a_sensor: "That sensor does not report a temperature.",
   error_no_such_entity: "No such entity.",
   group_sensors: "Temperature sensors",
@@ -197,7 +194,7 @@ var en_default = {
     "Set after every plan. Without a plan, or when Home Assistant stops, it gets the real outdoor temperature. Leave empty to send nothing.",
   reported_temperature_sensor: "Heat pump's outdoor reading",
   reported_temperature_sensor_help:
-    "Optional. Kompromiss warns if it differs from the sent temperature by more than 1 \xB0C for 10 minutes.",
+    "Optional. Kompromiss warns if it differs from the simulated temperature by more than 1 \xB0C for 10 minutes.",
   outdoor_temperature_sensor: "Outdoor sensor",
   outdoor_temperature_sensor_help: "In the shade, away from sunny walls.",
   indoor_temperature_sensor: "Indoor sensors",
@@ -239,14 +236,14 @@ var en_default = {
     "Optional. On the water coming back to the heat pump. Without a supply water sensor, Kompromiss learns from this one. With both, it only helps spot when the heat pump makes hot water.",
   heating_setpoint_sensor: "Heat pump's heating setpoint",
   heating_setpoint_sensor_help:
-    "Optional. The supply temperature the heat pump aims for, often called heating setpoint or calculated supply temperature. Tells a heat pump at its limit from one that ignores the sent temperature.",
+    "Optional. The supply temperature the heat pump aims for, often called heating setpoint or calculated supply temperature. Tells a heat pump at its limit from one that ignores the simulated temperature.",
   heat_curve: "Heat curve",
   heat_curve_axes: "Supply water against outdoor temperature, \xB0C.",
-  heat_curve_range: "Shaded: the range Kompromiss can send.",
+  heat_curve_range: "Shaded: the range of simulated temperatures.",
   heat_curve_supply_limit:
-    "Dashed: the warmest supply water. Nothing colder than {coldest} \xB0C is sent unless the real outdoor temperature is colder.",
+    "Dashed: the warmest supply water. No simulated temperature is colder than {coldest} \xB0C unless the real outdoor temperature is colder.",
   heat_curve_measured:
-    "Dot: the measured supply water, {supply} \xB0C, at {sent} \xB0C sent.",
+    "Dot: the measured supply water, {supply} \xB0C, at {sent} \xB0C simulated.",
   heat_curve_slope: "Heat curve slope",
   heat_curve_slope_help:
     "Degrees warmer water per degree colder outside, as a negative number.",
@@ -254,8 +251,8 @@ var en_default = {
   maximum_supply_temperature: "Warmest supply water",
   maximum_supply_temperature_help:
     "The warmest the heat pump makes without its electric add-on heater. The plan never counts on heat beyond it.",
-  lowest_simulated_temperature: "Coldest temperature to send",
-  highest_simulated_temperature: "Warmest temperature to send",
+  lowest_simulated_temperature: "Lowest simulated temperature",
+  highest_simulated_temperature: "Highest simulated temperature",
   highest_simulated_temperature_help:
     "Below the heat pump's summer mode limit, so the circulation pump keeps running.",
   prediction_horizon: "Steps to plan ahead",
@@ -279,7 +276,7 @@ var en_default = {
   card_missing_detail:
     "Its entities are missing or unavailable. Check that the integration is running.",
   card_outdoor: "outdoors",
-  card_sent: "sent to the heat pump",
+  card_sent: "simulated",
   card_planning_only:
     "No device chosen, so the heat pump does not get this plan.",
   card_now: "Now",
@@ -303,8 +300,10 @@ var en_default = {
     "No forecast, so the plan assumes the outdoor temperature stays put: {error}",
   error_no_hourly_forecast: "That weather entity has no hourly forecast.",
   series_forecast: "Forecast outdoors",
-  panel_outdoor_sent: "Outdoor forecast and sent temperature",
-  panel_outdoor_and_sent: "Outdoor and sent temperature",
+  series_outdoors: "Outdoors",
+  tooltip_forecast: "{time} forecast",
+  panel_outdoor_sent: "Outdoor forecast and simulated temperature",
+  panel_outdoor_and_sent: "Outdoor and simulated temperature",
   accuracy_no_change: "Assuming no change missed by {still}.",
   learning_probing:
     "Learning: nudging the heat up and down to see how the house responds.",
@@ -328,13 +327,13 @@ var en_default = {
   learned_times:
     "Radiators or floor settle in about {fast} h, the rooms in about {slow} h.",
   learned_curve_measured:
-    "Supply water \u2248 {intercept} {slope} \xD7 sent, from the supply sensor.",
+    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the supply sensor.",
   learned_curve_setpoint:
-    "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat pump's setpoint.",
+    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the heat pump's setpoint.",
   learned_curve_return:
-    "Return water \u2248 {intercept} {slope} \xD7 sent, from the return sensor.",
+    "Return water \u2248 {intercept} {slope} \xD7 simulated, from the return sensor.",
   learned_curve_settings:
-    "Supply water \u2248 {intercept} {slope} \xD7 sent, from the heat curve settings.",
+    "Supply water \u2248 {intercept} {slope} \xD7 simulated, from the heat curve settings.",
   learned_authority:
     "Confidence {confidence} %: up to {authority} \xB0C from the real outdoor temperature.",
   learned_authority_full:
@@ -359,7 +358,7 @@ var en_default = {
   learned_step_error: "Forecasts close enough",
   learned_history_left: "{have} of {need} h, about {left} h left.",
   learned_variation_left:
-    "The sent temperature varied {have} of {need} \xB0C over the last two days.",
+    "The simulated temperature varied {have} of {need} \xB0C over the last two days.",
   learned_variation_probing: "Nudging the heat up and down to get there.",
   learned_fit_next: "Next fit at {time}.",
   learned_fit_rejected:
@@ -515,7 +514,7 @@ var sv_default = {
   supply_note_catching_up:
     "{water} \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
   supply_note_real_outdoor:
-    "{water} \xE4r {measured}. Det passar den verkliga utetemperaturen ({real}), inte den skickade ({expected}).",
+    "{water} \xE4r {measured}. Det passar den verkliga utetemperaturen ({real}), inte den simulerade ({expected}).",
   supply_note_warmer:
     "{water} \xE4r {measured}, varmare \xE4n de {expected} som v\xE4rmekurvan ger. Varmvatten, eller en v\xE4rmekurva som skiljer sig fr\xE5n Inst\xE4llningar.",
   supply_note_colder:
@@ -532,14 +531,14 @@ var sv_default = {
   panel_projected_indoor: "Ber\xE4knad innetemperatur",
   panel_projected_supply: "Ber\xE4knad framledningstemperatur",
   panel_change: "V\xE4rmejustering",
-  panel_heat: "V\xE4rme",
   panel_price: "Elpris",
   panel_price_unit: "Elpris, {currency}/kWh",
   series_planned: "Planerad",
   series_target: "M\xE5l",
   series_minimum: "L\xE4gsta till\xE5tna",
   series_maximum: "H\xF6gsta till\xE5tna",
-  series_sent: "Skickas till v\xE4rmepumpen",
+  series_sent: "Simulerad temperatur",
+  series_sent_paused: "Simulerad temperatur under paus",
   series_more: "V\xE4rmer mer",
   series_less: "H\xE5ller igen",
   series_none: "Ingen \xE4ndring",
@@ -568,12 +567,8 @@ var sv_default = {
   history_failed: "Kunde inte l\xE4sa in historiken: {error}",
   series_measured: "Uppm\xE4tt",
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
-  series_miss: "Uppm\xE4tt minus prognos",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  series_told: "Skickat till v\xE4rmepumpen",
-  series_told_paused: "Skickat till v\xE4rmepumpen under paus",
-  series_heat_estimated: "Uppskattad v\xE4rme",
   accuracy:
     "De senaste {hours} timmarna missade prognoserna fr\xE5n {lead} h tidigare med {error} i snitt.",
   accuracy_warmer: "Huset blev {bias} varmare.",
@@ -601,9 +596,9 @@ var sv_default = {
   error_minimum_above_target: "F\xE5r inte vara h\xF6gre \xE4n m\xE5let.",
   error_maximum_below_target: "F\xE5r inte vara l\xE4gre \xE4n m\xE5let.",
   error_lowest_above_highest:
-    "M\xE5ste vara l\xE4gre \xE4n den varmaste temperaturen att skicka.",
+    "M\xE5ste vara l\xE4gre \xE4n den h\xF6gsta simulerade temperaturen.",
   error_supply_limit_above_highest:
-    "V\xE4rmekurvan beh\xF6ver varmare vatten \xE4n s\xE5 h\xE4r \xE4ven vid den varmaste temperaturen att skicka. H\xF6j v\xE4rdet eller kontrollera v\xE4rmekurvan.",
+    "V\xE4rmekurvan beh\xF6ver varmare vatten \xE4n s\xE5 h\xE4r \xE4ven vid den h\xF6gsta simulerade temperaturen. H\xF6j v\xE4rdet eller kontrollera v\xE4rmekurvan.",
   error_not_a_sensor: "Den givaren rapporterar ingen temperatur.",
   error_no_such_entity: "Ingen s\xE5dan entitet.",
   group_sensors: "Temperaturgivare",
@@ -615,7 +610,7 @@ var sv_default = {
     "St\xE4lls in efter varje plan. Utan plan, eller n\xE4r Home Assistant st\xE4ngs av, f\xE5r den den verkliga utetemperaturen. L\xE4mna tomt f\xF6r att inte skicka n\xE5got.",
   reported_temperature_sensor: "V\xE4rmepumpens utetemperatur",
   reported_temperature_sensor_help:
-    "Valfri. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den skickade temperaturen i 10 minuter.",
+    "Valfri. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den simulerade temperaturen i 10 minuter.",
   outdoor_temperature_sensor: "Utegivare",
   outdoor_temperature_sensor_help: "I skugga, en bit fr\xE5n soliga v\xE4ggar.",
   indoor_temperature_sensor: "Innegivare",
@@ -658,14 +653,14 @@ var sv_default = {
     "Valfri. P\xE5 vattnet tillbaka till v\xE4rmepumpen. Utan framledningsgivare l\xE4r sig Kompromiss fr\xE5n den h\xE4r. Med b\xE5da hj\xE4lper den bara till att se n\xE4r v\xE4rmepumpen g\xF6r varmvatten.",
   heating_setpoint_sensor: "V\xE4rmepumpens b\xF6rv\xE4rde f\xF6r v\xE4rme",
   heating_setpoint_sensor_help:
-    "Valfri. Framledningstemperaturen som v\xE4rmepumpen siktar p\xE5, ofta kallad b\xF6rv\xE4rde eller ber\xE4knad framledning. Skiljer en v\xE4rmepump som g\xE5r p\xE5 max fr\xE5n en som struntar i den skickade temperaturen.",
+    "Valfri. Framledningstemperaturen som v\xE4rmepumpen siktar p\xE5, ofta kallad b\xF6rv\xE4rde eller ber\xE4knad framledning. Skiljer en v\xE4rmepump som g\xE5r p\xE5 max fr\xE5n en som struntar i den simulerade temperaturen.",
   heat_curve: "V\xE4rmekurva",
   heat_curve_axes: "Framledning mot utetemperatur, \xB0C.",
-  heat_curve_range: "Skuggat: intervallet Kompromiss kan skicka.",
+  heat_curve_range: "Skuggat: intervallet f\xF6r simulerade temperaturer.",
   heat_curve_supply_limit:
-    "Streckat: den varmaste framledningen. Inget kallare \xE4n {coldest} \xB0C skickas, utom n\xE4r den verkliga utetemperaturen \xE4r kallare.",
+    "Streckat: den varmaste framledningen. Ingen simulerad temperatur \xE4r kallare \xE4n {coldest} \xB0C, utom n\xE4r den verkliga utetemperaturen \xE4r kallare.",
   heat_curve_measured:
-    "Punkt: den uppm\xE4tta framledningen, {supply} \xB0C, vid {sent} \xB0C skickat.",
+    "Punkt: den uppm\xE4tta framledningen, {supply} \xB0C, vid {sent} \xB0C simulerat.",
   heat_curve_slope: "V\xE4rmekurvans lutning",
   heat_curve_slope_help:
     "Grader varmare vatten per grad kallare ute, som ett negativt tal.",
@@ -673,8 +668,8 @@ var sv_default = {
   maximum_supply_temperature: "Varmaste framledning",
   maximum_supply_temperature_help:
     "Det varmaste v\xE4rmepumpen g\xF6r utan sin elpatron. Planen r\xE4knar aldrig med v\xE4rme ut\xF6ver det.",
-  lowest_simulated_temperature: "Kallaste temperatur att skicka",
-  highest_simulated_temperature: "Varmaste temperatur att skicka",
+  lowest_simulated_temperature: "L\xE4gsta simulerade temperatur",
+  highest_simulated_temperature: "H\xF6gsta simulerade temperatur",
   highest_simulated_temperature_help:
     "Under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge, s\xE5 att cirkulationspumpen forts\xE4tter g\xE5.",
   prediction_horizon: "Steg att planera fram\xE5t",
@@ -698,7 +693,7 @@ var sv_default = {
   card_missing_detail:
     "Dess entiteter saknas eller \xE4r inte tillg\xE4ngliga. Kontrollera att integrationen k\xF6rs.",
   card_outdoor: "ute",
-  card_sent: "till v\xE4rmepumpen",
+  card_sent: "simulerad",
   card_planning_only:
     "Ingen enhet vald, s\xE5 v\xE4rmepumpen f\xE5r inte planen.",
   card_now: "Nu",
@@ -723,8 +718,10 @@ var sv_default = {
     "Ingen prognos, s\xE5 planen antar att utetemperaturen ligger kvar: {error}",
   error_no_hourly_forecast: "Den v\xE4derentiteten har ingen timprognos.",
   series_forecast: "Prognos ute",
-  panel_outdoor_sent: "Utomhusprognos och skickad temperatur",
-  panel_outdoor_and_sent: "Utetemperatur och skickad temperatur",
+  series_outdoors: "Ute",
+  tooltip_forecast: "{time} prognos",
+  panel_outdoor_sent: "Utomhusprognos och simulerad temperatur",
+  panel_outdoor_and_sent: "Utetemperatur och simulerad temperatur",
   accuracy_no_change: "Att anta att inget \xE4ndras missade med {still}.",
   learning_probing:
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
@@ -747,13 +744,13 @@ var sv_default = {
   learned_times:
     "Element eller golv st\xE4ller in sig p\xE5 ungef\xE4r {fast} h, rummen p\xE5 ungef\xE4r {slow} h.",
   learned_curve_measured:
-    "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n framledningsgivaren.",
+    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n framledningsgivaren.",
   learned_curve_setpoint:
-    "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
+    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n v\xE4rmepumpens b\xF6rv\xE4rde.",
   learned_curve_return:
-    "Retur \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n returgivaren.",
+    "Retur \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n returgivaren.",
   learned_curve_settings:
-    "Framledning \u2248 {intercept} {slope} \xD7 skickat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
+    "Framledning \u2248 {intercept} {slope} \xD7 simulerat, fr\xE5n inst\xE4llningarna f\xF6r v\xE4rmekurvan.",
   learned_authority:
     "F\xF6rtroende {confidence} %: upp till {authority} \xB0C fr\xE5n den verkliga utetemperaturen.",
   learned_authority_full:
@@ -778,7 +775,7 @@ var sv_default = {
   learned_step_error: "Prognoserna tr\xE4ffar n\xE4ra nog",
   learned_history_left: "{have} av {need} h, ungef\xE4r {left} h kvar.",
   learned_variation_left:
-    "Den skickade temperaturen har varierat {have} av {need} \xB0C de senaste tv\xE5 dygnen.",
+    "Den simulerade temperaturen har varierat {have} av {need} \xB0C de senaste tv\xE5 dygnen.",
   learned_variation_probing:
     "H\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att komma dit.",
   learned_fit_next: "N\xE4sta anpassning {time}.",

@@ -32,19 +32,19 @@ Kompromiss starts from a typical house model and automatically refits it to your
 ![The heat curve chart and what Kompromiss has learned about the house](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/learned.png)
 
 ## It earns control
-A new install may move the sent temperature at most 6 °C from the real one. The range grows as the plan's six-hour forecasts come true and shrinks again if they stop. The panel shows each step and how far it has come.
+A new install may move the simulated temperature at most 6 °C from the real one. The range grows as the plan's six-hour forecasts come true and shrinks again if they stop. The panel shows each step and how far it has come.
 
 ## The rooms stay warm
 * Every room stays above the lowest temperature you allow. If one stays below it for 30 minutes, Kompromiss stops holding back heat until all rooms have recovered
 * It follows the median of your indoor sensors, so one room in the sun or by the fireplace does not steer the heating
-* The plan never relies on the electric add-on heater. The sent temperature stays above the point where your heat curve reaches its warmest supply water
+* The plan never relies on the electric add-on heater. The simulated temperature stays above the point where your heat curve reaches its warmest supply water
 
 ## Added closed-loop control helps
 The basic scenario only requires an indoor sensor, but if Home Assistant knows the internal state of your heat pump, the control algorithm can be more exact.
 
 * A supply water sensor lets it learn your heat pump's real curve and spot hot water runs, so the plan allows for the heat they take
 * A return water sensor works too, for heat pumps that only report the return. With both, it learns from the supply and spots hot water on either pipe
-* A heating setpoint sensor tells a heat pump at its limit from one that ignores the sent temperature
+* A heating setpoint sensor tells a heat pump at its limit from one that ignores the simulated temperature
 * A sensor in the hot water tank shows when the heat pump makes hot water instead of heating the house, also without water sensors
 * Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent

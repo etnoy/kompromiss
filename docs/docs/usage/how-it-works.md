@@ -5,7 +5,7 @@ description: How Kompromiss plans, learns the house, earns control and handles p
 
 # How it works
 
-Kompromiss makes a heat plan for the subsequent hours. It uses model predictive control to make the plan. Kompromiss sends the heat pump an outdoor temperature in place of the real one. This value is the sent temperature. When the sent temperature is colder, the heat pump makes more heat. When it is warmer, the heat pump makes less heat.
+Kompromiss makes a heat plan for the subsequent hours. It uses model predictive control to make the plan. Kompromiss sends the heat pump an outdoor temperature in place of the real one. This value is the simulated temperature. When the simulated temperature is colder, the heat pump makes more heat. When it is warmer, the heat pump makes less heat.
 
 ## Comfort or savings
 
@@ -28,7 +28,7 @@ Kompromiss also uses a Kalman filter on the indoor temperatures. The filter find
 
 ## How the plan gets more control
 
-At the start, the sent temperature can be a maximum of 6 °C from the real outdoor temperature. The range increases when the 6-hour forecasts are better than a forecast with no change. The range decreases again if the forecasts of the last day are not better. When Kompromiss has little data, it moves the sent temperature up and down by some degrees, for some hours at a time.
+At the start, the simulated temperature can be a maximum of 6 °C from the real outdoor temperature. The range increases when the 6-hour forecasts are better than a forecast with no change. The range decreases again if the forecasts of the last day are not better. When Kompromiss has little data, it moves the simulated temperature up and down by some degrees, for some hours at a time.
 
 The forecast view shows what Kompromiss waits for. "What Kompromiss has learned", below the forecast, shows each step and its progress. For a step that only needs time, it also shows the time that is left.
 
@@ -58,13 +58,13 @@ A supply water sensor is optional, but we recommend it. The model learns the rea
 
 If the heat pump only reports the return water temperature, set the return water sensor. The model then learns from the return water. A supply water sensor gives better forecasts, most of all with floor heating, because the return water changes slowly. If you set both sensors, the model uses the supply water. Kompromiss then uses the return water only to find hot water. If you change one of these sensors, Kompromiss forgets the history of the old sensor.
 
-The sent temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
+The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
 
 A hot water tank sensor is optional. It is a temperature sensor in the hot water tank. While the tank gets warmer, Kompromiss knows that the heat pump makes hot water and does not heat the house. This works with or without a supply water sensor.
 
 Power sensors are optional. Choose one sensor with the electric power of the heat pump, or one sensor per phase, for example the three phases of a Shelly 3EM. Kompromiss adds them up. Every six hours it compares the power with the heat that the model expects. It learns how many watts the heat pump uses and, when the weather has varied enough, how much more electricity a warmer supply or a colder day takes. The plan then prefers to heat when the heat pump works efficiently, also when prices are flat. The panel shows the electricity that the plan uses, and what heating cost over the last 24 hours against the average electricity price. Without power sensors, Kompromiss plans as before.
 
-A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the sent temperature.
+A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the simulated temperature.
 
 ## The device
 
@@ -72,7 +72,7 @@ Kompromiss sets a number entity, for example an Ohmigo Ohm on WiFi. It sets the 
 
 When Kompromiss has no plan, it sends the real outdoor temperature. It also sends the real outdoor temperature when Home Assistant stops.
 
-Kompromiss can also read the outdoor temperature that the heat pump reports. It gives a warning if this temperature is more than 1 °C from the sent temperature for 10 minutes.
+Kompromiss can also read the outdoor temperature that the heat pump reports. It gives a warning if this temperature is more than 1 °C from the simulated temperature for 10 minutes.
 
 ## When Kompromiss makes a plan
 

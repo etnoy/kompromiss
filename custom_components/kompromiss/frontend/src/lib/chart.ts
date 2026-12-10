@@ -99,6 +99,7 @@ export interface RecordedPoint {
 }
 
 const MINUTE = 60_000;
+const HOUR = 3_600_000;
 
 export function recordedPoints(
   states: ReadonlyArray<{ s: string; lu: number }> | undefined,
@@ -284,18 +285,39 @@ export function bandPath(
     .join("");
 }
 
+export function usualSpacing(starts: ReadonlyArray<number>) {
+  const counts = new Map<number, number>();
+
+  for (const [index, start] of starts.entries()) {
+    const next = starts[index + 1];
+
+    if (next === undefined || next <= start) {
+      continue;
+    }
+
+    counts.set(next - start, (counts.get(next - start) ?? 0) + 1);
+  }
+
+  const [usual] = [...counts].toSorted(
+    ([, fewer], [, more]) => more - fewer,
+  )[0] ?? [HOUR];
+
+  return usual;
+}
+
 export function priceSegments(
   prices: ReadonlyArray<PricePoint>,
   windowStart: number,
   windowEnd: number,
 ): Array<Segment> {
   const result: Array<Segment> = [];
+  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
 
   for (const [index, point] of prices.entries()) {
     const start = Date.parse(point.start);
     const next = prices[index + 1];
 
-    let end = start + 15 * 60 * 1000;
+    let end = start + usual;
 
     if (point.end) {
       end = Date.parse(point.end);
@@ -517,8 +539,6 @@ export interface TimelineStep extends PlanStep {
   power_measured: number | null;
   tank: number | null;
 }
-
-const HOUR = 3_600_000;
 
 function iso(time: number) {
   return new Date(time).toISOString();

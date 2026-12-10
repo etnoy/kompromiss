@@ -12,13 +12,14 @@ Open the panel from the page of the integration in Settings, Devices & services.
 The forecast view shows the plan:
 
 - the expected indoor temperature
-- the sent temperature
-- the heat
+- the simulated temperature
+- the supply water temperature
+- the power
 - the prices
 
 To the left of the current time, the view shows the history. It shows the measured indoor temperature and the forecasts that plans made 1, 3 and 6 hours before. The view does not show plans that Kompromiss made while it was paused.
 
-The history of the measured temperatures, the sent temperature and the measured power comes from the Home Assistant recorder, in steps of 1 minute. If the recorder does not have a sensor, the view shows the mean of each quarter hour. The forecasts, the estimated heat and the prices always have steps of a quarter hour.
+The history of the measured temperatures, the simulated temperature and the measured power comes from the Home Assistant recorder, in steps of 1 minute. If the recorder does not have a sensor, the view shows the mean of each quarter hour. The forecasts and the prices always have steps of a quarter hour.
 
 With power sensors and prices, the view also shows what heating cost over the last 24 hours. For each quarter hour, Kompromiss multiplies the energy that the power sensors measured by the price of that quarter hour, and adds the results. It compares the sum with the same energy at the average price of those quarter hours. The difference is the saving, in percent and in money. A chart shows how much energy the heat pump used at each price. Quarter hours without a power reading or a price are left out.
 
@@ -35,6 +36,6 @@ The settings have these groups:
 | Electricity price | An option to use electricity prices in the plan. The source of the prices. |
 | Heat pump input | The number entity that Kompromiss sets. An optional sensor for the outdoor temperature that the heat pump reports. If you do not select an entity, Kompromiss only makes plans. |
 | Weather forecast | A weather entity with a forecast for each hour, for example Met.no or SMHI. |
-| Heat pump | The optional supply water, return water, hot water tank, power and heating setpoint sensors. The heat curve. The warmest supply water. The coldest and the warmest sent temperature. Copy the values from the settings of the heat pump. |
+| Heat pump | The optional supply water, return water, hot water tank, power and heating setpoint sensors. The heat curve. The warmest supply water. The coldest and the warmest simulated temperature. Copy the values from the settings of the heat pump. |
 | House model | "Forget and start over", which drops what Kompromiss learned from the history of the house. The forecast page shows what it learned. |
 | Planner | The number of steps in the plan, the step length, the largest change for each step, and "Grow into control". |
