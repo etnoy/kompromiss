@@ -243,11 +243,22 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
     def set_margin(self, margin: float) -> None:
         self._margin = max(float(margin), 0.0)
 
+    def _capped_margin(self, band: float) -> float:
+        return min(self._margin, HIGHEST_MARGIN, max(band, 0.0) * MARGIN_BAND_SHARE)
+
     @property
     def margin(self) -> float:
         p = self._parameters
-        band = float(p.target_temperature) - float(p.minimum_indoor_temperature)
-        return min(self._margin, HIGHEST_MARGIN, max(band, 0.0) * MARGIN_BAND_SHARE)
+        return self._capped_margin(
+            float(p.target_temperature) - float(p.minimum_indoor_temperature)
+        )
+
+    @property
+    def upper_margin(self) -> float:
+        p = self._parameters
+        return self._capped_margin(
+            float(p.maximum_indoor_temperature) - float(p.target_temperature)
+        )
 
     @property
     def price_share(self) -> float:
@@ -634,6 +645,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "probe": probe,
             "probe_weight": PROBE_WEIGHT if probing else 0.0,
             "margin": self.margin,
+            "upper_margin": self.upper_margin,
             "curve_slope": curve.slope,
             "curve_intercept": curve.intercept,
         }

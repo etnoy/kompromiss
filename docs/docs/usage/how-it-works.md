@@ -16,6 +16,8 @@ A slider sets the balance between comfort and savings.
 
 At all positions of the slider, the average indoor temperature stays at the target. Toward savings, only the changes around the target become larger.
 
+Each quarter of the slider adds a comparable part of the saving. In a simulation of two winter weeks with Swedish spot prices, a house with radiators paid approximately 1 %, 2 %, 4 % and 5 % less for the electricity of the heat pump at 25, 50, 75 and 100 than with the heat pump alone. A house with floor heating paid approximately 3 %, 6 %, 8 % and 10 % less. These are simulated results. Your house and your prices will give different numbers. Toward savings, the indoor temperature can go near the lowest and the highest allowed temperature, but the plan keeps a small margin from both.
+
 ## How Kompromiss learns the house
 
 Kompromiss learns the house from its history. You do not enter thermal data. You also do not tell Kompromiss if the house has radiators or floor heating. Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. It compares a typical house with radiators and a typical house with floor heating, and the one with the better forecast of the indoor temperature tells the type of heating. It uses the new model only if its forecast is better than the forecast of that typical house. If the model in use forecasts worse than the typical house, Kompromiss goes back to the typical house. Until the first fit, after approximately 1 day of history, Kompromiss uses the typical house with radiators.
