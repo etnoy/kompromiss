@@ -112,6 +112,9 @@
       },
       "projected_heat": {
         "name": "Planerad värme"
+      },
+      "cost_versus_average": {
+        "name": "Kostnad mot snittpris"
       }
     },
     "number": {
