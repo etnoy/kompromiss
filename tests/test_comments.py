@@ -15,8 +15,7 @@ DIRECTIVE = re.compile(r"#\s*(pylint:|type:|noqa|pragma|fmt:|ruff:)")
 CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 CONFIG_COMMENT = re.compile(r"^\s*/\*|(^|\s)//\s", re.MULTILINE)
 UPDATE_HINT = (
-    "Comments are banned (docs/adr/0001-decisions-live-in-adrs-not-comments.md). "
-    "Move a non-obvious reason into docs/adr, or, when a comment was removed, "
+    "Comments are banned. When a comment was removed, "
     "lower its count in tests/comment_baseline.json."
 )
 

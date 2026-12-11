@@ -7,12 +7,14 @@ description: Install Kompromiss from HACS, choose sensors and hand it the heat p
 
 ## Install Kompromiss
 
-1. In HACS, add `https://github.com/etnoy/kompromiss` as a custom repository.
-2. In HACS, download the Kompromiss integration.
+1. In Marketplace, add `https://github.com/etnoy/kompromiss` as a custom repository.
+2. In Marketplace, download the Kompromiss integration.
 3. Restart Home Assistant.
 4. Go to Settings, Devices & services. Add the Kompromiss integration.
 5. Open Kompromiss from its page in Settings, Devices & services.
 6. Select your sensors.
+
+![Temperature sensors in Settings: an outdoor sensor and four indoor sensors](/img/screenshots/sensors.png)
 
 Kompromiss now makes plans, but it sends no temperature to the heat pump. `sensor.kompromiss_status` shows _Planning only_ until you select a device.
 
@@ -34,9 +36,11 @@ An incorrect plan can cause damage to the heat pump or to the house. Before you 
 
 The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater.
 
+![Heat pump input in Settings: the device, the Active switch and the outdoor temperature that the heat pump reports](/img/screenshots/heat-pump-input.png)
+
 Kompromiss sets the number entity after each plan and every 60 seconds. A safety timer, such as the timer of the Ohmigo, then expires only if the values from Home Assistant stop.
 
 ## Update Kompromiss
 
-1. Update Kompromiss in HACS.
+1. Update Kompromiss in Marketplace.
 2. Refresh the browser one time. The browser keeps an old copy of the dashboard card until you refresh it.

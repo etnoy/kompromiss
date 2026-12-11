@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 200" role="img" aria-labelledby="rc-title" style="font-family: var(--font-docs, 'Familjen Grotesk', system-ui, sans-serif); font-size: 19px">
+  <title id="rc-title">Supply water, through R_w, to the emitter with C_e, through R_er, to the room with C_r, through R_ro, to the outdoor air</title>
+
+  <!-- wire -->
+  <path d="M70,80 H140 M220,80 H380 M460,80 H620 M700,80 H770" style="fill: none; stroke: var(--text, #2a2623); stroke-width: 2.5"/>
+
+  <!-- terminals -->
+  <circle cx="70" cy="80" r="8" style="fill: var(--diagram-supply, #a3283a)"/>
+  <text x="70" y="52" text-anchor="middle" style="fill: var(--text, #2a2623)">Supply water</text>
+  <circle cx="770" cy="80" r="8" style="fill: var(--diagram-return, #3f6fa8)"/>
+  <text x="770" y="52" text-anchor="middle" style="fill: var(--text, #2a2623)">Outdoor</text>
+
+  <!-- resistors -->
+  <g style="fill: var(--surface, #fff); stroke: var(--text, #2a2623); stroke-width: 2.5">
+    <rect x="140" y="70" width="80" height="20"/>
+    <rect x="380" y="70" width="80" height="20"/>
+    <rect x="620" y="70" width="80" height="20"/>
+  </g>
+  <g style="fill: var(--text-muted, #6b635c); font-style: italic">
+    <text x="180" y="116" text-anchor="middle">R<tspan dy="4" style="font-size: 13px">w</tspan></text>
+    <text x="420" y="116" text-anchor="middle">R<tspan dy="4" style="font-size: 13px">er</tspan></text>
+    <text x="660" y="116" text-anchor="middle">R<tspan dy="4" style="font-size: 13px">ro</tspan></text>
+  </g>
+
+  <!-- nodes with their thermal masses -->
+  <g style="fill: none; stroke: var(--text, #2a2623); stroke-width: 2.5">
+    <path d="M300,80 V122 M280,122 H320 M280,134 H320 M300,134 V164 M285,164 H315 M291,170 H309 M297,176 H303"/>
+    <path d="M540,80 V122 M520,122 H560 M520,134 H560 M540,134 V164 M525,164 H555 M531,170 H549 M537,176 H543"/>
+  </g>
+  <circle cx="300" cy="80" r="5" style="fill: var(--text, #2a2623)"/>
+  <circle cx="540" cy="80" r="5" style="fill: var(--text, #2a2623)"/>
+  <text x="300" y="52" text-anchor="middle" style="fill: var(--text, #2a2623)">Emitter</text>
+  <text x="540" y="52" text-anchor="middle" style="fill: var(--text, #2a2623)">Room</text>
+  <g style="fill: var(--text-muted, #6b635c); font-style: italic">
+    <text x="332" y="133">C<tspan dy="4" style="font-size: 13px">e</tspan></text>
+    <text x="572" y="133">C<tspan dy="4" style="font-size: 13px">r</tspan></text>
+  </g>
+</svg>

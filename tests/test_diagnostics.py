@@ -1,4 +1,7 @@
 import json
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from homeassistant.helpers import issue_registry as ir
@@ -14,6 +17,7 @@ from custom_components.kompromiss.diagnostics import (
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 OPTIONS = {const.PREDICTION_HORIZON: 8}
+REPOSITORIES = "custom_components.kompromiss.repositories"
 
 
 async def setup(hass, **options):
@@ -95,6 +99,8 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert columns["step"] == 900
     assert columns["indoor"][-1] == 20.5
     assert len(columns["indoor"]) == len(columns["told"]) == len(columns["paused"])
+    assert result["recorded"]["hours"] == 24
+    assert result["recorded"]["entities"] == {}
 
     used = result["entities"]["used"]
     assert used["outdoor"][OUTDOOR]["state"] == "-2.0"
@@ -180,3 +186,50 @@ async def test_an_entry_that_is_not_loaded_still_has_its_settings(hass):
     assert len(result["settings"]) == len(SETTINGS)
     assert result["entities"]["used"]["outdoor"] == {OUTDOOR: None}
     assert "learning" not in result
+
+
+async def test_the_recorder_gives_every_change_of_the_sensors_in_use(hass):
+    entry = await setup(hass)
+    hass.config.components.add("recorder")
+    asked = []
+
+    def recorded_states(_hass, start, end, entity_ids, **options):
+        asked.append((end - start, entity_ids, options))
+        first = start.timestamp()
+        return {
+            INDOOR: [
+                {"s": "20.5", "lu": first - 600.0},
+                {"s": "20.7", "lu": first + 60.0},
+                {"s": "unavailable", "lu": first + 120.0},
+            ]
+        }
+
+    with (
+        patch(
+            f"{REPOSITORIES}.recorded_states.get_significant_states", recorded_states
+        ),
+        patch(
+            f"{REPOSITORIES}.recorder.get_instance",
+            return_value=SimpleNamespace(
+                async_add_executor_job=hass.async_add_executor_job
+            ),
+        ),
+    ):
+        recorded = (await diagnostics(hass, entry))["recorded"]
+
+    assert asked == [
+        (
+            timedelta(hours=24),
+            sorted([INDOOR, OUTDOOR]),
+            {
+                "significant_changes_only": False,
+                "minimal_response": True,
+                "no_attributes": True,
+                "compressed_state_format": True,
+            },
+        )
+    ]
+    assert recorded["hours"] == 24
+    assert recorded["entities"] == {
+        INDOOR: {"t": [0, 60, 120], "v": [20.5, 20.7, "unavailable"]}
+    }

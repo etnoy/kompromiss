@@ -1,6 +1,8 @@
 import type { Config, LoadContext, Plugin } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import type { PrismTheme } from "prism-react-renderer";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 
 // Where the site is served. Change it together with `domains` in
 // cloudflare.config.ts when the docs get a custom domain.
@@ -79,9 +81,16 @@ const config: Config = {
           routeBasePath: "/",
           showLastUpdateTime: true,
           editUrl: "https://github.com/etnoy/kompromiss/tree/main/docs/",
+          remarkPlugins: [remarkMath],
+          rehypePlugins: [rehypeKatex],
         },
         blog: false,
-        theme: { customCss: "./src/css/custom.css" },
+        theme: {
+          customCss: [
+            "./node_modules/katex/dist/katex.min.css",
+            "./src/css/custom.css",
+          ],
+        },
       } satisfies Preset.Options,
     ],
   ],

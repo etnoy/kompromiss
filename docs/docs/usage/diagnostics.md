@@ -17,6 +17,7 @@ To download the diagnostics, open the menu (⋮) on the Kompromiss page in Setti
   - the confidence that the forecasts got
 - the history of the last 48 hours, with the forecasts from 1, 3 and 6 hours before
 - the history of the full month, in compact columns
+- each change that the Home Assistant recorder kept of the sensors, the device and the switch that Kompromiss uses, for the last 24 hours
 - if you have a heating setpoint sensor: the heat curve that Kompromiss fitted to the setpoint
 - the state of each entity that Kompromiss reads or sets
 
@@ -31,3 +32,7 @@ The file contains the IDs and the names of your entities. It does not contain yo
 ## Fit the house to a diagnostics file
 
 Use `scripts/replay.py` in the repository to fit the house to a diagnostics file outside Home Assistant.
+
+## Ask your agent
+
+Give the diagnostic file to your agent if you have trouble getting Kompromiss to work right. Usually you'll get good advice, or it will give advice on filing an issue on the Kompromiss github page with relevant information

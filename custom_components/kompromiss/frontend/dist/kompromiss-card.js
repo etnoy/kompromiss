@@ -127,12 +127,6 @@ var en_default = {
   series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  accuracy:
-    "Over the last {hours} hours, forecasts from {lead} h earlier missed by {error} on average.",
-  accuracy_warmer: "The house ended up {bias} warmer.",
-  accuracy_colder: "The house ended up {bias} colder.",
-  accuracy_collecting:
-    "Not enough history yet to check forecasts from {lead} h earlier.",
   now: "Now",
   price_off: "Price planning is off.",
   price_missing: "No prices yet.",
@@ -283,7 +277,6 @@ var en_default = {
   tooltip_forecast: "{time} forecast",
   panel_outdoor_sent: "Outdoor forecast and simulated temperature",
   panel_outdoor_and_sent: "Outdoor and simulated temperature",
-  accuracy_no_change: "Assuming no change missed by {still}.",
   learning_probing:
     "Learning: nudging the heat up and down to see how the house responds.",
   savings: "Comfort or savings",
@@ -515,12 +508,6 @@ var sv_default = {
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  accuracy:
-    "De senaste {hours} timmarna missade prognoserna fr\xE5n {lead} h tidigare med {error} i snitt.",
-  accuracy_warmer: "Huset blev {bias} varmare.",
-  accuracy_colder: "Huset blev {bias} kallare.",
-  accuracy_collecting:
-    "F\xF6r lite historik \xE4n f\xF6r att pr\xF6va prognoser fr\xE5n {lead} h tidigare.",
   now: "Nu",
   price_off: "Planering efter elpris \xE4r avst\xE4ngd.",
   price_missing: "Inga priser \xE4n.",
@@ -673,7 +660,6 @@ var sv_default = {
   tooltip_forecast: "{time} prognos",
   panel_outdoor_sent: "Utomhusprognos och simulerad temperatur",
   panel_outdoor_and_sent: "Utetemperatur och simulerad temperatur",
-  accuracy_no_change: "Att anta att inget \xE4ndras missade med {still}.",
   learning_probing:
     "L\xE4r sig: h\xF6jer och s\xE4nker v\xE4rmen lite f\xF6r att se hur huset svarar.",
   savings: "Komfort eller besparing",

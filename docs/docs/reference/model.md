@@ -3,14 +3,113 @@ title: The house model
 description: The grey-box house model, how Kompromiss fits it and how each plan is solved.
 ---
 
+import HeatingDiagram from "@site/static/img/heating.svg"; import RcNetwork from "@site/static/img/rc-network.svg";
+
 # The house model
 
-The model of the house is a grey-box model with 2 states. The inputs of the model are temperatures, not power values. The model has these parts:
+<div className="diagram">
+  <HeatingDiagram
+    role="img"
+    aria-label="The wire from the outdoor sensor goes through a variable resistor that Kompromiss sets, so the heater reads a simulated outdoor temperature."
+  />
+</div>
 
-1. The supply water gives heat to the emitter. The emitter is the radiators or the floor.
-2. The emitter gives heat to the rooms.
-3. The rooms lose heat to the outdoor air.
-4. A disturbance in K/h is all other effects, for example the sun, persons or an open window.
+The heater sets the supply water temperature from its heat curve and the outdoor temperature that it reads. Kompromiss puts a resistance device between the outdoor sensor and the heater. The device sends the simulated temperature in place of the real one. Refer to [How it works](../usage/how-it-works.md).
+
+## The model
+
+The house model is a grey-box model with 2 states, that is 2 thermal masses: the emitter and the room. It is closer to a 3R2C network than to a 1R1C model with one mass:
+
+<div className="diagram">
+  <RcNetwork
+    role="img"
+    aria-label="Supply water, through a resistance, to the emitter with a heat capacity, through a resistance, to the room with a heat capacity, through a resistance, to the outdoor air."
+  />
+</div>
+
+The emitter is the radiators and their water, or a floor slab. No sensor measures it, so a Kalman filter estimates it.
+
+The inputs of the model are temperatures, not power values. The supply water temperature is the setpoint of the heat pump, if you set a heating setpoint sensor. If not, it is the heat curve at the simulated temperature. A supply water sensor or a return water sensor corrects this curve.
+
+The equations, from [`house.py`](https://github.com/etnoy/kompromiss/blob/main/custom_components/kompromiss/regulator/house.py), are in hours and °C:
+
+$$
+\begin{aligned}
+\frac{dT_\text{room}}{dt} &= k_{re}\,(T_\text{emitter} - T_\text{room}) + k_{ro}\,(T_\text{outdoor} - T_\text{room}) + d \\
+\frac{dT_\text{emitter}}{dt} &= k_w\,(T_\text{supply} - T_\text{emitter}) + k_{er}\,(T_\text{room} - T_\text{emitter})
+\end{aligned}
+$$
+
+The disturbance $d$, in K/h, is all other effects on the room, for example the sun, persons or an open window.
+
+The 4 rates are in 1/h. Each one is how fast one temperature pulls another one toward it:
+
+| Rate | In the code | Meaning | R and C | Radiators | Floor |
+| --- | --- | --- | --- | --: | --: |
+| $k_w$ | `water` | the supply water on the emitter | $1/(R_w C_e)$ | 3.0 | 0.08 |
+| $k_{er}$ | `emitter_room` | the room on the emitter | $1/(R_{er} C_e)$ | 0.9 | 0.16 |
+| $k_{re}$ | `room_emitter` | the emitter on the room | $1/(R_{er} C_r)$ | 0.045 | 0.58 |
+| $k_{ro}$ | `room_outdoor` | the outdoor air on the room | $1/(R_{ro} C_r)$ | 0.036 | 0.072 |
+
+The last 2 columns are the 2 typical houses. The inputs are temperatures, so the model does not need the size of the 2 masses, only their ratio: $C_r / C_e = k_{er} / k_{re}$. In the typical house with radiators, the room holds 20 times more heat than the emitter. In the typical house with floor heating, the slab holds 3.6 times more heat than the room. Each rate stays between 0.0001 and 20 per hour.
+
+The 2 masses give 2 time constants. The typical house with radiators has approximately 15 minutes and 14 hours. The typical house with floor heating has approximately 1.2 hours and 13 hours. In the long run, 1 °C more supply water makes the room approximately 0.5 °C warmer with radiators and 0.7 °C warmer with floor heating.
+
+## The Kalman filter
+
+The Kalman filter has 3 states: the room, the emitter and the disturbance. The disturbance is a random walk. The filter measures only the room: the median of the indoor sensors. It finds the emitter and the disturbance from how the room temperature changes.
+
+$$
+x = \begin{bmatrix} T_\text{room} \\ T_\text{emitter} \\ d \end{bmatrix},
+\qquad
+u = \begin{bmatrix} \max(T_\text{supply},\ T_\text{emitter}) \\ T_\text{outdoor} \end{bmatrix}
+$$
+
+The supply water never cools the emitter, so the input is the warmer of the supply and the emitter. In matrix form, the model of the 2 masses is:
+
+$$
+\frac{d}{dt}\begin{bmatrix} T_\text{room} \\ T_\text{emitter} \end{bmatrix}
+= A \begin{bmatrix} T_\text{room} \\ T_\text{emitter} \end{bmatrix}
++ B \begin{bmatrix} T_\text{supply} \\ T_\text{outdoor} \\ d \end{bmatrix}
+$$
+
+$$
+A = \begin{bmatrix} -(k_{re} + k_{ro}) & k_{re} \\ k_{er} & -(k_w + k_{er}) \end{bmatrix},
+\qquad
+B = \begin{bmatrix} 0 & k_{ro} & 1 \\ k_w & 0 & 0 \end{bmatrix}
+$$
+
+For a step of $\Delta t$ hours, the matrix exponential gives the discrete model. The inputs stay constant during the step:
+
+$$
+\exp\left( \begin{bmatrix} A & B \\ 0 & 0 \end{bmatrix} \Delta t \right)
+= \begin{bmatrix} A_d & B_d \\ 0 & I \end{bmatrix}
+$$
+
+$G$ is the first 2 columns of $B_d$, and $b_d$ is the last column, for the disturbance. Each step first predicts:
+
+$$
+\begin{aligned}
+\hat{x} &\leftarrow F\hat{x} + \begin{bmatrix} G \\ 0 \end{bmatrix} u,
+& F &= \begin{bmatrix} A_d & b_d \\ 0 & 1 \end{bmatrix} \\
+P &\leftarrow F P F^\top + Q\,\Delta t,
+& Q &= \operatorname{diag}\left(0.05^2,\ 0.3^2,\ 0.03^2\right)
+\end{aligned}
+$$
+
+Then it corrects the prediction with the measured room temperature $y$:
+
+$$
+\begin{aligned}
+\nu &= y - H\hat{x}, & H &= \begin{bmatrix} 1 & 0 & 0 \end{bmatrix} \\
+S &= H P H^\top + \sigma_y^2, & \sigma_y &= 0.06\ ^\circ\mathrm{C} \\
+K &= P H^\top / S \\
+\hat{x} &\leftarrow \hat{x} + K\nu \\
+P &\leftarrow (I - KH)\,P
+\end{aligned}
+$$
+
+$Q$ is 10 times larger when Kompromiss does not trust the supply temperature, for example while the hot water tank gets warmer. While the heat pump makes hot water, the emitter gets no water: $k_w = 0$ for that part of the step. In the plan, Kompromiss learns the share of time that goes to hot water and makes $k_w$ smaller to match.
 
 ## How Kompromiss fits the model
 
@@ -18,6 +117,15 @@ Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. T
 
 - the innovation likelihood of the Kalman filter over the history
 - a prior around 2 typical houses, one with radiators and one with floor heating: a mixture of 2 log-normal distributions
+
+With $\theta$ the 4 rates and $\theta_j$ the 2 typical houses, the search minimizes:
+
+$$
+J(\theta) = \frac{1}{2} \sum_k \left( \frac{\nu_k^2}{S_k} + \ln S_k \right)
+- \ln\left( \frac{1}{2} \sum_{j} \exp\left( -\frac{\lVert \ln\theta - \ln\theta_j \rVert^2}{2 \cdot 0.7^2} \right) \right)
+$$
+
+The sum skips the first 8 steps after each start of the filter.
 
 A Nelder–Mead search finds the rates in log-rate space. The search starts from each typical house, and from the rates that are in use.
 

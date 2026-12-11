@@ -11,6 +11,8 @@ Kompromiss makes a heat plan for the subsequent hours. It uses model predictive 
 
 A slider sets the balance between comfort and savings.
 
+![The Comfort settings: target 21.5 °C, lowest allowed 19.5 °C, highest allowed 23 °C, and the slider at 60 % towards savings](/img/screenshots/comfort.png)
+
 - At comfort, the plan keeps the target temperature and ignores prices.
 - Toward savings, the indoor temperature can move around the target, in the allowed range. The house gets warmer before expensive hours and cooler during them, so the heat pump uses more electricity when the price is low.
 
@@ -32,11 +34,13 @@ At the start, the simulated temperature can be a maximum of 6 °C from the real 
 
 The forecast view shows what Kompromiss waits for. "Learned thermal model", below the forecast, lists the time constants that Kompromiss found and its confidence, then each step and its progress. For a step that only needs time, it also shows the time that is left.
 
+![Learned thermal model: time constants of 0.5 hours for the heating system and 92 hours for the rooms, and the steps towards full confidence](/img/screenshots/learned.png)
+
 To give the plan the full range immediately, turn off "Grow into control" in Settings, Planner.
 
 ## Electricity prices
 
-Kompromiss uses electricity prices to make the plan. [Price sources](../install/requirements.md#price-sources) gives the sources and the formats.
+Kompromiss uses electricity prices to make the plan. [Requirements](../install/requirements.md#optional-sensors) lists the price integrations.
 
 If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices. In the plan, heat at a high supply water temperature costs more. The reason is that the heat pump then makes less heat for each kWh.
 
@@ -45,6 +49,8 @@ If Kompromiss has prices for less than 8 hours, the plan keeps the target temper
 Kompromiss uses the median of one or more indoor sensors. With 3 or more sensors, one room cannot move the median. For example, a room with sun or a fire has no effect.
 
 `sensor.kompromiss_indoor_temperature` shows the median. Its `sensors` attribute shows the temperature of each sensor. Its `outliers` attribute shows each temperature that is more than 1.5 °C from the median.
+
+![Indoor sensors: four rooms between 21.3 and 21.8 °C, and their median, 21.7 °C](/img/screenshots/indoor.png)
 
 ## Outdoor sensors
 
@@ -67,6 +73,8 @@ A supply water sensor is optional, but we recommend it. The model learns the rea
 If the heat pump only reports the return water temperature, set the return water sensor. The model then learns from the return water. A supply water sensor gives better forecasts, most of all with floor heating, because the return water changes slowly. If you set both sensors, the model uses the supply water. Kompromiss then uses the return water only to find hot water. If you change one of these sensors, Kompromiss forgets the history of the old sensor.
 
 The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
+
+![The heat curve chart: supply water against outdoor temperature, the range of simulated temperatures, the warmest supply water and the measured supply water](/img/screenshots/heat-curve.png)
 
 A hot water tank sensor is optional. It is a temperature sensor in the hot water tank. While the tank gets warmer, Kompromiss knows that the heat pump makes hot water and does not heat the house. This works with or without a supply water sensor.
 

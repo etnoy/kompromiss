@@ -17,19 +17,19 @@ Your heating will also depend on Home Assistant being up and running. Make sure 
 ## One slider from comfort to savings
 If you used Ngenic Tune, the slider will feel familiar. At comfort, Kompromiss holds your target and ignores prices. Towards savings, it lets the house run a little warmer before expensive hours and a little cooler through them. The average stays at your target, so the money saved comes from when the heat pump runs, not from a colder house.
 
-![The Comfort settings: target 21 °C, lowest allowed 19.5 °C, highest allowed 22 °C, and the comfort or savings slider at 60 % towards savings](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/comfort.png)
+![The Comfort settings: target 21.5 °C, lowest allowed 19.5 °C, highest allowed 23 °C, and the comfort or savings slider at 60 % towards savings](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/comfort.png)
 
 ## It plans hours ahead
 Kompromiss does not sort hours into cheap and expensive, instead it works out the cheapest way through the next 16 hours, from a model of your house, the prices and the weather forecast. Because it knows how long your house holds heat, it heats ahead of a price peak by as much as the peak needs. Heat at warm supply water counts as dearer in the plan, since the heat pump makes less heat per kWh then.
 
 Prices come from the official Nord Pool or Tibber integration, or any sensor with today's and tomorrow's prices, hourly or quarter-hourly, in any currency.
 
-![The forecast view: the last 6 hours and a 16-hour plan that holds back heat through the evening price peak and heats in the cheap night hours](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/forecast.png)
+![The forecast view: the last 24 hours and a 16-hour plan for the simulated temperature, the indoor temperature, the supply water, the power and the electricity price](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/forecast.png)
 
 ## It adapts to your house
 Kompromiss starts from a typical house model and automatically refits it to your house's history every six hours. It switches to the fitted model only when that forecasts your indoor temperature better than the typical house did. A Kalman filter picks up the warmth the model cannot know about, such as sun, people or an open window.
 
-![The heat curve chart and what Kompromiss has learned about the house](https://raw.githubusercontent.com/etnoy/kompromiss/main/graphics/screenshots/learned.png)
+![Learned thermal model: the time constants of the heating system and the rooms, the confidence and the steps towards it](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/learned.png)
 
 ## It earns control
 A new install may move the simulated temperature at most 6 °C from the real one. The range grows as the plan's six-hour forecasts come true and shrinks again if they stop. The panel shows each step and how far it has come.
@@ -38,6 +38,8 @@ A new install may move the simulated temperature at most 6 °C from the real one
 * Every room stays above the lowest temperature you allow. If one stays below it for 30 minutes, Kompromiss stops holding back heat until all rooms have recovered
 * It follows the median of your indoor sensors, so one room in the sun or by the fireplace does not steer the heating
 * The plan never relies on the electric add-on heater. The simulated temperature stays above the point where your heat curve reaches its warmest supply water
+
+![Indoor sensors: four rooms and the median that the plan follows](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/indoor.png)
 
 ## Added closed-loop control helps
 The basic scenario only requires an indoor sensor, but if Home Assistant knows the internal state of your heat pump, the control algorithm can be more exact.
@@ -49,6 +51,8 @@ The basic scenario only requires an indoor sensor, but if Home Assistant knows t
 * Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
+![The price histogram: heating cost 6 % less than at the average electricity price over the past 7 days](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/savings.png)
+
 ## A panel you can read
 You set Kompromiss up in its own panel, in English or Swedish, without helpers or YAML.
 
@@ -56,6 +60,8 @@ You set Kompromiss up in its own panel, in English or Swedish, without helpers o
 * The heat curve chart shows your curve, the range Kompromiss may send and where the supply water actually is
 * "Learned thermal model" lists the time constants of your house, how many hours the heating system and the rooms take to settle, and how confident Kompromiss is in its plan
 * A dashboard card shows the plan and the prices to everyone in the household
+
+![The dashboard card: the change to the heat, the indoor temperature and the target, and small charts of the plan and the price](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/card.png)
 
 ## When Kompromiss stops
 When you pause it, when it has no plan and when Home Assistant shuts down, the heat pump gets the real outdoor temperature and runs on its own heat curve. Kompromiss sends its value every 60 seconds, so a safety timer like the Ohmigo's runs out only if Home Assistant stops sending. With the Ohmigo's relay chosen as the Active switch, Kompromiss turns it on with every value and off when you pause it, so the heat pump then reads its own sensor.

@@ -8,8 +8,7 @@ function report(context, node, text) {
 
   context.report({
     loc: node.loc,
-    message:
-      "Comments are not allowed. Record a non-obvious reason in docs/adr, and a shortcut as an issue.",
+    message: "Comments are not allowed.",
   });
 }
 
