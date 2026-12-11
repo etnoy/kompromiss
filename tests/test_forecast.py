@@ -13,6 +13,7 @@ from custom_components.kompromiss.models import ForecastPoint
 from custom_components.kompromiss.repositories import WeatherRepository
 from custom_components.kompromiss.services.forecast import (
     FORECAST_BLEND_TIME,
+    WeatherForecast,
     outdoor_forecast,
 )
 from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
@@ -58,6 +59,16 @@ def test_an_old_forecast_is_not_used():
 
     assert outdoor_forecast(points, NOW, 900.0, 8, measured=0.0) is None
     assert outdoor_forecast([], NOW, 900.0, 8, measured=0.0) is None
+
+
+async def test_the_forecast_for_now_lies_between_its_hours():
+    forecast = WeatherForecast(None)
+    assert forecast.at(NOW) is None
+
+    forecast.points = _hourly(-4.0, -2.0)
+    assert forecast.at(NOW + HOUR / 4) == pytest.approx(-3.5)
+    assert forecast.at(NOW - 1) is None
+    assert forecast.at(NOW + HOUR + 1) is None
 
 
 def _register_forecast(hass, forecast, calls=None):

@@ -46,6 +46,14 @@ Kompromiss uses the median of one or more indoor sensors. With 3 or more sensors
 
 `sensor.kompromiss_indoor_temperature` shows the median. Its `sensors` attribute shows the temperature of each sensor. Its `outliers` attribute shows each temperature that is more than 1.5 °C from the median.
 
+## Outdoor sensors
+
+Kompromiss uses the median of one or more outdoor sensors, as for the indoor sensors. With 3 or more sensors, one sensor cannot move the median. For example, a sensor on a wall in the sun has no effect.
+
+`sensor.kompromiss_actual_outdoor_temperature` shows the median. Its `sensors` and `outliers` attributes are the same as for the indoor temperature. With 2 or more outdoor sensors, the panel shows each sensor on one scale. If you set a weather entity, the panel also shows the forecast for the current time.
+
+If an outdoor sensor sends no value for 30 minutes, an issue shows in Repairs. The plan continues with the outdoor sensors that send values.
+
 ## The lowest allowed temperature
 
 Kompromiss keeps each room above the lowest allowed temperature. If a room stays below this limit for 30 minutes, Kompromiss stops the reduction of heat. The reduction starts again when each room is 0.3 °C above the limit. During this time, `binary_sensor.kompromiss_room_below_lowest_allowed` is on. Its `rooms` attribute shows the rooms.

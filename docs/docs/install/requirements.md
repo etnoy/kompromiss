@@ -10,7 +10,7 @@ You must have these items:
 - Home Assistant 2026.1 or newer. [Compatibility](../reference/compatibility.md) gives the releases that CI tests.
 - [HACS](https://hacs.xyz/).
 - A device that replaces the outdoor sensor of the heat pump. The device must show in Home Assistant as a number entity. An example is the Ohmigo Ohm on WiFi.
-- One outdoor temperature sensor.
+- One or more outdoor temperature sensors.
 - One or more indoor temperature sensors.
 - For a plan that uses prices: the official Nord Pool or Tibber integration, or a price sensor.
 

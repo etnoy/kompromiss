@@ -35,6 +35,7 @@ The details, by the code they apply to:
 - `.kmp-setup fieldset`: Choosing sensors reuses the checklist rail: each question is a step.
 - `.kmp-vote`: Indoor sensors: one row per sensor on a shared axis. A single line in the indoor colour runs down through every row at the middle reading. A dotted line marks the highest allowed. Once a room comes close to the lowest allowed, a red line marks it, with the colder side shaded red.
 - `.kmp-vote li[data-below] .kmp-vote-dot`: Colder than the lowest allowed: a red dot, and the reading in red.
+- `.kmp-vote[data-place="outdoor"]`: Outdoor sensors on the same rows as indoors. The middle line is dashed in the outdoor colour and its sensor is a ring, as the outdoor temperature is dashed everywhere else; the forecast for now is a dotted line, with the gap to the middle shaded.
 - `.kmp-key.area`: A line over its tinted area, as in the adjustment panel.
 - `.kmp-key.miss`: The filled gap between the measured and the forecast temperature.
 - `.kmp-indoor-label`: Indoor sensors: the chosen ones as rows, with the picker for one more underneath.

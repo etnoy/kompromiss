@@ -26,7 +26,7 @@ export function soundsOutdoor(sensor) {
 export function candidates(sensors, role, search, exclude) {
   const terms = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const matching = sensors.filter((sensor) => {
-    if (sensor.entity_id === exclude) {
+    if (exclude.includes(sensor.entity_id)) {
       return false;
     }
     const haystack = [sensor.name, sensor.entity_id, sensor.area ?? ""]

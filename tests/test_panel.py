@@ -58,7 +58,7 @@ async def test_the_nord_pool_area_becomes_a_price_source(hass, options, source):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 7
+    assert entry.minor_version == 8
     assert const.ELECTRICITY_PRICE_AREA not in entry.options
     assert entry.options.get(const.ELECTRICITY_PRICE_SOURCE) == source
 
@@ -144,7 +144,7 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     snapshot = (await receive(client))["event"]
     assert snapshot["panel_version"] == hass.data[DOMAIN]["panel_version"]
     assert len(snapshot["panel_version"]) == 16
-    assert snapshot["sensors"] == {"outdoor": OUTDOOR, "indoor": [INDOOR]}
+    assert snapshot["sensors"] == {"outdoor": [OUTDOOR], "indoor": [INDOOR]}
     assert snapshot["indoor_sensors"] == [
         {
             "entity_id": INDOOR,
@@ -421,7 +421,7 @@ async def test_adding_kompromiss_asks_for_nothing(hass):
 
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.outdoor_temperature_entity_id is None
+    assert controller.planning.outdoor_temperature_entity_ids == []
     assert controller.planning.solved_at is None
 
 
@@ -449,7 +449,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     )
     assert (await receive(client))["success"]
     snapshot = (await receive(client))["event"]
-    assert snapshot["sensors"] == {"outdoor": None, "indoor": []}
+    assert snapshot["sensors"] == {"outdoor": [], "indoor": []}
 
     save = {"type": "kompromiss/save_sensors", "entry_id": entry.entry_id}
     await client.send_json({"id": 3, **save, "outdoor": OUTDOOR, "indoor": OUTDOOR})
@@ -470,7 +470,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
         response = await receive(client)
     assert response["result"] == {"saved": True}
     assert entry.data == {
-        const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
+        const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: [OUTDOOR],
         const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
     }
 

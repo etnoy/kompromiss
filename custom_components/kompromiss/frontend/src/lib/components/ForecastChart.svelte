@@ -69,7 +69,7 @@
     priceEnabled: boolean;
     currency: string | null;
     supplyNow?: number | null;
-    recordedOutdoor?: ReadonlyArray<RecordedPoint>;
+    recordedOutdoor?: ReadonlyArray<ReadonlyArray<RecordedPoint>>;
     recordedIndoor?: ReadonlyArray<ReadonlyArray<RecordedPoint>>;
     recordedSent?: ReadonlyArray<RecordedPoint>;
     recordedPower?: ReadonlyArray<ReadonlyArray<RecordedPoint>>;
@@ -180,7 +180,7 @@
       : step.simulated_outdoor - step.offset;
   }
 
-  const outdoor = $derived(pastSeries(recordedOutdoor, outdoorAt));
+  const outdoor = $derived(pastCombined(recordedOutdoor, median, outdoorAt));
 
   const outdoorAhead = $derived(segments(planned, outdoorAt));
 

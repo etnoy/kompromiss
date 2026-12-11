@@ -16,6 +16,7 @@ The details, by the code they apply to:
 ### `custom_components/kompromiss/__init__.py`
 
 - In `async_migrate_entry`: The indoor sensor became a list of sensors.
+- In `async_migrate_entry`: The outdoor sensor became a list of sensors too (see ADR 0022).
 - In `async_migrate_entry`: Prices can come from other providers than Nord Pool, and the user chooses the source instead of Kompromiss taking the first Nord Pool area.
 - In `async_migrate_entry`: The house model is learned and one savings slider replaces the optimizer's weights, so the thermal settings, the heat pump's power and the weights go. Whatever older versions changed about them goes too. Version 7 also drops the floor heating switch: the fit tells radiators from a slab itself.
 - In `async_unload_entry`: Nothing updates the heat pump once Kompromiss is gone.

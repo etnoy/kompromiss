@@ -33,12 +33,12 @@ export function candidates(
   sensors: ReadonlyArray<TemperatureSensor>,
   role: Role,
   search: string,
-  exclude: string | null,
+  exclude: ReadonlyArray<string>,
 ) {
   const terms = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
 
   const matching = sensors.filter((sensor) => {
-    if (sensor.entity_id === exclude) {
+    if (exclude.includes(sensor.entity_id)) {
       return false;
     }
 

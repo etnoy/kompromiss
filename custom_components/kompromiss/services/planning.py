@@ -101,7 +101,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         entities: EntityReader,
         prices: PriceReader,
         weather: WeatherReader,
-        outdoor_entity_id: str | None,
+        outdoor_entity_ids: list[str],
         indoor_entity_ids: list[str],
         *,
         learned_model: LearnedModelStore,
@@ -114,8 +114,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._stored_at: float | None = None
         self._clock = clock
         self._regulator = regulator or MPCRegulator(clock=clock)
-        self._outdoor_entity_id = outdoor_entity_id
+        self._outdoor_entity_ids = list(outdoor_entity_ids)
         self._indoor_entity_ids = list(indoor_entity_ids)
+        self._outdoor_readings: dict[str, float | None] = {}
         self._indoor_readings: dict[str, float | None] = {}
         self._minimum_indoor = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
         self._cold_rooms = ColdRooms()
@@ -205,8 +206,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._prices.sources()
 
     @property
-    def outdoor_temperature_entity_id(self) -> str | None:
-        return self._outdoor_entity_id
+    def outdoor_temperature_entity_ids(self) -> list[str]:
+        return list(self._outdoor_entity_ids)
 
     @property
     def indoor_temperature_entity_ids(self) -> list[str]:
@@ -308,7 +309,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return TrackedEntities(
             planning=tuple(
                 entity_id
-                for entity_id in (self._outdoor_entity_id, *self._indoor_entity_ids)
+                for entity_id in (*self._outdoor_entity_ids, *self._indoor_entity_ids)
                 if entity_id
             ),
             supply=self._supply_entity_id,
@@ -321,19 +322,39 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
-        middle = self._state.indoor_temperature
         cold = self._state.cold_rooms
+        return [
+            sensor | {"too_cold": sensor["entity_id"] in cold}
+            for sensor in self._sensors(
+                self._indoor_entity_ids,
+                self._indoor_readings,
+                self._state.indoor_temperature,
+            )
+        ]
+
+    def outdoor_sensors(self) -> list[dict[str, Any]]:
+        return self._sensors(
+            self._outdoor_entity_ids,
+            self._outdoor_readings,
+            self._state.actual_outdoor_temperature,
+        )
+
+    def _sensors(
+        self,
+        entity_ids: list[str],
+        readings: dict[str, float | None],
+        middle: float | None,
+    ) -> list[dict[str, Any]]:
         sensors = []
-        for entity_id in self._indoor_entity_ids:
+        for entity_id in entity_ids:
             reading = self._entities.reading(entity_id)
-            value = self._indoor_readings.get(entity_id)
+            value = readings.get(entity_id)
             sensors.append(
                 {
                     "entity_id": entity_id,
                     "name": reading.name if reading else None,
                     "value": value,
                     "outlier": outlier(value, middle),
-                    "too_cold": entity_id in cold,
                 }
             )
         return sensors
@@ -346,9 +367,15 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return self._minimum_indoor
 
     def silent_indoor_sensors(self) -> list[str]:
+        return self._silent(self._indoor_entity_ids)
+
+    def silent_outdoor_sensors(self) -> list[str]:
+        return self._silent(self._outdoor_entity_ids)
+
+    def _silent(self, entity_ids: list[str]) -> list[str]:
         return [
             self._name(entity_id)
-            for entity_id in self._indoor_entity_ids
+            for entity_id in entity_ids
             if self._entities.value(entity_id) is None
         ]
 
@@ -358,8 +385,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
 
     def readiness(self, loaded: bool) -> list[dict[str, Any]]:
         steps = [
-            self._sensor_step("outdoor_sensor", self._outdoor_entity_id, loaded),
-            self._indoor_step(loaded),
+            self._sensors_step("outdoor_sensor", self._outdoor_entity_ids, loaded),
+            self._sensors_step("indoor_sensor", self._indoor_entity_ids, loaded),
         ]
         if self._price_control_enabled:
             if self._state.electricity_price:
@@ -394,21 +421,20 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             state=reading.state if reading else None,
         )
 
-    def _indoor_step(self, loaded: bool) -> dict[str, Any]:
-        steps = [
-            self._sensor_step("indoor_sensor", entity_id, loaded)
-            for entity_id in self._indoor_entity_ids
-        ]
+    def _sensors_step(
+        self, name: str, entity_ids: list[str], loaded: bool
+    ) -> dict[str, Any]:
+        steps = [self._sensor_step(name, entity_id, loaded) for entity_id in entity_ids]
         if not steps:
-            return self._sensor_step("indoor_sensor", None, loaded)
+            return self._sensor_step(name, None, loaded)
         if any(step["status"] == "done" for step in steps):
-            return _step("indoor_sensor", "done")
+            return _step(name, "done")
         if all(step["status"] == "failed" for step in steps):
             return steps[0]
         return next(step for step in steps if step["status"] == "waiting")
 
-    def set_sensors(self, outdoor: str, indoor: list[str]) -> None:
-        self._outdoor_entity_id = outdoor
+    def set_sensors(self, outdoor: list[str], indoor: list[str]) -> None:
+        self._outdoor_entity_ids = list(outdoor)
         self._indoor_entity_ids = list(indoor)
         self._held.clear()
 
@@ -526,7 +552,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return OutputCommand(self._outdoor(), OutputSource.FALLBACK)
 
     def _outdoor(self) -> float | None:
-        return self._hold("outdoor", self._entities.value(self._outdoor_entity_id))
+        self._outdoor_readings = {
+            entity_id: self._entities.value(entity_id)
+            for entity_id in self._outdoor_entity_ids
+        }
+        return self._hold("outdoor", combine(self._outdoor_readings))
 
     def _hold(self, name: str, value: float | None) -> float | None:
         now = self._clock()

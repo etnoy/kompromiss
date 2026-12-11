@@ -55,3 +55,13 @@ export function splitSensors(text) {
     ),
   ];
 }
+export const OUTLIER_DISTANCE = 1.5;
+export function outlier(value, middle) {
+  if (value === null) {
+    return null;
+  }
+  if (value - middle > OUTLIER_DISTANCE) {
+    return "warmer";
+  }
+  return middle - value > OUTLIER_DISTANCE ? "colder" : null;
+}

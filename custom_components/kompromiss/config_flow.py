@@ -40,7 +40,7 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 7
+    MINOR_VERSION = 8
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         return self.async_create_entry(title="Kompromiss", data={})

@@ -62,7 +62,7 @@ class TemperatureController:
         self,
         hass: HomeAssistant,
         repositories: Repositories,
-        actual_temperature_entity_id: str | None,
+        outdoor_temperature_entity_ids: list[str],
         indoor_temperature_entity_ids: list[str],
         history: PlanHistory | None = None,
     ):
@@ -71,7 +71,7 @@ class TemperatureController:
             repositories.entities,
             repositories.prices,
             repositories.weather,
-            actual_temperature_entity_id,
+            outdoor_temperature_entity_ids,
             indoor_temperature_entity_ids,
             learned_model=repositories.learned_model,
         )
@@ -227,7 +227,7 @@ class TemperatureController:
         self._stop("timer")
         self._next_plan_at = None
 
-    async def async_set_sensors(self, outdoor: str, indoor: list[str]) -> None:
+    async def async_set_sensors(self, outdoor: list[str], indoor: list[str]) -> None:
         async with self._regulation_lock:
             self.planning.set_sensors(outdoor, indoor)
             if self._started:
