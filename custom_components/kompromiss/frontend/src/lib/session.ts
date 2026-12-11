@@ -384,7 +384,7 @@ export class PanelSession {
     );
   }
 
-  saveSensors(outdoor: string, indoor: ReadonlyArray<string>) {
+  saveSensors(outdoor: ReadonlyArray<string>, indoor: ReadonlyArray<string>) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
 

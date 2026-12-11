@@ -42,7 +42,7 @@ export function deviceSwitch(
 
 export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
   [
-    [OUTDOOR_SENSOR, "sensor"],
+    [OUTDOOR_SENSOR, "sensors"],
     [INDOOR_SENSOR, "sensors"],
   ] as const
 ).map(([key, kind]) => ({
@@ -58,11 +58,11 @@ export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
 
 export function withSensors(
   settings: Readonly<Record<string, SettingValue>>,
-  sensors: { outdoor: string | null; indoor: ReadonlyArray<string> },
+  sensors: { outdoor: ReadonlyArray<string>; indoor: ReadonlyArray<string> },
 ) {
   return {
     ...settings,
-    [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
+    [OUTDOOR_SENSOR]: joinSensors(sensors.outdoor),
     [INDOOR_SENSOR]: joinSensors(sensors.indoor),
   };
 }
@@ -81,7 +81,7 @@ export function splitChanges(
     outdoor === undefined && indoor === undefined
       ? null
       : {
-          outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
+          outdoor: splitSensors(String(outdoor ?? saved[OUTDOOR_SENSOR] ?? "")),
           indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
         };
 
@@ -257,12 +257,13 @@ export function crossFieldErrors(
     }
   }
 
-  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
+  const outdoor = splitSensors(String(values[OUTDOOR_SENSOR] ?? ""));
 
   if (
     values[INDOOR_SENSOR] !== undefined &&
-    outdoor !== "" &&
-    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
+    splitSensors(String(values[INDOOR_SENSOR])).some((entityId) =>
+      outdoor.includes(entityId),
+    )
   ) {
     errors[INDOOR_SENSOR] ??= "same_sensor";
   }

@@ -27,10 +27,16 @@ var en_default = {
   vote_two:
     "With two sensors this is their average. A third stops one warm room from pulling it up.",
   vote_missing: "No reading",
+  outdoor_vote_title: "Outdoor sensors",
+  outdoor_vote_two:
+    "With two sensors this is their average. A third stops one sunny wall from pulling it up.",
+  outdoor_vote_warmer: "Warmer than the others",
+  outdoor_vote_colder: "Colder than the others",
+  outdoor_vote_forecast: "Forecast",
   setup_title: "Choose your temperature sensors",
-  setup_outdoor_question: "Outdoor sensor",
+  setup_outdoor_question: "Outdoor sensors",
   setup_outdoor_help:
-    "In the shade, away from sunny walls. The heat pump's own sensor works if Home Assistant can read it.",
+    "In the shade, away from sunny walls. The heat pump's own sensor works if Home Assistant can read it. With three or more, one sensor in the sun cannot turn down the heat.",
   setup_indoor_question: "Indoor sensors",
   setup_indoor_help:
     "Rooms you use. With three or more, one room warmed by sun or a fire cannot turn down the whole house.",
@@ -41,10 +47,11 @@ var en_default = {
   setup_load_failed: "Could not load the sensors: {error}",
   setup_start: "Start planning",
   setup_change: "Change",
-  setup_error_same_sensor:
-    "The outdoor sensor cannot also be an indoor sensor.",
+  setup_next: "Next",
+  setup_error_same_sensor: "An outdoor sensor cannot also be an indoor sensor.",
   setup_error_not_a_sensor: "That sensor no longer reports a temperature.",
-  setup_error_sensor_required: "Choose at least one indoor sensor.",
+  setup_error_sensor_required:
+    "Choose at least one outdoor sensor and one indoor sensor.",
   checklist_title: "Waiting for the first plan",
   step_outdoor_sensor: "Outdoor temperature",
   step_indoor_sensor: "Indoor temperature",
@@ -165,17 +172,19 @@ var en_default = {
   reported_temperature_sensor: "Heat pump's outdoor reading",
   reported_temperature_sensor_help:
     "Optional. Kompromiss warns if it differs from the simulated temperature by more than 1 \xB0C for 10 minutes.",
-  outdoor_temperature_sensor: "Outdoor sensor",
-  outdoor_temperature_sensor_help: "In the shade, away from sunny walls.",
+  outdoor_temperature_sensor: "Outdoor sensors",
+  outdoor_temperature_sensor_help:
+    "In the shade, away from sunny walls. The plan follows their middle reading, so with three or more one sensor in the sun cannot pull it up.",
   indoor_temperature_sensor: "Indoor sensors",
   indoor_temperature_sensor_help:
     "The plan keeps their middle reading near the target. With three or more, one warm room cannot pull it up.",
   indoor_add: "Add an indoor sensor",
+  outdoor_add: "Add an outdoor sensor",
   indoor_remove: "Remove {name}",
   indoor_remove_short: "Remove",
   error_sensor_required:
-    "Planning needs one sensor outside and at least one indoors.",
-  error_same_sensor: "The outdoor sensor is in this list.",
+    "Planning needs at least one sensor outside and one indoors.",
+  error_same_sensor: "An outdoor sensor is in this list.",
   group_comfort: "Comfort",
   group_price: "Electricity price",
   group_heat_pump: "Heat pump",
@@ -404,10 +413,16 @@ var sv_default = {
   vote_two:
     "Med tv\xE5 givare \xE4r detta deras medelv\xE4rde. En tredje hindrar ett varmt rum fr\xE5n att dra upp det.",
   vote_missing: "Inget v\xE4rde",
+  outdoor_vote_title: "Utegivare",
+  outdoor_vote_two:
+    "Med tv\xE5 givare \xE4r detta deras medelv\xE4rde. En tredje hindrar en solig v\xE4gg fr\xE5n att dra upp det.",
+  outdoor_vote_warmer: "Varmare \xE4n de andra",
+  outdoor_vote_colder: "Kallare \xE4n de andra",
+  outdoor_vote_forecast: "Prognos",
   setup_title: "V\xE4lj dina temperaturgivare",
   setup_outdoor_question: "Utegivare",
   setup_outdoor_help:
-    "I skugga, en bit fr\xE5n soliga v\xE4ggar. V\xE4rmepumpens egen givare fungerar om Home Assistant kan l\xE4sa den.",
+    "I skugga, en bit fr\xE5n soliga v\xE4ggar. V\xE4rmepumpens egen givare fungerar om Home Assistant kan l\xE4sa den. Med tre eller fler kan inte en givare i solen s\xE4nka v\xE4rmen.",
   setup_indoor_question: "Innegivare",
   setup_indoor_help:
     "Rum som ni anv\xE4nder. Med tre eller fler kan inte ett rum som v\xE4rms av sol eller en brasa s\xE4nka v\xE4rmen i hela huset.",
@@ -418,10 +433,11 @@ var sv_default = {
   setup_load_failed: "Kunde inte l\xE4sa in givarna: {error}",
   setup_start: "B\xF6rja planera",
   setup_change: "\xC4ndra",
-  setup_error_same_sensor: "Utegivaren kan inte ocks\xE5 vara innegivare.",
+  setup_next: "N\xE4sta",
+  setup_error_same_sensor: "En utegivare kan inte ocks\xE5 vara innegivare.",
   setup_error_not_a_sensor:
     "Den givaren rapporterar inte l\xE4ngre en temperatur.",
-  setup_error_sensor_required: "V\xE4lj minst en innegivare.",
+  setup_error_sensor_required: "V\xE4lj minst en utegivare och en innegivare.",
   checklist_title: "V\xE4ntar p\xE5 den f\xF6rsta planen",
   step_outdoor_sensor: "Utetemperatur",
   step_indoor_sensor: "Innetemperatur",
@@ -545,16 +561,18 @@ var sv_default = {
   reported_temperature_sensor_help:
     "Valfri. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den simulerade temperaturen i 10 minuter.",
   outdoor_temperature_sensor: "Utegivare",
-  outdoor_temperature_sensor_help: "I skugga, en bit fr\xE5n soliga v\xE4ggar.",
+  outdoor_temperature_sensor_help:
+    "I skugga, en bit fr\xE5n soliga v\xE4ggar. Planen f\xF6ljer deras mittv\xE4rde, s\xE5 med tre eller fler kan inte en givare i solen dra upp det.",
   indoor_temperature_sensor: "Innegivare",
   indoor_temperature_sensor_help:
     "Planen h\xE5ller deras mittv\xE4rde n\xE4ra m\xE5let. Med tre eller fler kan inte ett varmt rum dra upp det.",
   indoor_add: "L\xE4gg till en innegivare",
+  outdoor_add: "L\xE4gg till en utegivare",
   indoor_remove: "Ta bort {name}",
   indoor_remove_short: "Ta bort",
   error_sensor_required:
-    "Planeringen beh\xF6ver en givare ute och minst en inne.",
-  error_same_sensor: "Utegivaren finns i listan.",
+    "Planeringen beh\xF6ver minst en givare ute och en inne.",
+  error_same_sensor: "En utegivare finns i listan.",
   group_comfort: "Komfort",
   group_price: "Elpris",
   group_heat_pump: "V\xE4rmepump",

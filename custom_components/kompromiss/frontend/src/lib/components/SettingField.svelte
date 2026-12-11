@@ -4,6 +4,7 @@
   import { formatNumber } from "../format.js";
   import { isMessageKey } from "../i18n/translations.js";
   import type { Translate } from "../i18n/translations.js";
+  import { OUTDOOR_SENSOR } from "../settings.js";
   import type { DraftValue } from "../settings.js";
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
@@ -176,6 +177,9 @@
     {locale}
     {sensors}
     {hass}
+    addLabel={t(
+      definition.key === OUTDOOR_SENSOR ? "outdoor_add" : "indoor_add",
+    )}
     onchange={(entities) => onchange(entities)}
   />
 {:else if definition.kind === "power_sensors"}

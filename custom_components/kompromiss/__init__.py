@@ -62,6 +62,14 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             minor_version=7,
         )
 
+    if config_entry.minor_version < 8:
+        data = dict(config_entry.data)
+        if ACTUAL_OUTDOOR_TEMPERATURE_SENSOR in data:
+            data[ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] = entity_ids(
+                data[ACTUAL_OUTDOOR_TEMPERATURE_SENSOR]
+            )
+        hass.config_entries.async_update_entry(config_entry, data=data, minor_version=8)
+
     return True
 
 
@@ -84,14 +92,13 @@ def _price_source_options(hass: HomeAssistant, options: dict) -> dict:
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
 
-    actual_temp_entity_id = config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
     history = PlanHistory(history_store(hass, config_entry.entry_id))
     await history.async_load()
 
     controller = TemperatureController(
         hass,
         Repositories.create(hass, config_entry.entry_id),
-        actual_temp_entity_id,
+        entity_ids(config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)),
         entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
         history,
     )

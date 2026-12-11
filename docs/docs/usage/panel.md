@@ -35,7 +35,7 @@ The settings have these groups:
 
 | Group | Contents |
 | --- | --- |
-| Temperature sensors | The outdoor sensor and the indoor sensors. |
+| Temperature sensors | The outdoor sensors and the indoor sensors. |
 | Comfort | The target temperature. The lowest and the highest allowed indoor temperature. The slider between comfort and savings. |
 | Electricity price | An option to use electricity prices in the plan. The source of the prices. |
 | Heat pump input | The number entity that Kompromiss sets. An optional sensor for the outdoor temperature that the heat pump reports. If you do not select an entity, Kompromiss only makes plans. |

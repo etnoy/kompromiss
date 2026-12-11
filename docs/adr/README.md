@@ -23,3 +23,4 @@ Why Kompromiss is built the way it is. Code carries no comments ([ADR 0001](0001
 - [0019. Lint and build tooling](0019-lint-and-build-tooling.md)
 - [0020. Supply and return water sensors](0020-supply-and-return-water-sensors.md)
 - [0021. Power sensors and the hot water tank](0021-power-sensors-and-the-hot-water-tank.md)
+- [0022. Several outdoor sensors](0022-several-outdoor-sensors.md)

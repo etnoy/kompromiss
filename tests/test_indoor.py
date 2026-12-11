@@ -206,7 +206,8 @@ async def test_an_entry_with_one_indoor_sensor_is_upgraded(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 7
+    assert entry.minor_version == 8
+    assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == [OUTDOOR]
     assert entry.data[const.INDOOR_TEMPERATURE_SENSOR] == [LIVING_ROOM]
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.planning.state.indoor_temperature == 21.0

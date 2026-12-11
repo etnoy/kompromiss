@@ -130,7 +130,7 @@ void test("the heat curve must stay below the warmest supply somewhere", () => {
 void test("the outdoor and indoor sensors are required and must differ", () => {
   const saved = withSensors(
     { target_temperature: 21 },
-    { outdoor: "sensor.outdoor", indoor: ["sensor.hall"] },
+    { outdoor: ["sensor.outdoor"], indoor: ["sensor.hall"] },
   );
 
   const cleared = {
@@ -152,10 +152,34 @@ void test("the outdoor and indoor sensors are required and must differ", () => {
   });
 });
 
+void test("several outdoor sensors are kept apart from the indoor ones", () => {
+  const saved = withSensors(
+    { target_temperature: 21 },
+    { outdoor: ["sensor.north", "sensor.garage"], indoor: ["sensor.hall"] },
+  );
+
+  assert.equal(saved[OUTDOOR_SENSOR], "sensor.north,sensor.garage");
+
+  const shared = {
+    ...toDraft(saved, SENSOR_DEFINITIONS),
+    [INDOOR_SENSOR]: "sensor.hall,sensor.garage",
+  };
+
+  assert.deepEqual(reviewDraft(shared, saved, SENSOR_DEFINITIONS).errors, {
+    [INDOOR_SENSOR]: "same_sensor",
+  });
+
+  assert.deepEqual(
+    splitChanges({ [OUTDOOR_SENSOR]: "sensor.north,sensor.balcony" }, saved)
+      .sensors,
+    { outdoor: ["sensor.north", "sensor.balcony"], indoor: ["sensor.hall"] },
+  );
+});
+
 void test("changing one sensor saves both, apart from the options", () => {
   const saved = withSensors(
     { target_temperature: 21 },
-    { outdoor: "sensor.outdoor", indoor: ["sensor.hall"] },
+    { outdoor: ["sensor.outdoor"], indoor: ["sensor.hall"] },
   );
 
   assert.deepEqual(
@@ -168,7 +192,7 @@ void test("changing one sensor saves both, apart from the options", () => {
     ),
     {
       sensors: {
-        outdoor: "sensor.outdoor",
+        outdoor: ["sensor.outdoor"],
         indoor: ["sensor.hall", "sensor.bedroom"],
       },
       options: { target_temperature: 21.5 },

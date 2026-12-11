@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   joinSensors,
+  outlier,
   median,
   nearMinimum,
   scale,
@@ -69,4 +70,11 @@ void test("the settings form carries the sensors as one string", () => {
     "sensor.b",
   ]);
   assert.deepEqual(splitSensors(""), []);
+});
+
+void test("a sensor far from the middle is warmer or colder than the others", () => {
+  assert.equal(outlier(1.5, -3.6), "warmer");
+  assert.equal(outlier(-6, -3.6), "colder");
+  assert.equal(outlier(-3, -3.6), null);
+  assert.equal(outlier(null, -3.6), null);
 });

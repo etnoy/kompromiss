@@ -26,27 +26,25 @@ void test("outdoor words match the start of a word", () => {
 
 void test("likely sensors come first for each question", () => {
   assert.deepEqual(
-    candidates(sensors, "outdoor", "", null).map((item) => item.entity_id),
+    candidates(sensors, "outdoor", "", []).map((item) => item.entity_id),
     [balcony, outside, living, computer].map((item) => item.entity_id),
   );
 
   assert.deepEqual(
-    candidates(sensors, "indoor", "", null).map((item) => item.entity_id),
+    candidates(sensors, "indoor", "", []).map((item) => item.entity_id),
     [living, computer, balcony, outside].map((item) => item.entity_id),
   );
 });
 
 void test("the other question's choice is left out and search narrows", () => {
   assert.deepEqual(
-    candidates(sensors, "indoor", "", outside.entity_id).map(
+    candidates(sensors, "indoor", "", [outside.entity_id]).map(
       (item) => item.entity_id,
     ),
     [living, computer, balcony].map((item) => item.entity_id),
   );
 
-  assert.deepEqual(candidates(sensors, "indoor", "living ROOM", null), [
-    living,
-  ]);
+  assert.deepEqual(candidates(sensors, "indoor", "living ROOM", []), [living]);
 });
 
 void test("only numeric states count as readings", () => {
