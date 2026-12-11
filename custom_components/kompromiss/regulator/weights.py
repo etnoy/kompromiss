@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import math
-from typing import Final
+from dataclasses import dataclass
+from typing import Any, Final
 
 LOWEST_AUTHORITY: Final = 6.0
 HIGHEST_AUTHORITY: Final = 30.0
@@ -30,3 +31,35 @@ def authority(confidence: float) -> float:
         return math.inf
     confidence = max(confidence, 0.0)
     return LOWEST_AUTHORITY * (HIGHEST_AUTHORITY / LOWEST_AUTHORITY) ** confidence
+
+
+def capped_margin(margin: float, band: float) -> float:
+    return min(margin, HIGHEST_MARGIN, max(band, 0.0) * MARGIN_BAND_SHARE)
+
+
+@dataclass(frozen=True)
+class Trust:
+    confidence: float = 1.0
+    probing: bool = False
+    margin: float = DEFAULT_MARGIN
+    upper_margin: float = DEFAULT_MARGIN
+    gate: bool = False
+
+    @property
+    def authority(self) -> float:
+        return authority(self.confidence)
+
+    @property
+    def price_share(self) -> float:
+        return self.confidence
+
+    def describe(self) -> dict[str, Any]:
+        reach = self.authority
+        return {
+            "confidence": self.confidence,
+            "authority": None if math.isinf(reach) else reach,
+            "margin": self.margin,
+            "price_share": self.price_share,
+            "probing": self.probing,
+            "gate": self.gate,
+        }

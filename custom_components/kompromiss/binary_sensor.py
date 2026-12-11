@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .controller import ControllerState, TemperatureController
+from .controller import TemperatureController
 from .device import ensure_device
 
 
@@ -50,18 +50,18 @@ class ColdRoomSensor(BinarySensorEntity):
         self._controller.async_unsubscribe_sensor(self._on_update)
         await super().async_will_remove_from_hass()
 
-    def _on_update(self, _state: ControllerState) -> None:
+    def _on_update(self) -> None:
         self.schedule_update_ha_state()
 
     @property
     def is_on(self) -> bool:
-        return bool(self._controller.planning.state.cold_rooms)
+        return bool(self._controller.planning.readings.cold_rooms)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         planning = self._controller.planning
         return {
-            "rooms": list(planning.state.cold_rooms),
-            "names": planning.cold_room_names(),
+            "rooms": list(planning.readings.cold_rooms),
+            "names": planning.thermometers.cold_room_names(),
             "minimum": planning.minimum_indoor_temperature,
         }

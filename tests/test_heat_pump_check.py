@@ -1,4 +1,5 @@
 import asyncio
+import time
 from datetime import timedelta
 from importlib.util import find_spec
 
@@ -46,7 +47,7 @@ async def snapshot(hass, hass_ws_client, entry):
 
 
 def _learning(hass, entry):
-    return hass.data[const.DOMAIN][entry.entry_id].planning.learning()
+    return hass.data[const.DOMAIN][entry.entry_id].planning.regulator.learning()
 
 
 async def test_without_a_supply_sensor_there_is_nothing_to_check(hass, hass_ws_client):
@@ -135,16 +136,16 @@ async def test_heat_pump_that_ignores_kompromiss_is_reported(hass, freezer):
     controller = hass.data[const.DOMAIN][entry.entry_id]
     hass.states.async_set(SUPPLY, "75.0", {"device_class": "temperature"})
     await hass.async_block_till_done()
-    assert controller.planning.supply_status() == "waiting"
+    assert controller.planning.water.supply_status(time.time()) == "waiting"
 
     for _ in range(3):
         freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL))
         async_fire_time_changed(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert controller.planning.supply_status() == "warmer"
-    assert controller.planning.supply.expected < 75.0
-    assert controller.planning.state.supply_trusted is False
+    assert controller.planning.water.supply_status(time.time()) == "warmer"
+    assert controller.planning.water.supply.expected < 75.0
+    assert controller.planning.inputs.delivery.trusted is False
 
 
 async def test_history_has_the_measured_and_expected_supply(hass, freezer):
@@ -159,7 +160,7 @@ async def test_history_has_the_measured_and_expected_supply(hass, freezer):
     rows = history(controller, 1)["rows"]
 
     assert rows[-1]["supply"] == pytest.approx(40.0)
-    slope, intercept = controller.planning.supply.curve
+    slope, intercept = controller.planning.water.supply.curve
     for row in rows:
         if row["told"] is None:
             assert row["supply_expected"] is None
@@ -290,7 +291,7 @@ async def test_floor_heating_keeps_the_floor_estimate_in_history(hass, hass_stor
     row = history(controller, 1)["rows"][-1]
 
     assert row["emitter"] == pytest.approx(
-        controller.planning.learning()["filter"]["emitter"]
+        controller.planning.regulator.learning()["filter"]["emitter"]
     )
     assert row["emitter"] > row["indoor"]
     assert row["disturbance"] < 0

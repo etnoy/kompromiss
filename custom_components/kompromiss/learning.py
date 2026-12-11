@@ -134,9 +134,11 @@ class HouseLearning:
         judged = accuracy(rows)
         swing = offset_swing(rows[-int(PROBE_WINDOW_HOURS * 4) :])
         regulator = self._planning.regulator
-        comfort = regulator.comfort_margin
+        comfort = regulator.settings.comfort_margin
         live = confidence_from(judged, comfort)
-        fitted = fit_confidence(self.result, regulator.fitted, comfort)
+        fitted = fit_confidence(
+            self.result, regulator.house.fitted is not None, comfort
+        )
         recent = accuracy(rows[-int(RECENT_HOURS * 3600 / BUCKET) :])
         earned_recently = recent_cap(recent, comfort)
         cap = held_cap(earned_recently, self._cap, now)
@@ -160,8 +162,8 @@ class HouseLearning:
             "history_hours": readable_hours(rows),
             "margin": margin,
         }
-        self._planning.set_confidence(confidence, probe)
-        self._planning.set_margin(margin)
+        regulator.set_confidence(confidence, probe)
+        regulator.set_margin(margin)
         return self.confidence
 
     def next_fit_at(self, now: float | None = None) -> float | None:
@@ -187,7 +189,7 @@ class HouseLearning:
             "forecasts_needed": FULL_CONFIDENCE_COUNT,
             "error": longest.get("mean_abs") if longest.get("count") else None,
             "error_needed": full_confidence_error(
-                self._planning.regulator.comfort_margin
+                self._planning.regulator.settings.comfort_margin
             ),
             "next_fit_at": self.next_fit_at(now),
         }
@@ -200,10 +202,11 @@ class HouseLearning:
             now = time.time()
             rows = self._rows(now)
             regulator = self._planning.regulator
-            start = regulator.parameters if regulator.fitted else None
+            start = regulator.house.fitted
+            curve = regulator.settings.curve
             try:
                 result = await hass.async_add_executor_job(
-                    lambda: identify(rows, regulator.settings_curve, start=start)
+                    lambda: identify(rows, curve, start=start)
                 )
             except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
                 _LOGGER.warning("Could not fit the house to its history: %s", err)
@@ -219,7 +222,7 @@ class HouseLearning:
             self._running = False
 
     def _rows(self, now: float) -> list[dict[str, Any]]:
-        return self._planning.water_rows(
+        return self._planning.sensors.water_rows(
             self._history.rows(now, RETENTION / 3600, recorded=self._recorded())
         )
 
@@ -235,10 +238,10 @@ class HouseLearning:
     async def _async_fit_electricity(
         self, hass: HomeAssistant, rows: list[dict[str, Any]]
     ) -> None:
-        if not self._planning.power_entity_ids:
+        if not self._planning.sensors.power:
             return
         regulator = self._planning.regulator
-        water = regulator.parameters.water
+        water = regulator.house.parameters.water
         curve = regulator.curve
         try:
             electricity = await hass.async_add_executor_job(

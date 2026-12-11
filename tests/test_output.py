@@ -67,7 +67,7 @@ def test_values_fit_the_entity():
 async def test_the_plan_is_sent_to_the_device(hass, device):
     _, controller = await setup(hass)
 
-    planned = controller.planning.state.simulated_outdoor_temperatures[0]["temperature"]
+    planned = controller.planning.plan.sent[0]
     assert device
     assert device[-1] == pytest.approx(round(planned, 1))
     assert controller.output.source is OutputSource.PLAN

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -96,52 +97,82 @@ class OutputCommand:
 
 
 @dataclass(frozen=True)
-class TrackedEntities:
-    planning: tuple[str, ...]
-    supply: str | None
-    reported: str | None
-    weather: str | None = None
-    return_water: str | None = None
-    setpoint: str | None = None
-    power: tuple[str, ...] = ()
-    tank: str | None = None
-    addon: tuple[str, ...] = ()
-    compressor: str | None = None
+class Readings:
+    outdoor: float | None = None
+    indoor: float | None = None
+    cold_rooms: tuple[str, ...] = ()
+
+    @property
+    def valid(self) -> bool:
+        return self.outdoor is not None and self.indoor is not None
 
 
-class ControllerState:
-    def __init__(self):
-        self.timestamps: list[str] = []
-        self.simulated_outdoor_temperatures: list[dict[str, Any]] | None = None
-        self.actual_outdoor_temperature: float | None = None
-        self.indoor_temperature: float | None = None
-        self.cold_rooms: tuple[str, ...] = ()
-        self.projected_indoor_temperature: list[dict[str, Any]] | None = None
-        self.projected_heat: list[dict[str, Any]] | None = None
-        self.outdoor_temperature_offsets: list[dict[str, Any]] | None = None
-        self.computation_time: float | None = None
-        self.projected_emitter_temperature: list[dict[str, Any]] | None = None
-        self.projected_supply_temperature: list[dict[str, Any]] | None = None
-        self.supply_status: str | None = None
-        self.delivered_supply: float | None = None
-        self.delivered_setpoint: float | None = None
-        self.supply_trusted: bool = True
-        self.hot_water: float | None = None
-        self.addon: float | None = None
-        self.compressor: float | None = None
-        self.learning: dict[str, Any] | None = None
-        self.plan_savings: float | None = None
-        self.plan_energy: float | None = None
-        self.projected_power: list[dict[str, Any]] | None = None
-        self.electricity_price: list[ElectricityPriceData] = []
-        self.priced: bool | None = None
-        self.paused: bool = False
-        self.handed_back: bool = False
-        self.outdoor_forecast: list[ForecastPoint] = []
-        self.projected_outdoor_temperature: list[dict[str, Any]] | None = None
+@dataclass(frozen=True)
+class Delivery:
+    supply: float | None = None
+    setpoint: float | None = None
+    trusted: bool = True
+    hot_water: float | None = None
+    addon: float | None = None
+    compressor: float | None = None
 
-    def is_valid(self) -> bool:
-        return (
-            self.actual_outdoor_temperature is not None
-            and self.indoor_temperature is not None
-        )
+    @property
+    def delivered(self) -> float | None:
+        return self.setpoint if self.setpoint is not None else self.supply
+
+
+@dataclass(frozen=True)
+class PlanInputs:
+    outdoor: float
+    indoor: float
+    cold_room: bool = False
+    told: tuple[float, float] | None = None
+    handed_back: bool = False
+    prices: tuple[ElectricityPriceData, ...] = ()
+    forecast: tuple[ForecastPoint, ...] = ()
+    delivery: Delivery = field(default_factory=Delivery)
+
+    @property
+    def told_since(self) -> float:
+        if self.handed_back or self.told is None:
+            return self.outdoor
+        return self.told[1]
+
+
+@dataclass(frozen=True)
+class Plan:
+    start: float
+    step: float
+    sent: tuple[float, ...]
+    offset: tuple[float, ...]
+    indoor: tuple[float, ...]
+    emitter: tuple[float, ...]
+    supply: tuple[float, ...]
+    heat: tuple[float, ...]
+    power: tuple[float, ...] | None
+    outdoor: tuple[float, ...] | None
+    savings: float | None
+    priced: bool
+    computation_ms: float = 0.0
+
+    @property
+    def energy(self) -> float | None:
+        if self.power is None:
+            return None
+        return sum(self.power) * self.step / 3600 / 1000
+
+    def periods(self, values: tuple[float, ...] | None) -> list[dict[str, Any]] | None:
+        if values is None:
+            return None
+        return [
+            {
+                "start_time": _iso(self.start + index * self.step),
+                "end_time": _iso(self.start + (index + 1) * self.step),
+                "temperature": value,
+            }
+            for index, value in enumerate(values)
+        ]
+
+
+def _iso(moment: float) -> str:
+    return datetime.fromtimestamp(moment, tz=UTC).isoformat()

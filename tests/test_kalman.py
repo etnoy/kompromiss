@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from custom_components.kompromiss.regulator.house import HouseModel, prior
-from custom_components.kompromiss.regulator.kalman import HouseFilter
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse
 
 MODEL = HouseModel(prior("floor"))
@@ -14,7 +14,9 @@ def _follow(house, house_filter, quarters, told=0.0, trusted=True):
         for _minute in range(15):
             house.step(told)
             supply += house.measured_supply() / 15
-        house_filter.predict(MODEL, 0.25, supply, house.outdoor(), trusted=trusted)
+        house_filter.predict(
+            MODEL, 0.25, Heating(supply, house.outdoor(), trusted=trusted)
+        )
         house_filter.update(house.reading())
 
 
@@ -29,7 +31,7 @@ def test_a_start_in_balance_assumes_the_house_holds_its_temperature():
 
     house_filter.start(MODEL, 21.0, 30.0, outdoor=0.0)
     before = house_filter.room
-    house_filter.predict(MODEL, 1.0, 30.0, 0.0)
+    house_filter.predict(MODEL, 1.0, Heating(30.0, 0.0))
 
     assert house_filter.room == pytest.approx(before, abs=1e-6)
 
@@ -52,8 +54,8 @@ def test_untrusted_supply_lets_the_readings_count_for_more():
     for house_filter in (trusting, doubting):
         house_filter.start(MODEL, 21.0, 30.0, outdoor=0.0)
 
-    trusting.predict(MODEL, 0.25, 30.0, 0.0, trusted=True)
-    doubting.predict(MODEL, 0.25, 30.0, 0.0, trusted=False)
+    trusting.predict(MODEL, 0.25, Heating(30.0, 0.0, trusted=True))
+    doubting.predict(MODEL, 0.25, Heating(30.0, 0.0, trusted=False))
 
     assert doubting.spread()[1] > trusting.spread()[1]
 
@@ -77,10 +79,7 @@ def _follow_hot_water(house, house_filter, model, quarters, as_heat=False):
         house_filter.predict(
             model,
             0.25,
-            supply,
-            house.outdoor(),
-            trusted=hot == 0,
-            hot_water=share,
+            Heating(supply, house.outdoor(), trusted=hot == 0, hot_water=share),
         )
         house_filter.update(house.reading())
         disturbances.append(house_filter.disturbance)
@@ -117,8 +116,8 @@ def test_hot_water_time_gives_the_emitter_no_water():
     for each in (house_filter, idle):
         each.start(MODEL, 21.0, 30.0, outdoor=0.0)
 
-    house_filter.predict(MODEL, 0.5, 55.0, 0.0, hot_water=1.0)
-    idle.predict(MODEL, 0.5, 0.0, 0.0)
+    house_filter.predict(MODEL, 0.5, Heating(55.0, 0.0, hot_water=1.0))
+    idle.predict(MODEL, 0.5, Heating(0.0, 0.0))
 
     assert house_filter.emitter < 30.0
     assert house_filter.emitter < idle.emitter

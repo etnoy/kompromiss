@@ -94,14 +94,14 @@ async def test_pausing_hands_the_heat_pump_back(hass, device):
     assert hass.states.get(SUMMARY).state.startswith("Paused.")
     assert device[-1] == -2.0
     assert float(hass.states.get(SENT).state) == -2.0
-    assert controller.planning.state.simulated_outdoor_temperatures
+    assert controller.planning.plan.sent
 
     await hass.services.async_call(
         "switch", "turn_on", {"entity_id": SWITCH}, blocking=True
     )
     await hass.async_block_till_done()
     assert hass.states.get(STATUS).state == Status.ACTIVE
-    planned = controller.planning.state.simulated_outdoor_temperatures[0]["temperature"]
+    planned = controller.planning.plan.sent[0]
     assert device[-1] == pytest.approx(planned, abs=0.05)
 
 

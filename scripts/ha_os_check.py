@@ -31,11 +31,11 @@ def install() -> None:
 
 
 async def plan(priced: bool) -> None:
-    from custom_components.kompromiss.models import ElectricityPriceData
+    from custom_components.kompromiss.models import ElectricityPriceData, PlanInputs
     from custom_components.kompromiss.regulator.mpc import MPCRegulator
 
     regulator = MPCRegulator()
-    regulator.update_parameters_from_options(
+    regulator.apply_options(
         {
             "prediction_horizon": len(PRICES),
             "target_temperature": 21.0,
@@ -44,19 +44,11 @@ async def plan(priced: bool) -> None:
             "savings": 100.0,
         }
     )
-    state = regulator.get_state()
-    if priced:
-        state.electricity_price = [
-            ElectricityPriceData("", "", price) for price in PRICES
-        ]
-    state.indoor_temperature = 20.0
-    state.actual_outdoor_temperature = -2.0
-    regulator.set_state(state)
-    await regulator.async_regulate()
-    indoor = [
-        point["temperature"]
-        for point in regulator.get_state().projected_indoor_temperature
-    ]
+    prices = [ElectricityPriceData("", "", price) for price in PRICES]
+    inputs = PlanInputs(
+        outdoor=-2.0, indoor=20.0, prices=tuple(prices) if priced else ()
+    )
+    indoor = list((await regulator.async_plan(inputs)).indoor)
     if len(indoor) != len(PRICES) or not all(15.0 < value < 25.0 for value in indoor):
         sys.exit(f"The {'priced' if priced else 'comfort'} plan is wrong: {indoor}")
     print(f"Planned {'with' if priced else 'without'} prices: {indoor[-1]:.2f} °C")

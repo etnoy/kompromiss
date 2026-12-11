@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, NamedTuple
 
@@ -104,6 +105,16 @@ class _Lag:
         self._input = value
 
 
+@dataclass(frozen=True)
+class SupplyReading:
+    measured: float | None
+    sent: float | None = None
+    outdoor: float | None = None
+    setpoint: float | None = None
+    return_water: float | None = None
+    tank_heating: bool = False
+
+
 class SupplyMonitor:
     def __init__(
         self,
@@ -153,17 +164,8 @@ class SupplyMonitor:
     def expected_real(self) -> float | None:
         return self._expected_real.value
 
-    def update(  # pylint: disable=too-many-arguments
-        self,
-        now: float,
-        measured: float | None,
-        sent: float | None,
-        outdoor: float | None,
-        *,
-        setpoint: float | None = None,
-        return_water: float | None = None,
-        tank_heating: bool = False,
-    ) -> None:
+    def update(self, now: float, reading: SupplyReading) -> None:
+        measured, sent, setpoint = reading.measured, reading.sent, reading.setpoint
         self._hold_setpoint(now, setpoint)
         if self._last is not None:
             dt = now - self._last
@@ -194,11 +196,12 @@ class SupplyMonitor:
         self._computed.hold(computed)
         self._from_setpoint = setpoint is not None
         self._expected.hold(setpoint if setpoint is not None else computed)
-        if outdoor is not None:
-            self._expected_real.hold(heat_curve(*self.curve, outdoor))
+        if reading.outdoor is not None:
+            self._expected_real.hold(heat_curve(*self.curve, reading.outdoor))
         aimed = setpoint if setpoint is not None else computed
+        return_water = reading.return_water
         warmest = measured if return_water is None else max(measured, return_water)
-        self._latest_hot = tank_heating or (
+        self._latest_hot = reading.tank_heating or (
             aimed is not None and warmest > aimed + HOT_WATER_MARGIN
         )
         if self._latest_hot:

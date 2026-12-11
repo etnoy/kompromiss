@@ -18,6 +18,7 @@ from custom_components.kompromiss.learning import (
 )
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
+from custom_components.kompromiss.services.sensors import Sensors
 
 START = 1_800_000_000.0
 
@@ -113,7 +114,7 @@ def test_a_cap_hovering_around_the_line_does_not_flap(monkeypatch):
     confidences = []
     for hour in range(3):
         learning.update_confidence(START + (30 + hour) * 3600)
-        confidences.append(planning.confidence[0])
+        confidences.append(planning.regulator.confidence[0])
 
     assert confidences == [1.0, 0.0, pytest.approx(CAP_RISE_PER_HOUR)]
 
@@ -130,7 +131,7 @@ def test_a_fit_that_forecasts_badly_live_loses_its_confidence(monkeypatch):
 
     assert judged["fit_confidence"] == 0.8
     assert judged["recent_cap"] == 0.0
-    assert planning.confidence[0] == 0.0
+    assert planning.regulator.confidence[0] == 0.0
 
 
 def _erred(mean_abs, count):
@@ -159,12 +160,12 @@ def test_judging_the_forecasts_tells_the_plan_the_margin(monkeypatch):
     judged = learning.update_confidence(START + 30 * 3600)
 
     assert judged["margin"] == pytest.approx(0.3)
-    assert planning.margin == pytest.approx(0.3)
+    assert planning.regulator.margin == pytest.approx(0.3)
 
 
 def test_confidence_is_judged_against_the_configured_comfort_band(monkeypatch):
     planning = FakePlanning()
-    planning.regulator.update_parameters_from_options(
+    planning.regulator.apply_options(
         {"target_temperature": 22.0, "minimum_indoor_temperature": 19.0}
     )
     learning = HouseLearning(_steady_history(30), planning)
@@ -194,20 +195,27 @@ def test_the_swing_is_the_spread_of_what_was_sent_around_the_outdoors():
     assert offset_swing([]) == 0.0
 
 
-class FakePlanning:
+class RecordingRegulator(MPCRegulator):
     def __init__(self) -> None:
-        self.regulator = MPCRegulator()
+        super().__init__()
         self.confidence = None
         self.margin = None
-        self.applied = []
-        self.power_entity_ids = ()
-        self.electricity = []
 
     def set_confidence(self, confidence, probe):
+        super().set_confidence(confidence, probe)
         self.confidence = (confidence, probe)
 
     def set_margin(self, margin):
+        super().set_margin(margin)
         self.margin = margin
+
+
+class FakePlanning:
+    def __init__(self) -> None:
+        self.regulator = RecordingRegulator()
+        self.sensors = Sensors()
+        self.applied = []
+        self.electricity = []
 
     async def async_apply_fit(self, result):
         self.applied.append(result)
@@ -215,9 +223,6 @@ class FakePlanning:
 
     async def async_apply_electricity(self, electricity):
         self.electricity.append(electricity)
-
-    def water_rows(self, rows):
-        return rows
 
 
 def _steady_history(hours):
@@ -246,7 +251,7 @@ def test_a_house_told_the_same_all_along_is_probed():
     judged = learning.update_confidence(START + 12 * 3600)
 
     assert judged["swing"] == 0.0
-    assert planning.confidence == (0.0, True)
+    assert planning.regulator.confidence == (0.0, True)
 
 
 async def test_too_little_history_is_not_fitted(hass, monkeypatch):
@@ -264,7 +269,7 @@ async def test_too_little_history_is_not_fitted(hass, monkeypatch):
 async def test_with_a_meter_the_electricity_is_fitted_too(hass, monkeypatch):
     monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
     planning = FakePlanning()
-    planning.power_entity_ids = ("sensor.meter",)
+    planning.sensors = Sensors(power=("sensor.meter",))
     learning = HouseLearning(_steady_history(12), planning)
 
     await learning.async_refresh(hass)
@@ -301,7 +306,7 @@ def _heating_history(hours):
 async def test_power_the_recorder_kept_teaches_the_electricity(hass, monkeypatch):
     monkeypatch.setattr("time.time", lambda: START + 30 * 3600)
     planning = FakePlanning()
-    planning.power_entity_ids = ("sensor.meter",)
+    planning.sensors = Sensors(power=("sensor.meter",))
     history, recorded = _heating_history(30)
     without = HouseLearning(history, planning)
     learning = HouseLearning(history, planning, recorded=lambda: recorded)

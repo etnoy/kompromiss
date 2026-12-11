@@ -117,13 +117,12 @@ def _describe(controller: TemperatureController) -> Report:
     if unready := _unready(controller):
         return unready[0]
 
-    state = controller.planning.state
-    plan = state.simulated_outdoor_temperatures
-    offsets = state.outdoor_temperature_offsets
-    if not plan or not offsets:
+    planning = controller.planning
+    plan = planning.plan
+    if plan is None or not plan.sent:
         return Report(Status.WAITING, "waiting_plan")
 
-    offset = float(offsets[0]["temperature"])
+    offset = plan.offset[0]
     if offset > THRESHOLD:
         direction = "less"
     elif offset < -THRESHOLD:
@@ -131,16 +130,12 @@ def _describe(controller: TemperatureController) -> Report:
     else:
         direction = "same"
     values: dict[str, float | str | None] = {
-        "sent": float(plan[0]["temperature"]),
-        "actual": state.actual_outdoor_temperature,
+        "sent": plan.sent[0],
+        "actual": planning.readings.outdoor,
         "offset": abs(offset),
     }
 
-    note = (
-        "no_prices"
-        if controller.planning.price_control_enabled and state.priced is False
-        else None
-    )
+    note = "no_prices" if planning.prices.enabled and not plan.priced else None
 
     if not controller.output.entity_id:
         return Report(
@@ -159,9 +154,10 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR
     ]
+    thermometers = controller.planning.thermometers
     for place, silent in (
-        ("outdoor", controller.planning.silent_outdoor_sensors()),
-        ("indoor", controller.planning.silent_indoor_sensors()),
+        ("outdoor", thermometers.silent("outdoor")),
+        ("indoor", thermometers.silent("indoor")),
     ):
         if silent and not any(
             report.reason.startswith(f"error_{place}_sensor") for report in found
@@ -185,8 +181,7 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
 
 def _configured(controller: TemperatureController) -> bool:
     return bool(
-        controller.planning.outdoor_temperature_entity_ids
-        and controller.planning.indoor_temperature_entity_ids
+        controller.planning.sensors.outdoor and controller.planning.sensors.indoor
     )
 
 
@@ -212,9 +207,9 @@ def _unready(controller: TemperatureController) -> list[Report]:
 
 def _entity_ids(controller: TemperatureController, step: str) -> list[str]:
     if step == "outdoor_sensor":
-        return controller.planning.outdoor_temperature_entity_ids
+        return list(controller.planning.sensors.outdoor)
     if step == "indoor_sensor":
-        return controller.planning.indoor_temperature_entity_ids
+        return list(controller.planning.sensors.indoor)
     return []
 
 
@@ -246,7 +241,7 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
                 {"value": reported.value, "expected": reported.expected},
             )
         )
-    if controller.planning.supply_status() is SupplyStatus.REAL_OUTDOOR:
+    if controller.planning.water.supply_status(now) is SupplyStatus.REAL_OUTDOOR:
         found.append(Report(Status.ERROR, "error_not_following"))
     return found
 

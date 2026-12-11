@@ -9,7 +9,7 @@ import voluptuous as vol
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import validate_settings
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.models import ControllerState, EntityReading
+from custom_components.kompromiss.models import Delivery, EntityReading, PlanInputs
 from custom_components.kompromiss.regulator.efficiency import (
     Electricity,
     fit_electricity,
@@ -27,12 +27,13 @@ from custom_components.kompromiss.regulator.identify import (
     run_filter,
     series,
 )
-from custom_components.kompromiss.regulator.kalman import HouseFilter
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.services.addon import stages
 from custom_components.kompromiss.services.planning import PlanningService
+from custom_components.kompromiss.services.sensors import Sensors
 from custom_components.kompromiss.services.timed import TimeWeightedMean
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
@@ -129,11 +130,13 @@ def test_the_fit_filters_the_addon_the_way_the_live_filter_does(boosted):
             live.predict(
                 model,
                 0.25,
-                data.supply[previous],
-                data.outdoor[previous],
-                trusted=bool(data.trusted[previous]),
-                hot_water=float(data.hot_water[previous]),
-                addon=gain * data.addon[previous],
+                Heating(
+                    data.supply[previous],
+                    data.outdoor[previous],
+                    trusted=bool(data.trusted[previous]),
+                    hot_water=float(data.hot_water[previous]),
+                    addon=gain * data.addon[previous],
+                ),
             )
             live.update(data.indoor[index])
         expected[index] = live.mean
@@ -242,52 +245,48 @@ def _fit(gain, *, used=True, chosen="refined"):
 
 def test_the_regulator_uses_the_fitted_gain_while_the_switches_stay():
     regulator = MPCRegulator()
-    regulator.use_addon_heaters(("switch.addon",))
+    regulator.house.use_addon_heaters(("switch.addon",))
 
-    regulator.apply_fit(_fit(5.0))
+    regulator.house.apply_fit(_fit(5.0))
 
-    assert regulator.addon_gain == 5.0
+    assert regulator.house.addon_gain == 5.0
     assert regulator.learning()["addon"] == {"gain": 5.0}
     restored = MPCRegulator()
-    restored.restore_learned(regulator.learned())
-    assert restored.addon_gain == 5.0
+    restored.house.restore(regulator.house.saved())
+    assert restored.house.addon_gain == 5.0
 
-    regulator.apply_fit(_fit(5.0, used=False))
-    assert regulator.addon_gain == 0.0
+    regulator.house.apply_fit(_fit(5.0, used=False))
+    assert regulator.house.addon_gain == 0.0
 
-    regulator.apply_fit(_fit(4.0, chosen="prior"))
-    assert regulator.addon_gain == 4.0
+    regulator.house.apply_fit(_fit(4.0, chosen="prior"))
+    assert regulator.house.addon_gain == 4.0
 
-    regulator.use_addon_heaters(("switch.other",))
-    assert regulator.addon_gain == 0.0
+    regulator.house.use_addon_heaters(("switch.other",))
+    assert regulator.house.addon_gain == 0.0
 
 
 def test_without_switches_no_gain_is_used():
     regulator = MPCRegulator()
-    regulator.use_addon_heaters(())
+    regulator.house.use_addon_heaters(())
 
-    regulator.apply_fit(_fit(5.0))
+    regulator.house.apply_fit(_fit(5.0))
 
-    assert regulator.addon_gain == 0.0
+    assert regulator.house.addon_gain == 0.0
 
 
 def test_the_live_filter_adds_the_addon_while_it_runs():
     regulator = MPCRegulator(clock=lambda: 0.0)
-    regulator.use_addon_heaters(("switch.addon",))
-    regulator.apply_fit(_fit(6.0))
-    model = regulator.model()
+    regulator.house.use_addon_heaters(("switch.addon",))
+    regulator.house.apply_fit(_fit(6.0))
     filters = []
     for addon in (None, 1.0):
-        state = ControllerState()
-        state.indoor_temperature = 21.0
-        state.actual_outdoor_temperature = 0.0
-        regulator.set_state(state)
-        regulator._filter = HouseFilter()  # pylint: disable=protected-access
-        regulator._filtered_at = None  # pylint: disable=protected-access
-        regulator._filter_reading(0.0, model)  # pylint: disable=protected-access
-        state.addon = addon
-        regulator._filter_reading(900.0, model)  # pylint: disable=protected-access
-        filters.append(regulator._filter.emitter)  # pylint: disable=protected-access
+        regulator.house.filter = HouseFilter()
+        regulator.house.filtered_at = None
+        inputs = PlanInputs(outdoor=0.0, indoor=21.0)
+        regulator.house.observe(0.0, inputs, regulator.settings)
+        inputs = PlanInputs(outdoor=0.0, indoor=21.0, delivery=Delivery(addon=addon))
+        regulator.house.observe(900.0, inputs, regulator.settings)
+        filters.append(regulator.house.filter.emitter)
 
     assert filters[1] > filters[0] + 0.5
 
@@ -321,18 +320,19 @@ class Stored:
 def test_the_planning_service_counts_the_stages_that_are_on():
     switches = Switches(switch__one="on", binary_sensor__two="off")
     planning = PlanningService(
-        switches, None, None, [OUTDOOR], [INDOOR], learned_model=Stored()
+        FakeSources(switches, learned_model=Stored()),
+        Sensors(outdoor=(OUTDOOR,), indoor=(INDOOR,)),
     )
 
-    assert planning.addon_stages is None
+    assert planning.instruments.addon_stages is None
     planning.apply_options({const.ADDON_HEATERS: "switch.one, binary_sensor.two"})
 
-    assert planning.addon_entity_ids == ("switch.one", "binary_sensor.two")
-    assert planning.tracked_entities().addon == ("switch.one", "binary_sensor.two")
-    assert planning.addon_stages == 1.0
+    assert planning.sensors.addon == ("switch.one", "binary_sensor.two")
+    assert planning.instruments.addon_stages == 1.0
     switches.states["binary_sensor.two"] = "on"
-    assert planning.addon_stages == 2.0
-    assert [heater["state"] for heater in planning.addon_heaters()] == ["on", "on"]
+    assert planning.instruments.addon_stages == 2.0
+    heaters = planning.instruments.addon_heaters()
+    assert [heater["state"] for heater in heaters] == ["on", "on"]
 
 
 def test_addon_heaters_must_be_switches_or_binary_sensors():
@@ -392,7 +392,7 @@ async def test_the_addon_is_listened_to_and_kept_in_the_history(hass, hass_ws_cl
     controller = hass.data[DOMAIN][entry.entry_id]
     hass.states.async_set("switch.addon_one", "on")
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert controller.planning.addon_stages == 1.0
+    assert controller.planning.instruments.addon_stages == 1.0
 
     await client.send_json(
         {"id": 4, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}

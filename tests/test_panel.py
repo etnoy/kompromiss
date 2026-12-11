@@ -330,7 +330,7 @@ async def test_startup_plan_uses_shorter_available_price_horizon(hass):
         )
 
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert len(controller.planning.state.projected_indoor_temperature) == len(prices)
+    assert len(controller.planning.plan.indoor) == len(prices)
 
 
 async def test_plan_is_retried_once_home_assistant_has_started(hass):
@@ -346,15 +346,15 @@ async def test_plan_is_retried_once_home_assistant_has_started(hass):
 
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.planning.solved_at is not None
-    assert controller.planning.state.priced is False
+    assert controller.planning.plan.priced is False
 
     with patch.object(PriceRepository, "async_next_24h", return_value=prices):
         hass.set_state(CoreState.running)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
 
-    assert controller.planning.state.priced is True
-    assert len(controller.planning.state.projected_indoor_temperature) == 8
+    assert controller.planning.plan.priced is True
+    assert len(controller.planning.plan.indoor) == 8
 
 
 async def test_readiness_reports_missing_prices_and_planner_errors(hass):
@@ -380,8 +380,8 @@ async def test_readiness_reports_missing_prices_and_planner_errors(hass):
     with (
         patch.object(PriceRepository, "async_next_24h", return_value=prices),
         patch.object(
-            controller.planning._regulator,  # pylint: disable=protected-access
-            "async_regulate",
+            controller.planning.regulator,
+            "async_plan",
             side_effect=RuntimeError("Infeasible problem"),
         ),
     ):
@@ -421,7 +421,7 @@ async def test_adding_kompromiss_asks_for_nothing(hass):
 
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.outdoor_temperature_entity_ids == []
+    assert controller.planning.sensors.outdoor == ()
     assert controller.planning.solved_at is None
 
 
@@ -479,7 +479,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
 
     hass.states.async_set(INDOOR, "21.0", {"unit_of_measurement": "°C"})
     await hass.async_block_till_done()
-    assert controller.planning.state.indoor_temperature == 21.0
+    assert controller.planning.readings.indoor == 21.0
 
 
 async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):

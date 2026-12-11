@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any, Final
 
 import voluptuous as vol
@@ -38,6 +39,16 @@ from .repositories import PriceRepository
 _LOGGER: Final = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class _Number:
+    key: str
+    default: float
+    low: float
+    high: float
+    step: float
+    mode: selector.NumberSelectorMode = selector.NumberSelectorMode.BOX
+
+
 class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 8
@@ -69,14 +80,13 @@ class KompromissOptionsFlowHandler(OptionsFlow):
             menu_options=["comfort", "output", "pricing", "advanced"],
         )
 
-    def _number(  # pylint: disable=too-many-arguments
-        self, key: str, default: float, low: float, high: float, step: float
-    ) -> tuple[vol.Optional, selector.NumberSelector]:
+    def _number(self, field: _Number) -> tuple[vol.Optional, selector.NumberSelector]:
+        options = self.config_entry.options
         return (
-            vol.Optional(key, default=self.config_entry.options.get(key, default)),
+            vol.Optional(field.key, default=options.get(field.key, field.default)),
             selector.NumberSelector(
                 selector.NumberSelectorConfig(
-                    min=low, max=high, step=step, mode=selector.NumberSelectorMode.BOX
+                    min=field.low, max=field.high, step=field.step, mode=field.mode
                 )
             ),
         )
@@ -96,19 +106,15 @@ class KompromissOptionsFlowHandler(OptionsFlow):
         return self._form(
             "comfort",
             [
-                (
-                    vol.Optional(
+                self._number(
+                    _Number(
                         SAVINGS,
-                        default=self.config_entry.options.get(SAVINGS, DEFAULT_SAVINGS),
-                    ),
-                    selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=0,
-                            max=100,
-                            step=5,
-                            mode=selector.NumberSelectorMode.SLIDER,
-                        )
-                    ),
+                        DEFAULT_SAVINGS,
+                        low=0,
+                        high=100,
+                        step=5,
+                        mode=selector.NumberSelectorMode.SLIDER,
+                    )
                 ),
             ],
         )
@@ -120,11 +126,13 @@ class KompromissOptionsFlowHandler(OptionsFlow):
             "advanced",
             [
                 self._number(
-                    PREDICTION_HORIZON, DEFAULT_PREDICTION_HORIZON, 1, 1000, 1
+                    _Number(PREDICTION_HORIZON, DEFAULT_PREDICTION_HORIZON, 1, 1000, 1)
                 ),
-                self._number(TIME_STEP, DEFAULT_TIME_STEP, 60, 7200, 60),
+                self._number(_Number(TIME_STEP, DEFAULT_TIME_STEP, 60, 7200, 60)),
                 self._number(
-                    OUTDOOR_RAMP_LIMIT, DEFAULT_OUTDOOR_RAMP_LIMIT, 0.1, 50, 0.1
+                    _Number(
+                        OUTDOOR_RAMP_LIMIT, DEFAULT_OUTDOOR_RAMP_LIMIT, 0.1, 50, 0.1
+                    )
                 ),
                 (
                     vol.Optional(
@@ -145,18 +153,22 @@ class KompromissOptionsFlowHandler(OptionsFlow):
             "output",
             [
                 self._number(
-                    LOWEST_SIMULATED_TEMPERATURE,
-                    DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
-                    -50,
-                    10,
-                    1,
+                    _Number(
+                        LOWEST_SIMULATED_TEMPERATURE,
+                        DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
+                        -50,
+                        10,
+                        1,
+                    )
                 ),
                 self._number(
-                    HIGHEST_SIMULATED_TEMPERATURE,
-                    DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
-                    10,
-                    50,
-                    1,
+                    _Number(
+                        HIGHEST_SIMULATED_TEMPERATURE,
+                        DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
+                        10,
+                        50,
+                        1,
+                    )
                 ),
             ],
         )

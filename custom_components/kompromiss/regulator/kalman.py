@@ -48,6 +48,24 @@ def balanced_emitter(model: HouseModel, room: float, supply: float) -> float:
 START_DISTURBANCE = 1.0
 
 
+@dataclass(frozen=True)
+class Heating:
+    supply: float | None
+    outdoor: float
+    trusted: bool = True
+    hot_water: float = 0.0
+    addon: float = 0.0
+    running: float = 1.0
+
+    @property
+    def boost(self) -> float:
+        return max(self.addon, 0.0)
+
+    @property
+    def share_running(self) -> float:
+        return min(max(self.running, 0.0), 1.0)
+
+
 class HouseFilter:
     def __init__(self, noise: FilterNoise = NOISE) -> None:
         self.noise = noise
@@ -93,53 +111,29 @@ class HouseFilter:
         floor = np.diag(_START_SPREAD**2)
         self.covariance = np.maximum(self.covariance, floor * 0.25)
 
-    def predict(  # pylint: disable=too-many-arguments
-        self,
-        model: HouseModel,
-        hours: float,
-        supply: float,
-        outdoor: float,
-        *,
-        trusted: bool = True,
-        hot_water: float = 0.0,
-        addon: float = 0.0,
-        running: float = 1.0,
-    ) -> None:
+    def predict(self, model: HouseModel, hours: float, heating: Heating) -> None:
         if self.mean is None or self.covariance is None or hours <= 0:
             return
-        share = min(max(hot_water, 0.0), 1.0)
-        self._advance(model, hours * share, None, outdoor, trusted)
-        self._advance(
-            model,
-            hours * (1 - share),
-            supply,
-            outdoor,
-            trusted,
-            (max(addon, 0.0), min(max(running, 0.0), 1.0)),
-        )
+        share = min(max(heating.hot_water, 0.0), 1.0)
+        self._advance(model, hours * share, replace(heating, supply=None))
+        self._advance(model, hours * (1 - share), heating)
 
-    def _advance(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-        self,
-        model: HouseModel,
-        hours: float,
-        supply: float | None,
-        outdoor: float,
-        trusted: bool,
-        heat: tuple[float, float] = (0.0, 1.0),
-    ) -> None:
+    def _advance(self, model: HouseModel, hours: float, heating: Heating) -> None:
         if self.mean is None or self.covariance is None or hours <= 0:
             return
+        supply, boost, running = heating.supply, heating.boost, heating.share_running
         if supply is None:
             model = HouseModel(replace(model.parameters, water=0.0))
-            supply = 0.0
+            supply, boost, running = 0.0, 0.0, 1.0
         transition, inputs = augmented(model, hours)
-        boost, running = heat
         emitter = float(self.mean[EMITTER])
         effective = emitter + running * max(supply - emitter, 0.0) + boost
-        self.mean = transition @ self.mean + inputs @ np.array([effective, outdoor])
+        self.mean = transition @ self.mean + inputs @ np.array(
+            [effective, heating.outdoor]
+        )
         self.covariance = (
             transition @ self.covariance @ transition.T
-            + self.noise.process(hours, trusted)
+            + self.noise.process(hours, heating.trusted)
         )
 
     def update(self, room: float) -> float:
