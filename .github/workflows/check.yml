@@ -310,6 +310,9 @@ jobs:
   docs:
     uses: ./.github/workflows/docs.yml
 
+  docs-site:
+    uses: ./.github/workflows/docs-build.yml
+
   workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -345,6 +348,7 @@ jobs:
         hassfest,
         hacs,
         docs,
+        docs-site,
         workflows,
         security,
       ]
