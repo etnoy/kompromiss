@@ -353,7 +353,35 @@ async def test_power_sensors_are_chosen_in_settings(hass, hass_ws_client):
         PHASE_A, "1000", {"device_class": "power", "unit_of_measurement": "W"}
     )
     await hass.async_block_till_done()
-    assert history(controller, 1.0)["rows"][-1]["power"] is not None
+    row = history(controller, 1.0)["rows"][-1]
+    assert row["power"] is not None
+    assert row["power_expected"] is None
+
+
+class _Recorder:
+    def __init__(self, quarters):
+        self.quarters = quarters
+
+    async def async_quarter_energy(self, entity_ids, start, end):
+        return dict(self.quarters)
+
+
+async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatch):
+    entry = await setup(hass, **{const.POWER_SENSORS: PHASE_A})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    refits = []
+
+    async def refit(_hass):
+        refits.append(dict(controller._recorded))
+
+    monkeypatch.setattr(controller, "_recorded_power", _Recorder({0: 0.5}))
+    monkeypatch.setattr(controller.learning, "async_refit_electricity", refit)
+    controller._recorded = {}
+
+    await controller._async_read_recorded_power()
+    await controller._async_read_recorded_power()
+
+    assert refits == [{0: 0.5}]
 
 
 async def test_the_hot_water_tank_is_chosen_in_settings(hass, hass_ws_client):

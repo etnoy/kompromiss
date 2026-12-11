@@ -13710,6 +13710,7 @@ var HistoryRow = Struct({
   compressor: optional2(NullableNumber),
   hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
+  power_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
 });
 var RecordedStates = Record(
@@ -14790,6 +14791,11 @@ var en_default = {
   panel_power: "Heat pump power",
   series_power_measured: "Power, measured",
   series_power_planned: "Power, planned",
+  series_expected: "Expected",
+  series_planned_energy: "Planned, {energy} kWh",
+  series_power_expected: "Power, expected",
+  power_learning:
+    "The plan shows power once Kompromiss has learned what the heat pump draws",
   series_tank: "Hot water tank",
   spend_title: "Price histogram for the past 7 days",
   spend_less:
@@ -15206,6 +15212,11 @@ var sv_default = {
   panel_power: "V\xE4rmepumpens effekt",
   series_power_measured: "Effekt, uppm\xE4tt",
   series_power_planned: "Effekt, planerad",
+  series_expected: "F\xF6rv\xE4ntad",
+  series_planned_energy: "Planerad, {energy} kWh",
+  series_power_expected: "Effekt, f\xF6rv\xE4ntad",
+  power_learning:
+    "Planen visar effekt n\xE4r Kompromiss har l\xE4rt sig vad v\xE4rmepumpen drar",
   series_tank: "Varmvattenberedare",
   spend_title: "Prishistogram f\xF6r de senaste 7 dagarna",
   spend_less: "V\xE4rmen kostade {share} mindre \xE4n till elens medelpris.",

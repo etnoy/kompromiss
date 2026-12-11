@@ -273,6 +273,48 @@ async def test_with_a_meter_the_electricity_is_fitted_too(hass, monkeypatch):
     assert electricity.source == "assumed"
 
 
+def _heating_history(hours):
+    history = PlanHistory()
+    recorded = {}
+    for quarter in range(int(hours * 4)):
+        at = START + quarter * 900
+        supply = 28.0 + (quarter * 7) % 12
+        history.record_supply(at, supply)
+        history.record(
+            at,
+            Sample(
+                indoor=21.0,
+                outdoor=-2.0,
+                told=-2.0,
+                heat=100.0,
+                price=None,
+                paused=False,
+                emitter=27.0,
+            ),
+            plan=None,
+            time_step=900,
+        )
+        recorded[int(at)] = (300.0 + 250.0 * (supply - 27.0)) / 4000.0
+    return history, recorded
+
+
+async def test_power_the_recorder_kept_teaches_the_electricity(hass, monkeypatch):
+    monkeypatch.setattr("time.time", lambda: START + 30 * 3600)
+    planning = FakePlanning()
+    planning.power_entity_ids = ("sensor.meter",)
+    history, recorded = _heating_history(30)
+    without = HouseLearning(history, planning)
+    learning = HouseLearning(history, planning, recorded=lambda: recorded)
+
+    await without.async_refit_electricity(hass)
+    await learning.async_refit_electricity(hass)
+
+    unmetered, metered = planning.electricity
+    assert unmetered.source == "assumed"
+    assert metered.source == "scaled"
+    assert metered.count >= 96
+
+
 async def test_without_a_meter_no_electricity_is_fitted(hass, monkeypatch):
     monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
     planning = FakePlanning()

@@ -441,6 +441,21 @@ def test_metering_prefers_recorded_energy_and_fills_quarters_without_held_power(
     ]
 
 
+def test_recorded_energy_fills_quarters_kompromiss_held_no_power_for():
+    history = PlanHistory()
+    sample(history, START + 60, price=1.0)
+    priced_quarter(history, START + BUCKET, 2.0, 1200.0)
+
+    recorded = {START: 0.5, START + BUCKET: 0.25}
+    rows = history.rows(START + 2 * BUCKET, 0.5, recorded=recorded)
+
+    assert [row["power"] for row in rows] == [
+        pytest.approx(2000.0),
+        pytest.approx(1200.0),
+    ]
+    assert history.rows(START + 2 * BUCKET, 0.5)[0]["power"] is None
+
+
 def test_heating_in_cheap_quarters_saves_against_the_average_price():
     result = measured_savings([(2.0, 0.3), (0.5, 0.6), (1.1, 0.0), (0.8, 0.1)])
 

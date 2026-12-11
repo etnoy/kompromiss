@@ -8,6 +8,7 @@
     combinedSegments,
     completeSum,
     definedValues,
+    energy,
     gapArea,
     hourTicks,
     linear,
@@ -235,15 +236,30 @@
     segments(steps, (step) => (step.past ? null : kilowatts(step.power))),
   );
 
+  const expectedPower = $derived(
+    segments(steps, (step) =>
+      step.past ? kilowatts(step.power_expected) : null,
+    ),
+  );
+
   const hasMeasuredPower = $derived(definedValues(measuredPower).length > 0);
 
-  const hasPower = $derived(
-    hasMeasuredPower || definedValues(plannedPower).length > 0,
-  );
+  const hasExpectedPower = $derived(definedValues(expectedPower).length > 0);
+
+  const hasPlannedPower = $derived(definedValues(plannedPower).length > 0);
+
+  const hasPower = $derived(hasMeasuredPower || hasPlannedPower);
+
+  const plannedEnergy = $derived(energy(plannedPower));
 
   const powerScale = $derived(
     scale(
-      [0, ...definedValues(measuredPower), ...definedValues(plannedPower)],
+      [
+        0,
+        ...definedValues(measuredPower),
+        ...definedValues(expectedPower),
+        ...definedValues(plannedPower),
+      ],
       0.5,
       SHORT,
     ),
@@ -427,6 +443,10 @@
 
     return kw === null ? null : kw * 1000;
   });
+
+  const selectedExpectedPower = $derived(
+    selected?.past ? (selected.power_expected ?? null) : null,
+  );
 
   const selectedPrice = $derived.by(() => {
     if (selectedTime === null) {
@@ -613,6 +633,11 @@
               `${t("series_power_measured")} ${formatPower(selectedPower, locale)}`,
             ]
           : []),
+        ...(selectedExpectedPower === null
+          ? []
+          : [
+              `${t("series_power_expected")} ${formatPower(selectedExpectedPower, locale)}`,
+            ]),
         ...price,
       ].join(", ");
     }
@@ -983,11 +1008,22 @@
                 ></span>{t("series_measured")}
               </li>
             {/if}
-            <li>
-              <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
-                "series_planned",
-              )}
-            </li>
+            {#if hasExpectedPower}
+              <li>
+                <span class="kmp-key dashed" style:color="var(--kmp-power)"
+                ></span>{t("series_expected")}
+              </li>
+            {/if}
+            {#if hasPlannedPower}
+              <li>
+                <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
+                  "series_planned_energy",
+                  { energy: formatNumber(plannedEnergy, locale, 0) },
+                )}
+              </li>
+            {:else}
+              <li>{t("power_learning")}</li>
+            {/if}
           </ul>
         </figcaption>
         <svg {width} height={SHORT} aria-hidden="true">
@@ -998,6 +1034,14 @@
             fill="none"
             stroke="var(--kmp-measured)"
             stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d={stepPath(expectedPower, x, powerScale.y)}
+            fill="none"
+            stroke="var(--kmp-power)"
+            stroke-width="1.5"
+            stroke-dasharray="5 4"
             stroke-linejoin="round"
           />
           <path
@@ -1205,6 +1249,13 @@
               <dd>
                 <span class="kmp-key" style:color="var(--kmp-measured)"
                 ></span>{t("series_power_measured")}
+              </dd>
+            {/if}
+            {#if selectedExpectedPower !== null}
+              <dt>{formatPower(selectedExpectedPower, locale)}</dt>
+              <dd>
+                <span class="kmp-key dashed" style:color="var(--kmp-power)"
+                ></span>{t("series_power_expected")}
               </dd>
             {/if}
             {#if selectedPrice !== undefined && selectedPrice !== null}

@@ -535,6 +535,18 @@ export function gapArea(
   return path;
 }
 
+export function energy(items: ReadonlyArray<Segment>) {
+  let total = 0;
+
+  for (const item of items) {
+    if (item.value !== null) {
+      total += (item.value * (item.end - item.start)) / HOUR;
+    }
+  }
+
+  return total;
+}
+
 export function segmentAt(items: ReadonlyArray<Segment>, time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
@@ -562,6 +574,7 @@ export interface TimelineStep extends PlanStep {
   supply_setpoint: number | null;
   supply_return: number | null;
   power_measured: number | null;
+  power_expected: number | null;
   tank: number | null;
 }
 
@@ -605,6 +618,7 @@ export function timeline(
         supply_setpoint: row.setpoint ?? null,
         supply_return: row.return ?? null,
         power_measured: row.power ?? null,
+        power_expected: row.power_expected ?? null,
         tank: row.tank ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
@@ -625,6 +639,7 @@ export function timeline(
       supply_setpoint: null,
       supply_return: null,
       power_measured: null,
+      power_expected: null,
       tank: null,
     });
   }

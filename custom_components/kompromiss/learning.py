@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -106,9 +107,15 @@ def offset_swing(rows: list[dict[str, Any]]) -> float:
 
 
 class HouseLearning:
-    def __init__(self, history: PlanHistory, planning: PlanningService) -> None:
+    def __init__(
+        self,
+        history: PlanHistory,
+        planning: PlanningService,
+        recorded: Callable[[], Mapping[int, float]] | None = None,
+    ) -> None:
         self._history = history
         self._planning = planning
+        self._recorded = recorded or dict
         self._running = False
         self._started: float | None = None
         self.result: dict[str, Any] | None = None
@@ -191,7 +198,7 @@ class HouseLearning:
         self._running = True
         try:
             now = time.time()
-            rows = self._planning.water_rows(self._history.rows(now, RETENTION / 3600))
+            rows = self._rows(now)
             regulator = self._planning.regulator
             start = regulator.parameters if regulator.fitted else None
             try:
@@ -208,6 +215,20 @@ class HouseLearning:
             await self._async_fit_electricity(hass, rows)
             self.update_confidence(now)
             return result
+        finally:
+            self._running = False
+
+    def _rows(self, now: float) -> list[dict[str, Any]]:
+        return self._planning.water_rows(
+            self._history.rows(now, RETENTION / 3600, recorded=self._recorded())
+        )
+
+    async def async_refit_electricity(self, hass: HomeAssistant) -> None:
+        if self._running:
+            return
+        self._running = True
+        try:
+            await self._async_fit_electricity(hass, self._rows(time.time()))
         finally:
             self._running = False
 
