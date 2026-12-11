@@ -99,7 +99,7 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert columns["step"] == 900
     assert columns["indoor"][-1] == 20.5
     assert len(columns["indoor"]) == len(columns["told"]) == len(columns["paused"])
-    assert result["recorded"]["hours"] == 24
+    assert result["recorded"]["hours"] == 240
     assert result["recorded"]["entities"] == {}
 
     used = result["entities"]["used"]
@@ -211,7 +211,7 @@ async def test_the_recorder_gives_every_change_of_the_sensors_in_use(hass):
         patch(
             f"{REPOSITORIES}.recorder.get_instance",
             return_value=SimpleNamespace(
-                async_add_executor_job=hass.async_add_executor_job
+                async_add_executor_job=hass.async_add_executor_job, keep_days=3
             ),
         ),
     ):
@@ -219,7 +219,7 @@ async def test_the_recorder_gives_every_change_of_the_sensors_in_use(hass):
 
     assert asked == [
         (
-            timedelta(hours=24),
+            timedelta(days=3),
             sorted([INDOOR, OUTDOOR]),
             {
                 "significant_changes_only": False,
@@ -229,7 +229,27 @@ async def test_the_recorder_gives_every_change_of_the_sensors_in_use(hass):
             },
         )
     ]
-    assert recorded["hours"] == 24
+    assert recorded["hours"] == 72
     assert recorded["entities"] == {
         INDOOR: {"t": [0, 60, 120], "v": [20.5, 20.7, "unavailable"]}
     }
+
+
+async def test_the_recorded_window_stops_at_the_month_of_history(hass):
+    entry = await setup(hass)
+    hass.config.components.add("recorder")
+    with (
+        patch(
+            f"{REPOSITORIES}.recorded_states.get_significant_states",
+            lambda *_args, **_options: {},
+        ),
+        patch(
+            f"{REPOSITORIES}.recorder.get_instance",
+            return_value=SimpleNamespace(
+                async_add_executor_job=hass.async_add_executor_job, keep_days=365
+            ),
+        ),
+    ):
+        recorded = (await diagnostics(hass, entry))["recorded"]
+
+    assert recorded["hours"] == 30 * 24
