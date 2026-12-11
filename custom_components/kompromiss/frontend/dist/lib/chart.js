@@ -332,6 +332,15 @@ export function gapArea(upper, lower, x, y) {
   close();
   return path;
 }
+export function energy(items) {
+  let total = 0;
+  for (const item of items) {
+    if (item.value !== null) {
+      total += (item.value * (item.end - item.start)) / HOUR;
+    }
+  }
+  return total;
+}
 export function segmentAt(items, time) {
   return items.find((item) => item.start <= time && time < item.end);
 }
@@ -377,6 +386,7 @@ export function timeline(history, plan, lead, pastHours) {
         supply_setpoint: row.setpoint ?? null,
         supply_return: row.return ?? null,
         power_measured: row.power ?? null,
+        power_expected: row.power_expected ?? null,
         tank: row.tank ?? null,
         past: true,
         predicted: row.predicted[String(lead)] ?? null,
@@ -396,6 +406,7 @@ export function timeline(history, plan, lead, pastHours) {
       supply_setpoint: null,
       supply_return: null,
       power_measured: null,
+      power_expected: null,
       tank: null,
     });
   }

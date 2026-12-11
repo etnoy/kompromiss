@@ -127,6 +127,31 @@ def _points(
 _READ: Final = ("power", "emitter", "outdoor")
 
 
+def expected_power(
+    electricity: Electricity,
+    row: dict[str, Any],
+    water: float,
+    curve: Callable[[float], float],
+) -> float | None:
+    if electricity.watts is None or row.get("hot_water"):
+        return None
+    if stopped(row):
+        return electricity.base or 0.0
+    emitter, outdoor, supply = (
+        row.get("emitter"),
+        row.get("outdoor"),
+        _supply(row, curve),
+    )
+    if any(
+        value is None or not math.isfinite(value)
+        for value in (emitter, outdoor, supply)
+    ):
+        return None
+    heat = water * max(supply - emitter, 0.0)
+    pump = float(electricity.power(heat, supply, outdoor))
+    return pump + (electricity.addon_watts or 0.0) * float(row.get("addon") or 0.0)
+
+
 def _least_squares(
     columns: np.ndarray, power: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:

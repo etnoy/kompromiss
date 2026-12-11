@@ -260,7 +260,12 @@ class PlanHistory:
         share = position - below
         return indoor[below] * (1 - share) + indoor[below + 1] * share
 
-    def rows(self, now: float, hours: float) -> list[dict[str, Any]]:
+    def rows(
+        self,
+        now: float,
+        hours: float,
+        recorded: Mapping[int, float] | None = None,
+    ) -> list[dict[str, Any]]:
         for name in _HELD:
             self._hold(name, now)
         current = _bucket(now)
@@ -276,6 +281,8 @@ class PlanHistory:
                     row[name] = _mean(bucket.get(name))
                 for name in _HELD:
                     row[name] = _mean(bucket.get(name))
+                if row[_POWER] is None and recorded and start in recorded:
+                    row[_POWER] = recorded[start] * JOULES_PER_KWH / BUCKET
                 for name in _STATUSES:
                     row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))

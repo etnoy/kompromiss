@@ -10,6 +10,7 @@ import {
   bands,
   combinedSegments,
   completeSum,
+  energy,
   median,
   niceDomain,
   niceStep,
@@ -272,6 +273,36 @@ void test("past steps carry the measured power and the tank", () => {
       [null, null, null],
       [null, null, 900],
     ],
+  );
+});
+
+void test("past steps carry what the learned model expected them to draw", () => {
+  const steps = timeline(
+    [{ ...pastRow(0, 15, 20), power: 1800, power_expected: 1650 }],
+    [{ ...planStep(15, 30), power: 900 }],
+    3,
+    1,
+  );
+
+  assert.deepEqual(
+    steps.map((step) => [step.power_expected, step.power ?? null]),
+    [
+      [1650, null],
+      [null, 900],
+    ],
+  );
+});
+
+void test("energy adds up kilowatts over the hours they last", () => {
+  const hour = 3_600_000;
+
+  assert.equal(
+    energy([
+      { start: 0, end: hour / 4, value: 2 },
+      { start: hour / 4, end: hour, value: null },
+      { start: hour, end: 3 * hour, value: 1.5 },
+    ]),
+    3.5,
   );
 });
 

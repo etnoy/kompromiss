@@ -33,6 +33,7 @@ from ..controller import TemperatureController
 from ..history import LEADS, RETENTION, accuracy, measured_savings
 from ..issues import listed
 from ..models import ControllerState, PriceSource
+from ..regulator.efficiency import expected_power
 from ..repositories import EntityRepository, WeatherRepository
 from ..services.indoor import entity_ids
 from ..services.planning import power_sensor_ids
@@ -387,10 +388,15 @@ async def _async_forward(forward) -> None:
 
 def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
     rows = controller.history.rows(time.time(), hours)
-    curve = controller.planning.regulator.base_curve
-    for row in rows:
+    regulator = controller.planning.regulator
+    curve = regulator.base_curve
+    water = regulator.parameters.water
+    for row, used in zip(rows, controller.planning.water_rows(rows), strict=True):
         told = row["told"]
         row["supply_expected"] = None if told is None else float(curve(told))
+        row["power_expected"] = expected_power(
+            regulator.electricity, used, water, regulator.curve
+        )
     return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
 
 

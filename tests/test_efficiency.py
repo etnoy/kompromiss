@@ -5,6 +5,7 @@ from custom_components.kompromiss.regulator.efficiency import (
     ASSUMED,
     Electricity,
     electricity_per_heat,
+    expected_power,
     fit_electricity,
 )
 
@@ -138,3 +139,38 @@ def test_without_a_water_sensor_the_curve_gives_the_supply():
 
     assert fitted.source == "measured"
     assert fitted.watts == pytest.approx(WATTS, rel=1e-3)
+
+
+HEATING_ROW = {"supply": 35.0, "emitter": 30.0, "outdoor": 0.0, "hot_water": 0.0}
+LEARNED = Electricity(watts=WATTS, base=BASE, source="scaled", addon_watts=3000.0)
+
+
+def test_nothing_is_expected_before_the_electricity_is_learned():
+    assert expected_power(ASSUMED, HEATING_ROW, WATER, _identity) is None
+
+
+def test_the_learned_shape_gives_the_power_a_quarter_should_have_drawn():
+    expected = expected_power(LEARNED, HEATING_ROW, WATER, _identity)
+
+    assert expected == pytest.approx(BASE + WATTS * WATER * 5.0)
+
+
+def test_hot_water_is_not_expected_and_a_stopped_compressor_draws_the_base():
+    hot = HEATING_ROW | {"hot_water": 0.5}
+    stopped = HEATING_ROW | {"compressor": 0.0}
+
+    assert expected_power(LEARNED, hot, WATER, _identity) is None
+    assert expected_power(LEARNED, stopped, WATER, _identity) == BASE
+
+
+def test_a_running_add_on_heater_adds_its_learned_power():
+    pump = expected_power(LEARNED, HEATING_ROW, WATER, _identity)
+    both = expected_power(LEARNED, HEATING_ROW | {"addon": 2.0}, WATER, _identity)
+
+    assert both == pytest.approx(pump + 6000.0)
+
+
+def test_a_quarter_without_an_emitter_estimate_expects_nothing():
+    row = HEATING_ROW | {"emitter": None}
+
+    assert expected_power(LEARNED, row, WATER, _identity) is None

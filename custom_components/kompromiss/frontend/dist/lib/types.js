@@ -343,6 +343,7 @@ export const HistoryRow = Schema.Struct({
   compressor: Schema.optional(NullableNumber),
   hot_water: Schema.optional(NullableNumber),
   supply_expected: Schema.optional(NullableNumber),
+  power_expected: Schema.optional(NullableNumber),
   predicted: Schema.Record(Schema.String, NullableNumber),
 });
 export const RecordedStates = Schema.Record(

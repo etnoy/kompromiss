@@ -97,7 +97,9 @@ class TemperatureController:
         self._next_plan_at: float | None = None
         self._options_applied = False
         self.history = history or PlanHistory()
-        self.learning = HouseLearning(self.history, self.planning)
+        self.learning = HouseLearning(
+            self.history, self.planning, recorded=lambda: self._recorded
+        )
 
     @property
     def output(self) -> HeatPumpOutput:
@@ -116,8 +118,13 @@ class TemperatureController:
         recorded = await self._recorded_power.async_quarter_energy(
             entity_ids, now - SPEND_HOURS * 3600 - BUCKET, now
         )
-        if list(self.planning.power_entity_ids) == entity_ids:
-            self._recorded = recorded
+        if list(self.planning.power_entity_ids) != entity_ids:
+            return
+        first = not self._recorded
+        self._recorded = recorded
+        assumed = self.planning.regulator.electricity.source == "assumed"
+        if first and recorded and assumed:
+            await self.learning.async_refit_electricity(self._hass)
 
     def _read_recorded_power_soon(self) -> None:
         self._hass.async_create_background_task(
