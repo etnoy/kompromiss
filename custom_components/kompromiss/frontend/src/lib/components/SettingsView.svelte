@@ -30,6 +30,7 @@
     HomeAssistant,
     SettingDefinition,
     SettingValue,
+    OnOffEntity,
     PowerSensor,
     Snapshot,
     TemperatureSensor,
@@ -61,6 +62,8 @@
 
   let powerSensors = $state<ReadonlyArray<PowerSensor> | null>(null);
 
+  let addonHeaters = $state<ReadonlyArray<OnOffEntity> | null>(null);
+
   let picker = $state(false);
 
   onMount(async () => {
@@ -75,6 +78,15 @@
       })
       .catch(() => {
         powerSensors = [];
+      });
+
+    void session
+      .addonHeaters()
+      .then((found) => {
+        addonHeaters = found;
+      })
+      .catch(() => {
+        addonHeaters = [];
       });
 
     try {
@@ -336,6 +348,7 @@
               {locale}
               {sensors}
               {powerSensors}
+              {addonHeaters}
               hass={picker ? hass : null}
               price={snapshot.price}
               onchange={(value) => update(definition.key, value)}

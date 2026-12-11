@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from math import isfinite
 from typing import Final
 
@@ -10,10 +11,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from ..const import DOMAIN
-from ..models import EntityReading, PowerSensor, TemperatureSensor
+from ..models import EntityReading, OnOffEntity, PowerSensor, TemperatureSensor
 
 _TEMPERATURE_UNITS: Final = {"°C", "°F", "K"}
 _WATTS: Final = {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0}
+_ON_OFF_DOMAINS: Final = ("binary_sensor", "switch", "input_boolean")
 
 
 def value(state: State | None) -> float | None:
@@ -62,19 +64,30 @@ class EntityRepository:
     def power_sensors(self) -> list[PowerSensor]:
         return [PowerSensor(*found) for found in self._sensors("power", set(_WATTS))]
 
+    def on_off_entities(self) -> list[OnOffEntity]:
+        return [
+            OnOffEntity(*found[:3], found[4])
+            for found in self._entities(self._hass.states.async_all(_ON_OFF_DOMAINS))
+        ]
+
     def _sensors(
         self, device_class: str, units: set[str]
+    ) -> list[tuple[str, str, str, str | None, str | None]]:
+        return self._entities(
+            state
+            for state in self._hass.states.async_all("sensor")
+            if state.attributes.get("device_class") == device_class
+            or state.attributes.get("unit_of_measurement") in units
+        )
+
+    def _entities(
+        self, states: Iterable[State]
     ) -> list[tuple[str, str, str, str | None, str | None]]:
         entities = er.async_get(self._hass)
         devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)
-        sensors = []
-        for state in self._hass.states.async_all("sensor"):
-            unit = state.attributes.get("unit_of_measurement")
-            if state.attributes.get("device_class") != device_class and (
-                unit not in units
-            ):
-                continue
+        found = []
+        for state in states:
             entry = entities.async_get(state.entity_id)
             if entry and entry.platform == DOMAIN:
                 continue
@@ -83,16 +96,16 @@ class EntityRepository:
                 device = devices.async_get(entry.device_id)
                 area_id = device.area_id if device else None
             area = areas.async_get_area(area_id) if area_id else None
-            sensors.append(
+            found.append(
                 (
                     state.entity_id,
                     state.name,
                     state.state,
-                    unit,
+                    state.attributes.get("unit_of_measurement"),
                     area.name if area else None,
                 )
             )
-        return sorted(sensors, key=lambda sensor: sensor[1].casefold())
+        return sorted(found, key=lambda entity: entity[1].casefold())
 
     def _state(self, entity_id: str | None) -> State | None:
         return self._hass.states.get(entity_id) if entity_id else None

@@ -8,6 +8,7 @@ export const SettingKind = Schema.Literals([
   "sensor",
   "sensors",
   "power_sensors",
+  "addon_heaters",
   "price_source",
   "output",
   "switch",
@@ -179,6 +180,13 @@ export const Fit = Schema.Struct({
   model: Schema.optional(HouseDescription),
   skill: Schema.optional(Schema.Array(Accuracy)),
   prior_skill: Schema.optional(Schema.Array(Accuracy)),
+  addon: Schema.optional(
+    Schema.Struct({
+      hours: Schema.Number,
+      gain: Schema.Number,
+      used: Schema.Boolean,
+    }),
+  ),
 });
 
 export type Fit = typeof Fit.Type;
@@ -206,6 +214,8 @@ export const Electricity = Schema.Struct({
   source: Schema.Literals(["assumed", "scaled", "measured"]),
   count: Schema.Number,
   residual: NullableNumber,
+  addon_watts: Schema.optional(NullableNumber),
+  addon_count: Schema.optional(Schema.Number),
 });
 
 export type Electricity = typeof Electricity.Type;
@@ -222,6 +232,7 @@ export const Learning = Schema.Struct({
     source: Schema.Literals(["measured", "setpoint", "settings"]),
   }),
   electricity: Schema.optional(Electricity),
+  addon: Schema.optional(Schema.Struct({ gain: Schema.Number })),
   confidence: Schema.Number,
   authority: NullableNumber,
   price_share: Schema.Number,
@@ -315,6 +326,19 @@ export const Snapshot = Schema.Struct({
       scales: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
     }),
   ),
+  addon: Schema.optional(
+    Schema.Struct({
+      entity_ids: Schema.Array(Schema.String),
+      heaters: Schema.Array(
+        Schema.Struct({
+          entity_id: Schema.String,
+          name: NullableString,
+          state: NullableString,
+        }),
+      ),
+      stages: NullableNumber,
+    }),
+  ),
   tank: Schema.optional(
     Schema.Struct({
       entity_id: NullableString,
@@ -362,6 +386,7 @@ export const HistoryRow = Schema.Struct({
   return: Schema.optional(NullableNumber),
   power: Schema.optional(NullableNumber),
   tank: Schema.optional(NullableNumber),
+  addon: Schema.optional(NullableNumber),
   hot_water: Schema.optional(NullableNumber),
   supply_expected: Schema.optional(NullableNumber),
   predicted: Schema.Record(Schema.String, NullableNumber),
@@ -415,6 +440,15 @@ export type TemperatureSensor = typeof TemperatureSensor.Type;
 export const PowerSensor = TemperatureSensor;
 
 export type PowerSensor = typeof PowerSensor.Type;
+
+export const OnOffEntity = Schema.Struct({
+  entity_id: Schema.String,
+  name: Schema.String,
+  state: Schema.String,
+  area: NullableString,
+});
+
+export type OnOffEntity = typeof OnOffEntity.Type;
 
 export const SaveSensorsResult = Schema.Union([
   Schema.Struct({ saved: Schema.Literal(true) }),

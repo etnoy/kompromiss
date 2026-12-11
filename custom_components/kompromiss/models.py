@@ -59,6 +59,14 @@ class PowerSensor:
 
 
 @dataclass(frozen=True)
+class OnOffEntity:
+    entity_id: str
+    name: str
+    state: str
+    area: str | None
+
+
+@dataclass(frozen=True)
 class NumberState:
     value: float | None
     minimum: float | None
@@ -87,6 +95,7 @@ class TrackedEntities:
     setpoint: str | None = None
     power: tuple[str, ...] = ()
     tank: str | None = None
+    addon: tuple[str, ...] = ()
 
 
 class ControllerState:
@@ -107,6 +116,7 @@ class ControllerState:
         self.delivered_setpoint: float | None = None
         self.supply_trusted: bool = True
         self.hot_water: float | None = None
+        self.addon: float | None = None
         self.learning: dict[str, Any] | None = None
         self.plan_savings: float | None = None
         self.plan_energy: float | None = None

@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from ..const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
+    ADDON_HEATERS,
     DOMAIN,
     HEATING_SETPOINT_SENSOR,
     HOT_WATER_TANK_SENSOR,
@@ -55,6 +56,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_power_sensors,
+        _ws_addon_heaters,
         _ws_save_sensors,
         _ws_clear_learned,
     ):
@@ -150,6 +152,11 @@ def snapshot(
             "entity_ids": list(controller.planning.power_entity_ids),
             "watts": controller.planning.power,
             "scales": controller.planning.power_scales,
+        },
+        "addon": {
+            "entity_ids": list(controller.planning.addon_entity_ids),
+            "heaters": controller.planning.addon_heaters(),
+            "stages": controller.planning.addon_stages,
         },
         "tank": {
             "entity_id": controller.planning.tank_entity_id,
@@ -439,6 +446,11 @@ async def _ws_save_settings(
             chosen = power_sensor_ids(options[POWER_SENSORS])
             if any(entity_id not in meters for entity_id in chosen):
                 raise vol.Invalid("not_a_power_sensor", path=[POWER_SENSORS])
+        if ADDON_HEATERS in msg["settings"]:
+            switches = {heater.entity_id for heater in entities.on_off_entities()}
+            chosen = power_sensor_ids(options[ADDON_HEATERS])
+            if any(entity_id not in switches for entity_id in chosen):
+                raise vol.Invalid("not_an_on_off_entity", path=[ADDON_HEATERS])
         for key in (OUTPUT_ENTITY, OUTPUT_SWITCH):
             chosen = msg["settings"].get(key)
             if chosen and not entities.exists(chosen):
@@ -487,6 +499,16 @@ def _ws_power_sensors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     connection.send_result(
         msg["id"],
         [asdict(sensor) for sensor in EntityRepository(hass).power_sensors()],
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): "kompromiss/addon_heaters"})
+@websocket_api.require_admin
+@callback
+def _ws_addon_heaters(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    connection.send_result(
+        msg["id"],
+        [asdict(heater) for heater in EntityRepository(hass).on_off_entities()],
     )
 
 

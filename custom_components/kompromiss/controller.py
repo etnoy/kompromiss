@@ -286,6 +286,8 @@ class TemperatureController:
             self._read_recorded_power_soon()
         if after.tank != before.tank:
             self.history.forget_tank()
+        if after.addon != before.addon:
+            self.history.forget_addon()
 
     def _track_sensors(self) -> None:
         tracked = self.planning.tracked_entities()
@@ -296,6 +298,7 @@ class TemperatureController:
             "setpoint",
             "power",
             "tank",
+            "addon",
             "reported",
             "weather",
         ):
@@ -340,6 +343,13 @@ class TemperatureController:
                 "tank",
                 async_track_state_change_event(
                     self._hass, [tracked.tank], self._handle_tank_change
+                ),
+            )
+        if tracked.addon:
+            self._listen(
+                "addon",
+                async_track_state_change_event(
+                    self._hass, list(tracked.addon), self._handle_addon_change
                 ),
             )
         if tracked.weather:
@@ -398,6 +408,16 @@ class TemperatureController:
         self.history.record_tank(time.time(), self.planning.tank_temperature)
         if changed:
             await self._notify_subscribers()
+
+    async def _handle_addon_change(
+        self, event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        if event is not None:
+            old, new = event.data["old_state"], event.data["new_state"]
+            if old is not None and new is not None and old.state == new.state:
+                return
+        self.history.record_addon(time.time(), self.planning.update_addon())
+        await self._notify_subscribers()
 
     async def _handle_reported_change(
         self, _event: Event[EventStateChangedData] | None = None
@@ -468,6 +488,7 @@ class TemperatureController:
         self.history.record_setpoint(now, planning.heating_setpoint)
         self.history.record_power(now, planning.power)
         self.history.record_tank(now, planning.tank_temperature)
+        self.history.record_addon(now, planning.addon_stages)
 
     async def _async_send(
         self, command: OutputCommand, *, hand_back: bool = False

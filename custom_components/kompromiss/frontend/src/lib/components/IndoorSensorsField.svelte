@@ -5,7 +5,7 @@
   import type { Translate } from "../i18n/translations.js";
   import { joinSensors, splitSensors } from "../indoor.js";
   import { reading } from "../setup.js";
-  import type { TemperatureSensor } from "../types.js";
+  import type { OnOffEntity, TemperatureSensor } from "../types.js";
 
   let {
     id,
@@ -21,6 +21,7 @@
     addLabel = t("indoor_add"),
     deviceClass = "temperature",
     unit = "°C",
+    domains = ["sensor"],
     onchange,
   }: {
     id: string;
@@ -31,11 +32,12 @@
     error: string | null;
     t: Translate;
     locale: string;
-    sensors: ReadonlyArray<TemperatureSensor> | null;
+    sensors: ReadonlyArray<TemperatureSensor | OnOffEntity> | null;
     hass: unknown;
     addLabel?: string;
     deviceClass?: string;
     unit?: string;
+    domains?: ReadonlyArray<string>;
     onchange: (value: string) => void;
   } = $props();
 
@@ -49,19 +51,39 @@
     return sensors?.find((sensor) => sensor.entity_id === entityId);
   }
 
+  const onOff = $derived(!domains.includes("sensor"));
+
+  function switched(state: string) {
+    if (state === "on") {
+      return t("state_on");
+    }
+
+    return state === "off" ? t("state_off") : null;
+  }
+
   function shown(entityId: string) {
     const sensor = find(entityId);
+
+    if (onOff) {
+      return (sensor ? switched(sensor.state) : null) ?? t("vote_missing");
+    }
+
     const number = sensor ? reading(sensor) : null;
+    const shownUnit = sensor && "unit" in sensor ? sensor.unit : null;
 
     return number === null
       ? t("vote_missing")
-      : `${formatNumber(number, locale)}\u{A0}${sensor?.unit ?? unit}`;
+      : `${formatNumber(number, locale)}\u{A0}${shownUnit ?? unit}`;
   }
 
   function missing(entityId: string) {
     const sensor = find(entityId);
 
-    return !sensor || reading(sensor) === null;
+    if (!sensor) {
+      return true;
+    }
+
+    return (onOff ? switched(sensor.state) : reading(sensor)) === null;
   }
 
   function add(entityId: string) {
@@ -118,8 +140,8 @@
         value=""
         label={addLabel}
         helper=""
-        domains={["sensor"]}
-        deviceClasses={sensors ? undefined : [deviceClass]}
+        domains={[...domains]}
+        deviceClasses={sensors || onOff ? undefined : [deviceClass]}
         entities={sensors ? addable.map((sensor) => sensor.entity_id) : null}
         onchange={add}
       />

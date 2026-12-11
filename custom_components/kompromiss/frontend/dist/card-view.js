@@ -13383,6 +13383,7 @@ var SettingKind = Literals([
   "sensor",
   "sensors",
   "power_sensors",
+  "addon_heaters",
   "price_source",
   "output",
   "switch",
@@ -13503,6 +13504,13 @@ var Fit = Struct({
   model: optional2(HouseDescription),
   skill: optional2(ArraySchema(Accuracy)),
   prior_skill: optional2(ArraySchema(Accuracy)),
+  addon: optional2(
+    Struct({
+      hours: Number4,
+      gain: Number4,
+      used: Boolean3,
+    }),
+  ),
 });
 var LearningProgress = Struct({
   history_hours: Number4,
@@ -13524,6 +13532,8 @@ var Electricity = Struct({
   source: Literals(["assumed", "scaled", "measured"]),
   count: Number4,
   residual: NullableNumber,
+  addon_watts: optional2(NullableNumber),
+  addon_count: optional2(Number4),
 });
 var Learning = Struct({
   fitted: Boolean3,
@@ -13535,6 +13545,7 @@ var Learning = Struct({
     source: Literals(["measured", "setpoint", "settings"]),
   }),
   electricity: optional2(Electricity),
+  addon: optional2(Struct({ gain: Number4 })),
   confidence: Number4,
   authority: NullableNumber,
   price_share: Number4,
@@ -13611,6 +13622,19 @@ var Snapshot = Struct({
       scales: optional2(Record(String5, Number4)),
     }),
   ),
+  addon: optional2(
+    Struct({
+      entity_ids: ArraySchema(String5),
+      heaters: ArraySchema(
+        Struct({
+          entity_id: String5,
+          name: NullableString,
+          state: NullableString,
+        }),
+      ),
+      stages: NullableNumber,
+    }),
+  ),
   tank: optional2(
     Struct({
       entity_id: NullableString,
@@ -13655,6 +13679,7 @@ var HistoryRow = Struct({
   return: optional2(NullableNumber),
   power: optional2(NullableNumber),
   tank: optional2(NullableNumber),
+  addon: optional2(NullableNumber),
   hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
@@ -13685,6 +13710,12 @@ var TemperatureSensor = Struct({
   name: String5,
   state: String5,
   unit: NullableString,
+  area: NullableString,
+});
+var OnOffEntity = Struct({
+  entity_id: String5,
+  name: String5,
+  state: String5,
   area: NullableString,
 });
 var SaveSensorsResult = Union2([
@@ -14664,6 +14695,15 @@ var en_default = {
   learned_time_heating: "Heating system",
   learned_time_rooms: "Rooms",
   learned_hours: "{hours} h",
+  learned_addon: "Add-on heater",
+  learned_addon_now: "Now",
+  learned_addon_stages: "{on} of {of} stages on",
+  learned_addon_heat: "Heat",
+  learned_addon_gain: "+{gain} \xB0C supply per stage",
+  learned_addon_hours: "Learning: {have} of {need} h with it on",
+  learned_addon_none: "Nothing beyond the heat curve",
+  learned_addon_power: "Power",
+  learned_addon_watts: "{kw} kW per stage",
   learned_confidence: "Confidence",
   learned_percent: "{value} %",
   learned_clear: "Forget and start over",
@@ -14699,6 +14739,13 @@ var en_default = {
     "Optional. The heat pump's electric power: one sensor, or one per phase as on a Shelly 3EM, added together. Kompromiss learns how much electricity the heat pump uses for its heat in different weather, plans with it and shows the saving in money.",
   power_add: "Add a power sensor",
   error_not_a_power_sensor: "That sensor does not report power.",
+  addon_heaters: "Add-on heater",
+  addon_heaters_help:
+    "Optional. Switches or binary sensors that are on while the heat pump's electric add-on heater runs, one per stage. Kompromiss learns how much heat the add-on adds so it does not mistake it for the house, and leaves it out of the heat pump's electricity.",
+  addon_add: "Add an add-on heater switch",
+  error_not_an_on_off_entity: "That entity is not a switch or binary sensor.",
+  state_on: "On",
+  state_off: "Off",
   panel_power: "Heat pump power",
   series_power_measured: "Power, measured",
   series_power_planned: "Power, planned",
@@ -15047,6 +15094,15 @@ var sv_default = {
   learned_time_heating: "V\xE4rmesystem",
   learned_time_rooms: "Rum",
   learned_hours: "{hours} h",
+  learned_addon: "Eltillsats",
+  learned_addon_now: "Nu",
+  learned_addon_stages: "{on} av {of} steg p\xE5",
+  learned_addon_heat: "V\xE4rme",
+  learned_addon_gain: "+{gain} \xB0C framledning per steg",
+  learned_addon_hours: "L\xE4r sig: {have} av {need} h med den p\xE5",
+  learned_addon_none: "Inget ut\xF6ver v\xE4rmekurvan",
+  learned_addon_power: "Effekt",
+  learned_addon_watts: "{kw} kW per steg",
   learned_confidence: "F\xF6rtroende",
   learned_percent: "{value} %",
   learned_clear: "Gl\xF6m och b\xF6rja om",
@@ -15083,6 +15139,14 @@ var sv_default = {
     "Valfri. V\xE4rmepumpens eleffekt: en givare, eller en per fas som p\xE5 en Shelly 3EM, som l\xE4ggs ihop. Kompromiss l\xE4r sig hur mycket el v\xE4rmepumpen anv\xE4nder f\xF6r sin v\xE4rme i olika v\xE4der, planerar med det och visar besparingen i pengar.",
   power_add: "L\xE4gg till en effektgivare",
   error_not_a_power_sensor: "Den givaren rapporterar ingen effekt.",
+  addon_heaters: "Eltillsats",
+  addon_heaters_help:
+    "Valfri. Brytare eller bin\xE4ra givare som \xE4r p\xE5 medan v\xE4rmepumpens eltillsats g\xE5r, en per steg. Kompromiss l\xE4r sig hur mycket v\xE4rme tillsatsen ger s\xE5 att den inte tas f\xF6r husets egen, och r\xE4knar inte med den i v\xE4rmepumpens el.",
+  addon_add: "L\xE4gg till en brytare f\xF6r eltillsatsen",
+  error_not_an_on_off_entity:
+    "Den entiteten \xE4r ingen brytare eller bin\xE4r givare.",
+  state_on: "P\xE5",
+  state_off: "Av",
   panel_power: "V\xE4rmepumpens effekt",
   series_power_measured: "Effekt, uppm\xE4tt",
   series_power_planned: "Effekt, planerad",
