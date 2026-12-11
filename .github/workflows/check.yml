@@ -171,6 +171,7 @@ jobs:
     outputs:
       ha: ${{ steps.matrix.outputs.ha }}
       python-floor: ${{ steps.matrix.outputs.python-floor }}
+      ha-os: ${{ steps.matrix.outputs.ha-os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
@@ -183,7 +184,7 @@ jobs:
           uv run --no-sync python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from scripts.ha_matrix import github_matrix
-          for kind in ("ha", "python-floor"):
+          for kind in ("ha", "python-floor", "ha-os"):
               print(kind + "=" + json.dumps(github_matrix(kind)))
           PY
 
@@ -268,6 +269,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  ha-os:
+    name: HA OS (${{ matrix.machine }}, HA ${{ matrix.homeassistant }})
+    needs: matrix
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.ha-os) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Kompromiss and plan inside the HA OS image
+        env:
+          IMAGE: ghcr.io/home-assistant/${{ matrix.machine }}-homeassistant:${{ matrix.homeassistant }}
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python "$IMAGE"
+          scripts/ha_os_check.py
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -344,6 +363,7 @@ jobs:
         matrix,
         python,
         python-floor,
+        ha-os,
         frontend,
         hassfest,
         hacs,

@@ -4,8 +4,9 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Final
 
-import casadi as ca
 import numpy as np
+import piqp
+from scipy import sparse
 
 from .house import EMITTER, ROOM, STATES, HouseModel
 from .model import cost_to_go, spectral_radius
@@ -15,7 +16,7 @@ _LOGGER = logging.getLogger(__name__)
 BAND_WEIGHT: Final = 1000.0
 MOVE_WEIGHT: Final = 1.0
 IDLE_WEIGHT: Final = 100.0
-LIFTED: Final = 1000.0
+MAX_ITERATIONS: Final = 250
 
 PER_STEP: Final = frozenset(
     {
@@ -32,55 +33,8 @@ PER_STEP: Final = frozenset(
         "comfort_supply",
         "mean_price",
         "heat_price",
-        "guess",
     }
 )
-
-_OSQP_SETTINGS: Final = {
-    "verbose": False,
-    "eps_abs": 1e-7,
-    "eps_rel": 1e-7,
-    "polish": True,
-}
-
-
-def _osqp(steps: int, iterations: int) -> tuple[str, dict[str, Any]]:
-    return (
-        "sqpmethod",
-        {
-            "expand": True,
-            "print_time": False,
-            "print_header": False,
-            "print_iteration": False,
-            "print_status": False,
-            "max_iter": steps,
-            "error_on_fail": False,
-            "qpsol": "osqp",
-            "qpsol_options": {
-                "error_on_fail": False,
-                "osqp": _OSQP_SETTINGS | {"max_iter": iterations},
-            },
-        },
-    )
-
-
-SOLVERS: Final = {
-    "quick_osqp": _osqp(1, 1000),
-    "ipopt": (
-        "ipopt",
-        {
-            "expand": True,
-            "print_time": False,
-            "ipopt": {"print_level": 0, "sb": "yes", "max_iter": 100, "tol": 1e-8},
-        },
-    ),
-    "osqp": _osqp(20, 20000),
-}
-
-SOLVER_ORDER: Final = {
-    False: ("quick_osqp", "ipopt", "osqp"),
-    True: ("ipopt", "osqp"),
-}
 
 
 @dataclass(frozen=True)
@@ -92,201 +46,219 @@ class PlannerSettings:
     ramp: float
 
 
-def build_planner(  # pylint: disable=too-many-locals,too-many-statements
-    capacity: int, priced: bool, settings: PlannerSettings, solver: str = "osqp"
-) -> ca.Function:
-    hours = settings.time_step / 3600
-    steps = capacity
+@dataclass(frozen=True)
+class _Layout:
+    steps: int
 
-    opti = ca.Opti()
-    given: dict[str, ca.MX] = {}
+    @property
+    def too_cold_start(self) -> int:
+        return self.steps + STATES * (self.steps + 1)
 
-    def parameter(name: str, rows: int = 1, columns: int = 1) -> ca.MX:
-        given[name] = opti.parameter(rows, columns)
-        return given[name]
+    @property
+    def too_warm_start(self) -> int:
+        return self.too_cold_start + self.steps
 
-    ad = parameter("ad", 2, 2)
-    bd = parameter("bd", 2, 3)
-    water = parameter("water")
-    terminal = parameter("terminal", 2, 2)
-    planned = parameter("planned", steps)
-    last = parameter("last", steps)
-    count = parameter("count")
+    @property
+    def idle_start(self) -> int:
+        return self.too_warm_start + self.steps
 
-    initial_state = parameter("initial_state", 2)
-    outdoor = parameter("outdoor", steps)
-    disturbance = parameter("disturbance")
-    sends_real = parameter("sends_real", steps)
-    real_supply = parameter("real_supply", steps)
-    previous_simulated = parameter("previous_simulated")
-    first_reach = parameter("first_reach")
-    lowest = parameter("lowest", steps)
-    highest = parameter("highest", steps)
-    hand_back = parameter("hand_back")
-    settles_at = parameter("settles_at", 2)
-    probe = parameter("probe", steps)
-    margin = parameter("margin")
-    upper_margin = parameter("upper_margin")
-    probe_weight = parameter("probe_weight")
-    curve_slope = parameter("curve_slope")
-    curve_intercept = parameter("curve_intercept")
-    if priced:
-        prices = parameter("prices", steps)
-        efficiency = parameter("efficiency", steps)
-        efficiency_slope = parameter("efficiency_slope", steps)
-        comfort_heat = parameter("comfort_heat", steps)
-        comfort_supply = parameter("comfort_supply", steps)
-        mean_price = parameter("mean_price", steps)
-        heat_price = parameter("heat_price", steps)
-        weight = parameter("weight")
-        comfort_room = parameter("comfort_room")
+    @property
+    def size(self) -> int:
+        return self.idle_start + self.steps
 
-    simulated = opti.variable(steps)
-    states = opti.variable(2, steps + 1)
-    too_cold = opti.variable(steps)
-    too_warm = opti.variable(steps)
-    idle = opti.variable(steps)
-
-    unplanned = 1 - planned
-    planned_supply = curve_intercept + curve_slope * simulated
-    supply = planned_supply + sends_real * (real_supply - planned_supply) + idle
-    emitter = states[EMITTER, :steps].T
-    room = states[ROOM, 1:].T
-
-    opti.subject_to(states[:, 0] == initial_state)
-    opti.subject_to(opti.bounded(lowest, simulated, highest))
-    opti.subject_to(too_cold >= 0)
-    opti.subject_to(too_warm >= 0)
-    opti.subject_to(idle >= 0)
-    opti.subject_to(supply >= emitter - LIFTED * unplanned)
-    inputs = ca.vertcat(supply.T, outdoor.T, ca.repmat(disturbance, 1, steps))
-    opti.subject_to(states[:, 1:] == ad @ states[:, :steps] + bd @ inputs)
-    opti.subject_to(room + too_cold >= settings.minimum + margin - LIFTED * unplanned)
-    opti.subject_to(
-        room - too_warm <= settings.maximum - upper_margin + LIFTED * unplanned
-    )
-
-    previous = ca.vertcat(previous_simulated, simulated[: steps - 1])
-    move = simulated - previous
-    reach = ca.vertcat(first_reach, ca.DM.ones(steps - 1) * settings.ramp)
-    opti.subject_to(opti.bounded(-reach, move, reach))
-    opti.subject_to(unplanned * move == 0)
-
-    outside = too_cold + too_warm
-    limits = (
-        BAND_WEIGHT * (outside + too_cold**2 + too_warm**2)
-        + MOVE_WEIGHT * move**2
-        + IDLE_WEIGHT * idle
-    )
-    stage = (room - settings.target) ** 2 + probe_weight * (1 - sends_real) * (
-        simulated - probe
-    ) ** 2
-    if priced:
-        midway = 0.5 * (emitter + states[EMITTER, 1:].T)
-        heat = water * (supply - midway)
-        electricity = efficiency * heat + comfort_heat * efficiency_slope * (
-            planned_supply - comfort_supply
+    def pick(self, columns: np.ndarray) -> sparse.csr_matrix:
+        return sparse.csr_matrix(
+            (np.ones(len(columns)), (np.arange(len(columns)), columns)),
+            shape=(len(columns), self.size),
         )
-        stage += (
-            count
-            * weight
-            * (1 - sends_real)
-            * ((prices - mean_price) * electricity - heat_price * heat)
-            * hours
+
+    def simulated(self) -> sparse.csr_matrix:
+        return self.pick(np.arange(self.steps))
+
+    def state(self, which: int, first: int) -> sparse.csr_matrix:
+        return self.pick(self._state_column(which, np.arange(self.steps) + first))
+
+    def at(self, time: int) -> sparse.csr_matrix:
+        return self.pick(self._state_column(np.array([ROOM, EMITTER]), time))
+
+    def too_cold(self) -> sparse.csr_matrix:
+        return self.pick(np.arange(self.steps) + self.too_cold_start)
+
+    def too_warm(self) -> sparse.csr_matrix:
+        return self.pick(np.arange(self.steps) + self.too_warm_start)
+
+    def idle(self) -> sparse.csr_matrix:
+        return self.pick(np.arange(self.steps) + self.idle_start)
+
+    def states_of(self, x: np.ndarray) -> np.ndarray:
+        trajectory = x[self.steps : self.too_cold_start]
+        return trajectory.reshape(self.steps + 1, STATES).T
+
+    def _state_column(self, which: Any, time: Any) -> Any:
+        return self.steps + STATES * time + which
+
+
+class _Problem:
+    def __init__(self, size: int) -> None:
+        self.hessian = sparse.csr_matrix((size, size))
+        self.linear = np.zeros(size)
+        self._equal: list[tuple[sparse.csr_matrix, np.ndarray]] = []
+        self._ranged: list[tuple[sparse.csr_matrix, np.ndarray, np.ndarray]] = []
+
+    def squares(self, matrix: sparse.csr_matrix, offset: Any, weight: Any) -> None:
+        rows = matrix.shape[0]
+        self.quadratic(
+            matrix,
+            np.broadcast_to(offset, rows),
+            sparse.diags(np.broadcast_to(weight, rows)),
         )
-        opti.subject_to(ca.dot(planned, room) == count * comfort_room)
-    objective = ca.dot(planned, stage) + ca.sum1(limits)
 
-    deviation = states[:, 1:] @ last - settles_at
-    objective += ca.bilin(terminal, deviation, deviation)
-    objective += MOVE_WEIGHT * (hand_back - ca.dot(last, simulated)) ** 2
+    def quadratic(
+        self, matrix: sparse.csr_matrix, offset: np.ndarray, weight: Any
+    ) -> None:
+        weighted = sparse.csr_matrix(weight) @ matrix
+        self.hessian = self.hessian + 2.0 * (matrix.T @ weighted)
+        self.linear += 2.0 * (weighted.T @ offset)
 
-    opti.minimize(objective / count)
-    plugin, options = SOLVERS[solver]
-    opti.solver(plugin, options)
-    return opti.to_function(
-        "kompromiss_plan",
-        [*given.values(), simulated],
-        [simulated, states, idle],
-        [*given, "guess"],
-        ["simulated", "states", "idle"],
-    )
+    def add_linear(self, matrix: sparse.csr_matrix, weight: Any) -> None:
+        self.linear += matrix.T @ np.broadcast_to(weight, matrix.shape[0])
 
+    def equal(self, matrix: sparse.csr_matrix, value: Any) -> None:
+        self._equal.append((matrix, np.broadcast_to(value, matrix.shape[0])))
 
-class Planners:
-    def __init__(self) -> None:
-        self._built: dict[tuple[bool, str], tuple[tuple, ca.Function]] = {}
-        self._missing: set[str] = set()
+    def within(self, matrix: sparse.csr_matrix, lower: Any, upper: Any) -> None:
+        rows = matrix.shape[0]
+        self._ranged.append(
+            (matrix, np.broadcast_to(lower, rows), np.broadcast_to(upper, rows))
+        )
 
-    def solve(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-        self,
-        model: HouseModel,
-        settings: PlannerSettings,
-        longest: int,
-        priced: bool,
-        arguments: dict[str, Any],
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        horizon = len(arguments["outdoor"])
-        capacity = max(longest, horizon)
-        ad, bd = model.discretize(settings.time_step / 3600)
-        if spectral_radius(ad) >= 1:
-            raise RuntimeError("The house model is unstable with these rates")
-        planned = np.zeros(capacity)
-        planned[:horizon] = 1.0
-        last = np.zeros(capacity)
-        last[horizon - 1] = 1.0
-        given = {
-            name: _padded(value, capacity) if name in PER_STEP else value
-            for name, value in arguments.items()
-        } | {
-            "ad": ad,
-            "bd": bd,
-            "water": model.parameters.water,
-            "terminal": cost_to_go(ad, 1.0),
-            "planned": planned,
-            "last": last,
-            "count": float(horizon),
-        }
-        status = None
-        for solver in SOLVER_ORDER[priced]:
-            if solver in self._missing:
-                continue
-            try:
-                planner = self._planner(capacity, priced, settings, solver)
-            except RuntimeError as err:
-                _LOGGER.warning(
-                    "Planning without %s, which failed to load: %s", solver, err
-                )
-                self._missing.add(solver)
-                continue
-            solved = planner(**given)
-            stats = planner.stats()
-            if stats.get("success", False):
-                break
-            status = stats.get("return_status")
-            _LOGGER.debug("%s did not settle the plan: %s", solver, status)
-        else:
+    def solve(self, scale: float, lower: np.ndarray, upper: np.ndarray) -> np.ndarray:
+        solver = piqp.SparseSolver()
+        solver.settings.max_iter = MAX_ITERATIONS
+        solver.setup(
+            sparse.csc_matrix(sparse.triu(self.hessian) / scale),
+            self.linear / scale,
+            sparse.csc_matrix(sparse.vstack([m for m, _ in self._equal])),
+            np.concatenate([v for _, v in self._equal]),
+            sparse.csc_matrix(sparse.vstack([m for m, _, _ in self._ranged])),
+            np.concatenate([lo for _, lo, _ in self._ranged]),
+            np.concatenate([up for _, _, up in self._ranged]),
+            lower,
+            upper,
+        )
+        status = solver.solve()
+        if status != piqp.PIQP_SOLVED:
             raise RuntimeError(f"The planner did not converge: {status}")
-        return (
-            np.array(solved["simulated"]).reshape(-1)[:horizon],
-            np.array(solved["states"]).reshape(STATES, capacity + 1)[:, : horizon + 1],
-            np.array(solved["idle"]).reshape(-1)[:horizon],
+        _LOGGER.debug("Planned in %s iterations", solver.result.info.iter)
+        return np.asarray(solver.result.x)
+
+
+def plan(  # pylint: disable=too-many-locals
+    model: HouseModel,
+    settings: PlannerSettings,
+    priced: bool,
+    arguments: dict[str, Any],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    steps = len(arguments["outdoor"])
+    given = {
+        name: _stretched(value, steps) if name in PER_STEP else value
+        for name, value in arguments.items()
+    }
+    ad, bd = model.discretize(settings.time_step / 3600)
+    if spectral_radius(ad) >= 1:
+        raise RuntimeError("The house model is unstable with these rates")
+    layout = _Layout(steps)
+    problem = _Problem(layout.size)
+
+    sends_planned = 1.0 - given["sends_real"]
+    simulated = layout.simulated()
+    planned_supply = float(given["curve_slope"]) * simulated
+    supply = sparse.diags(sends_planned) @ planned_supply + layout.idle()
+    supply_offset = (
+        sends_planned * float(given["curve_intercept"])
+        + given["sends_real"] * given["real_supply"]
+    )
+    emitter = layout.state(EMITTER, 0)
+    room = layout.state(ROOM, 1)
+
+    problem.equal(layout.at(0), np.asarray(given["initial_state"], dtype=float))
+    for which in range(STATES):
+        previous = sum(
+            ad[which, other] * layout.state(other, 0) for other in range(STATES)
+        )
+        problem.equal(
+            layout.state(which, 1) - previous - bd[which, 0] * supply,
+            bd[which, 0] * supply_offset
+            + bd[which, 1] * given["outdoor"]
+            + bd[which, 2] * float(given["disturbance"]),
         )
 
-    def _planner(
-        self, capacity: int, priced: bool, settings: PlannerSettings, solver: str
-    ) -> ca.Function:
-        key = (capacity, settings)
-        cached = self._built.get((priced, solver))
-        if cached is not None and cached[0] == key:
-            return cached[1]
-        planner = build_planner(capacity, priced, settings, solver)
-        self._built[(priced, solver)] = (key, planner)
-        return planner
+    problem.within(supply - emitter, -supply_offset, np.inf)
+    problem.within(
+        room + layout.too_cold(), settings.minimum + float(given["margin"]), np.inf
+    )
+    problem.within(
+        room - layout.too_warm(),
+        -np.inf,
+        settings.maximum - float(given["upper_margin"]),
+    )
+
+    move = simulated - sparse.eye(steps, k=-1, format="csr") @ simulated
+    move_offset = np.zeros(steps)
+    move_offset[0] = -float(given["previous_simulated"])
+    reach = np.full(steps, settings.ramp)
+    reach[0] = float(given["first_reach"])
+    problem.within(move, -reach - move_offset, reach - move_offset)
+
+    problem.squares(layout.too_cold(), 0.0, BAND_WEIGHT)
+    problem.squares(layout.too_warm(), 0.0, BAND_WEIGHT)
+    problem.add_linear(layout.too_cold() + layout.too_warm(), BAND_WEIGHT)
+    problem.add_linear(layout.idle(), IDLE_WEIGHT)
+    problem.squares(move, move_offset, MOVE_WEIGHT)
+    problem.squares(room, -settings.target, 1.0)
+    problem.squares(
+        simulated, -given["probe"], float(given["probe_weight"]) * sends_planned
+    )
+
+    if priced:
+        heat = model.parameters.water * (
+            supply - 0.5 * (emitter + layout.state(EMITTER, 1))
+        )
+        scale = (
+            steps * float(given["weight"]) * sends_planned * settings.time_step / 3600
+        )
+        spread = given["prices"] - given["mean_price"]
+        problem.add_linear(
+            heat, scale * (spread * given["efficiency"] - given["heat_price"])
+        )
+        problem.add_linear(
+            planned_supply,
+            scale * spread * given["comfort_heat"] * given["efficiency_slope"],
+        )
+        problem.equal(
+            sparse.csr_matrix(np.ones(steps)) @ room,
+            steps * float(given["comfort_room"]),
+        )
+
+    problem.quadratic(
+        layout.at(steps),
+        -np.asarray(given["settles_at"], dtype=float),
+        cost_to_go(ad, 1.0),
+    )
+    problem.squares(simulated[steps - 1], -float(given["hand_back"]), MOVE_WEIGHT)
+
+    lower = np.full(layout.size, -np.inf)
+    upper = np.full(layout.size, np.inf)
+    lower[:steps] = given["lowest"]
+    upper[:steps] = given["highest"]
+    lower[layout.too_cold_start :] = 0.0
+
+    x = problem.solve(float(steps), lower, upper)
+    return x[:steps], layout.states_of(x), x[layout.idle_start :]
 
 
-def _padded(value: Any, capacity: int) -> np.ndarray:
+def _stretched(value: Any, steps: int) -> np.ndarray:
     values = np.asarray(value, dtype=float).reshape(-1)
-    if len(values) >= capacity:
-        return values
-    return np.pad(values, (0, capacity - len(values)), mode="edge")
+    if len(values) >= steps:
+        return values[:steps]
+    return np.pad(values, (0, steps - len(values)), mode="edge")
