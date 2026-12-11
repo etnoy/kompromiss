@@ -13,6 +13,15 @@ from custom_components.kompromiss.diagnostics import (
 )
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
+try:
+    from pytest_homeassistant.components.recorder.common import (
+        async_wait_recording_done,
+    )
+except ImportError:
+    from pytest_homeassistant_custom_component.components.recorder.common import (
+        async_wait_recording_done,
+    )
+
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 
 
@@ -95,6 +104,8 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert columns["step"] == 900
     assert columns["indoor"][-1] == 20.5
     assert len(columns["indoor"]) == len(columns["told"]) == len(columns["paused"])
+    assert result["recorded"]["hours"] == 24
+    assert result["recorded"]["entities"] == {}
 
     used = result["entities"]["used"]
     assert used["outdoor"][OUTDOOR]["state"] == "-2.0"
@@ -180,3 +191,22 @@ async def test_an_entry_that_is_not_loaded_still_has_its_settings(hass):
     assert len(result["settings"]) == len(SETTINGS)
     assert result["entities"]["used"]["outdoor"] == {OUTDOOR: None}
     assert "learning" not in result
+
+
+async def test_the_recorder_gives_every_change_of_the_sensors_in_use(
+    recorder_mock, hass
+):
+    entry = await setup(hass)
+    hass.states.async_set(INDOOR, "20.7", {"unit_of_measurement": "°C"})
+    hass.states.async_set(INDOOR, "20.9", {"unit_of_measurement": "°C"})
+    hass.states.async_set("sensor.elsewhere", "5.0")
+    await async_wait_recording_done(hass)
+
+    recorded = (await diagnostics(hass, entry))["recorded"]
+
+    assert set(recorded["entities"]) == {OUTDOOR, INDOOR}
+    assert recorded["entities"][INDOOR]["v"] == [20.5, 20.7, 20.9]
+    assert recorded["entities"][OUTDOOR]["v"] == [-2.0]
+    times = recorded["entities"][INDOOR]["t"]
+    assert times == sorted(times)
+    assert 0 <= times[0] <= 24 * 3600

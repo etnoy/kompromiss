@@ -32,6 +32,8 @@ hours: 12
 history_hours: 3
 ```
 
+![The Kompromiss card: the change to the heat, the indoor temperature and the target, and small charts of the offset and the price, with 3 hours before now](/img/screenshots/card.png)
+
 The card shows these items:
 
 - the change to the heat

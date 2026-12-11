@@ -16,12 +16,14 @@ from .api.settings import SETTINGS, current_settings
 from .api.websocket_api import history, learning, snapshot
 from .controller import TemperatureController
 from .history import accuracy
+from .repositories.recorded_states import RecordedStatesRepository
 from .services.planning import power_sensor_ids
 from .services.supply import coldest_for_supply, fit_heat_curve
 from .status import problems, report, summary
 
 _MAX_ATTRIBUTE_ITEMS: Final = 24
 ROWS_HOURS: Final = 48
+RECORDED_HOURS: Final = 24
 
 # pylint: disable=line-too-long
 GUIDE: Final[dict[str, Any]] = {
@@ -80,6 +82,7 @@ GUIDE: Final[dict[str, Any]] = {
         "learning is what the plan knows: fitted (whether fitted rates are in use), heating (radiators or floor: the typical house that forecast the history better in the last fit, null before a fit), parameters, model, supply_curve, hot_water (share of time and run length in hours the plan expects hot water to take), confidence (the larger of live_confidence, from the plans' forecasts over the last week, and fit_confidence, from the fit's replayed forecasts, but no more than recent_cap, what the last day's forecasts allow, risen slowly towards recent_earned, what they earn now; both null with too few), comfort_margin (target minus minimum, in K), progress (error is the 6 hour mean_abs, error_needed what earns full confidence), authority (null when unlimited), price_share (how much of the savings slider's weight on prices counts, the confidence), margin (K above the minimum the plan keeps), probing, filter (room, emitter and disturbance now, their spread and the last innovation), fit (the last fit: hours, offset_swing, confidence, the rates and model it chose, chosen (which rates forecast best at 6 hours on the history: search, the likelihood search; start, the rates in use; prior; or refined, a search on the 3 and 6 hour forecast error among rates whose one-step fit is no worse than the prior's), search_parameters and search_skill (what the likelihood search found), skill and prior_skill at each lead with no_change_mean_abs for comparison, innovation_rms, and whiteness: autocorrelation of the normalized innovations at 1 and 4 quarters, near 0 for a model that fits), and accuracy (the plans' own forecasts over the last week, which confidence comes from).",
         "history.rows has one row per quarter hour over the last 48 hours: indoor and outdoor (measured means), told (what the heat pump was told), heat (what the model expects for told), price, supply and return (measured water temperatures), power (the power sensors' sum, W), tank (the hot water tank's temperature), hot_water (the share of the time between plans that went to hot water), setpoint, supply_expected (the supply curve for told), emitter and disturbance (the filter's estimates), paused, reported, supply_status, reported_status, and predicted: what the plans made 1, 3 and 6 hours earlier expected indoors for that quarter.",
         "history.columns holds the whole month at quarter hours, one list per quantity, for replaying the learning elsewhere: python scripts/replay.py <this file>.",
+        "recorded holds what the Home Assistant recorder kept of every sensor, device and switch Kompromiss uses (entities.used, without the weather entity) over the last 24 hours, every change rather than quarter-hour means. recorded.entities maps each entity_id to t, seconds after recorded.start, and v, the state from then on: a number, or a string such as unavailable or on. The first value is the state at recorded.start. It is empty without the recorder.",
         "history.accuracy and accuracy_24h compare those forecasts with the measurement: bias (measured minus predicted), mean_abs, no_change_mean_abs (assuming the reading lead hours earlier holds) and skill, one minus their ratio. Confidence comes from mean_abs at 6 hours; skill only shows whether the model beats standing still.",
         "Plans made while paused are not in the forecasts, because the heat pump did not get them.",
     ],
@@ -154,9 +157,9 @@ def _entity(state: State | None) -> dict[str, Any] | None:
     }
 
 
-def _entities(
-    hass: HomeAssistant, entry: ConfigEntry, controller: TemperatureController | None
-) -> dict[str, Any]:
+def _used(
+    entry: ConfigEntry, controller: TemperatureController | None
+) -> dict[str, list[str]]:
     settings = current_settings(dict(entry.options))
     if controller is not None:
         outdoor = controller.planning.outdoor_temperature_entity_id
@@ -178,6 +181,16 @@ def _entities(
         "weather": [settings[const.WEATHER_ENTITY]],
         "price": [price_source] if price_source.startswith("sensor.") else [],
     }
+    return {
+        role: [entity_id for entity_id in entity_ids if entity_id]
+        for role, entity_ids in used.items()
+    }
+
+
+def _entities(
+    hass: HomeAssistant, entry: ConfigEntry, controller: TemperatureController | None
+) -> dict[str, Any]:
+    used = _used(entry, controller)
     own = sorted(
         entity.entity_id
         for entity in er.async_entries_for_config_entry(
@@ -189,7 +202,6 @@ def _entities(
             role: {
                 entity_id: _entity(hass.states.get(entity_id))
                 for entity_id in entity_ids
-                if entity_id
             }
             for role, entity_ids in used.items()
         },
@@ -259,6 +271,30 @@ def _panel(
     return panel
 
 
+async def _recorded(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    controller: TemperatureController,
+    now: float,
+) -> dict[str, Any]:
+    start = now - RECORDED_HOURS * 3600
+    entity_ids = sorted(
+        {
+            entity_id
+            for role, entity_ids in _used(entry, controller).items()
+            if role != "weather"
+            for entity_id in entity_ids
+        }
+    )
+    return {
+        "start": _iso(start),
+        "hours": RECORDED_HOURS,
+        "entities": await RecordedStatesRepository(hass).async_state_columns(
+            entity_ids, start, now
+        ),
+    }
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
@@ -325,5 +361,6 @@ async def async_get_config_entry_diagnostics(
             "accuracy_24h": accuracy(last_day),
             "columns": controller.history.columns(now),
         },
+        "recorded": await _recorded(hass, entry, controller, now),
     }
     return result

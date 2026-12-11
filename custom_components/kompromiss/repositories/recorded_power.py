@@ -1,18 +1,15 @@
 from __future__ import annotations
 
-import logging
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 
-_LOGGER: Final = logging.getLogger(__name__)
+from .recorder import async_read_recorder
 
 QUARTER: Final = 900
 FIVE_MINUTES: Final = 300
@@ -55,11 +52,10 @@ class RecordedPowerRepository:
     async def async_quarter_energy(
         self, entity_ids: Sequence[str], start: float, end: float
     ) -> dict[int, float]:
-        if not entity_ids or "recorder" not in self._hass.config.components:
-            return {}
-        try:
-            rows = await get_instance(self._hass).async_add_executor_job(
-                statistics_during_period,
+        rows = await async_read_recorder(
+            self._hass,
+            entity_ids,
+            lambda: statistics_during_period(
                 self._hass,
                 datetime.fromtimestamp(start, UTC),
                 datetime.fromtimestamp(end, UTC),
@@ -67,8 +63,7 @@ class RecordedPowerRepository:
                 "5minute",
                 {"power": UnitOfPower.KILO_WATT},
                 {"mean"},
-            )
-        except (HomeAssistantError, KeyError, ValueError) as err:
-            _LOGGER.debug("Could not read recorded power: %s", err)
-            return {}
-        return quarter_energy(rows, entity_ids)
+            ),
+            "recorded power",
+        )
+        return {} if rows is None else quarter_energy(rows, entity_ids)

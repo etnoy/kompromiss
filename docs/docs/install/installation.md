@@ -14,6 +14,8 @@ description: Install Kompromiss from HACS, choose sensors and hand it the heat p
 5. Open Kompromiss from its page in Settings, Devices & services.
 6. Select your sensors.
 
+![Temperature sensors in Settings: an outdoor sensor and four indoor sensors](/img/screenshots/sensors.png)
+
 Kompromiss now makes plans, but it sends no temperature to the heat pump. `sensor.kompromiss_status` shows _Planning only_ until you select a device.
 
 ## Connect the heat pump
@@ -33,6 +35,8 @@ An incorrect plan can cause damage to the heat pump or to the house. Before you 
 6. If the device has a relay that switches between the simulated temperature and the real sensor, select it as the Active switch. For the Ohmigo Ohm on WiFi, this is the Relay switch: on is Active, off is Bypass. Kompromiss fills it in when the device has one switch. Kompromiss turns the relay on with every temperature it sends. Without this, the Ohmigo stays in Bypass after its safety timer has expired once. When you pause Kompromiss, the relay turns off and the heat pump reads its own sensor.
 
 The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater.
+
+![Heat pump input in Settings: the device, the Active switch and the outdoor temperature that the heat pump reports](/img/screenshots/heat-pump-input.png)
 
 Kompromiss sets the number entity after each plan and every 60 seconds. A safety timer, such as the timer of the Ohmigo, then expires only if the values from Home Assistant stop.
 

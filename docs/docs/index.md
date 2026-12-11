@@ -17,6 +17,8 @@ Kompromiss is experimental. Use it at your own risk. An incorrect configuration 
 
 :::
 
+![The forecast view: the last 24 hours and a 16-hour plan for the outdoor and simulated temperature, the indoor temperature, the supply water, the power and the electricity price](/img/screenshots/forecast.png)
+
 ## Features
 
 - An advanced control algorithm based on model predictive control and Kalman filtering
