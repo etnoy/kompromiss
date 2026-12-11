@@ -246,4 +246,4 @@ async def test_saving_a_weather_entity_checks_its_forecast(hass, hass_ws_client)
     await hass.async_block_till_done(wait_background_tasks=True)
     controller = hass.data[const.DOMAIN][entry.entry_id]
     assert controller.planning.weather.entity_id == WEATHER
-    assert controller.planning.state.projected_outdoor_temperature
+    assert controller.planning.plan.outdoor

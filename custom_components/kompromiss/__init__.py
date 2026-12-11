@@ -23,6 +23,7 @@ from .repositories import (
 )
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
 from .services.indoor import entity_ids
+from .services.sensors import Sensors
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -98,8 +99,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     controller = TemperatureController(
         hass,
         Repositories.create(hass, config_entry.entry_id),
-        entity_ids(config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)),
-        entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR)),
+        Sensors(
+            outdoor=tuple(
+                entity_ids(config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR))
+            ),
+            indoor=tuple(entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR))),
+        ),
         history,
     )
 

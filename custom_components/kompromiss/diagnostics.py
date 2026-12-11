@@ -18,7 +18,7 @@ from .controller import TemperatureController
 from .history import accuracy
 from .repositories.recorded_states import RecordedStatesRepository
 from .services.indoor import entity_ids
-from .services.planning import power_sensor_ids
+from .services.sensors import power_sensor_ids
 from .services.supply import coldest_for_supply, fit_heat_curve
 from .status import problems, report, summary
 
@@ -167,8 +167,8 @@ def _used(
 ) -> dict[str, list[str]]:
     settings = current_settings(dict(entry.options))
     if controller is not None:
-        outdoor = controller.planning.outdoor_temperature_entity_ids
-        indoor = controller.planning.indoor_temperature_entity_ids
+        outdoor = list(controller.planning.sensors.outdoor)
+        indoor = list(controller.planning.sensors.indoor)
     else:
         outdoor = entity_ids(entry.data.get(const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR))
         indoor = entity_ids(entry.data.get(const.INDOOR_TEMPERATURE_SENSOR))
@@ -258,7 +258,7 @@ def _panel(
     panel["next_plan_at_iso"] = _iso(panel["next_plan_at"])
     panel["outdoor_forecast"] = [
         {"time": _iso(point.time), "temperature": point.temperature}
-        for point in controller.planning.state.outdoor_forecast
+        for point in controller.planning.weather.points
     ]
     panel["learning_summary"] = (
         None

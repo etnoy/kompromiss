@@ -5,8 +5,14 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from custom_components.kompromiss.models import ElectricityPriceData, ForecastPoint
-from custom_components.kompromiss.regulator import mpc, planner
+from custom_components.kompromiss.models import (
+    Delivery,
+    ElectricityPriceData,
+    ForecastPoint,
+    Plan,
+    PlanInputs,
+)
+from custom_components.kompromiss.regulator import mpc, planner, problem, weights
 from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.regulator.house import (
     HouseModel,
@@ -14,6 +20,7 @@ from custom_components.kompromiss.regulator.house import (
     prior,
 )
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
+from custom_components.kompromiss.regulator.problem import Bounds
 from custom_components.kompromiss.regulator.weights import cost_weight, price_weight
 from tests.simulated_house import HeatPump, SimulatedHouse
 
@@ -23,7 +30,7 @@ OUTDOOR = -2.0
 
 def _regulator(clock=None, **options) -> MPCRegulator:
     regulator = MPCRegulator() if clock is None else MPCRegulator(clock=clock)
-    regulator.update_parameters_from_options(
+    regulator.apply_options(
         {
             "prediction_horizon": 32,
             "target_temperature": TARGET,
@@ -34,22 +41,33 @@ def _regulator(clock=None, **options) -> MPCRegulator:
     return regulator
 
 
+_INPUTS: dict[MPCRegulator, dict] = {}
+_PLANS: dict[MPCRegulator, Plan] = {}
+
+
+def _inputs(regulator: MPCRegulator) -> dict:
+    return _INPUTS.setdefault(regulator, {})
+
+
+def _last(regulator: MPCRegulator) -> Plan:
+    return _PLANS[regulator]
+
+
+def _bounds(regulator: MPCRegulator) -> Bounds:
+    cold_room = _inputs(regulator).get("cold_room", False)
+    return Bounds.of(regulator.settings, regulator.curve, regulator.trust, cold_room)
+
+
+def _set_told(regulator: MPCRegulator, told) -> None:
+    _inputs(regulator)["told"] = told
+
+
 async def _plan(regulator: MPCRegulator, indoor: float, outdoor: float = OUTDOOR):
-    state = regulator.get_state()
-    state.indoor_temperature = indoor
-    state.actual_outdoor_temperature = outdoor
-    regulator.set_state(state)
-    await regulator.async_regulate()
-    state = regulator.get_state()
-
-    def values(series):
-        return np.array([point["temperature"] for point in series], dtype=float)
-
-    return (
-        values(state.simulated_outdoor_temperatures),
-        values(state.projected_indoor_temperature),
-        values(state.projected_heat),
+    plan = await regulator.async_plan(
+        PlanInputs(outdoor=outdoor, indoor=indoor, **_inputs(regulator))
     )
+    _PLANS[regulator] = plan
+    return np.array(plan.sent), np.array(plan.indoor), np.array(plan.heat)
 
 
 async def test_at_target_sends_the_real_outdoor_temperature():
@@ -112,7 +130,7 @@ async def test_the_first_step_moves_from_what_was_told_by_the_time_since(elapsed
     now = 10_000.0
     regulator = _regulator(clock=lambda: now)
     told = OUTDOOR + 3
-    regulator.set_told((now - elapsed, told))
+    _set_told(regulator, (now - elapsed, told))
 
     simulated, _, _ = await _plan(regulator, TARGET - 4)
 
@@ -125,7 +143,7 @@ async def test_the_first_step_moves_from_what_was_told_by_the_time_since(elapsed
 async def test_a_long_wait_moves_the_first_step_no_more_than_one_step():
     now = 10_000.0
     regulator = _regulator(clock=lambda: now)
-    regulator.set_told((now - 3 * 900.0, OUTDOOR))
+    _set_told(regulator, (now - 3 * 900.0, OUTDOOR))
 
     simulated, _, _ = await _plan(regulator, TARGET - 4)
 
@@ -135,7 +153,7 @@ async def test_a_long_wait_moves_the_first_step_no_more_than_one_step():
 async def test_a_told_temperature_above_the_range_starts_from_the_top_of_it():
     now = 10_000.0
     regulator = _regulator(clock=lambda: now, highest_simulated_temperature=15.0)
-    regulator.set_told((now - 60.0, 24.0))
+    _set_told(regulator, (now - 60.0, 24.0))
 
     simulated, _, _ = await _plan(regulator, TARGET - 2, 10.0)
 
@@ -170,7 +188,7 @@ async def test_closed_loop_settles_at_target():
     rooms = []
     for _ in range(96):
         simulated, _, _ = await _plan(regulator, house.room)
-        regulator.set_told((clock[0], float(simulated[0])))
+        _set_told(regulator, (clock[0], float(simulated[0])))
         for _minute in range(15):
             house.step(float(simulated[0]))
         clock[0] += 900.0
@@ -197,16 +215,16 @@ async def test_a_floor_fitted_too_fast_does_not_let_the_sun_ratchet_the_room_dow
         heat_curve_slope=pump.slope,
         heat_curve_intercept=pump.intercept,
     )
-    regulator.restore_learned(
+    regulator.house.restore(
         {"version": 3, "heating": "floor", "parameters": fitted.as_dict()}
     )
     rooms = []
     for _ in range(192):
-        state = regulator.get_state()
-        state.delivered_supply = house.measured_supply()
-        state.supply_trusted = True
+        _inputs(regulator)["delivery"] = Delivery(
+            supply=house.measured_supply(), trusted=True
+        )
         simulated, _, _ = await _plan(regulator, house.reading(), house.outdoor())
-        regulator.set_told((clock[0], float(simulated[0])))
+        _set_told(regulator, (clock[0], float(simulated[0])))
         for _minute in range(15):
             house.step(float(simulated[0]))
         clock[0] += 900.0
@@ -219,9 +237,7 @@ async def test_hot_water_of_late_is_made_up_for():
     plain = _regulator()
     simulated_plain, _, _ = await _plan(plain, TARGET)
     hot = _regulator()
-    hot.restore_learned(
-        {"version": 2, "hot_water": {"share": 0.5 / 8, "run_hours": 0.5}}
-    )
+    hot.house.restore({"version": 2, "hot_water": {"share": 0.5 / 8, "run_hours": 0.5}})
 
     simulated_hot, indoor_hot, _ = await _plan(hot, TARGET)
 
@@ -233,7 +249,7 @@ async def test_hot_water_between_plans_is_learned_and_kept():
     clock = [0.0]
     regulator = _regulator(clock=lambda: clock[0])
     for share in (0.0, 1.0, 1.0, 1.0, 1.0, 0.0):
-        regulator.get_state().hot_water = share
+        _inputs(regulator)["delivery"] = Delivery(hot_water=share)
         await _plan(regulator, TARGET)
         clock[0] += 900.0
 
@@ -242,9 +258,9 @@ async def test_hot_water_between_plans_is_learned_and_kept():
     assert learned["run_hours"] == pytest.approx(0.625)
 
     restored = _regulator()
-    restored.restore_learned(regulator.learned())
+    restored.house.restore(regulator.house.saved())
     assert restored.learning()["hot_water"] == pytest.approx(learned)
-    restored.clear_learned()
+    restored.house.clear()
     assert restored.learning()["hot_water"]["share"] == 0.0
 
 
@@ -269,7 +285,7 @@ async def test_cheap_hours_get_more_heat():
         regulator = _regulator(
             electricity_price_enabled=True,
         )
-        regulator.get_state().electricity_price = prices(cheap_first)
+        _inputs(regulator)["prices"] = prices(cheap_first)
         return regulator
 
     _, _, cheap_first = await _plan(regulator(cheap_first=True), TARGET)
@@ -284,7 +300,7 @@ def _priced(prices: list[float], **options) -> MPCRegulator:
         electricity_price_enabled=True,
         **options,
     )
-    regulator.get_state().electricity_price = [
+    _inputs(regulator)["prices"] = [
         ElectricityPriceData("", "", price) for price in prices
     ]
     return regulator
@@ -316,7 +332,7 @@ async def test_more_savings_saves_more(savings):
     await _plan(less, TARGET)
     _, indoor, _ = await _plan(more, TARGET)
 
-    assert more.get_state().plan_savings > (less.get_state().plan_savings or 0.0)
+    assert _last(more).savings > (_last(less).savings or 0.0)
     assert indoor.min() >= 19.5 - 0.02
     assert indoor.max() <= 22.0 + 0.02
 
@@ -330,7 +346,7 @@ async def test_a_day_of_prices_keeps_the_average_at_the_target(savings):
 
     assert indoor.mean() == pytest.approx(TARGET, abs=0.03)
     assert indoor.max() - indoor.min() > 0.3
-    assert regulator.get_state().plan_savings > 0.03
+    assert _last(regulator).savings > 0.03
     prices = np.array(day)
     assert np.corrcoef(heat, prices)[0, 1] < -0.5
 
@@ -385,9 +401,8 @@ async def test_an_unconfident_plan_plans_for_comfort():
 
     np.testing.assert_allclose(simulated, plain_simulated, atol=1e-6)
     np.testing.assert_allclose(indoor, plain_indoor, atol=1e-6)
-    state = unconfident.get_state()
-    assert state.priced is True
-    assert state.plan_savings is None
+    assert _last(unconfident).priced is True
+    assert _last(unconfident).savings is None
     assert unconfident.learning()["price_share"] == 0.0
 
 
@@ -401,10 +416,10 @@ async def test_full_confidence_and_no_gate_weigh_prices_in_full():
     confident_simulated, _, _ = await _plan(confident, TARGET)
     ungated_simulated, _, _ = await _plan(ungated, TARGET)
 
-    assert confident.price_share == 1.0
-    assert ungated.price_share == 1.0
+    assert confident.trust.price_share == 1.0
+    assert ungated.trust.price_share == 1.0
     assert ungated.learning()["price_share"] == 1.0
-    assert confident.get_state().plan_savings > 0
+    assert _last(confident).savings > 0
     np.testing.assert_allclose(confident_simulated, ungated_simulated, atol=1e-6)
 
 
@@ -414,7 +429,7 @@ async def test_a_priced_plan_solves_quickly():
 
     await _plan(regulator, TARGET - 0.5)
 
-    assert regulator.get_state().computation_time < 2000
+    assert _last(regulator).computation_ms < 2000
 
 
 async def test_a_price_peak_never_pushes_the_house_out_of_the_band():
@@ -463,34 +478,36 @@ async def test_prices_push_the_forecast_no_higher_than_the_margin_below_the_maxi
 
 def test_the_upper_margin_is_capped_by_the_band_above_the_target():
     regulator = _regulator(maximum_indoor_temperature=22.0)
-    assert regulator.upper_margin == mpc.DEFAULT_MARGIN
+    assert regulator.trust.upper_margin == weights.DEFAULT_MARGIN
 
     regulator.set_margin(5.0)
-    assert regulator.upper_margin == mpc.HIGHEST_MARGIN
-    regulator.update_parameters_from_options({"maximum_indoor_temperature": 21.2})
-    assert regulator.upper_margin == pytest.approx(0.2 * mpc.MARGIN_BAND_SHARE)
-    regulator.update_parameters_from_options({"maximum_indoor_temperature": 20.5})
-    assert regulator.upper_margin == 0.0
+    assert regulator.trust.upper_margin == weights.HIGHEST_MARGIN
+    regulator.apply_options({"maximum_indoor_temperature": 21.2})
+    assert regulator.trust.upper_margin == pytest.approx(
+        0.2 * weights.MARGIN_BAND_SHARE
+    )
+    regulator.apply_options({"maximum_indoor_temperature": 20.5})
+    assert regulator.trust.upper_margin == 0.0
 
 
 def test_the_margin_starts_small_and_is_capped():
     regulator = _regulator(minimum_indoor_temperature=19.5)
-    assert regulator.margin == mpc.DEFAULT_MARGIN
-    assert regulator.learning()["margin"] == mpc.DEFAULT_MARGIN
+    assert regulator.trust.margin == weights.DEFAULT_MARGIN
+    assert regulator.learning()["margin"] == weights.DEFAULT_MARGIN
 
     regulator.set_margin(0.3)
-    assert regulator.margin == pytest.approx(0.3)
+    assert regulator.trust.margin == pytest.approx(0.3)
 
     regulator.set_margin(5.0)
-    assert regulator.margin == mpc.HIGHEST_MARGIN
-    regulator.update_parameters_from_options({"minimum_indoor_temperature": 20.8})
-    assert regulator.margin == pytest.approx(0.2 * mpc.MARGIN_BAND_SHARE)
-    regulator.update_parameters_from_options({"minimum_indoor_temperature": 21.5})
-    assert regulator.margin == 0.0
+    assert regulator.trust.margin == weights.HIGHEST_MARGIN
+    regulator.apply_options({"minimum_indoor_temperature": 20.8})
+    assert regulator.trust.margin == pytest.approx(0.2 * weights.MARGIN_BAND_SHARE)
+    regulator.apply_options({"minimum_indoor_temperature": 21.5})
+    assert regulator.trust.margin == 0.0
 
     regulator.set_margin(-1.0)
-    regulator.update_parameters_from_options({"minimum_indoor_temperature": 19.5})
-    assert regulator.margin == 0.0
+    regulator.apply_options({"minimum_indoor_temperature": 19.5})
+    assert regulator.trust.margin == 0.0
 
 
 async def test_a_new_margin_lifts_the_floor_of_the_plan():
@@ -512,7 +529,7 @@ async def test_prices_that_are_there_are_followed():
     _, _, power = await _plan(regulator, TARGET)
     _, _, comfort = await _plan(_regulator(), TARGET)
 
-    assert regulator.get_state().priced is True
+    assert _last(regulator).priced is True
     assert power[8:16].mean() < comfort[8:16].mean()
 
 
@@ -522,7 +539,7 @@ async def test_without_prices_the_plan_aims_for_comfort_alone():
     simulated, indoor, _ = await _plan(regulator, 20.0)
     plain, plain_indoor, _ = await _plan(_regulator(), 20.0)
 
-    assert regulator.get_state().priced is False
+    assert _last(regulator).priced is False
     assert len(simulated) == 32
     np.testing.assert_allclose(simulated, plain, atol=0.01)
     np.testing.assert_allclose(indoor, plain_indoor, atol=0.01)
@@ -534,7 +551,7 @@ async def test_prices_for_too_few_hours_plan_for_comfort_over_the_whole_horizon(
     simulated, _, _ = await _plan(regulator, 20.0)
     plain, _, _ = await _plan(_regulator(), 20.0)
 
-    assert regulator.get_state().priced is False
+    assert _last(regulator).priced is False
     assert len(simulated) == 32
     np.testing.assert_allclose(simulated, plain, atol=0.01)
 
@@ -544,21 +561,21 @@ async def test_prices_for_part_of_the_horizon_shorten_it():
 
     simulated, _, _ = await _plan(regulator, TARGET)
 
-    assert regulator.get_state().priced is True
+    assert _last(regulator).priced is True
     assert len(simulated) == 32
 
 
 async def test_prices_are_followed_again_once_they_return():
     regulator = _priced([])
     _, _, comfort = await _plan(regulator, TARGET)
-    assert regulator.get_state().priced is False
+    assert _last(regulator).priced is False
 
-    regulator.get_state().electricity_price = [
+    _inputs(regulator)["prices"] = [
         ElectricityPriceData("", "", price) for price in PEAK
     ]
     _, _, power = await _plan(regulator, TARGET)
 
-    assert regulator.get_state().priced is True
+    assert _last(regulator).priced is True
     assert power[8:16].mean() < comfort[8:16].mean()
 
 
@@ -605,9 +622,7 @@ async def test_impossible_range_is_reported():
 def test_in_mild_weather_the_supply_limit_sets_the_coldest_step(options, coldest):
     regulator = _regulator(**options)
 
-    lowest, _ = regulator._per_step_bounds(  # pylint: disable=protected-access
-        np.full(4, 3.0), (3.0, 100.0)
-    )
+    lowest, _ = _bounds(regulator).per_step(np.full(4, 3.0), (3.0, 100.0))
 
     np.testing.assert_allclose(lowest, coldest)
 
@@ -619,7 +634,7 @@ def test_the_supply_limit_never_holds_back_heat_in_deep_cold():
     )
     limit = (50.0 - 35.0) / -0.7
 
-    lowest, _ = regulator._per_step_bounds(  # pylint: disable=protected-access
+    lowest, _ = _bounds(regulator).per_step(
         np.array([-30.0, -25.0, -10.0, 3.0]), (-30.0, 100.0)
     )
 
@@ -633,7 +648,7 @@ def test_the_supply_limit_rises_no_faster_than_the_ramp():
     )
     limit = (50.0 - 35.0) / -0.7
 
-    lowest, _ = regulator._per_step_bounds(  # pylint: disable=protected-access
+    lowest, _ = _bounds(regulator).per_step(
         np.array([-30.0, 0.0, 0.0, 0.0, 0.0, 0.0]), (-30.0, 1.0)
     )
 
@@ -679,7 +694,7 @@ async def test_a_plan_leaving_deep_cold_keeps_to_the_ramp():
 
 def _forecast(regulator: MPCRegulator, temperatures) -> None:
     now = regulator._clock()  # pylint: disable=protected-access
-    regulator.get_state().outdoor_forecast = [
+    _inputs(regulator)["forecast"] = [
         ForecastPoint(now + hour * 3600, temperature)
         for hour, temperature in enumerate(temperatures)
     ]
@@ -703,38 +718,32 @@ async def test_a_cold_night_ahead_is_heated_for_in_advance():
 
     _, indoor, heat = await _plan(with_forecast, TARGET)
     _, _, unaware = await _plan(_regulator(), TARGET)
-    state = with_forecast.get_state()
-    expected = [point["temperature"] for point in state.projected_outdoor_temperature]
+    plan = _last(with_forecast)
+    expected = list(plan.outdoor)
 
     assert heat[12:].mean() > unaware[12:].mean() + 20
     assert heat[:12].sum() > unaware[:12].sum()
     assert indoor.min() >= 19.5 - 0.05
     assert expected[0] == pytest.approx(OUTDOOR, abs=0.1)
     assert expected[-1] == pytest.approx(-20.0)
-    for offset, sent, outdoor in zip(
-        state.outdoor_temperature_offsets,
-        state.simulated_outdoor_temperatures,
-        expected,
-        strict=True,
-    ):
-        assert offset["temperature"] == pytest.approx(sent["temperature"] - outdoor)
+    for offset, sent, outdoor in zip(plan.offset, plan.sent, expected, strict=True):
+        assert offset == pytest.approx(sent - outdoor)
 
 
 async def test_without_a_forecast_no_outdoor_projection_is_reported():
     regulator = _regulator()
     await _plan(regulator, TARGET)
 
-    assert regulator.get_state().projected_outdoor_temperature is None
+    assert _last(regulator).outdoor is None
 
 
 @pytest.mark.parametrize("outdoor", [19.5, 25.0])
 async def test_above_the_highest_simulated_temperature_sends_the_real_one(outdoor):
     regulator = _regulator(highest_simulated_temperature=19.0)
     simulated, _, _ = await _plan(regulator, TARGET, outdoor)
-    state = regulator.get_state()
 
     np.testing.assert_array_equal(simulated, outdoor)
-    assert all(step["temperature"] == 0.0 for step in state.outdoor_temperature_offsets)
+    assert all(offset == 0.0 for offset in _last(regulator).offset)
 
 
 @pytest.mark.parametrize("indoor", [TARGET - 2, TARGET, TARGET + 2])
@@ -747,7 +756,7 @@ async def test_below_the_highest_simulated_temperature_the_plan_is_unchanged(ind
         assert simulated[0] < 18.5
     if indoor > TARGET:
         emitter = regulator.learning()["filter"]["emitter"]
-        idle = regulator.curve.told_for(emitter - mpc.IDLE_TOLERANCE)
+        idle = regulator.curve.told_for(emitter - problem.IDLE_TOLERANCE)
         assert simulated[0] == pytest.approx(min(idle, 19.0))
 
 
@@ -756,12 +765,7 @@ async def test_a_warm_afternoon_sends_the_real_temperature_only_while_warm():
     _forecast(regulator, [24.0] * 4 + [10.0] * 8)
 
     simulated, _, _ = await _plan(regulator, TARGET, 24.0)
-    expected = np.array(
-        [
-            point["temperature"]
-            for point in regulator.get_state().projected_outdoor_temperature
-        ]
-    )
+    expected = np.array([temperature for temperature in _last(regulator).outdoor])
 
     warm = expected > 19.0
     assert warm[0] and not warm[-1]
@@ -775,7 +779,7 @@ async def test_a_cold_room_stops_the_plan_holding_back_heat():
     assert held_back[0] > OUTDOOR + 1
 
     regulator = _regulator(outdoor_ramp_limit=50.0)
-    regulator.get_state().cold_rooms = ("sensor.laundry",)
+    _inputs(regulator)["cold_room"] = True
     simulated, _, _ = await _plan(regulator, TARGET + 1.5)
 
     assert simulated.max() <= OUTDOOR + 1e-6
@@ -783,7 +787,7 @@ async def test_a_cold_room_stops_the_plan_holding_back_heat():
 
 async def test_a_cold_room_still_lets_the_plan_boost():
     regulator = _regulator(outdoor_ramp_limit=50.0, heater_thermal_power=1e5)
-    regulator.get_state().cold_rooms = ("sensor.laundry",)
+    _inputs(regulator)["cold_room"] = True
 
     simulated, _, _ = await _plan(regulator, TARGET - 2)
 
@@ -792,12 +796,10 @@ async def test_a_cold_room_still_lets_the_plan_boost():
 
 def test_the_cold_room_limit_falls_no_faster_than_the_ramp():
     regulator = _regulator(outdoor_ramp_limit=4.0)
-    regulator.get_state().cold_rooms = ("sensor.laundry",)
+    _inputs(regulator)["cold_room"] = True
     real = np.full(6, 2.0)
 
-    _, highest = regulator._per_step_bounds(  # pylint: disable=protected-access
-        real, (20.0, 4.0)
-    )
+    _, highest = _bounds(regulator).per_step(real, (20.0, 4.0))
 
     np.testing.assert_allclose(highest, [16.0, 12.0, 8.0, 4.0, 2.0, 2.0])
 
@@ -806,11 +808,9 @@ def test_without_a_cold_room_the_plan_may_send_up_to_the_top_of_the_range():
     regulator = _regulator()
     real = np.full(4, 2.0)
 
-    _, highest = regulator._per_step_bounds(  # pylint: disable=protected-access
-        real, (2.0, 4.0)
-    )
+    _, highest = _bounds(regulator).per_step(real, (2.0, 4.0))
 
-    _, top = regulator._bounds()  # pylint: disable=protected-access
+    _, top = regulator.settings.bounds()
     np.testing.assert_allclose(highest, top)
 
 
@@ -824,11 +824,11 @@ async def test_low_confidence_does_not_plan_the_house_down_to_what_it_allows():
     slow = HouseParameters(
         water=0.025, emitter_room=0.16, room_emitter=0.7, room_outdoor=0.07
     )
-    regulator._fitted = slow  # pylint: disable=protected-access
+    regulator.house.fitted = slow
     regulator.set_confidence(0.4, False)
     await _plan(regulator, 21.7, outdoor=0.0)
-    regulator._filter.mean[1] += 1.0  # pylint: disable=protected-access
-    regulator._filter.mean[2] = -0.75  # pylint: disable=protected-access
+    regulator.house.filter.mean[1] += 1.0
+    regulator.house.filter.mean[2] = -0.75
 
     simulated, indoor, _ = await _plan(regulator, 21.7, outdoor=0.0)
 
@@ -852,17 +852,17 @@ def _fit_result(parameters, confidence="medium"):
 
 def test_a_fit_in_use_hands_the_live_filter_its_estimate():
     regulator = _regulator()
-    house_filter = regulator._filter  # pylint: disable=protected-access
-    house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
+    house_filter = regulator.house.filter
+    house_filter.start(regulator.house.model(), 21.0, 30.0, -2.0)
     result = _fit_result(prior("floor"))
 
-    assert regulator.apply_fit(result)
+    assert regulator.house.apply_fit(result)
     assert house_filter.room == 21.0
     assert house_filter.emitter == 23.5
     assert house_filter.disturbance == 0.05
 
     house_filter.mean[2] = -0.8
-    assert not regulator.apply_fit(result)
+    assert not regulator.house.apply_fit(result)
     assert house_filter.disturbance == 0.05
 
 
@@ -871,17 +871,17 @@ def test_a_fit_that_loses_to_the_prior_puts_the_prior_back():
     slow = HouseParameters(
         water=0.05, emitter_room=0.15, room_emitter=0.5, room_outdoor=0.06
     )
-    assert regulator.apply_fit(_fit_result(slow))
-    assert regulator.fitted
+    assert regulator.house.apply_fit(_fit_result(slow))
+    assert regulator.house.fitted is not None
 
     losing = _fit_result(slow) | {
         "skill": [{"lead": 6, "count": 96, "mean_abs": 0.6, "skill": -0.8}]
     }
 
-    assert regulator.apply_fit(losing)
-    assert not regulator.fitted
-    assert regulator.parameters == prior("floor")
-    assert not regulator.apply_fit(losing)
+    assert regulator.house.apply_fit(losing)
+    assert regulator.house.fitted is None
+    assert regulator.house.parameters == prior("floor")
+    assert not regulator.house.apply_fit(losing)
 
 
 def test_a_fit_that_chose_the_prior_puts_the_prior_back():
@@ -889,38 +889,38 @@ def test_a_fit_that_chose_the_prior_puts_the_prior_back():
     slow = HouseParameters(
         water=0.05, emitter_room=0.15, room_emitter=0.5, room_outdoor=0.06
     )
-    regulator.apply_fit(_fit_result(slow))
+    regulator.house.apply_fit(_fit_result(slow))
 
-    assert regulator.apply_fit(_fit_result(prior("floor")) | {"chosen": "prior"})
-    assert not regulator.fitted
+    assert regulator.house.apply_fit(_fit_result(prior("floor")) | {"chosen": "prior"})
+    assert regulator.house.fitted is None
 
 
 def test_a_fit_the_plan_does_not_use_leaves_the_live_filter_alone():
     regulator = _regulator()
-    house_filter = regulator._filter  # pylint: disable=protected-access
-    house_filter.start(regulator.model(), 21.0, 30.0, -2.0)
+    house_filter = regulator.house.filter
+    house_filter.start(regulator.house.model(), 21.0, 30.0, -2.0)
     before = house_filter.mean.copy()
 
-    regulator.apply_fit(_fit_result(prior("floor"), confidence="low"))
+    regulator.house.apply_fit(_fit_result(prior("floor"), confidence="low"))
     np.testing.assert_array_equal(house_filter.mean, before)
 
 
 def test_a_fit_the_plan_does_not_use_still_tells_floor_from_radiators():
     regulator = _regulator()
-    assert regulator.heating is None
-    assert regulator.parameters == prior("radiators")
+    assert regulator.house.heating is None
+    assert regulator.house.parameters == prior("radiators")
 
-    assert regulator.apply_fit(_fit_result(prior("floor"), confidence="low"))
+    assert regulator.house.apply_fit(_fit_result(prior("floor"), confidence="low"))
 
-    assert regulator.heating == "floor"
-    assert not regulator.fitted
-    assert regulator.parameters == prior("floor")
+    assert regulator.house.heating == "floor"
+    assert regulator.house.fitted is None
+    assert regulator.house.parameters == prior("floor")
     assert regulator.learning()["heating"] == "floor"
-    assert regulator.learned()["heating"] == "floor"
+    assert regulator.house.saved()["heating"] == "floor"
 
-    regulator.clear_learned()
-    assert regulator.heating is None
-    assert regulator.parameters == prior("radiators")
+    regulator.house.clear()
+    assert regulator.house.heating is None
+    assert regulator.house.parameters == prior("radiators")
 
 
 @pytest.mark.parametrize(
@@ -935,7 +935,7 @@ def test_learned_state_from_the_floor_heating_switch_keeps_the_choice(
     )
     regulator = _regulator()
 
-    regulator.restore_learned(
+    regulator.house.restore(
         {
             "version": 2,
             "floor_heating": floor_heating,
@@ -944,38 +944,42 @@ def test_learned_state_from_the_floor_heating_switch_keeps_the_choice(
         }
     )
 
-    assert regulator.heating == ("floor" if floor_heating else "radiators")
-    assert regulator.fitted is fitted
-    assert regulator.parameters == (parameters if fitted else prior(regulator.heating))
+    assert regulator.house.heating == ("floor" if floor_heating else "radiators")
+    assert (regulator.house.fitted is not None) is fitted
+    assert regulator.house.parameters == (
+        parameters if fitted else prior(regulator.house.heating)
+    )
 
 
-async def test_confidence_and_a_fit_wait_for_the_plan_being_made(monkeypatch):
+async def test_a_plan_being_made_keeps_the_trust_and_house_it_started_with(
+    monkeypatch,
+):
     release = threading.Event()
-    solve = mpc.plan
+    solved = []
+    solve = mpc.solve
 
-    def held(*args):
+    def held(problem):
         release.wait(timeout=30)
-        return solve(*args)
+        solved.append(problem)
+        return solve(problem)
 
-    monkeypatch.setattr(mpc, "plan", held)
+    monkeypatch.setattr(mpc, "solve", held)
     regulator = _regulator(learning_gate=True)
     regulator.set_confidence(0.2, False)
+    before = regulator.house.parameters
     planning = asyncio.ensure_future(_plan(regulator, TARGET))
     await asyncio.sleep(0)
 
     regulator.set_confidence(0.9, True)
-    fitting = asyncio.ensure_future(
-        regulator.async_apply_fit(_fit_result(prior("floor")))
-    )
-    await asyncio.sleep(0)
-    assert regulator.confidence == 0.2
-    assert regulator.fit is None
+    regulator.house.apply_fit(_fit_result(prior("floor")))
+    assert regulator.trust.confidence == 0.9
+    assert regulator.house.fit is not None
 
     release.set()
     await planning
-    await fitting
-    assert regulator.confidence == 0.9
-    assert regulator.fit is not None
+    assert solved[0].trust.confidence == 0.2
+    assert not solved[0].trust.probing
+    assert solved[0].house == before
 
 
 async def test_a_plan_that_does_not_converge_is_an_error(monkeypatch):
@@ -1010,9 +1014,9 @@ async def test_priced_plans_at_full_savings_settle_well_within_the_budget(
 async def test_the_learning_square_wave_stays_small_with_more_authority():
     regulator = _regulator(learning_gate=True)
     regulator.set_confidence(0.0, True)
-    assert regulator.authority == pytest.approx(6.0)
+    assert regulator.trust.authority == pytest.approx(6.0)
 
-    targets = regulator._probe_targets(0.0, np.full(24, OUTDOOR))  # pylint: disable=protected-access
+    targets = regulator.problem(PlanInputs(OUTDOOR, TARGET), 0.0).probe_targets()
     np.testing.assert_allclose(np.abs(targets - OUTDOOR), 3.0)
     assert targets.min() < OUTDOOR < targets.max()
 
@@ -1031,24 +1035,26 @@ async def test_without_a_meter_the_plan_has_no_power():
 
     await _plan(regulator, TARGET)
 
-    state = regulator.get_state()
-    assert state.plan_savings > 0
-    assert state.projected_power is None
-    assert state.plan_energy is None
+    plan = _last(regulator)
+    assert plan.savings > 0
+    assert plan.power is None
+    assert plan.energy is None
 
 
 async def test_a_meter_turns_the_plan_into_power():
     regulator = _priced(PEAK, savings=100.0)
-    regulator._electricity = replace(MEASURED, supply=1 / 35, outdoor=0.0, constant=0.0)
+    regulator.house.electricity = replace(
+        MEASURED, supply=1 / 35, outdoor=0.0, constant=0.0
+    )
 
     _, _, heat = await _plan(regulator, TARGET)
 
-    state = regulator.get_state()
-    power = np.array([step["temperature"] for step in state.projected_power])
+    plan = _last(regulator)
+    power = np.array(plan.power)
     assert len(power) == len(heat)
     assert power.min() >= 40.0
-    assert state.plan_energy == pytest.approx(power.sum() * 0.25 / 1000)
-    assert state.plan_savings > 0
+    assert plan.energy == pytest.approx(power.sum() * 0.25 / 1000)
+    assert plan.savings > 0
 
 
 async def test_measured_efficiency_moves_heat_to_mild_hours_at_flat_prices():
@@ -1059,11 +1065,11 @@ async def test_measured_efficiency_moves_heat_to_mild_hours_at_flat_prices():
 
     async def heat_early(electricity):
         regulator = _priced([1.0] * 32, savings=100.0, prediction_horizon=32)
-        regulator._electricity = electricity
-        regulator.get_state().outdoor_forecast = forecast
+        regulator.house.electricity = electricity
+        _inputs(regulator)["forecast"] = forecast
         regulator._clock = lambda: 1_800_000_000.0
         _, _, heat = await _plan(regulator, TARGET, outdoor=-12.0)
-        return heat[:16].sum(), regulator.get_state().plan_savings
+        return heat[:16].sum(), _last(regulator).savings
 
     assumed_early, assumed_savings = await heat_early(Electricity())
     measured_early, measured_savings = await heat_early(MEASURED)

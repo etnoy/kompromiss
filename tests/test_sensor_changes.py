@@ -47,8 +47,8 @@ async def test_changes_update_the_readings_of_a_followed_plan(hass, monkeypatch)
 
     assert plans == []
     assert controller.next_plan_at == next_plan_at
-    assert controller.planning.state.indoor_temperature == 21.5
-    assert controller.planning.state.actual_outdoor_temperature == -3.0
+    assert controller.planning.readings.indoor == 21.5
+    assert controller.planning.readings.outdoor == -3.0
 
 
 async def test_without_a_plan_to_follow_a_burst_of_changes_shares_one_plan(
@@ -65,7 +65,7 @@ async def test_without_a_plan_to_follow_a_burst_of_changes_shares_one_plan(
     assert len(plans) == 1
     await end_sensor_cooldown(hass)
     assert len(plans) == 2
-    assert controller.planning.state.indoor_temperature == 21.5
+    assert controller.planning.readings.indoor == 21.5
 
     await end_sensor_cooldown(hass)
     assert len(plans) == 2
@@ -86,7 +86,7 @@ async def test_without_a_plan_a_change_after_the_cooldown_plans_at_once(
     hass.states.async_set(OUTDOOR, "-4.0", TEMPERATURE)
     await hass.async_block_till_done()
     assert len(plans) == 2
-    assert controller.planning.state.actual_outdoor_temperature == -4.0
+    assert controller.planning.readings.outdoor == -4.0
 
 
 async def test_attribute_changes_do_nothing(hass, monkeypatch):

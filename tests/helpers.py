@@ -1,4 +1,6 @@
+from dataclasses import dataclass
 from importlib.util import find_spec
+from typing import Any
 
 from homeassistant.util import dt as dt_util
 
@@ -20,6 +22,14 @@ else:
 
 OUTDOOR = "sensor.outdoor"
 INDOOR = "sensor.indoor"
+
+
+@dataclass
+class FakeSources:
+    entities: Any
+    prices: Any = None
+    weather: Any = None
+    learned_model: Any = None
 
 
 def mock_entry(**options) -> MockConfigEntry:

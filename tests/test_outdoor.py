@@ -53,11 +53,11 @@ async def receive(client, message_id):
 async def test_a_sunny_wall_does_not_pull_the_outdoor_temperature(hass):
     _, controller = await setup(hass, {NORTH: "-4.0", GARAGE: "-3.6", BALCONY: "1.5"})
 
-    assert controller.planning.state.actual_outdoor_temperature == -3.6
+    assert controller.planning.readings.outdoor == -3.6
     assert controller.planning.solved_at is not None
     assert [
         (sensor["entity_id"], sensor["value"], sensor["outlier"])
-        for sensor in controller.planning.outdoor_sensors()
+        for sensor in controller.planning.thermometers.outdoor_sensors()
     ] == [(NORTH, -4.0, None), (GARAGE, -3.6, None), (BALCONY, 1.5, "warmer")]
 
     state = hass.states.get(OUTDOOR_ENTITY)
@@ -71,7 +71,7 @@ async def test_the_plan_goes_on_while_some_outdoor_sensors_report(hass):
         hass, {NORTH: "-4.0", GARAGE: "unavailable", BALCONY: "-3.0"}
     )
 
-    assert controller.planning.state.actual_outdoor_temperature == -3.5
+    assert controller.planning.readings.outdoor == -3.5
     assert controller.planning.solved_at is not None
     assert controller.readiness()[0]["status"] == "done"
 
@@ -114,7 +114,7 @@ async def test_an_entry_with_one_outdoor_sensor_is_upgraded(hass):
     assert entry.minor_version == 8
     assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == [NORTH]
     controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.state.actual_outdoor_temperature == -2.0
+    assert controller.planning.readings.outdoor == -2.0
 
 
 async def test_save_sensors_takes_several_outdoor_sensors(hass, hass_ws_client):
@@ -134,8 +134,8 @@ async def test_save_sensors_takes_several_outdoor_sensors(hass, hass_ws_client):
     )
     assert await receive(client, 1) == {"saved": True}
     assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == WALLS
-    assert controller.planning.outdoor_temperature_entity_ids == WALLS
-    assert controller.planning.state.actual_outdoor_temperature == -3.6
+    assert controller.planning.sensors.outdoor == tuple(WALLS)
+    assert controller.planning.readings.outdoor == -3.6
 
 
 @pytest.mark.parametrize(

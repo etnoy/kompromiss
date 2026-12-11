@@ -32,11 +32,11 @@ from ..const import (
 from ..controller import TemperatureController
 from ..history import LEADS, RETENTION, accuracy, measured_savings
 from ..issues import listed
-from ..models import ControllerState, PriceSource
+from ..models import Plan, PriceSource
 from ..regulator.efficiency import expected_power
 from ..repositories import EntityRepository, WeatherRepository
 from ..services.indoor import entity_ids
-from ..services.planning import power_sensor_ids
+from ..services.sensors import power_sensor_ids
 from ..status import problems, report, summary
 from .settings import current_settings, describe_settings, validate_settings
 
@@ -72,26 +72,24 @@ def _controller(hass: HomeAssistant, entry_id: str) -> TemperatureController | N
     return controller if isinstance(controller, TemperatureController) else None
 
 
-def _plan(state: ControllerState) -> list[dict[str, Any]]:
+def _plan(plan: Plan | None) -> list[dict[str, Any]]:
+    if plan is None:
+        return []
     series = {
-        "indoor": state.projected_indoor_temperature,
-        "emitter": state.projected_emitter_temperature,
-        "heat": state.projected_heat,
-        "supply": state.projected_supply_temperature,
-        "simulated_outdoor": state.simulated_outdoor_temperatures,
-        "offset": state.outdoor_temperature_offsets,
-        "outdoor": state.projected_outdoor_temperature,
-        "power": state.projected_power,
+        "indoor": plan.indoor,
+        "emitter": plan.emitter,
+        "heat": plan.heat,
+        "supply": plan.supply,
+        "simulated_outdoor": plan.sent,
+        "offset": plan.offset,
+        "outdoor": plan.outdoor,
+        "power": plan.power,
     }
-    steps = series["indoor"] or []
     rows = []
-    for index, step in enumerate(steps):
-        row: dict[str, Any] = {"start": step["start_time"], "end": step["end_time"]}
+    for index, period in enumerate(plan.periods(plan.indoor) or []):
+        row: dict[str, Any] = {"start": period["start_time"], "end": period["end_time"]}
         for name, values in series.items():
-            value = (
-                values[index]["temperature"] if values and index < len(values) else None
-            )
-            row[name] = None if value is None else float(value)
+            row[name] = values[index] if values and index < len(values) else None
         rows.append(row)
     return rows
 
@@ -102,13 +100,22 @@ def _offset(row: dict[str, Any]) -> float | None:
     return row["told"] - row["outdoor"]
 
 
-def _first(values: list[dict[str, Any]] | None) -> float | None:
-    return float(values[0]["temperature"]) if values else None
+def _first(plan: Plan | None, name: str) -> float | None:
+    values = getattr(plan, name) if plan else None
+    return values[0] if values else None
+
+
+def _compressor(controller: TemperatureController) -> dict[str, Any] | None:
+    found = controller.planning.instruments.compressor()
+    if found is None:
+        return None
+    share = controller.planning.regulator.house.compressor.share_of(found["reading"])
+    return found | {"share": share}
 
 
 def learning(controller: TemperatureController) -> dict[str, Any]:
     judged = controller.learning.confidence
-    return controller.planning.learning() | {
+    return controller.planning.regulator.learning() | {
         "accuracy": judged["accuracy"],
         "swing": judged["swing"],
         "live_confidence": judged.get("live_confidence"),
@@ -125,7 +132,11 @@ def snapshot(
     controller: TemperatureController,
     panel_version: str | None = None,
 ) -> dict[str, Any]:
-    state = controller.planning.state
+    planning = controller.planning
+    plan = planning.plan
+    sensors = planning.sensors
+    instruments = planning.instruments
+    now = time.time()
     return {
         "panel_version": panel_version,
         "entry_id": entry.entry_id,
@@ -133,57 +144,54 @@ def snapshot(
         "enabled": controller.planning.enabled,
         "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
-        "computation_ms": state.computation_time,
+        "computation_ms": plan.computation_ms if plan else None,
         "problems": listed(problems(controller, time.time())),
-        "sensors": {
-            "outdoor": controller.planning.outdoor_temperature_entity_ids,
-            "indoor": controller.planning.indoor_temperature_entity_ids,
-        },
-        "outdoor_sensors": controller.planning.outdoor_sensors(),
-        "indoor_sensors": controller.planning.indoor_sensors(),
+        "sensors": {"outdoor": list(sensors.outdoor), "indoor": list(sensors.indoor)},
+        "outdoor_sensors": planning.thermometers.outdoor_sensors(),
+        "indoor_sensors": planning.thermometers.indoor_sensors(),
         "now": {
-            "indoor": state.indoor_temperature,
-            "outdoor": state.actual_outdoor_temperature,
-            "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
-            "offset": _first(state.outdoor_temperature_offsets),
-            "heat": _first(state.projected_heat),
+            "indoor": planning.readings.indoor,
+            "outdoor": planning.readings.outdoor,
+            "simulated_outdoor": _first(plan, "sent"),
+            "offset": _first(plan, "offset"),
+            "heat": _first(plan, "heat"),
         },
-        "plan": _plan(state),
+        "plan": _plan(plan),
         "measured_savings": measured_savings(controller.metered(time.time())),
-        "energy": state.plan_energy,
+        "energy": plan.energy if plan else None,
         "power": {
-            "entity_ids": list(controller.planning.power_entity_ids),
-            "watts": controller.planning.power,
-            "scales": controller.planning.power_scales,
+            "entity_ids": list(sensors.power),
+            "watts": instruments.power,
+            "scales": instruments.power_scales,
         },
         "addon": {
-            "entity_ids": list(controller.planning.addon_entity_ids),
-            "heaters": controller.planning.addon_heaters(),
-            "stages": controller.planning.addon_stages,
+            "entity_ids": list(sensors.addon),
+            "heaters": instruments.addon_heaters(),
+            "stages": instruments.addon_stages,
         },
-        "compressor": controller.planning.compressor(),
+        "compressor": _compressor(controller),
         "tank": {
-            "entity_id": controller.planning.tank_entity_id,
-            "temperature": controller.planning.tank_temperature,
-            "heating": controller.planning.tank_heating(),
+            "entity_id": sensors.tank,
+            "temperature": instruments.tank,
+            "heating": planning.water.tank_heating(now),
         },
         "supply": {
-            "entity_id": controller.planning.supply_temperature_entity_id,
-            "return_entity_id": controller.planning.return_temperature_entity_id,
-            "return": controller.planning.return_temperature,
-            "input": controller.planning.water_input,
-            "status": str(controller.planning.supply_status()),
-            "measured": controller.planning.supply.measured,
-            "expected": controller.planning.supply.expected,
-            "expected_real": controller.planning.supply.expected_real,
-            "setpoint_entity_id": controller.planning.heating_setpoint_entity_id,
-            "setpoint": controller.planning.heating_setpoint,
+            "entity_id": sensors.supply,
+            "return_entity_id": sensors.return_water,
+            "return": instruments.return_water,
+            "input": sensors.water_input,
+            "status": str(planning.water.supply_status(now)),
+            "measured": planning.water.supply.measured,
+            "expected": planning.water.supply.expected,
+            "expected_real": planning.water.supply.expected_real,
+            "setpoint_entity_id": sensors.setpoint,
+            "setpoint": instruments.setpoint,
         },
         "learning": learning(controller),
         "readiness": controller.readiness(),
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
-            for point in (state.electricity_price or [])
+            for point in planning.prices.points
         ],
         "price": _price(controller),
         "weather": controller.planning.weather.status()
@@ -215,14 +223,14 @@ def _price_source(source: PriceSource) -> dict[str, Any]:
 
 
 def _price(controller: TemperatureController) -> dict[str, Any]:
-    source = controller.planning.price_source()
+    prices = controller.planning.prices
+    source = prices.source()
+    plan = controller.planning.plan
     return {
-        "enabled": controller.planning.price_control_enabled,
+        "enabled": prices.enabled,
         "source": _price_source(source) if source else None,
-        "sources": [
-            _price_source(choice) for choice in controller.planning.price_sources()
-        ],
-        "followed": controller.planning.state.priced,
+        "sources": [_price_source(choice) for choice in prices.sources()],
+        "followed": plan.priced if plan else None,
     }
 
 
@@ -269,7 +277,7 @@ def _follow(
     build: Callable[[], dict[str, Any]],
 ) -> None:
     @callback
-    def forward(_state: ControllerState | None = None) -> None:
+    def forward() -> None:
         connection.send_message(websocket_api.event_message(msg_id, build()))
 
     controller.async_subscribe_sensor(forward)
@@ -293,10 +301,11 @@ def overview(
     language: str | None,
     history_hours: float = 0,
 ) -> dict[str, Any]:
-    state = controller.planning.state
+    planning = controller.planning
+    plan = planning.plan
     status = report(controller)
     settings = current_settings(dict(entry.options))
-    source = controller.planning.price_source()
+    source = planning.prices.source()
     return {
         "title": entry.title,
         "status": str(status.status),
@@ -306,10 +315,10 @@ def overview(
         "solved_at": controller.planning.solved_at,
         "next_plan_at": controller.next_plan_at,
         "now": {
-            "indoor": state.indoor_temperature,
-            "outdoor": state.actual_outdoor_temperature,
-            "simulated_outdoor": _first(state.simulated_outdoor_temperatures),
-            "heat": _first(state.projected_heat),
+            "indoor": planning.readings.indoor,
+            "outdoor": planning.readings.outdoor,
+            "simulated_outdoor": _first(plan, "sent"),
+            "heat": _first(plan, "heat"),
         },
         "comfort": {
             "target": settings[TARGET_TEMPERATURE],
@@ -326,13 +335,13 @@ def overview(
                 "offset": row["offset"],
                 "outdoor": row["outdoor"],
             }
-            for row in _plan(state)
+            for row in _plan(plan)
         ],
         "prices": [
             {"start": point.start_time, "end": point.end_time, "price": point.price}
-            for point in (state.electricity_price or [])
+            for point in planning.prices.points
         ]
-        if controller.planning.price_control_enabled
+        if planning.prices.enabled
         else [],
         "currency": source.currency if source else None,
         "history": [
@@ -390,12 +399,14 @@ def history(controller: TemperatureController, hours: float) -> dict[str, Any]:
     rows = controller.history.rows(time.time(), hours)
     regulator = controller.planning.regulator
     curve = regulator.base_curve
-    water = regulator.parameters.water
-    for row, used in zip(rows, controller.planning.water_rows(rows), strict=True):
+    house = regulator.house
+    water = house.parameters.water
+    used_rows = controller.planning.sensors.water_rows(rows)
+    for row, used in zip(rows, used_rows, strict=True):
         told = row["told"]
         row["supply_expected"] = None if told is None else float(curve(told))
         row["power_expected"] = expected_power(
-            regulator.electricity, used, water, regulator.curve
+            house.electricity, used, water, regulator.curve
         )
     return {"leads": list(LEADS), "rows": rows, "accuracy": accuracy(rows)}
 

@@ -6,7 +6,7 @@ from typing import Any
 import voluptuous as vol
 
 from .. import const
-from ..services.planning import power_sensor_ids
+from ..services.sensors import power_sensor_ids
 from ..services.supply import coldest_for_supply
 
 

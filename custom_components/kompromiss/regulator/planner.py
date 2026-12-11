@@ -18,24 +18,6 @@ MOVE_WEIGHT: Final = 1.0
 IDLE_WEIGHT: Final = 100.0
 MAX_ITERATIONS: Final = 250
 
-PER_STEP: Final = frozenset(
-    {
-        "outdoor",
-        "sends_real",
-        "real_supply",
-        "lowest",
-        "highest",
-        "probe",
-        "prices",
-        "efficiency",
-        "efficiency_slope",
-        "comfort_heat",
-        "comfort_supply",
-        "mean_price",
-        "heat_price",
-    }
-)
-
 
 @dataclass(frozen=True)
 class PlannerSettings:
@@ -44,6 +26,44 @@ class PlannerSettings:
     maximum: float
     target: float
     ramp: float
+
+
+@dataclass(frozen=True, eq=False)
+class Comfort:
+    initial_state: np.ndarray
+    outdoor: np.ndarray
+    disturbance: float
+    sends_real: np.ndarray
+    real_supply: np.ndarray
+    previous_simulated: float
+    first_reach: float
+    lowest: np.ndarray
+    highest: np.ndarray
+    hand_back: float
+    settles_at: np.ndarray
+    probe: np.ndarray
+    probe_weight: float
+    margin: float
+    upper_margin: float
+    curve_slope: float
+    curve_intercept: float
+
+    @property
+    def steps(self) -> int:
+        return len(self.outdoor)
+
+
+@dataclass(frozen=True, eq=False)
+class Pricing:
+    prices: np.ndarray
+    efficiency: np.ndarray
+    efficiency_slope: np.ndarray
+    comfort_heat: np.ndarray
+    comfort_supply: np.ndarray
+    mean_price: np.ndarray
+    heat_price: np.ndarray
+    weight: float
+    comfort_room: float
 
 
 @dataclass(frozen=True)
@@ -153,35 +173,30 @@ class _Problem:
         return np.asarray(solver.result.x)
 
 
-def plan(  # pylint: disable=too-many-locals
+def plan(
     model: HouseModel,
     settings: PlannerSettings,
-    priced: bool,
-    arguments: dict[str, Any],
+    given: Comfort,
+    priced: Pricing | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    steps = len(arguments["outdoor"])
-    given = {
-        name: _stretched(value, steps) if name in PER_STEP else value
-        for name, value in arguments.items()
-    }
+    steps = given.steps
     ad, bd = model.discretize(settings.time_step / 3600)
     if spectral_radius(ad) >= 1:
         raise RuntimeError("The house model is unstable with these rates")
     layout = _Layout(steps)
     problem = _Problem(layout.size)
 
-    sends_planned = 1.0 - given["sends_real"]
+    sends_planned = 1.0 - given.sends_real
     simulated = layout.simulated()
-    planned_supply = float(given["curve_slope"]) * simulated
+    planned_supply = given.curve_slope * simulated
     supply = sparse.diags(sends_planned) @ planned_supply + layout.idle()
     supply_offset = (
-        sends_planned * float(given["curve_intercept"])
-        + given["sends_real"] * given["real_supply"]
+        sends_planned * given.curve_intercept + given.sends_real * given.real_supply
     )
     emitter = layout.state(EMITTER, 0)
     room = layout.state(ROOM, 1)
 
-    problem.equal(layout.at(0), np.asarray(given["initial_state"], dtype=float))
+    problem.equal(layout.at(0), given.initial_state)
     for which in range(STATES):
         previous = sum(
             ad[which, other] * layout.state(other, 0) for other in range(STATES)
@@ -189,25 +204,23 @@ def plan(  # pylint: disable=too-many-locals
         problem.equal(
             layout.state(which, 1) - previous - bd[which, 0] * supply,
             bd[which, 0] * supply_offset
-            + bd[which, 1] * given["outdoor"]
-            + bd[which, 2] * float(given["disturbance"]),
+            + bd[which, 1] * given.outdoor
+            + bd[which, 2] * given.disturbance,
         )
 
     problem.within(supply - emitter, -supply_offset, np.inf)
-    problem.within(
-        room + layout.too_cold(), settings.minimum + float(given["margin"]), np.inf
-    )
+    problem.within(room + layout.too_cold(), settings.minimum + given.margin, np.inf)
     problem.within(
         room - layout.too_warm(),
         -np.inf,
-        settings.maximum - float(given["upper_margin"]),
+        settings.maximum - given.upper_margin,
     )
 
     move = simulated - sparse.eye(steps, k=-1, format="csr") @ simulated
     move_offset = np.zeros(steps)
-    move_offset[0] = -float(given["previous_simulated"])
+    move_offset[0] = -given.previous_simulated
     reach = np.full(steps, settings.ramp)
-    reach[0] = float(given["first_reach"])
+    reach[0] = given.first_reach
     problem.within(move, -reach - move_offset, reach - move_offset)
 
     problem.squares(layout.too_cold(), 0.0, BAND_WEIGHT)
@@ -216,49 +229,38 @@ def plan(  # pylint: disable=too-many-locals
     problem.add_linear(layout.idle(), IDLE_WEIGHT)
     problem.squares(move, move_offset, MOVE_WEIGHT)
     problem.squares(room, -settings.target, 1.0)
-    problem.squares(
-        simulated, -given["probe"], float(given["probe_weight"]) * sends_planned
-    )
+    problem.squares(simulated, -given.probe, given.probe_weight * sends_planned)
 
-    if priced:
+    if priced is not None:
         heat = model.parameters.water * (
             supply - 0.5 * (emitter + layout.state(EMITTER, 1))
         )
-        scale = (
-            steps * float(given["weight"]) * sends_planned * settings.time_step / 3600
-        )
-        spread = given["prices"] - given["mean_price"]
+        scale = steps * priced.weight * sends_planned * settings.time_step / 3600
+        spread = priced.prices - priced.mean_price
         problem.add_linear(
-            heat, scale * (spread * given["efficiency"] - given["heat_price"])
+            heat, scale * (spread * priced.efficiency - priced.heat_price)
         )
         problem.add_linear(
             planned_supply,
-            scale * spread * given["comfort_heat"] * given["efficiency_slope"],
+            scale * spread * priced.comfort_heat * priced.efficiency_slope,
         )
         problem.equal(
             sparse.csr_matrix(np.ones(steps)) @ room,
-            steps * float(given["comfort_room"]),
+            steps * priced.comfort_room,
         )
 
     problem.quadratic(
         layout.at(steps),
-        -np.asarray(given["settles_at"], dtype=float),
+        -given.settles_at,
         cost_to_go(ad, 1.0),
     )
-    problem.squares(simulated[steps - 1], -float(given["hand_back"]), MOVE_WEIGHT)
+    problem.squares(simulated[steps - 1], -given.hand_back, MOVE_WEIGHT)
 
     lower = np.full(layout.size, -np.inf)
     upper = np.full(layout.size, np.inf)
-    lower[:steps] = given["lowest"]
-    upper[:steps] = given["highest"]
+    lower[:steps] = given.lowest
+    upper[:steps] = given.highest
     lower[layout.too_cold_start :] = 0.0
 
     x = problem.solve(float(steps), lower, upper)
     return x[:steps], layout.states_of(x), x[layout.idle_start :]
-
-
-def _stretched(value: Any, steps: int) -> np.ndarray:
-    values = np.asarray(value, dtype=float).reshape(-1)
-    if len(values) >= steps:
-        return values[:steps]
-    return np.pad(values, (0, steps - len(values)), mode="edge")

@@ -3,6 +3,7 @@ import pytest
 from custom_components.kompromiss.services.supply import (
     SETTLE,
     SupplyMonitor,
+    SupplyReading,
     SupplyStatus,
     fit_heat_curve,
     heat_curve,
@@ -21,7 +22,9 @@ def _watch(  # pylint: disable=too-many-arguments
     now = 0.0
     while now <= minutes * 60:
         outdoor = OUTDOOR if outdoor_for is None else outdoor_for(now)
-        monitor.update(now, supply_for(now), sent, outdoor, setpoint=setpoint)
+        monitor.update(
+            now, SupplyReading(supply_for(now), sent, outdoor, setpoint=setpoint)
+        )
         if now == 0.0:
             monitor.take_interval()
         now += step
@@ -104,7 +107,7 @@ def test_no_verdict_before_the_heat_pump_has_had_time_to_settle():
 def test_without_a_sensor_or_reading():
     monitor = SupplyMonitor()
     monitor.curve = (SLOPE, INTERCEPT)
-    monitor.update(0.0, None, SENT, OUTDOOR)
+    monitor.update(0.0, SupplyReading(None, SENT, OUTDOOR))
 
     assert monitor.status(SETTLE * 2, configured=False) is SupplyStatus.NO_SENSOR
     assert monitor.status(SETTLE * 2, configured=True) is SupplyStatus.WAITING
@@ -115,9 +118,9 @@ def test_a_new_command_is_given_time_to_take_effect():
     monitor.curve = (SLOPE, INTERCEPT)
     before = heat_curve(SLOPE, INTERCEPT, SENT)
     for minute in range(61):
-        monitor.update(minute * 60.0, before, SENT, OUTDOOR)
-    monitor.update(61 * 60.0, before, -15.0, OUTDOOR)
-    monitor.update(62 * 60.0, before + 1.0, -15.0, OUTDOOR)
+        monitor.update(minute * 60.0, SupplyReading(before, SENT, OUTDOOR))
+    monitor.update(61 * 60.0, SupplyReading(before, -15.0, OUTDOOR))
+    monitor.update(62 * 60.0, SupplyReading(before + 1.0, -15.0, OUTDOOR))
 
     assert monitor.status(62 * 60.0, configured=True) is SupplyStatus.FOLLOWING
 
@@ -167,10 +170,12 @@ def test_hot_water_on_the_return_pipe_is_time_without_heat():
         hot = 20 <= minute < 35
         monitor.update(
             minute * 60.0,
-            AIMED - 10.0 if hot else AIMED,
-            SENT,
-            OUTDOOR,
-            return_water=50.0 if hot else AIMED - 4.0,
+            SupplyReading(
+                AIMED - 10.0 if hot else AIMED,
+                SENT,
+                OUTDOOR,
+                return_water=50.0 if hot else AIMED - 4.0,
+            ),
         )
         if minute == 0:
             monitor.take_interval()
@@ -213,7 +218,7 @@ def test_each_interval_starts_over():
     hot["on"] = False
     for minute in range(61, 76):
         now = minute * 60.0
-        monitor.update(now, supply(now), SENT, OUTDOOR)
+        monitor.update(now, SupplyReading(supply(now), SENT, OUTDOOR))
     interval = monitor.take_interval()
     assert interval.plausible
     assert interval.supply == pytest.approx(AIMED)
@@ -224,7 +229,7 @@ def test_without_readings_there_is_no_interval():
     monitor = SupplyMonitor()
     monitor.curve = (SLOPE, INTERCEPT)
     for minute in range(61):
-        monitor.update(minute * 60.0, None, BOOST, OUTDOOR)
+        monitor.update(minute * 60.0, SupplyReading(None, BOOST, OUTDOOR))
 
     assert monitor.take_interval() == (None, True, None, None)
 
@@ -338,7 +343,9 @@ def test_the_setpoint_is_averaged_without_a_water_sensor():
     monitor.curve = (SLOPE, INTERCEPT)
     for minute in range(61):
         setpoint = 30.0 if minute < 30 else 36.0
-        monitor.update(minute * 60.0, None, SENT, OUTDOOR, setpoint=setpoint)
+        monitor.update(
+            minute * 60.0, SupplyReading(None, SENT, OUTDOOR, setpoint=setpoint)
+        )
 
     interval = monitor.take_interval()
 

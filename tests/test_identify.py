@@ -15,7 +15,7 @@ from custom_components.kompromiss.regulator.identify import (
     series,
     skill,
 )
-from custom_components.kompromiss.regulator.kalman import HouseFilter
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
@@ -236,10 +236,12 @@ def test_the_fit_filters_the_way_the_live_filter_does():
             live.predict(
                 model,
                 0.25,
-                data.supply[previous],
-                data.outdoor[previous],
-                trusted=bool(data.trusted[previous]),
-                hot_water=float(data.hot_water[previous]),
+                Heating(
+                    data.supply[previous],
+                    data.outdoor[previous],
+                    trusted=bool(data.trusted[previous]),
+                    hot_water=float(data.hot_water[previous]),
+                ),
             )
             if not np.isnan(room):
                 live.update(room)

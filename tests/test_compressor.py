@@ -9,7 +9,7 @@ import voluptuous as vol
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import validate_settings
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.models import ControllerState
+from custom_components.kompromiss.models import Delivery, PlanInputs
 from custom_components.kompromiss.regulator.efficiency import fit_electricity
 from custom_components.kompromiss.regulator.house import (
     HouseModel,
@@ -24,11 +24,12 @@ from custom_components.kompromiss.regulator.identify import (
     run_filter,
     series,
 )
-from custom_components.kompromiss.regulator.kalman import HouseFilter
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.repositories.entities import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from custom_components.kompromiss.services.sensors import Sensors
+from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 from tests.test_addon import Stored
 from tests.test_planning_service import FakeEntities
@@ -160,11 +161,13 @@ def test_the_fit_filters_the_compressor_the_way_the_live_filter_does(blocked):
             live.predict(
                 model,
                 0.25,
-                data.supply[previous],
-                data.outdoor[previous],
-                trusted=bool(data.trusted[previous]),
-                hot_water=float(data.hot_water[previous]),
-                running=1 - weight * (1 - data.compressor[previous]),
+                Heating(
+                    data.supply[previous],
+                    data.outdoor[previous],
+                    trusted=bool(data.trusted[previous]),
+                    hot_water=float(data.hot_water[previous]),
+                    running=1 - weight * (1 - data.compressor[previous]),
+                ),
             )
             live.update(data.indoor[index])
         expected[index] = live.mean
@@ -231,61 +234,60 @@ def _fit(weight, *, used=True, chosen="refined", share=0.6, scale=90.0):
 
 def test_the_regulator_uses_the_fitted_weight_while_the_sensor_stays():
     regulator = MPCRegulator()
-    regulator.use_compressor_sensor("sensor.compressor_frequency")
+    regulator.house.compressor.use("sensor.compressor_frequency")
 
-    regulator.apply_fit(_fit(0.8))
+    regulator.house.apply_fit(_fit(0.8))
 
-    assert regulator.compressor_weight == 0.8
-    assert regulator.compressor_share(45.0) == pytest.approx(0.5)
+    assert regulator.house.compressor.weight == 0.8
+    assert regulator.house.compressor.share_of(45.0) == pytest.approx(0.5)
     assert regulator.learning()["compressor"] == {
         "weight": 0.8,
         "share": 0.6,
         "planned": pytest.approx(1 - 0.8 * 0.4),
     }
     restored = MPCRegulator()
-    restored.restore_learned(regulator.learned())
-    assert restored.compressor_weight == 0.8
-    assert restored.compressor_share(45.0) == pytest.approx(0.5)
+    restored.house.restore(regulator.house.saved())
+    assert restored.house.compressor.weight == 0.8
+    assert restored.house.compressor.share_of(45.0) == pytest.approx(0.5)
 
-    regulator.apply_fit(_fit(0.8, used=False))
-    assert regulator.compressor_weight == 0.0
+    regulator.house.apply_fit(_fit(0.8, used=False))
+    assert regulator.house.compressor.weight == 0.0
 
-    regulator.apply_fit(_fit(0.7, chosen="prior"))
-    assert regulator.compressor_weight == 0.7
+    regulator.house.apply_fit(_fit(0.7, chosen="prior"))
+    assert regulator.house.compressor.weight == 0.7
 
-    regulator.use_compressor_sensor("binary_sensor.compressor")
-    assert regulator.compressor_weight == 0.0
-    assert regulator.compressor_share(45.0) == 1.0
+    regulator.house.compressor.use("binary_sensor.compressor")
+    assert regulator.house.compressor.weight == 0.0
+    assert regulator.house.compressor.share_of(45.0) == 1.0
 
 
 def test_without_a_sensor_no_weight_is_used():
     regulator = MPCRegulator()
-    regulator.use_compressor_sensor(None)
+    regulator.house.compressor.use(None)
 
-    regulator.apply_fit(_fit(0.8))
+    regulator.house.apply_fit(_fit(0.8))
 
-    assert regulator.compressor_weight == 0.0
+    assert regulator.house.compressor.weight == 0.0
     assert regulator.learning()["compressor"]["planned"] == 1.0
 
 
+def _observe(regulator, now, **delivery):
+    inputs = PlanInputs(outdoor=0.0, indoor=21.0, delivery=Delivery(**delivery))
+    regulator.house.observe(now, inputs, regulator.settings)
+
+
 def _filtered_emitter(regulator, compressor):
-    model = regulator.model()
-    state = ControllerState()
-    state.indoor_temperature = 21.0
-    state.actual_outdoor_temperature = 0.0
-    regulator.set_state(state)
-    regulator._filter = HouseFilter()  # pylint: disable=protected-access
-    regulator._filtered_at = None  # pylint: disable=protected-access
-    regulator._filter_reading(0.0, model)  # pylint: disable=protected-access
-    state.compressor = compressor
-    regulator._filter_reading(900.0, model)  # pylint: disable=protected-access
-    return regulator._filter.emitter  # pylint: disable=protected-access
+    regulator.house.filter = HouseFilter()
+    regulator.house.filtered_at = None
+    _observe(regulator, 0.0)
+    _observe(regulator, 900.0, compressor=compressor)
+    return regulator.house.filter.emitter
 
 
 def test_the_live_filter_gives_no_heat_while_the_compressor_is_stopped():
     regulator = MPCRegulator(clock=lambda: 0.0)
-    regulator.use_compressor_sensor("binary_sensor.compressor")
-    regulator.apply_fit(_fit(1.0, scale=1.0))
+    regulator.house.compressor.use("binary_sensor.compressor")
+    regulator.house.apply_fit(_fit(1.0, scale=1.0))
 
     running = _filtered_emitter(regulator, 1.0)
     unknown = _filtered_emitter(regulator, None)
@@ -297,21 +299,13 @@ def test_the_live_filter_gives_no_heat_while_the_compressor_is_stopped():
 
 def test_the_curve_is_not_corrected_while_the_compressor_is_stopped():
     regulator = MPCRegulator(clock=lambda: 0.0)
-    regulator.use_compressor_sensor("binary_sensor.compressor")
-    model = regulator.model()
-    state = ControllerState()
-    state.indoor_temperature = 21.0
-    state.actual_outdoor_temperature = 0.0
-    regulator.set_state(state)
-    regulator._filter_reading(0.0, model)  # pylint: disable=protected-access
-    state.delivered_supply = 20.0
-    state.compressor = 0.0
-    regulator._filter_reading(3600.0, model)  # pylint: disable=protected-access
+    regulator.house.compressor.use("binary_sensor.compressor")
+    _observe(regulator, 0.0)
+    _observe(regulator, 3600.0, supply=20.0, compressor=0.0)
 
     assert regulator.learning()["curve_correction"] == 0.0
 
-    state.compressor = 1.0
-    regulator._filter_reading(7200.0, model)  # pylint: disable=protected-access
+    _observe(regulator, 7200.0, supply=20.0, compressor=1.0)
 
     assert regulator.learning()["curve_correction"] < 0.0
 
@@ -320,29 +314,23 @@ def test_the_planning_service_reads_and_averages_the_compressor():
     entities = FakeEntities(compressor=0.0)
     clock = {"now": 0.0}
     planning = PlanningService(
-        entities,
-        None,
-        None,
-        [OUTDOOR],
-        [INDOOR],
-        learned_model=Stored(),
+        FakeSources(entities, learned_model=Stored()),
+        Sensors(outdoor=(OUTDOOR,), indoor=(INDOOR,)),
         clock=lambda: clock["now"],
     )
 
-    assert planning.compressor() is None
+    assert planning.instruments.compressor() is None
     planning.apply_options({const.COMPRESSOR_SENSOR: "sensor.compressor"})
 
-    assert planning.tracked_entities().compressor == "sensor.compressor"
+    assert planning.sensors.compressor == "sensor.compressor"
     assert planning.update_compressor() == 0.0
     clock["now"] = 600.0
     entities.values["sensor.compressor"] = 1.0
     planning.update_compressor()
     clock["now"] = 900.0
     planning.update_compressor()
-    assert planning.compressor()["reading"] == 1.0
-    assert planning._compressor.take_mean(900.0) == pytest.approx(  # pylint: disable=protected-access
-        300 / 900
-    )
+    assert planning.instruments.compressor()["reading"] == 1.0
+    assert planning.water.compressor.take_mean(900.0) == pytest.approx(300 / 900)
 
 
 def test_the_compressor_sensor_is_an_on_off_entity_or_a_sensor():
@@ -443,7 +431,7 @@ async def test_the_compressor_is_listened_to_and_kept_in_the_history(
         "sensor.compressor_frequency", "60", {"unit_of_measurement": "Hz"}
     )
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert controller.planning.compressor_reading == 60.0
+    assert controller.planning.instruments.compressor_reading == 60.0
 
     await client.send_json(
         {"id": 4, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}

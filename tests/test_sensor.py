@@ -55,13 +55,13 @@ async def test_what_people_watch_are_sensors_and_the_planner_internals_diagnosti
 
 async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass, monkeypatch):
     release = threading.Event()
-    solve = mpc.plan
+    solve = mpc.solve
 
     def held(*args):
         release.wait(timeout=30)
         return solve(*args)
 
-    monkeypatch.setattr(mpc, "plan", held)
+    monkeypatch.setattr(mpc, "solve", held)
     entry = await setup(hass)
     controller = hass.data[DOMAIN][entry.entry_id]
     registry = er.async_get(hass)
@@ -145,6 +145,6 @@ async def test_model_confidence_is_the_plans_confidence_in_percent(hass):
     await next_plan(hass)
 
     state = hass.states.get(CONFIDENCE)
-    expected = 100 * controller.planning.regulator.confidence
+    expected = 100 * controller.planning.regulator.trust.confidence
     assert float(state.state) == pytest.approx(expected, abs=0.05)
     assert state.attributes["unit_of_measurement"] == "%"
