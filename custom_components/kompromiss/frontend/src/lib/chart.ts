@@ -137,6 +137,7 @@ export function recordedSegments(
 
     let sum = 0;
     let covered = 0;
+    let dropped = false;
 
     for (let at = index; at < points.length && points[at].time < end; at++) {
       const point = points[at];
@@ -145,7 +146,12 @@ export function recordedSegments(
         Math.min(points[at + 1]?.time ?? until, end) -
         Math.max(point.time, start);
 
-      if (point.value === null || held <= 0) {
+      if (held <= 0) {
+        continue;
+      }
+
+      if (point.value === null) {
+        dropped = true;
         continue;
       }
 
@@ -156,11 +162,30 @@ export function recordedSegments(
     result.push({
       start,
       end,
-      value: covered > 0 && covered >= (end - start) / 2 ? sum / covered : null,
+      value:
+        !dropped && covered > 0 && covered >= (end - start) / 2
+          ? sum / covered
+          : null,
     });
   }
 
   return result;
+}
+
+export function withoutHandBack(
+  points: ReadonlyArray<RecordedPoint>,
+  within = 5 * MINUTE,
+): Array<RecordedPoint> {
+  return points.map((point, index) => {
+    const next = points[index + 1];
+
+    return point.value !== null &&
+      next !== undefined &&
+      next.value === null &&
+      next.time - point.time <= within
+      ? { ...point, value: null }
+      : point;
+  });
 }
 
 export function combinedSegments(

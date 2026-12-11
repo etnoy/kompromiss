@@ -10341,12 +10341,17 @@ function recordedSegments(points, from, until, width = MINUTE) {
     }
     let sum2 = 0;
     let covered = 0;
+    let dropped = false;
     for (let at = index2; at < points.length && points[at].time < end; at++) {
       const point = points[at];
       const held =
         Math.min(points[at + 1]?.time ?? until, end) -
         Math.max(point.time, start);
-      if (point.value === null || held <= 0) {
+      if (held <= 0) {
+        continue;
+      }
+      if (point.value === null) {
+        dropped = true;
         continue;
       }
       sum2 += point.value * held;
@@ -10356,10 +10361,23 @@ function recordedSegments(points, from, until, width = MINUTE) {
       start,
       end,
       value:
-        covered > 0 && covered >= (end - start) / 2 ? sum2 / covered : null,
+        !dropped && covered > 0 && covered >= (end - start) / 2
+          ? sum2 / covered
+          : null,
     });
   }
   return result2;
+}
+function withoutHandBack(points, within = 5 * MINUTE) {
+  return points.map((point, index2) => {
+    const next2 = points[index2 + 1];
+    return point.value !== null &&
+      next2 !== void 0 &&
+      next2.value === null &&
+      next2.time - point.time <= within
+      ? { ...point, value: null }
+      : point;
+  });
 }
 function combinedSegments(sensors, combine4, from, until) {
   const each2 = sensors.map((points) => recordedSegments(points, from, until));
@@ -10997,7 +11015,10 @@ function ForecastChart($$anchor, $$props) {
   );
   const outdoorAhead = user_derived(() => segments(get(planned), outdoorAt));
   const sentPast = user_derived(() =>
-    pastSeries(recordedSent(), (step) => step.simulated_outdoor),
+    pastSeries(
+      withoutHandBack(recordedSent()),
+      (step) => step.simulated_outdoor,
+    ),
   );
   const sentAhead = user_derived(() =>
     segments(get(planned), (step) => step.simulated_outdoor),
