@@ -17,6 +17,7 @@ from .api.websocket_api import history, learning, snapshot
 from .controller import TemperatureController
 from .history import accuracy
 from .repositories.recorded_states import RecordedStatesRepository
+from .services.indoor import entity_ids
 from .services.planning import power_sensor_ids
 from .services.supply import coldest_for_supply, fit_heat_curve
 from .status import problems, report, summary
@@ -162,14 +163,14 @@ def _used(
 ) -> dict[str, list[str]]:
     settings = current_settings(dict(entry.options))
     if controller is not None:
-        outdoor = controller.planning.outdoor_temperature_entity_id
+        outdoor = controller.planning.outdoor_temperature_entity_ids
         indoor = controller.planning.indoor_temperature_entity_ids
     else:
-        outdoor = entry.data.get(const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR)
-        indoor = list(entry.data.get(const.INDOOR_TEMPERATURE_SENSOR) or [])
+        outdoor = entity_ids(entry.data.get(const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR))
+        indoor = entity_ids(entry.data.get(const.INDOOR_TEMPERATURE_SENSOR))
     price_source = str(settings[const.ELECTRICITY_PRICE_SOURCE] or "")
     used = {
-        "outdoor": [outdoor] if outdoor else [],
+        "outdoor": outdoor,
         "indoor": indoor,
         "supply": [settings[const.SUPPLY_TEMPERATURE_SENSOR]],
         "return": [settings[const.RETURN_TEMPERATURE_SENSOR]],

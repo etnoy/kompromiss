@@ -1332,6 +1332,46 @@ nav button[aria-current="page"]:not(:disabled):hover {
   translate: -50% 0;
 }
 
+.kmp-step-next {
+  margin-top: 0.75rem;
+}
+
+.kmp-vote[data-place="outdoor"] .kmp-vote-guide::after {
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--kmp-outdoor) 0 6px,
+    transparent 6px 10px
+  );
+}
+
+.kmp-vote[data-place="outdoor"] li[data-middle] .kmp-vote-dot {
+  border: 2px solid var(--kmp-outdoor);
+  background: var(--color-kumo-canvas);
+}
+
+.kmp-vote-miss {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  background: color-mix(in srgb, var(--kmp-outdoor) 10%, transparent);
+}
+
+.kmp-vote-forecast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  margin-left: -1px;
+  border-left: 2px dotted var(--kmp-outdoor);
+}
+
+.kmp-vote-limits [data-limit="forecast"] {
+  color: var(--text-color-kumo-subtle);
+}
+
 @media (max-width: 32rem) {
   .kmp-vote-plot {
     --kmp-vote-name: 6.5rem;

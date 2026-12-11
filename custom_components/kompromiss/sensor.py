@@ -17,14 +17,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .const import (
-    ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
-    DOMAIN,
-)
+from .const import DOMAIN
 from .controller import ControllerState, TemperatureController
 from .device import ensure_device
 from .history import measured_savings
-from .repositories import EntityRepository
 from .status import Report, Status, report, summary
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -48,7 +44,7 @@ async def async_setup_entry(
 
     sensors = [
         SimulatedOutdoorTemperatureSensor(config_entry, device.id, controller),
-        ActualOutdoorTemperatureSensor(config_entry, device.id),
+        ActualOutdoorTemperatureSensor(config_entry, device.id, controller),
         IndoorTemperatureSensor(config_entry, device.id, controller),
         ProjectedIndoorTemperatureSensor(config_entry, device.id, controller),
         ProjectedHeatSensor(config_entry, device.id, controller),
@@ -104,20 +100,11 @@ class _ControllerBoundSensor(_BaseKompromissSensor):
         return self._native_value
 
 
-class _PassthroughEntitySensor(_BaseKompromissSensor):
-    _config_key: str
-
-    @property
-    def native_value(self) -> float | None:  # type: ignore[override]
-        hass = self.hass
-        if not hass:
-            return None
-
-        entity_id = self._config_entry.data.get(self._config_key)
-        if not entity_id:
-            return None
-
-        return EntityRepository(hass).value(entity_id)
+def _sensor_attributes(sensors: list[dict[str, Any]]) -> dict[str, object]:
+    return {
+        "sensors": {sensor["entity_id"]: sensor["value"] for sensor in sensors},
+        "outliers": [sensor["entity_id"] for sensor in sensors if sensor["outlier"]],
+    }
 
 
 class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
@@ -156,17 +143,26 @@ def _offset(state: ControllerState) -> float | None:
     return offsets[0]["temperature"] if offsets else None
 
 
-class ActualOutdoorTemperatureSensor(_PassthroughEntitySensor):
+class ActualOutdoorTemperatureSensor(_ControllerBoundSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Actual Outdoor Temperature"
+    _attr_unique_id = "kompromiss_actual_outdoor_temperature"
 
-    def __init__(self, config_entry: ConfigEntry, device_id: str):
-        super().__init__(config_entry, device_id)
-        self._attr_unique_id = "kompromiss_actual_outdoor_temperature"
-        self._config_key = ACTUAL_OUTDOOR_TEMPERATURE_SENSOR
+    def __init__(
+        self,
+        config_entry: ConfigEntry,
+        device_id: str,
+        controller: TemperatureController,
+    ):
+        super().__init__(config_entry, device_id, controller)
+        self._extract_value = lambda state: state.actual_outdoor_temperature
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        return _sensor_attributes(self._controller.planning.outdoor_sensors())
 
     @property
     def translation_key(self):
@@ -192,13 +188,7 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
-        sensors = self._controller.planning.indoor_sensors()
-        return {
-            "sensors": {sensor["entity_id"]: sensor["value"] for sensor in sensors},
-            "outliers": [
-                sensor["entity_id"] for sensor in sensors if sensor["outlier"]
-            ],
-        }
+        return _sensor_attributes(self._controller.planning.indoor_sensors())
 
     @property
     def translation_key(self):

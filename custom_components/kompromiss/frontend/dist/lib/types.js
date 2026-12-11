@@ -186,6 +186,11 @@ export const IndoorSensor = Schema.Struct({
   // heat. Older backends leave it out.
   too_cold: Schema.optional(Schema.Boolean),
 });
+export const OutdoorSensor = Schema.Struct({
+  entity_id: Schema.String,
+  name: NullableString,
+  value: NullableNumber,
+});
 export const MeasuredSavings = Schema.Struct({
   hours: Schema.Number,
   energy: Schema.Number,
@@ -214,9 +219,10 @@ export const Snapshot = Schema.Struct({
   computation_ms: NullableNumber,
   problems: Schema.optional(Schema.Array(Problem)),
   sensors: Schema.Struct({
-    outdoor: NullableString,
+    outdoor: Schema.Array(Schema.String),
     indoor: Schema.Array(Schema.String),
   }),
+  outdoor_sensors: Schema.Array(OutdoorSensor),
   indoor_sensors: Schema.Array(IndoorSensor),
   now: Schema.Struct({
     indoor: NullableNumber,
@@ -257,6 +263,7 @@ export const Snapshot = Schema.Struct({
     entity_id: NullableString,
     updated_at: NullableNumber,
     error: NullableString,
+    now: Schema.optional(NullableNumber),
   }),
   output: Schema.Struct({
     entity_id: NullableString,

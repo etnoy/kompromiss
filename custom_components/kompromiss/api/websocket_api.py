@@ -131,9 +131,10 @@ def snapshot(
         "computation_ms": state.computation_time,
         "problems": listed(problems(controller, time.time())),
         "sensors": {
-            "outdoor": controller.planning.outdoor_temperature_entity_id,
+            "outdoor": controller.planning.outdoor_temperature_entity_ids,
             "indoor": controller.planning.indoor_temperature_entity_ids,
         },
+        "outdoor_sensors": controller.planning.outdoor_sensors(),
         "indoor_sensors": controller.planning.indoor_sensors(),
         "now": {
             "indoor": state.indoor_temperature,
@@ -174,7 +175,8 @@ def snapshot(
             for point in (state.electricity_price or [])
         ],
         "price": _price(controller),
-        "weather": controller.planning.weather.status(),
+        "weather": controller.planning.weather.status()
+        | {"now": controller.planning.weather.at(time.time())},
         "reported": {
             "entity_id": controller.planning.reported.entity_id,
             "status": str(controller.planning.reported.status(time.time())),
@@ -492,7 +494,7 @@ def _ws_power_sensors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     {
         vol.Required("type"): "kompromiss/save_sensors",
         vol.Required("entry_id"): str,
-        vol.Required("outdoor"): str,
+        vol.Required("outdoor"): vol.Any([str], str),
         vol.Required("indoor"): vol.Any([str], str),
     }
 )
@@ -507,7 +509,7 @@ async def _ws_save_sensors(
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
 
-    outdoor = msg["outdoor"]
+    outdoor = entity_ids(msg["outdoor"])
     indoor = entity_ids(msg["indoor"])
     if error := _sensors_error(hass, outdoor, indoor):
         field, message = error
@@ -549,17 +551,19 @@ async def _ws_clear_learned(
 
 
 def _sensors_error(
-    hass: HomeAssistant, outdoor: str, indoor: list[str]
+    hass: HomeAssistant, outdoor: list[str], indoor: list[str]
 ) -> tuple[str, str] | None:
+    if not outdoor:
+        return "outdoor", "sensor_required"
     if not indoor:
         return "indoor", "sensor_required"
     available = {
         sensor.entity_id for sensor in EntityRepository(hass).temperature_sensors()
     }
-    if outdoor not in available:
+    if any(entity_id not in available for entity_id in outdoor):
         return "outdoor", "not_a_sensor"
     if any(entity_id not in available for entity_id in indoor):
         return "indoor", "not_a_sensor"
-    if outdoor in indoor:
+    if set(outdoor) & set(indoor):
         return "indoor", "same_sensor"
     return None

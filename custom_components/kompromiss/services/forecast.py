@@ -58,6 +58,19 @@ class WeatherForecast:
         self.fetched_at = now
         self.error = None
 
+    def at(self, moment: float) -> float | None:
+        if not self.points or not (
+            self.points[0].time <= moment <= self.points[-1].time
+        ):
+            return None
+        return float(
+            np.interp(
+                moment,
+                [point.time for point in self.points],
+                [point.temperature for point in self.points],
+            )
+        )
+
     def status(self) -> dict[str, Any]:
         return {
             "entity_id": self.entity_id,

@@ -5,6 +5,7 @@
   import IndoorVote from "./IndoorVote.svelte";
   import LearnedModel from "./LearnedModel.svelte";
   import MeasuredSavings from "./MeasuredSavings.svelte";
+  import OutdoorVote from "./OutdoorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
@@ -97,7 +98,7 @@
     void loadRecorded(
       entryId,
       [
-        snapshot.sensors.outdoor,
+        ...snapshot.sensors.outdoor,
         ...snapshot.sensors.indoor,
         snapshot.output.entity_id,
         ...(snapshot.power?.entity_ids ?? []),
@@ -341,7 +342,9 @@
     priceEnabled={snapshot.price.enabled}
     currency={snapshot.price.source?.currency ?? null}
     supplyNow={supply.measured}
-    recordedOutdoor={recordedFor(snapshot.sensors.outdoor)}
+    recordedOutdoor={snapshot.sensors.outdoor.map((entityId) =>
+      recordedFor(entityId),
+    )}
     recordedIndoor={snapshot.sensors.indoor.map((entityId) =>
       recordedFor(entityId),
     )}
@@ -382,6 +385,16 @@
       middle={now.indoor}
       minimum={Number.isFinite(minimum) ? minimum : null}
       maximum={Number.isFinite(maximum) ? maximum : null}
+      {t}
+      {locale}
+    />
+  {/if}
+
+  {#if snapshot.outdoor_sensors.length > 1 && now.outdoor !== null}
+    <OutdoorVote
+      readings={snapshot.outdoor_sensors}
+      middle={now.outdoor}
+      forecast={snapshot.weather.now ?? null}
       {t}
       {locale}
     />

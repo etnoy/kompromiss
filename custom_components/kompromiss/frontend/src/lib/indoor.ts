@@ -85,3 +85,17 @@ export function splitSensors(text: string) {
     ),
   ];
 }
+
+export const OUTLIER_DISTANCE = 1.5;
+
+export function outlier(value: number | null, middle: number) {
+  if (value === null) {
+    return null;
+  }
+
+  if (value - middle > OUTLIER_DISTANCE) {
+    return "warmer";
+  }
+
+  return middle - value > OUTLIER_DISTANCE ? "colder" : null;
+}

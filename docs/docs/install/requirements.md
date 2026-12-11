@@ -10,7 +10,8 @@ You must have these items:
 - A heater or heat pump that works against an outdoor temperature sensor
 - Home Assistant 2026.1 or newer. We test all releases against the last 12 months, beyond that you are on your own
 - A hardware device installed between the outdoor temperature sensor and the heater. We suggest the OhmonwifiG2 (link coming soon)
-- An indoor temperature sensor
+- One or more outdoor temperature sensors
+- One or more indoor temperature sensors
 
 ## Optional sensors
 

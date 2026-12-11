@@ -41,10 +41,12 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "setup": "Choose an outdoor sensor and at least one indoor sensor in the Kompromiss panel to start.",
         "paused": "Paused. The heat pump runs on its own heat curve.",
         "waiting_outdoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
+        "waiting_outdoor_sensors": "Waiting for the outdoor sensors to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensors": "Waiting for the indoor sensors to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_plan": "Making the first plan.",
         "error_outdoor_sensor": "{entity} does not exist. Choose another outdoor sensor in the Kompromiss panel.",
+        "error_outdoor_sensors": "None of the outdoor sensors exist. Choose others in the Kompromiss panel.",
         "error_indoor_sensor": "{entity} does not exist. Choose another indoor sensor in the Kompromiss panel.",
         "error_indoor_sensors": "None of the indoor sensors exist. Choose others in the Kompromiss panel.",
         "error_plan": "Could not make a plan, so the heat pump runs on its own heat curve. The Home Assistant log has the details.",
@@ -67,10 +69,12 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "setup": "Välj en utegivare och minst en innegivare i Kompromiss-panelen för att börja.",
         "paused": "Pausad. Värmepumpen går på sin egen värmekurva.",
         "waiting_outdoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
+        "waiting_outdoor_sensors": "Väntar på att utegivarna ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensors": "Väntar på att innegivarna ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_plan": "Gör den första planen.",
         "error_outdoor_sensor": "{entity} finns inte. Välj en annan utegivare i Kompromiss-panelen.",
+        "error_outdoor_sensors": "Ingen av utegivarna finns. Välj andra i Kompromiss-panelen.",
         "error_indoor_sensor": "{entity} finns inte. Välj en annan innegivare i Kompromiss-panelen.",
         "error_indoor_sensors": "Ingen av innegivarna finns. Välj andra i Kompromiss-panelen.",
         "error_plan": "Kunde inte göra en plan, så värmepumpen går på sin egen värmekurva. Home Assistants logg har detaljerna.",
@@ -146,13 +150,20 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR
     ]
-    silent = controller.planning.silent_indoor_sensors()
-    if silent and not any(
-        report.reason.startswith("error_indoor_sensor") for report in found
+    for place, silent in (
+        ("outdoor", controller.planning.silent_outdoor_sensors()),
+        ("indoor", controller.planning.silent_indoor_sensors()),
     ):
-        found.append(
-            Report(Status.ERROR, "error_indoor_silent", {"entity": ", ".join(silent)})
-        )
+        if silent and not any(
+            report.reason.startswith(f"error_{place}_sensor") for report in found
+        ):
+            found.append(
+                Report(
+                    Status.ERROR,
+                    f"error_{place}_silent",
+                    {"entity": ", ".join(silent)},
+                )
+            )
     found += [
         Report(Status.ERROR, "error_prices", {}, step["error"])
         for step in controller.readiness()
@@ -165,7 +176,7 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
 
 def _configured(controller: TemperatureController) -> bool:
     return bool(
-        controller.planning.outdoor_temperature_entity_id
+        controller.planning.outdoor_temperature_entity_ids
         and controller.planning.indoor_temperature_entity_ids
     )
 
@@ -177,10 +188,7 @@ def _unready(controller: TemperatureController) -> list[Report]:
             continue
         status = Status.ERROR if step["status"] == "failed" else Status.WAITING
         reason = f"{status}_{step['step']}"
-        if (
-            step["step"] == "indoor_sensor"
-            and len(controller.planning.indoor_temperature_entity_ids) > 1
-        ):
+        if len(_entity_ids(controller, step["step"])) > 1:
             reason += "s"
         found.append(
             Report(
@@ -191,6 +199,14 @@ def _unready(controller: TemperatureController) -> list[Report]:
             )
         )
     return found
+
+
+def _entity_ids(controller: TemperatureController, step: str) -> list[str]:
+    if step == "outdoor_sensor":
+        return controller.planning.outdoor_temperature_entity_ids
+    if step == "indoor_sensor":
+        return controller.planning.indoor_temperature_entity_ids
+    return []
 
 
 def _delivery_problems(controller: TemperatureController, now: float) -> list[Report]:

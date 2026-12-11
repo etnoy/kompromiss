@@ -14,7 +14,15 @@ function snapshot(entryId: string) {
     solved_at: null,
     next_plan_at: null,
     computation_ms: null,
-    sensors: { outdoor: "sensor.outdoor", indoor: ["sensor.indoor"] },
+    sensors: { outdoor: ["sensor.outdoor"], indoor: ["sensor.indoor"] },
+    outdoor_sensors: [
+      {
+        entity_id: "sensor.outdoor",
+        name: "Outdoor",
+        value: -3,
+        outlier: null,
+      },
+    ],
     indoor_sensors: [
       {
         entity_id: "sensor.indoor",
@@ -422,10 +430,10 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
   const sensors = await session.temperatureSensors();
   assert.equal(sensors[0]?.entity_id, "sensor.balcony");
 
-  const result = await session.saveSensors("sensor.balcony", [
-    "sensor.hall",
-    "sensor.bedroom",
-  ]);
+  const result = await session.saveSensors(
+    ["sensor.balcony"],
+    ["sensor.hall", "sensor.bedroom"],
+  );
 
   assert.deepEqual(result, { saved: true });
   assert.ok(connection.log.includes("kompromiss/save_sensors"));
@@ -458,8 +466,9 @@ void test("power sensors are decoded", async () => {
 void test("choosing sensors without a connection fails", async () => {
   const session = new PanelSession();
 
-  await assert.rejects(session.saveSensors("sensor.a", ["sensor.b"]), (error) =>
-    Predicate.isTagged(error, "NotConnected"),
+  await assert.rejects(
+    session.saveSensors(["sensor.a"], ["sensor.b"]),
+    (error) => Predicate.isTagged(error, "NotConnected"),
   );
 });
 

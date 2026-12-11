@@ -69,7 +69,7 @@ async def test_migration_drops_the_settings_the_model_now_learns(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 7
+    assert entry.minor_version == 8
     assert dict(entry.options) == {const.TARGET_TEMPERATURE: 22.0}
     assert set(const.REMOVED_OPTIONS) >= {
         "floor_heating",

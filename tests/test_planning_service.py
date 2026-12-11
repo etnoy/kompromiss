@@ -116,7 +116,7 @@ def _service(
         entities,
         prices or FakePrices(PRICES),
         weather or FakeWeather(),
-        OUTDOOR,
+        [OUTDOOR],
         [INDOOR] if indoor is None else indoor,
         learned_model=learned_model or FakeLearnedModel(),
         clock=clock or Clock(),

@@ -169,6 +169,10 @@
       "title": "A Kompromiss temperature sensor is missing",
       "description": "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve.\n\nChoose another sensor in the [Kompromiss panel](/kompromiss), or bring back the integration that provided it."
     },
+    "outdoor_sensor_silent": {
+      "title": "A Kompromiss outdoor sensor is not reporting",
+      "description": "No temperature has come from {entity} for over 30 minutes.\n\nThe plan follows the outdoor sensors that do report. With none left, the heat pump runs on its own heat curve.\n\nCheck the sensor's battery and connection, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once it reports again."
+    },
     "indoor_sensor_silent": {
       "title": "A Kompromiss indoor sensor is not reporting",
       "description": "No temperature has come from {entity} for over 30 minutes. Kompromiss checks each indoor sensor against the lowest allowed temperature, so it cannot tell whether a room without a reading is too cold.\n\nThe plan follows the indoor sensors that do report. With none left, the heat pump runs on its own heat curve.\n\nCheck the sensor's battery and connection, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once it reports again."

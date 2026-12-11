@@ -28,7 +28,7 @@ export function deviceSwitch(entities, entityId) {
   return switches.length === 1 ? (switches[0] ?? null) : null;
 }
 export const SENSOR_DEFINITIONS = [
-  [OUTDOOR_SENSOR, "sensor"],
+  [OUTDOOR_SENSOR, "sensors"],
   [INDOOR_SENSOR, "sensors"],
 ].map(([key, kind]) => ({
   key,
@@ -43,7 +43,7 @@ export const SENSOR_DEFINITIONS = [
 export function withSensors(settings, sensors) {
   return {
     ...settings,
-    [OUTDOOR_SENSOR]: sensors.outdoor ?? "",
+    [OUTDOOR_SENSOR]: joinSensors(sensors.outdoor),
     [INDOOR_SENSOR]: joinSensors(sensors.indoor),
   };
 }
@@ -57,7 +57,7 @@ export function splitChanges(changes, saved) {
     outdoor === undefined && indoor === undefined
       ? null
       : {
-          outdoor: String(outdoor ?? saved[OUTDOOR_SENSOR] ?? ""),
+          outdoor: splitSensors(String(outdoor ?? saved[OUTDOOR_SENSOR] ?? "")),
           indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
         };
   return { sensors, options };
@@ -162,11 +162,12 @@ export function crossFieldErrors(values) {
       errors[key] = "sensor_required";
     }
   }
-  const outdoor = String(values[OUTDOOR_SENSOR] ?? "");
+  const outdoor = splitSensors(String(values[OUTDOOR_SENSOR] ?? ""));
   if (
     values[INDOOR_SENSOR] !== undefined &&
-    outdoor !== "" &&
-    splitSensors(String(values[INDOOR_SENSOR])).includes(outdoor)
+    splitSensors(String(values[INDOOR_SENSOR])).some((entityId) =>
+      outdoor.includes(entityId),
+    )
   ) {
     errors[INDOOR_SENSOR] ??= "same_sensor";
   }
