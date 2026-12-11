@@ -34,6 +34,20 @@ ADDON_MINIMUM_HOURS: Final = 3.0
 ADDON_HIGHEST_GAIN: Final = 15.0
 ADDON_SEARCH_STEPS: Final = 16
 ADDON_EVIDENCE: Final = 2.0
+COMPRESSOR_MINIMUM_HOURS: Final = 3.0
+COMPRESSOR_SEARCH_STEPS: Final = 12
+COMPRESSOR_EVIDENCE: Final = 2.0
+RECENT_ROWS: Final = 96
+
+
+@dataclass(frozen=True)
+class Inputs:
+    addon_gain: float = 0.0
+    compressor_weight: float = 0.0
+
+
+def heat_factor(weight: float, share):
+    return 1.0 - weight * (1.0 - share)
 
 
 @dataclass(frozen=True)
@@ -121,7 +135,7 @@ def fit_supply_curve(
         if any(value is None or abs(value - told) > 1.0 for value in before):
             continue
         supply, indoor = row.get("supply"), row.get("indoor")
-        if row.get("addon"):
+        if row.get("addon") or stopped(row):
             supply = None
         if supply is not None and (indoor is None or supply > indoor + 3.0):
             measured.append((float(told), float(supply)))
@@ -144,6 +158,16 @@ def fit_supply_curve(
     return settings
 
 
+def stopped(row: dict[str, Any]) -> bool:
+    reading = row.get("compressor")
+    return reading is not None and reading <= 0
+
+
+def compressor_scale(rows: Sequence[dict[str, Any]]) -> float:
+    readings = [float(row["compressor"]) for row in rows if row.get("compressor")]
+    return max([1.0, *readings])
+
+
 @dataclass
 class Series:
     indoor: np.ndarray
@@ -154,10 +178,18 @@ class Series:
     restart: np.ndarray
     offset: np.ndarray
     addon: np.ndarray
+    compressor: np.ndarray
 
     @property
     def length(self) -> int:
         return len(self.indoor)
+
+    def factors(self, known: Inputs) -> tuple[np.ndarray, np.ndarray]:
+        share = np.nan_to_num(self.compressor, nan=1.0)
+        return (
+            heat_factor(known.compressor_weight, share),
+            self.addon * known.addon_gain,
+        )
 
 
 def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
@@ -170,11 +202,15 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
     hot_water = np.zeros(count, dtype=bool)
     restart = np.zeros(count, dtype=bool)
     addon = np.zeros(count)
+    compressor = np.full(count, np.nan)
+    scale = compressor_scale(rows)
     usable_before = False
     for index, row in enumerate(rows):
         told, out = row.get("told"), row.get("outdoor")
         if row.get("addon") is not None:
             addon[index] = max(float(row["addon"]), 0.0)
+        if row.get("compressor") is not None:
+            compressor[index] = min(max(float(row["compressor"]) / scale, 0.0), 1.0)
         if row.get("indoor") is not None:
             indoor[index] = float(row["indoor"])
         usable = told is not None and out is not None
@@ -190,7 +226,9 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
                 trusted[index] = not hot_water[index]
         restart[index] = usable and not usable_before
         usable_before = usable
-    return Series(indoor, outdoor, supply, trusted, hot_water, restart, offset, addon)
+    return Series(
+        indoor, outdoor, supply, trusted, hot_water, restart, offset, addon, compressor
+    )
 
 
 def _without_water(model: HouseModel) -> HouseModel:
@@ -207,7 +245,10 @@ class FilterRun:
 
 
 def run_filter(  # pylint: disable=too-many-locals,too-many-statements
-    model: HouseModel, data: Series, noise: FilterNoise = NOISE, addon_gain: float = 0.0
+    model: HouseModel,
+    data: Series,
+    noise: FilterNoise = NOISE,
+    known: Inputs = Inputs(),
 ) -> FilterRun:
     coefficients = {}
     for hot, stepped in ((False, model), (True, _without_water(model))):
@@ -228,7 +269,7 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     trusted = data.trusted.tolist()
     hot_water = data.hot_water.tolist()
     restart = data.restart.tolist()
-    boost = (data.addon * addon_gain).tolist()
+    factor, boost = (values.tolist() for values in data.factors(known))
     count = data.length
     innovations = [math.nan] * count
     variances = [math.nan] * count
@@ -260,7 +301,9 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
             t00, t01, t02, t10, t11, t12, i00, i01, i10, i11 = coefficients[
                 hot_water[previous]
             ]
-            effective = max(supply[previous], m1) + boost[previous]
+            effective = (
+                m1 + factor[previous] * max(supply[previous] - m1, 0.0)
+            ) + boost[previous]
             drive = outdoor[previous]
             m0, m1 = (
                 t00 * m0 + t01 * m1 + t02 * m2 + i00 * effective + i01 * drive,
@@ -315,7 +358,7 @@ def forecast_errors(  # pylint: disable=too-many-arguments,too-many-positional-a
     data: Series,
     run: FilterRun,
     lead_hours: float,
-    addon_gain: float = 0.0,
+    known: Inputs = Inputs(),
 ) -> tuple[np.ndarray, np.ndarray]:
     steps = round(lead_hours / STEP_HOURS)
     count = data.length
@@ -323,16 +366,16 @@ def forecast_errors(  # pylint: disable=too-many-arguments,too-many-positional-a
         return np.array([]), np.array([])
     transition, inputs = augmented(model, STEP_HOURS)
     idle_transition, idle_inputs = augmented(_without_water(model), STEP_HOURS)
+    factor, boost = data.factors(known)
     origins = np.arange(count - steps)
     valid = ~np.isnan(run.states[origins, 0])
     states = np.nan_to_num(run.states[origins].copy())
     for step in range(steps):
         at = origins + step
         valid &= ~np.isnan(data.outdoor[at]) & ~data.restart[at + 1]
-        effective = (
-            np.maximum(np.nan_to_num(data.supply[at]), states[:, 1])
-            + data.addon[at] * addon_gain
-        )
+        emitter = states[:, 1]
+        flowing = np.maximum(np.nan_to_num(data.supply[at]) - emitter, 0.0)
+        effective = emitter + factor[at] * flowing + boost[at]
         drive = np.stack([effective, np.nan_to_num(data.outdoor[at])], axis=1)
         states = np.where(
             data.hot_water[at, None],
@@ -346,11 +389,11 @@ def forecast_errors(  # pylint: disable=too-many-arguments,too-many-positional-a
 
 
 def skill(
-    model: HouseModel, data: Series, run: FilterRun, addon_gain: float = 0.0
+    model: HouseModel, data: Series, run: FilterRun, known: Inputs = Inputs()
 ) -> list[dict[str, Any]]:
     result = []
     for lead in LEADS:
-        errors, still = forecast_errors(model, data, run, lead, addon_gain)
+        errors, still = forecast_errors(model, data, run, lead, known)
         if len(errors) == 0:
             result.append(
                 {
@@ -526,24 +569,43 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
     prior_run, prior_skill = judged["prior"].run, judged["prior"].skill
     if chosen != "search":
         cost = objective(np.log(fitted.as_array()))
-    addon, with_addon = fit_addon(fitted, data, noise, judged[chosen])
-    if with_addon is not None and chosen != "prior":
-        gain = addon["gain"]
-        again, used = _refine(
-            fitted, data, noise, with_addon.run.cost, max(budget // 3, 20), gain
-        )
-        evaluations += used
-        rejudged = _judge(again, data, noise, gain)
-        if rejudged.six_hours < with_addon.six_hours:
-            fitted, with_addon = again, rejudged
-            addon["six_hours"] = rejudged.six_hours
+    known, held = Inputs(), judged[chosen]
+    addon, with_addon = fit_addon(fitted, data, noise, held)
     if with_addon is not None:
-        cost = with_addon.run.cost + prior_penalty(np.log(fitted.as_array()))
-        fitted_model, fitted_run, fitted_skill = (
-            with_addon.model,
-            with_addon.run,
-            with_addon.skill,
+        known, held = replace(known, addon_gain=addon["gain"]), with_addon
+    compressor, with_compressor = fit_compressor(fitted, data, noise, held, known)
+    compressor |= {"scale": compressor_scale(rows), "share": recent_share(data)}
+    trials = [known]
+    if with_compressor is not None:
+        trials.insert(
+            0, replace(known, compressor_weight=compressor["searched_weight"])
         )
+    for trial in trials:
+        if trial == Inputs():
+            break
+        rates, found = fitted, _judge(fitted, data, noise, trial)
+        if chosen != "prior":
+            again, used = _refine(
+                fitted, data, noise, found.run.cost, max(budget // 3, 20), trial
+            )
+            evaluations += used
+            rejudged = _judge(again, data, noise, trial)
+            if rejudged.six_hours < found.six_hours:
+                rates, found = again, rejudged
+        if trial.compressor_weight == 0 or found.six_hours <= held.six_hours:
+            known, fitted, held = trial, rates, found
+            break
+    if with_compressor is not None:
+        if known.compressor_weight > 0:
+            compressor |= {"weight": known.compressor_weight, "used": True}
+        else:
+            compressor |= {"reason": "no_better"}
+    for result_part in (addon, compressor):
+        if result_part["used"]:
+            result_part["six_hours"] = held.six_hours
+    if known != Inputs():
+        cost = held.run.cost + prior_penalty(np.log(fitted.as_array()))
+        fitted_model, fitted_run, fitted_skill = held.model, held.run, held.skill
         if chosen == "prior":
             prior_run, prior_skill = fitted_run, fitted_skill
     confidence = "low"
@@ -574,6 +636,7 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "prior_skill": prior_skill,
         "confidence": confidence,
         "addon": addon,
+        "compressor": compressor,
         **_last_estimate(fitted_run),
     }
 
@@ -603,11 +666,11 @@ def _judge(
     parameters: HouseParameters,
     data: Series,
     noise: FilterNoise,
-    addon_gain: float = 0.0,
+    known: Inputs = Inputs(),
 ) -> Judged:
     model = HouseModel(parameters)
-    run = run_filter(model, data, noise, addon_gain)
-    return Judged(model, run, skill(model, data, run, addon_gain))
+    run = run_filter(model, data, noise, known)
+    return Judged(model, run, skill(model, data, run, known))
 
 
 def _golden(function, low: float, high: float, steps: int) -> float:
@@ -644,11 +707,11 @@ def fit_addon(
     model = HouseModel(parameters)
 
     def cost(gain: float) -> float:
-        run = run_filter(model, data, noise, gain)
+        run = run_filter(model, data, noise, Inputs(addon_gain=gain))
         return run.cost if run.counted else math.inf
 
     gain = _golden(cost, 0.0, ADDON_HIGHEST_GAIN, ADDON_SEARCH_STEPS)
-    judged = _judge(parameters, data, noise, gain)
+    judged = _judge(parameters, data, noise, Inputs(addon_gain=gain))
     evidence = without.run.cost - judged.run.cost
     result |= {
         "searched_gain": gain,
@@ -663,22 +726,70 @@ def fit_addon(
     return result | {"gain": gain, "used": True}, judged
 
 
+def _heating_quarters(data: Series) -> np.ndarray:
+    return ~np.isnan(data.compressor) & ~data.hot_water & ~np.isnan(data.indoor)
+
+
+def stopped_hours(data: Series) -> float:
+    quarters = _heating_quarters(data)
+    return float(np.sum(1.0 - data.compressor[quarters])) * STEP_HOURS
+
+
+def recent_share(data: Series) -> float | None:
+    quarters = _heating_quarters(data)[-RECENT_ROWS:]
+    shares = data.compressor[-RECENT_ROWS:][quarters]
+    return float(np.mean(shares)) if len(shares) else None
+
+
+def fit_compressor(
+    parameters: HouseParameters,
+    data: Series,
+    noise: FilterNoise,
+    without: Judged,
+    known: Inputs,
+) -> tuple[dict[str, Any], Judged | None]:
+    hours = stopped_hours(data)
+    result: dict[str, Any] = {"hours": hours, "weight": 0.0, "used": False}
+    if hours < COMPRESSOR_MINIMUM_HOURS:
+        return result | {"reason": "hours"}, None
+    model = HouseModel(parameters)
+
+    def cost(weight: float) -> float:
+        run = run_filter(model, data, noise, replace(known, compressor_weight=weight))
+        return run.cost if run.counted else math.inf
+
+    weight = _golden(cost, 0.0, 1.0, COMPRESSOR_SEARCH_STEPS)
+    judged = _judge(parameters, data, noise, replace(known, compressor_weight=weight))
+    evidence = without.run.cost - judged.run.cost
+    result |= {
+        "searched_weight": weight,
+        "evidence": evidence,
+        "six_hours": None if judged.six_hours == math.inf else judged.six_hours,
+        "six_hours_without": (
+            None if without.six_hours == math.inf else without.six_hours
+        ),
+    }
+    if evidence < COMPRESSOR_EVIDENCE:
+        return result | {"reason": "no_better"}, None
+    return result, judged
+
+
 def _refine(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     start: HouseParameters,
     data: Series,
     noise: FilterNoise,
     limit: float,
     budget: int,
-    addon_gain: float = 0.0,
+    known: Inputs = Inputs(),
 ) -> tuple[HouseParameters, int]:
     def error(log_rates: np.ndarray) -> float:
         model = HouseModel(HouseParameters.from_array(np.exp(log_rates)))
-        run = run_filter(model, data, noise, addon_gain)
+        run = run_filter(model, data, noise, known)
         if run.counted == 0 or run.cost > limit:
             return math.inf
         total = 0.0
         for lead in REFINE_LEADS:
-            errors, _ = forecast_errors(model, data, run, lead, addon_gain)
+            errors, _ = forecast_errors(model, data, run, lead, known)
             if len(errors) == 0:
                 return math.inf
             total += float(np.mean(np.abs(errors)))

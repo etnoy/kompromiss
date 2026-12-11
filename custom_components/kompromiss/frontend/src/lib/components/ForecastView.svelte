@@ -403,6 +403,7 @@
   <LearnedModel
     learning={snapshot.learning}
     addon={snapshot.addon}
+    compressor={snapshot.compressor}
     {t}
     {locale}
     {hour12}

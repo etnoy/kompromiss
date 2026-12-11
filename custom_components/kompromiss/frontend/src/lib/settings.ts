@@ -137,9 +137,15 @@ export function parseField(
   const text = String(raw).trim();
 
   if (
-    ["text", "sensor", "price_source", "output", "switch", "weather"].includes(
-      definition.kind,
-    )
+    [
+      "text",
+      "sensor",
+      "compressor_sensor",
+      "price_source",
+      "output",
+      "switch",
+      "weather",
+    ].includes(definition.kind)
   ) {
     return Result.succeed(text);
   }

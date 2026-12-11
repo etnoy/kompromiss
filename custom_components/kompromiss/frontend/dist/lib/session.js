@@ -15,6 +15,7 @@ import {
   History,
   PowerSensor,
   OnOffEntity,
+  CompressorSensor,
   RecordedStates,
   SaveResult,
   SaveSensorsResult,
@@ -264,6 +265,20 @@ export class PanelSession {
               connection,
               { type: "kompromiss/addon_heaters" },
               Schema.Array(OnOffEntity),
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  compressorSensors() {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/compressor_sensors" },
+              Schema.Array(CompressorSensor),
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

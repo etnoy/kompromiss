@@ -9,6 +9,7 @@
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
   import type {
+    CompressorSensor,
     OnOffEntity,
     PowerSensor,
     SettingDefinition,
@@ -26,6 +27,7 @@
     sensors = null,
     powerSensors = null,
     addonHeaters = null,
+    compressorSensors = null,
     hass = null,
     price = null,
     onchange,
@@ -39,6 +41,7 @@
     sensors?: ReadonlyArray<TemperatureSensor> | null;
     powerSensors?: ReadonlyArray<PowerSensor> | null;
     addonHeaters?: ReadonlyArray<OnOffEntity> | null;
+    compressorSensors?: ReadonlyArray<CompressorSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
     onchange: (value: DraftValue) => void;
@@ -102,18 +105,39 @@
     });
   });
 
-  const missing = $derived(
-    definition.kind === "sensor" &&
-      String(value) !== "" &&
-      (sensors ?? []).every((sensor) => sensor.entity_id !== String(value)),
+  const choices = $derived(
+    definition.kind === "compressor_sensor" ? compressorSensors : sensors,
   );
+
+  const missing = $derived(
+    (definition.kind === "sensor" || definition.kind === "compressor_sensor") &&
+      String(value) !== "" &&
+      (choices ?? []).every((sensor) => sensor.entity_id !== String(value)),
+  );
+
+  function switched(state: string) {
+    if (state === "on") {
+      return t("state_on");
+    }
+
+    return state === "off" ? t("state_off") : null;
+  }
 
   function sensorLabel(sensor: TemperatureSensor) {
     const number = reading(sensor);
 
-    return number === null
-      ? sensor.name
-      : `${sensor.name} (${formatNumber(number, locale)}\u{A0}${sensor.unit ?? "°C"})`;
+    if (number === null) {
+      const state = switched(sensor.state);
+
+      return state === null ? sensor.name : `${sensor.name} (${state})`;
+    }
+
+    const unit =
+      sensor.unit ?? (definition.kind === "compressor_sensor" ? null : "°C");
+
+    return unit === null
+      ? `${sensor.name} (${formatNumber(number, locale)})`
+      : `${sensor.name} (${formatNumber(number, locale)}\u{A0}${unit})`;
   }
 </script>
 
@@ -235,6 +259,22 @@
       <small id="{id}-error" class="error">{error}</small>
     {/if}
   </div>
+{:else if definition.kind === "compressor_sensor" && hass}
+  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
+    <EntityPicker
+      {id}
+      {hass}
+      value={String(value)}
+      {label}
+      helper={help}
+      domains={["binary_sensor", "switch", "input_boolean", "sensor"]}
+      entities={compressorSensors?.map((sensor) => sensor.entity_id) ?? null}
+      onchange={(entity) => onchange(entity)}
+    />
+    {#if error !== null}
+      <small id="{id}-error" class="error">{error}</small>
+    {/if}
+  </div>
 {:else if definition.kind === "output" && hass}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <EntityPicker
@@ -323,7 +363,7 @@
       <p class="hint">{t("price_source_missing")}</p>
     {/if}
   </div>
-{:else if definition.kind === "sensor"}
+{:else if definition.kind === "sensor" || definition.kind === "compressor_sensor"}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <label for={id}>{label}</label>
     <select
@@ -339,7 +379,7 @@
       {#if missing}
         <option value={String(value)}>{String(value)}</option>
       {/if}
-      {#each sensors ?? [] as sensor (sensor.entity_id)}
+      {#each choices ?? [] as sensor (sensor.entity_id)}
         <option value={sensor.entity_id}>{sensorLabel(sensor)}</option>
       {/each}
     </select>

@@ -38,6 +38,7 @@ class EntityReading:
     name: str
     state: str
     value: float | None
+    unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,15 @@ class TemperatureSensor:
 
 @dataclass(frozen=True)
 class PowerSensor:
+    entity_id: str
+    name: str
+    state: str
+    unit: str | None
+    area: str | None
+
+
+@dataclass(frozen=True)
+class CompressorSensor:
     entity_id: str
     name: str
     state: str
@@ -96,6 +106,7 @@ class TrackedEntities:
     power: tuple[str, ...] = ()
     tank: str | None = None
     addon: tuple[str, ...] = ()
+    compressor: str | None = None
 
 
 class ControllerState:
@@ -117,6 +128,7 @@ class ControllerState:
         self.supply_trusted: bool = True
         self.hot_water: float | None = None
         self.addon: float | None = None
+        self.compressor: float | None = None
         self.learning: dict[str, Any] | None = None
         self.plan_savings: float | None = None
         self.plan_energy: float | None = None

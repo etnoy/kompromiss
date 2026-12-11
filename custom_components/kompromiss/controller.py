@@ -288,6 +288,8 @@ class TemperatureController:
             self.history.forget_tank()
         if after.addon != before.addon:
             self.history.forget_addon()
+        if after.compressor != before.compressor:
+            self.history.forget_compressor()
 
     def _track_sensors(self) -> None:
         tracked = self.planning.tracked_entities()
@@ -299,6 +301,7 @@ class TemperatureController:
             "power",
             "tank",
             "addon",
+            "compressor",
             "reported",
             "weather",
         ):
@@ -350,6 +353,13 @@ class TemperatureController:
                 "addon",
                 async_track_state_change_event(
                     self._hass, list(tracked.addon), self._handle_addon_change
+                ),
+            )
+        if tracked.compressor:
+            self._listen(
+                "compressor",
+                async_track_state_change_event(
+                    self._hass, [tracked.compressor], self._handle_compressor_change
                 ),
             )
         if tracked.weather:
@@ -417,6 +427,16 @@ class TemperatureController:
             if old is not None and new is not None and old.state == new.state:
                 return
         self.history.record_addon(time.time(), self.planning.update_addon())
+        await self._notify_subscribers()
+
+    async def _handle_compressor_change(
+        self, event: Event[EventStateChangedData] | None = None
+    ) -> None:
+        if event is not None:
+            old, new = event.data["old_state"], event.data["new_state"]
+            if old is not None and new is not None and old.state == new.state:
+                return
+        self.history.record_compressor(time.time(), self.planning.update_compressor())
         await self._notify_subscribers()
 
     async def _handle_reported_change(
@@ -489,6 +509,7 @@ class TemperatureController:
         self.history.record_power(now, planning.power)
         self.history.record_tank(now, planning.tank_temperature)
         self.history.record_addon(now, planning.addon_stages)
+        self.history.record_compressor(now, planning.compressor_reading)
 
     async def _async_send(
         self, command: OutputCommand, *, hand_back: bool = False

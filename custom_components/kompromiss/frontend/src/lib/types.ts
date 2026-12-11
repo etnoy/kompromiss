@@ -9,6 +9,7 @@ export const SettingKind = Schema.Literals([
   "sensors",
   "power_sensors",
   "addon_heaters",
+  "compressor_sensor",
   "price_source",
   "output",
   "switch",
@@ -187,6 +188,13 @@ export const Fit = Schema.Struct({
       used: Schema.Boolean,
     }),
   ),
+  compressor: Schema.optional(
+    Schema.Struct({
+      hours: Schema.Number,
+      weight: Schema.Number,
+      used: Schema.Boolean,
+    }),
+  ),
 });
 
 export type Fit = typeof Fit.Type;
@@ -233,6 +241,13 @@ export const Learning = Schema.Struct({
   }),
   electricity: Schema.optional(Electricity),
   addon: Schema.optional(Schema.Struct({ gain: Schema.Number })),
+  compressor: Schema.optional(
+    Schema.Struct({
+      weight: Schema.Number,
+      share: NullableNumber,
+      planned: Schema.Number,
+    }),
+  ),
   confidence: Schema.Number,
   authority: NullableNumber,
   price_share: Schema.Number,
@@ -339,6 +354,18 @@ export const Snapshot = Schema.Struct({
       stages: NullableNumber,
     }),
   ),
+  compressor: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        entity_id: Schema.String,
+        name: NullableString,
+        state: NullableString,
+        unit: NullableString,
+        reading: NullableNumber,
+        share: NullableNumber,
+      }),
+    ),
+  ),
   tank: Schema.optional(
     Schema.Struct({
       entity_id: NullableString,
@@ -387,6 +414,7 @@ export const HistoryRow = Schema.Struct({
   power: Schema.optional(NullableNumber),
   tank: Schema.optional(NullableNumber),
   addon: Schema.optional(NullableNumber),
+  compressor: Schema.optional(NullableNumber),
   hot_water: Schema.optional(NullableNumber),
   supply_expected: Schema.optional(NullableNumber),
   predicted: Schema.Record(Schema.String, NullableNumber),
@@ -449,6 +477,10 @@ export const OnOffEntity = Schema.Struct({
 });
 
 export type OnOffEntity = typeof OnOffEntity.Type;
+
+export const CompressorSensor = TemperatureSensor;
+
+export type CompressorSensor = typeof CompressorSensor.Type;
 
 export const SaveSensorsResult = Schema.Union([
   Schema.Struct({ saved: Schema.Literal(true) }),

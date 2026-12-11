@@ -42,7 +42,8 @@ _SETPOINT: Final = "setpoint"
 _POWER: Final = "power"
 _TANK: Final = "tank"
 _ADDON: Final = "addon"
-_HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK, _ADDON)
+_COMPRESSOR: Final = "compressor"
+_HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK, _ADDON, _COMPRESSOR)
 _STATUSES: Final = ("supply_status", "reported_status")
 
 
@@ -183,6 +184,9 @@ class PlanHistory:
     def record_addon(self, now: float, value: float | None) -> None:
         self._record_held(_ADDON, now, value)
 
+    def record_compressor(self, now: float, value: float | None) -> None:
+        self._record_held(_COMPRESSOR, now, value)
+
     def forget_supply(self) -> None:
         self._forget(_SUPPLY)
 
@@ -197,6 +201,9 @@ class PlanHistory:
 
     def forget_addon(self) -> None:
         self._forget(_ADDON)
+
+    def forget_compressor(self) -> None:
+        self._forget(_COMPRESSOR)
 
     def _forget(self, name: str) -> None:
         self._held[name] = None

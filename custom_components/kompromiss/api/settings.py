@@ -55,6 +55,7 @@ def _sensor_list(value: str) -> str:
 
 _CHOICES: dict[str, str] = {
     "sensor": r"^sensor\.[a-z0-9_]+$",
+    "compressor_sensor": r"^(sensor|binary_sensor|switch|input_boolean)\.[a-z0-9_]+$",
     "output": r"^(number|input_number)\.[a-z0-9_]+$",
     "switch": r"^(switch|input_boolean)\.[a-z0-9_]+$",
     "weather": r"^weather\.[a-z0-9_]+$",
@@ -168,6 +169,12 @@ SETTINGS: tuple[Setting, ...] = (
         "heat_pump",
         "addon_heaters",
         const.DEFAULT_ADDON_HEATERS,
+    ),
+    Setting(
+        const.COMPRESSOR_SENSOR,
+        "heat_pump",
+        "compressor_sensor",
+        const.DEFAULT_COMPRESSOR_SENSOR,
     ),
     Setting(
         const.HEATING_SETPOINT_SENSOR,

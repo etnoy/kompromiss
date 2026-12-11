@@ -11,11 +11,20 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from ..const import DOMAIN
-from ..models import EntityReading, OnOffEntity, PowerSensor, TemperatureSensor
+from ..models import (
+    CompressorSensor,
+    EntityReading,
+    OnOffEntity,
+    PowerSensor,
+    TemperatureSensor,
+)
 
 _TEMPERATURE_UNITS: Final = {"°C", "°F", "K"}
 _WATTS: Final = {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0}
 _ON_OFF_DOMAINS: Final = ("binary_sensor", "switch", "input_boolean")
+_SPEEDS: Final = {"%": 0.01, "Hz": 1.0, "kHz": 1000.0, "rpm": 1.0, "RPM": 1.0}
+_ON_OFF_READINGS: Final = {"on": 1.0, "off": 0.0}
+_NOT_SPEEDS: Final = {"battery", "humidity", "moisture", "power_factor"}
 
 
 def value(state: State | None) -> float | None:
@@ -50,7 +59,13 @@ class EntityRepository:
         state = self._state(entity_id)
         if state is None:
             return None
-        return EntityReading(state.entity_id, state.name, state.state, value(state))
+        return EntityReading(
+            state.entity_id,
+            state.name,
+            state.state,
+            value(state),
+            state.attributes.get("unit_of_measurement"),
+        )
 
     def exists(self, entity_id: str) -> bool:
         return self._state(entity_id) is not None
@@ -63,6 +78,34 @@ class EntityRepository:
 
     def power_sensors(self) -> list[PowerSensor]:
         return [PowerSensor(*found) for found in self._sensors("power", set(_WATTS))]
+
+    def compressor_sensors(self) -> list[CompressorSensor]:
+        speeds = self._entities(
+            state
+            for state in self._hass.states.async_all("sensor")
+            if state.attributes.get("device_class") == "frequency"
+            or (
+                state.attributes.get("unit_of_measurement") in _SPEEDS
+                and state.attributes.get("device_class") not in _NOT_SPEEDS
+            )
+        )
+        switches = self._entities(self._hass.states.async_all(_ON_OFF_DOMAINS))
+        return [
+            CompressorSensor(*found)
+            for found in sorted(
+                [*speeds, *switches], key=lambda entity: entity[1].casefold()
+            )
+        ]
+
+    def compressor_reading(self, entity_id: str | None) -> float | None:
+        state = self._state(entity_id)
+        if state is None:
+            return None
+        if state.domain in _ON_OFF_DOMAINS:
+            return _ON_OFF_READINGS.get(state.state)
+        number = value(state)
+        scale = _SPEEDS.get(state.attributes.get("unit_of_measurement") or "", 1.0)
+        return None if number is None else max(number * scale, 0.0)
 
     def on_off_entities(self) -> list[OnOffEntity]:
         return [
