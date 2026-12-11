@@ -561,9 +561,28 @@ def _compile_lane(root, lane, project, override_file, constraints, requirement_f
     )
 
 
+HA_OS_IMAGES = {
+    "raspberrypi4-64": "ubuntu-24.04-arm",
+    "generic-x86-64": "ubuntu-24.04",
+}
+
+
 def github_matrix(kind="ha", root=ROOT):
     policy, lanes = load(root)
     chosen = ha_lanes(lanes)
+    if kind == "ha-os":
+        return {
+            "include": [
+                {
+                    "machine": machine,
+                    "runner": runner,
+                    "homeassistant": lane.homeassistant,
+                }
+                for lane in chosen
+                if lane.role in {"floor", "newest"}
+                for machine, runner in HA_OS_IMAGES.items()
+            ]
+        }
     if kind == "python-floor":
         chosen = [selected(lanes, "python-floor")]
     return {
@@ -894,7 +913,7 @@ def main(argv=None):
     for name in ("compile", "check", "next"):
         commands.add_parser(name)
     matrix = commands.add_parser("github-matrix")
-    matrix.add_argument("--kind", choices=("ha", "python-floor"), default="ha")
+    matrix.add_argument("--kind", choices=("ha", "python-floor", "ha-os"), default="ha")
     installed = commands.add_parser("check-installed")
     installed.add_argument("--lane", required=True)
     rollover = commands.add_parser("roll")

@@ -1,9 +1,12 @@
+import threading
+
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.regulator import mpc
 from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
 
 COST = "sensor.kompromiss_cost_versus_average_price"
@@ -50,7 +53,15 @@ async def test_what_people_watch_are_sensors_and_the_planner_internals_diagnosti
     }
 
 
-async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass):
+async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass, monkeypatch):
+    release = threading.Event()
+    solve = mpc.plan
+
+    def held(*args):
+        release.wait(timeout=30)
+        return solve(*args)
+
+    monkeypatch.setattr(mpc, "plan", held)
     entry = await setup(hass)
     controller = hass.data[DOMAIN][entry.entry_id]
     registry = er.async_get(hass)
@@ -61,6 +72,7 @@ async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass):
 
     assert state("kompromiss_plan_updated").state == "unknown"
 
+    release.set()
     await next_plan(hass)
 
     updated = state("kompromiss_plan_updated")

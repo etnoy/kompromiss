@@ -45,7 +45,7 @@ from .house import (
 )
 from .identify import ADDON_HIGHEST_GAIN, SupplyCurve, better_than_prior
 from .kalman import HouseFilter
-from .planner import Planners, PlannerSettings
+from .planner import PlannerSettings, plan
 from .weights import (
     DEFAULT_MARGIN,
     HIGHEST_MARGIN,
@@ -129,7 +129,6 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._confidence = 0.0
         self._probe = False
         self._margin = DEFAULT_MARGIN
-        self._planners = Planners()
         self._planning = asyncio.Lock()
         self._pending_confidence: tuple[float, bool] | None = None
         super().__init__()
@@ -693,8 +692,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "curve_slope": curve.slope,
             "curve_intercept": curve.intercept,
         }
-        guess = np.clip(np.full(horizon, hand_back), lowest, highest)
-        simulated, states, idle = self._run(model, False, arguments | {"guess": guess})
+        simulated, states, idle = self._run(model, False, arguments)
         comfort = np.clip(np.array(simulated).reshape(-1), lowest, highest)
         comfort_states = np.array(states).reshape(STATES, horizon + 1)
         comfort_idle = np.array(idle).reshape(-1)
@@ -714,7 +712,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             mean_prices, heat_prices = self._price_credit(
                 mean_price, efficiency, heat * (1 - sends_real)
             )
-            around_supply, around_heat, guess = supply, heat, comfort
+            around_supply, around_heat = supply, heat
             for _ in range(PRICED_PASSES):
                 simulated, states, idle = self._run(
                     model,
@@ -732,7 +730,6 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                         "heat_price": heat_prices,
                         "comfort_room": float(comfort_states[ROOM, 1:].mean()),
                         "weight": weight / normalizer,
-                        "guess": guess,
                     },
                 )
                 planned = np.clip(np.array(simulated).reshape(-1), lowest, highest)
@@ -742,11 +739,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                     sends_real, real_supply, planned, planned_idle
                 )
                 planned_heat = self._flow(model, planned_supply, planned_states)
-                around_supply, around_heat, guess = (
-                    planned_supply,
-                    planned_heat,
-                    planned,
-                )
+                around_supply, around_heat = planned_supply, planned_heat
             cost = float(
                 np.sum(
                     (1 - sends_real)
@@ -827,9 +820,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             target=float(p.target_temperature),
             ramp=float(p.outdoor_ramp_limit),
         )
-        return self._planners.solve(
-            model, settings, int(p.prediction_horizon), priced, arguments
-        )
+        return plan(model, settings, priced, arguments)
 
     async def async_regulate(self) -> None:
         if self._state is None or not self._state.is_valid():
