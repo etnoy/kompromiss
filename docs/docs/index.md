@@ -9,7 +9,7 @@ description: Kompromiss plans a heat pump's hours ahead in Home Assistant and mo
 
 Kompromiss is a Home Assistant integration that smarts up your heater. It will increase indoor comfort by reducing temperature swings and optimize cost control if you have spot electricity pricing. It uses model predictive control to compensate for the thermal inertia of your home.
 
-You control it with a slider where you choose between optimal comfort or optimal price control. Hence the name,  **kompromiss** which is Swedish for compromise. The word also alludes to **compressor**, the central part of a heat pump. While we initially developed the system to run geothermal heat pumps, it is likely to work on a wide range of heaters.
+You control it with a slider where you choose between optimal comfort or optimal price control. Hence the name, **kompromiss** which is Swedish for compromise. The word also alludes to **compressor**, the central part of a heat pump. While we initially developed the system to run geothermal heat pumps, it is likely to work on a wide range of heaters.
 
 :::warning[Caution]
 
