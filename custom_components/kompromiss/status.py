@@ -45,6 +45,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "waiting_indoor_sensor": "Waiting for {entity} to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_indoor_sensors": "Waiting for the indoor sensors to report a temperature. Until then the heat pump runs on its own heat curve.",
         "waiting_plan": "Making the first plan.",
+        "waiting_home_assistant": "Waiting while Home Assistant starts or stops.",
         "error_outdoor_sensor": "{entity} does not exist. Choose another outdoor sensor in the Kompromiss panel.",
         "error_outdoor_sensors": "None of the outdoor sensors exist. Choose others in the Kompromiss panel.",
         "error_indoor_sensor": "{entity} does not exist. Choose another indoor sensor in the Kompromiss panel.",
@@ -73,6 +74,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "waiting_indoor_sensor": "Väntar på att {entity} ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_indoor_sensors": "Väntar på att innegivarna ska visa en temperatur. Tills dess går värmepumpen på sin egen värmekurva.",
         "waiting_plan": "Gör den första planen.",
+        "waiting_home_assistant": "Väntar medan Home Assistant startar eller stoppar.",
         "error_outdoor_sensor": "{entity} finns inte. Välj en annan utegivare i Kompromiss-panelen.",
         "error_outdoor_sensors": "Ingen av utegivarna finns. Välj andra i Kompromiss-panelen.",
         "error_indoor_sensor": "{entity} finns inte. Välj en annan innegivare i Kompromiss-panelen.",
@@ -101,6 +103,13 @@ _DIFFERENCES: Final = ("offset",)
 
 
 def report(controller: TemperatureController) -> Report:
+    described = _describe(controller)
+    if described.status is Status.ERROR and not controller.running:
+        return Report(Status.WAITING, "waiting_home_assistant")
+    return described
+
+
+def _describe(controller: TemperatureController) -> Report:
     if not _configured(controller):
         return Report(Status.SETUP, "setup")
     if not controller.planning.enabled:
@@ -145,7 +154,7 @@ def report(controller: TemperatureController) -> Report:
 
 
 def problems(controller: TemperatureController, now: float) -> list[Report]:
-    if not _configured(controller):
+    if not controller.running or not _configured(controller):
         return []
     found = [
         unready for unready in _unready(controller) if unready.status is Status.ERROR

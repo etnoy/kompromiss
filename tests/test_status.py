@@ -3,10 +3,11 @@ from importlib.util import find_spec
 
 import pytest
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
-from homeassistant.core import ServiceCall, State
+from homeassistant.core import CoreState, ServiceCall, State
 from homeassistant.setup import async_setup_component
 
 from custom_components.kompromiss import const
+from custom_components.kompromiss.api.websocket_api import snapshot
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.status import MESSAGES, Report, Status, summary
 from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry, mock_entry
@@ -125,6 +126,29 @@ async def test_an_unavailable_device_is_an_error(hass, device):
     assert hass.states.get(SUMMARY).state == (
         f"{DEVICE} is unavailable, so the heat pump does not get the plan."
     )
+
+
+@pytest.mark.parametrize("state", [CoreState.starting, CoreState.stopping])
+async def test_faults_stay_quiet_while_home_assistant_starts_or_stops(
+    hass, device, state
+):
+    entry, controller = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+    hass.set_state(state)
+
+    hass.states.async_set(DEVICE, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(STATUS).state == Status.WAITING
+    assert hass.states.get(SUMMARY).state == (
+        "Waiting while Home Assistant starts or stops."
+    )
+    assert snapshot(entry, controller)["problems"] == []
+
+    hass.set_state(CoreState.running)
+
+    assert [problem["key"] for problem in snapshot(entry, controller)["problems"]] == [
+        "output_unavailable"
+    ]
 
 
 async def test_without_prices_the_plan_runs_for_comfort(hass):
