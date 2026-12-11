@@ -131,8 +131,12 @@ class TemperatureController:
             self._async_read_recorded_power(), "Read the heat pump's recorded power"
         )
 
+    @property
+    def running(self) -> bool:
+        return self._hass.state is CoreState.running
+
     def readiness(self) -> list[dict[str, Any]]:
-        return self.planning.readiness(self._hass.state is CoreState.running)
+        return self.planning.readiness(self.running)
 
     def async_subscribe_sensor(
         self, callback: Callable[[ControllerState], Any]
@@ -153,6 +157,8 @@ class TemperatureController:
         self._update_cold_notice()
 
     def _update_issues(self) -> None:
+        if not self.running:
+            return
         now = time.time()
         found = active(problems(self, now))
         self._issues.sync(self._issue_tracker.update(found, now))

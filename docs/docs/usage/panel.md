@@ -31,7 +31,7 @@ Below the histogram, the view shows each indoor sensor against the median that t
 
 Kompromiss keeps 1 month of history in the `.storage` folder of Home Assistant.
 
-If there is a problem, an orange box below the headline tells what is wrong and what to do. Examples are a device that is unavailable, a missing sensor, missing prices, or a heat pump that does not follow the simulated temperature. The same problems show in Settings, Repairs when they continue.
+If there is a problem, an orange box below the headline tells what is wrong and what to do. Examples are a device that is unavailable, a missing sensor, missing prices, or a heat pump that does not follow the simulated temperature. The same problems show in Settings, Repairs when they continue. The panel does not show problems while Home Assistant starts or stops.
 
 At the bottom, the view shows when Kompromiss last made the plan, how long the calculation took and when the next plan is due.
 
