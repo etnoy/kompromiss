@@ -135,11 +135,14 @@ async def test_unloading_hands_the_heat_pump_back(hass, device):
     assert device[-1] == -2.0
 
 
-async def test_shutdown_hands_the_heat_pump_back(hass, device):
+async def test_a_stop_keeps_the_last_plan_on_the_device(hass, device):
     _, controller = await setup(hass)
+    sent = len(device)
 
-    await controller.async_release()
-    assert device[-1] == -2.0
+    await controller.async_hold()
+
+    assert len(device) == sent
+    assert controller.next_plan_at is None
 
 
 async def test_handing_back_keeps_what_was_told(hass, device, hass_storage):
@@ -299,6 +302,15 @@ async def test_a_paused_relay_turned_on_by_hand_is_left_alone(hass, device, rela
     hass.states.async_set(RELAY, "on")
     await hass.async_block_till_done()
     await repeat_due(hass)
+
+    assert relay[before:] == []
+
+
+async def test_a_stop_leaves_the_relay_on(hass, device, relay):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    before = len(relay)
+
+    await controller.async_hold()
 
     assert relay[before:] == []
 

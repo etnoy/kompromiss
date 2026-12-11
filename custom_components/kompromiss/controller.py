@@ -181,7 +181,7 @@ class TemperatureController:
         self._listen(
             "shutdown",
             self._hass.async_add_shutdown_job(
-                HassJob(self.async_release, "Hand the heat pump back")
+                HassJob(self.async_hold, "Keep the last plan through the stop")
             ),
         )
         if self._hass.state is not CoreState.running:
@@ -214,6 +214,11 @@ class TemperatureController:
         self._output.stop()
         for name in list(self._unsubs):
             self._stop(name)
+
+    async def async_hold(self) -> None:
+        async with self._regulation_lock:
+            self._stop_planning()
+            await self.planning.async_store_told()
 
     async def async_release(self) -> None:
         async with self._regulation_lock:

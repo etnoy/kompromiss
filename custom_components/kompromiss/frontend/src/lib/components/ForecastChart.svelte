@@ -23,6 +23,7 @@
     tickDigits,
     timeline,
     timeWeightedMean,
+    withoutHandBack,
   } from "../chart.js";
   import type { Band, RecordedPoint, Segment, TimelineStep } from "../chart.js";
   import {
@@ -183,7 +184,7 @@
   const outdoorAhead = $derived(segments(planned, outdoorAt));
 
   const sentPast = $derived(
-    pastSeries(recordedSent, (step) => step.simulated_outdoor),
+    pastSeries(withoutHandBack(recordedSent), (step) => step.simulated_outdoor),
   );
 
   const sentAhead = $derived(

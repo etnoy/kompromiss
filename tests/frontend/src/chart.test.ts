@@ -22,6 +22,7 @@ import {
   tickDigits,
   timeline,
   timeWeightedMean,
+  withoutHandBack,
 } from "@kompromiss/lib/chart.js";
 import type { Segment } from "@kompromiss/lib/chart.js";
 import type { HistoryRow, PlanStep } from "@kompromiss/lib/types.js";
@@ -369,6 +370,52 @@ void test("a recorded sensor that is mostly unavailable breaks the line", () => 
   assert.deepEqual(
     recordedSegments(points, 0, 3 * MINUTE).map((minute) => minute.value),
     [null, null, 32],
+  );
+});
+
+void test("a sensor that drops out briefly leaves a hole, not a value", () => {
+  const points = [
+    { time: 0, value: 30 },
+    { time: 1.1 * MINUTE, value: null },
+    { time: 1.3 * MINUTE, value: 31 },
+  ];
+
+  assert.deepEqual(
+    recordedSegments(points, 0, 3 * MINUTE).map((minute) => minute.value),
+    [30, null, 31],
+  );
+});
+
+void test("the value handed back just before an outage belongs to the outage", () => {
+  const points = [
+    { time: 0, value: -10 },
+    { time: 3.6 * MINUTE, value: -4 },
+    { time: 4.4 * MINUTE, value: null },
+    { time: 4.8 * MINUTE, value: -4 },
+    { time: 4.81 * MINUTE, value: -11 },
+  ];
+
+  assert.deepEqual(
+    withoutHandBack(points).map((point) => point.value),
+    [-10, null, null, -4, -11],
+  );
+  assert.deepEqual(
+    recordedSegments(withoutHandBack(points), 0, 6 * MINUTE).map(
+      (minute) => minute.value,
+    ),
+    [-10, -10, -10, null, null, -11],
+  );
+});
+
+void test("a value held long before an outage is kept", () => {
+  const points = [
+    { time: 0, value: -10 },
+    { time: 10 * MINUTE, value: null },
+  ];
+
+  assert.deepEqual(
+    withoutHandBack(points).map((point) => point.value),
+    [-10, null],
   );
 });
 
