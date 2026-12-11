@@ -1,4 +1,5 @@
 import asyncio
+import math
 import time
 
 import numpy as np
@@ -166,7 +167,10 @@ def _power_rows(count=300, addon_watts=3000.0):
             running = 2.0
         rows.append(
             {
-                "power": 40.0 + 150.0 * (supply / 35.0) * heat + addon_watts * running,
+                "power": 40.0
+                + 150.0 * (supply / 35.0) * heat
+                + addon_watts * running
+                + 3.0 * math.sin(index * 1.7),
                 "supply": supply,
                 "emitter": emitter,
                 "outdoor": told,
