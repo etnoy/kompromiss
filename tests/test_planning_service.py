@@ -46,6 +46,9 @@ class FakeEntities:
         state = "unknown" if value is None else str(value)
         return EntityReading(entity_id, entity_id.title(), state, value)
 
+    def compressor_reading(self, entity_id: str | None) -> float | None:
+        return self.value(entity_id)
+
 
 class FakePrices:
     def __init__(

@@ -9,6 +9,7 @@ from typing import Any, Final
 
 from ..const import (
     ADDON_HEATERS,
+    COMPRESSOR_SENSOR,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
@@ -40,12 +41,13 @@ from ..models import (
 from ..price_data import ended
 from ..regulator.efficiency import Electricity
 from ..regulator.mpc import MPCRegulator
-from .addon import AddonMonitor, stages
+from .addon import stages
 from .forecast import WeatherForecast
 from .indoor import ColdRooms, combine, outlier
 from .reported import ReportedCheck
 from .supply import SupplyMonitor, SupplyStatus
 from .tank import TankMonitor
+from .timed import TimeWeightedMean
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -139,7 +141,9 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._power_entity_ids: tuple[str, ...] = ()
         self._tank_entity_id: str | None = None
         self._addon_entity_ids: tuple[str, ...] = ()
-        self._addon = AddonMonitor()
+        self._addon = TimeWeightedMean()
+        self._compressor_entity_id: str | None = None
+        self._compressor = TimeWeightedMean()
         self._supply = SupplyMonitor()
         self._tank = TankMonitor()
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
@@ -317,6 +321,34 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return value
 
     @property
+    def compressor_entity_id(self) -> str | None:
+        return self._compressor_entity_id
+
+    @property
+    def compressor_reading(self) -> float | None:
+        if self._compressor_entity_id is None:
+            return None
+        return self._entities.compressor_reading(self._compressor_entity_id)
+
+    def compressor(self) -> dict[str, Any] | None:
+        if self._compressor_entity_id is None:
+            return None
+        reading = self._entities.reading(self._compressor_entity_id)
+        return {
+            "entity_id": self._compressor_entity_id,
+            "name": reading.name if reading else None,
+            "state": reading.state if reading else None,
+            "unit": reading.unit if reading else None,
+            "reading": self.compressor_reading,
+            "share": self._regulator.compressor_share(self.compressor_reading),
+        }
+
+    def update_compressor(self) -> float | None:
+        value = self.compressor_reading
+        self._compressor.update(self._clock(), value)
+        return value
+
+    @property
     def tank_entity_id(self) -> str | None:
         return self._tank_entity_id
 
@@ -355,6 +387,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             power=self._power_entity_ids,
             tank=self._tank_entity_id,
             addon=self._addon_entity_ids,
+            compressor=self._compressor_entity_id,
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
@@ -526,6 +559,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if addon != self._addon_entity_ids:
             self._addon.reset()
         self._addon_entity_ids = addon
+        compressor = options.get(COMPRESSOR_SENSOR, self._compressor_entity_id) or None
+        self._regulator.use_compressor_sensor(compressor)
+        if compressor != self._compressor_entity_id:
+            self._compressor.reset()
+        self._compressor_entity_id = compressor
 
         reported = (
             options.get(REPORTED_TEMPERATURE_SENSOR, self.reported.entity_id) or None
@@ -552,6 +590,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._regulator.use_water_sensor(self.water_entity_id)
             self._regulator.use_power_sensors(self._power_entity_ids)
             self._regulator.use_addon_heaters(self._addon_entity_ids)
+            self._regulator.use_compressor_sensor(self._compressor_entity_id)
             curve = self._regulator.base_curve
             self._supply.curve = (curve.slope, curve.intercept)
             self._told = kept_told(stored.get("told"), self._clock())
@@ -726,6 +765,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._state.hot_water = hot_water
         self.update_addon()
         self._state.addon = self._addon.take_mean(now)
+        self.update_compressor()
+        self._state.compressor = self._compressor.take_mean(now)
         self._regulator.set_state(self._state)
         self._regulator.set_told(self._told)
         try:

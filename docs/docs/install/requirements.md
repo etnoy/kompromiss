@@ -28,4 +28,6 @@ A power sensor, like the Shelly 3EM, can measure the power drawn by the heater
 
 Switches or binary sensors that show when the electric add-on heater runs, one per stage, let Kompromiss learn the heat and the power of the add-on
 
+A sensor for the compressor lets Kompromiss learn how much of the heat stops when the compressor stops. It can be on/off, or the compressor's speed in %, Hz or rpm
+
 The more information about the heat pump the better. Internal heat curve, forward water temperature, return water temperature all validate the thermal model and make it more accurate.

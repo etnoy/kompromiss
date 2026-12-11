@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
     ADDON_HEATERS,
+    COMPRESSOR_SENSOR,
     DOMAIN,
     HEATING_SETPOINT_SENSOR,
     HOT_WATER_TANK_SENSOR,
@@ -57,6 +58,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_temperature_sensors,
         _ws_power_sensors,
         _ws_addon_heaters,
+        _ws_compressor_sensors,
         _ws_save_sensors,
         _ws_clear_learned,
     ):
@@ -158,6 +160,7 @@ def snapshot(
             "heaters": controller.planning.addon_heaters(),
             "stages": controller.planning.addon_stages,
         },
+        "compressor": controller.planning.compressor(),
         "tank": {
             "entity_id": controller.planning.tank_entity_id,
             "temperature": controller.planning.tank_temperature,
@@ -451,6 +454,11 @@ async def _ws_save_settings(
             chosen = power_sensor_ids(options[ADDON_HEATERS])
             if any(entity_id not in switches for entity_id in chosen):
                 raise vol.Invalid("not_an_on_off_entity", path=[ADDON_HEATERS])
+        chosen = msg["settings"].get(COMPRESSOR_SENSOR)
+        if chosen:
+            compressors = {found.entity_id for found in entities.compressor_sensors()}
+            if chosen not in compressors:
+                raise vol.Invalid("not_a_compressor_sensor", path=[COMPRESSOR_SENSOR])
         for key in (OUTPUT_ENTITY, OUTPUT_SWITCH):
             chosen = msg["settings"].get(key)
             if chosen and not entities.exists(chosen):
@@ -509,6 +517,20 @@ def _ws_addon_heaters(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     connection.send_result(
         msg["id"],
         [asdict(heater) for heater in EntityRepository(hass).on_off_entities()],
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "kompromiss/compressor_sensors"}
+)
+@websocket_api.require_admin
+@callback
+def _ws_compressor_sensors(
+    hass: HomeAssistant, connection, msg: dict[str, Any]
+) -> None:
+    connection.send_result(
+        msg["id"],
+        [asdict(found) for found in EntityRepository(hass).compressor_sensors()],
     )
 
 

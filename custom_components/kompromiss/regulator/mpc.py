@@ -32,6 +32,7 @@ from ..const import (
 from ..models import ControllerState
 from ..services.forecast import outdoor_forecast
 from . import Regulator
+from .compressor import Compressor
 from .efficiency import Electricity
 from .hot_water import HotWater
 from .house import (
@@ -125,6 +126,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._power_sensors: tuple[str, ...] | None = None
         self._addon_heaters: tuple[str, ...] | None = None
         self._addon_gain = 0.0
+        self.compressor = Compressor()
         self.hot_water = HotWater()
         self._confidence = 0.0
         self._probe = False
@@ -196,6 +198,16 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             return 0.0
         return min(max(float(addon.get("gain") or 0.0), 0.0), ADDON_HIGHEST_GAIN)
 
+    @property
+    def compressor_weight(self) -> float:
+        return self.compressor.weight
+
+    def use_compressor_sensor(self, entity_id: str | None) -> None:
+        self.compressor.use(entity_id)
+
+    def compressor_share(self, reading: float | None) -> float | None:
+        return self.compressor.share_of(reading)
+
     async def async_apply_electricity(self, electricity: Electricity) -> None:
         async with self._planning:
             self._electricity = electricity
@@ -223,10 +235,14 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 if result.get("chosen") == "prior"
                 else 0.0
             )
+            self.compressor.apply(
+                result.get("compressor"), result.get("chosen") == "prior"
+            )
         elif result.get("confidence") != "low":
             accepted = True
             self._fitted = HouseParameters.from_dict(result["parameters"])
             self._addon_gain = self._fitted_addon_gain(result)
+            self.compressor.apply(result.get("compressor"), True)
         changed = self.parameters != before
         if changed:
             self._filter.loosen()
@@ -312,6 +328,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 None if self._addon_heaters is None else list(self._addon_heaters)
             ),
             "addon_gain": self._addon_gain,
+            "compressor_sensor": self.compressor.sensor,
+            "compressor": self.compressor.saved(),
             "hot_water": self.hot_water.saved(),
             "filter": self._filter.saved(),
             "filtered_at": self._filtered_at,
@@ -349,6 +367,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._addon_gain = min(
                 max(float(saved.get("addon_gain") or 0.0), 0.0), ADDON_HIGHEST_GAIN
             )
+            self.compressor.restore(
+                saved.get("compressor_sensor"), saved.get("compressor")
+            )
             self.hot_water.restore(saved.get("hot_water"))
             if saved.get("filter"):
                 self._filter.restore(saved["filter"])
@@ -365,6 +386,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._curve_correction = 0.0
         self._electricity = Electricity()
         self._addon_gain = 0.0
+        self.compressor.forget()
         self.hot_water = HotWater()
         self._fit = None
         self._filter = HouseFilter()
@@ -566,7 +588,13 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         if not self._filter.started or gap is None or gap > 3 * 3600 or gap < 0:
             self._filter.start(model, indoor, supply, outdoor)
         else:
-            if delivered is not None and state.supply_trusted and not state.addon:
+            stopped = state.compressor is not None and state.compressor <= 0
+            if (
+                delivered is not None
+                and state.supply_trusted
+                and not state.addon
+                and not stopped
+            ):
                 self._correct_curve(gap / 3600, float(delivered))
             hot_water = 0.0 if state.hot_water is None else float(state.hot_water)
             if state.hot_water is not None:
@@ -579,6 +607,9 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 trusted=state.supply_trusted,
                 hot_water=hot_water,
                 addon=self._addon_gain * (state.addon or 0.0),
+                running=self.compressor.factor(
+                    self.compressor.share_of(state.compressor)
+                ),
             )
             self._filter.update(indoor)
         self._filtered_at = now
@@ -596,6 +627,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "electricity": self._electricity.as_dict(),
             "hot_water": self.hot_water.describe(),
             "addon": {"gain": self._addon_gain},
+            "compressor": self.compressor.describe(),
             "confidence": self.confidence,
             "authority": None if math.isinf(self.authority) else self.authority,
             "margin": self.margin,
@@ -850,7 +882,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         real_steps = self._real_steps(outdoor_temperatures, outdoor_temperature)
         ramp_start = self._ramp_start(now, outdoor_temperature)
         prices = self._prices(horizon) if priced else None
-        forecast_model = HouseModel(self.hot_water.expected(self.parameters))
+        expected = self.hot_water.expected(self.parameters)
+        forecast_model = HouseModel(
+            replace(expected, water=expected.water * self.compressor.planned)
+        )
 
         start_time = time.perf_counter()
         result = await asyncio.get_running_loop().run_in_executor(

@@ -224,6 +224,25 @@ void test("power sensors are a tidy comma separated list", () => {
   assert.deepEqual(parseField(power, ""), Result.succeed(""));
 });
 
+void test("the compressor sensor is one entity, kept as typed", () => {
+  const compressor = definition({
+    key: "compressor_sensor",
+    group: "heat_pump",
+    kind: "compressor_sensor",
+    default: "",
+    minimum: null,
+    maximum: null,
+    step: null,
+    unit: null,
+  });
+
+  assert.deepEqual(
+    parseField(compressor, " binary_sensor.compressor "),
+    Result.succeed("binary_sensor.compressor"),
+  );
+  assert.deepEqual(parseField(compressor, ""), Result.succeed(""));
+});
+
 void test("the active switch is the one switch on the output's device", () => {
   const entities = {
     "number.relay_board_temperature": { device_id: "board" },

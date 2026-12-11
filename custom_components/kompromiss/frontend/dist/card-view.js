@@ -13384,6 +13384,7 @@ var SettingKind = Literals([
   "sensors",
   "power_sensors",
   "addon_heaters",
+  "compressor_sensor",
   "price_source",
   "output",
   "switch",
@@ -13511,6 +13512,13 @@ var Fit = Struct({
       used: Boolean3,
     }),
   ),
+  compressor: optional2(
+    Struct({
+      hours: Number4,
+      weight: Number4,
+      used: Boolean3,
+    }),
+  ),
 });
 var LearningProgress = Struct({
   history_hours: Number4,
@@ -13546,6 +13554,13 @@ var Learning = Struct({
   }),
   electricity: optional2(Electricity),
   addon: optional2(Struct({ gain: Number4 })),
+  compressor: optional2(
+    Struct({
+      weight: Number4,
+      share: NullableNumber,
+      planned: Number4,
+    }),
+  ),
   confidence: Number4,
   authority: NullableNumber,
   price_share: Number4,
@@ -13635,6 +13650,18 @@ var Snapshot = Struct({
       stages: NullableNumber,
     }),
   ),
+  compressor: optional2(
+    NullOr(
+      Struct({
+        entity_id: String5,
+        name: NullableString,
+        state: NullableString,
+        unit: NullableString,
+        reading: NullableNumber,
+        share: NullableNumber,
+      }),
+    ),
+  ),
   tank: optional2(
     Struct({
       entity_id: NullableString,
@@ -13680,6 +13707,7 @@ var HistoryRow = Struct({
   power: optional2(NullableNumber),
   tank: optional2(NullableNumber),
   addon: optional2(NullableNumber),
+  compressor: optional2(NullableNumber),
   hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
@@ -14704,6 +14732,14 @@ var en_default = {
   learned_addon_none: "Nothing beyond the heat curve",
   learned_addon_power: "Power",
   learned_addon_watts: "{kw} kW per stage",
+  learned_compressor: "Compressor",
+  learned_compressor_now: "Now",
+  learned_compressor_heat: "Heat",
+  learned_compressor_weight: "{value} % of the heat stops with it",
+  learned_compressor_hours: "Learning: {have} of {need} h with it stopped",
+  learned_compressor_none: "The heat does not follow it",
+  learned_compressor_plan: "Plan",
+  learned_compressor_share: "Expects {value} % running, as over the last day",
   learned_confidence: "Confidence",
   learned_percent: "{value} %",
   learned_clear: "Forget and start over",
@@ -14744,6 +14780,11 @@ var en_default = {
     "Optional. Switches or binary sensors that are on while the heat pump's electric add-on heater runs, one per stage. Kompromiss learns how much heat the add-on adds so it does not mistake it for the house, and leaves it out of the heat pump's electricity.",
   addon_add: "Add an add-on heater switch",
   error_not_an_on_off_entity: "That entity is not a switch or binary sensor.",
+  compressor_sensor: "Compressor",
+  compressor_sensor_help:
+    "Optional. A binary sensor or switch that is on while the compressor runs, or a sensor with its speed in %, Hz or rpm. Kompromiss learns how much of the heat stops when the compressor stops, and does not use the time it stood still to learn the heat curve or the heat pump's electricity.",
+  error_not_a_compressor_sensor:
+    "That entity does not show whether the compressor runs or how fast.",
   state_on: "On",
   state_off: "Off",
   panel_power: "Heat pump power",
@@ -15103,6 +15144,16 @@ var sv_default = {
   learned_addon_none: "Inget ut\xF6ver v\xE4rmekurvan",
   learned_addon_power: "Effekt",
   learned_addon_watts: "{kw} kW per steg",
+  learned_compressor: "Kompressor",
+  learned_compressor_now: "Nu",
+  learned_compressor_heat: "V\xE4rme",
+  learned_compressor_weight:
+    "{value} % av v\xE4rmen upph\xF6r n\xE4r den st\xE5r",
+  learned_compressor_hours: "L\xE4r sig: {have} av {need} h med den stoppad",
+  learned_compressor_none: "V\xE4rmen f\xF6ljer den inte",
+  learned_compressor_plan: "Plan",
+  learned_compressor_share:
+    "R\xE4knar med {value} % drift, som det senaste dygnet",
   learned_confidence: "F\xF6rtroende",
   learned_percent: "{value} %",
   learned_clear: "Gl\xF6m och b\xF6rja om",
@@ -15145,6 +15196,11 @@ var sv_default = {
   addon_add: "L\xE4gg till en brytare f\xF6r eltillsatsen",
   error_not_an_on_off_entity:
     "Den entiteten \xE4r ingen brytare eller bin\xE4r givare.",
+  compressor_sensor: "Kompressor",
+  compressor_sensor_help:
+    "Valfri. En bin\xE4r givare eller brytare som \xE4r p\xE5 medan kompressorn g\xE5r, eller en givare med dess varvtal i %, Hz eller rpm. Kompromiss l\xE4r sig hur mycket av v\xE4rmen som upph\xF6r n\xE4r kompressorn st\xE5r, och anv\xE4nder inte tiden den stod still f\xF6r att l\xE4ra sig v\xE4rmekurvan eller v\xE4rmepumpens el.",
+  error_not_a_compressor_sensor:
+    "Den entiteten visar inte om kompressorn g\xE5r eller hur fort.",
   state_on: "P\xE5",
   state_off: "Av",
   panel_power: "V\xE4rmepumpens effekt",

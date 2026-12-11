@@ -31,6 +31,7 @@
     SettingDefinition,
     SettingValue,
     OnOffEntity,
+    CompressorSensor,
     PowerSensor,
     Snapshot,
     TemperatureSensor,
@@ -64,6 +65,8 @@
 
   let addonHeaters = $state<ReadonlyArray<OnOffEntity> | null>(null);
 
+  let compressorSensors = $state<ReadonlyArray<CompressorSensor> | null>(null);
+
   let picker = $state(false);
 
   onMount(async () => {
@@ -87,6 +90,15 @@
       })
       .catch(() => {
         addonHeaters = [];
+      });
+
+    void session
+      .compressorSensors()
+      .then((found) => {
+        compressorSensors = found;
+      })
+      .catch(() => {
+        compressorSensors = [];
       });
 
     try {
@@ -349,6 +361,7 @@
               {sensors}
               {powerSensors}
               {addonHeaters}
+              {compressorSensors}
               hass={picker ? hass : null}
               price={snapshot.price}
               onchange={(value) => update(definition.key, value)}

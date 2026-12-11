@@ -20,6 +20,7 @@ from custom_components.kompromiss.regulator.house import (
     prior,
 )
 from custom_components.kompromiss.regulator.identify import (
+    Inputs,
     SupplyCurve,
     fit_supply_curve,
     identify,
@@ -28,8 +29,9 @@ from custom_components.kompromiss.regulator.identify import (
 )
 from custom_components.kompromiss.regulator.kalman import HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
-from custom_components.kompromiss.services.addon import AddonMonitor, stages
+from custom_components.kompromiss.services.addon import stages
 from custom_components.kompromiss.services.planning import PlanningService
+from custom_components.kompromiss.services.timed import TimeWeightedMean
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
 
@@ -115,7 +117,7 @@ def test_the_fit_filters_the_addon_the_way_the_live_filter_does(boosted):
     data = series(boosted[:192], SETTINGS)
     gain = 5.0
 
-    filtered = run_filter(model, data, addon_gain=gain)
+    filtered = run_filter(model, data, known=Inputs(addon_gain=gain))
 
     live = HouseFilter()
     expected = np.full((data.length, 3), np.nan)
@@ -144,7 +146,7 @@ def test_the_disturbance_does_not_take_up_the_addon_heat(boosted):
     data = series(boosted, SETTINGS)
     running = data.addon > 0
 
-    known = run_filter(model, data, addon_gain=6.0).states[96:, 2]
+    known = run_filter(model, data, known=Inputs(addon_gain=6.0)).states[96:, 2]
     unknown = run_filter(model, data).states[96:, 2]
 
     later = running[96:]
@@ -215,7 +217,7 @@ def test_each_switch_that_is_on_is_a_stage():
 
 
 def test_the_monitor_weighs_the_stages_by_time():
-    monitor = AddonMonitor()
+    monitor = TimeWeightedMean()
     monitor.update(0.0, 0.0)
     monitor.update(600.0, 2.0)
 

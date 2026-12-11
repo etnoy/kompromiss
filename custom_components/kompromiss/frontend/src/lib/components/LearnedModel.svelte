@@ -10,16 +10,19 @@
   import type { Learning, Snapshot } from "../types.js";
 
   const ADDON_HOURS = 3;
+  const COMPRESSOR_HOURS = 3;
 
   let {
     learning,
     addon,
+    compressor,
     t,
     locale,
     hour12,
   }: {
     learning: Learning;
     addon?: Snapshot["addon"];
+    compressor?: Snapshot["compressor"];
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
@@ -60,6 +63,42 @@
     }
 
     return t("learned_addon_none");
+  });
+
+  const compressorFit = $derived(learning.fit?.compressor);
+  const compressorWeight = $derived(learning.compressor?.weight ?? 0);
+  const compressorShare = $derived(learning.compressor?.share ?? null);
+
+  const compressorNow = $derived.by(() => {
+    if (!compressor || compressor.reading === null) {
+      return t("vote_missing");
+    }
+
+    if (compressor.state === "on" || compressor.state === "off") {
+      return t(compressor.state === "on" ? "state_on" : "state_off");
+    }
+
+    const number = Number(compressor.state);
+    const shown = formatNumber(Number.isFinite(number) ? number : 0, locale);
+
+    return compressor.unit ? `${shown}\u{A0}${compressor.unit}` : shown;
+  });
+
+  const compressorHeat = $derived.by(() => {
+    if (compressorWeight > 0) {
+      return t("learned_compressor_weight", {
+        value: percent(compressorWeight),
+      });
+    }
+
+    if (compressorFit === undefined || compressorFit.hours < COMPRESSOR_HOURS) {
+      return t("learned_compressor_hours", {
+        have: formatNumber(compressorFit?.hours ?? 0, locale, 1),
+        need: formatNumber(COMPRESSOR_HOURS, locale, 0),
+      });
+    }
+
+    return t("learned_compressor_none");
   });
 
   const model = $derived(learning.model);
@@ -169,6 +208,29 @@
             {t("learned_addon_watts", {
               kw: formatNumber(addonWatts / 1000, locale, 1),
             })}
+          </dd>
+        </div>
+      {/if}
+    </dl>
+  {/if}
+  {#if compressor}
+    <p id="kmp-learned-compressor" class="kmp-learned-label">
+      {t("learned_compressor")}
+    </p>
+    <dl class="kmp-learned-times" aria-labelledby="kmp-learned-compressor">
+      <div>
+        <dt>{t("learned_compressor_now")}</dt>
+        <dd>{compressorNow}</dd>
+      </div>
+      <div>
+        <dt>{t("learned_compressor_heat")}</dt>
+        <dd>{compressorHeat}</dd>
+      </div>
+      {#if compressorWeight > 0 && compressorShare !== null}
+        <div>
+          <dt>{t("learned_compressor_plan")}</dt>
+          <dd>
+            {t("learned_compressor_share", { value: percent(compressorShare) })}
           </dd>
         </div>
       {/if}

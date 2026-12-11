@@ -113,6 +113,8 @@ $Q$ is 10 times larger when Kompromiss does not trust the supply temperature, fo
 
 With add-on heater switches, $n$ is the mean number of stages that are on during the step. Each stage raises the supply by $g$ degrees, so the filter uses $T_s + g\,n$ as the supply. The fit finds $g$ between 0 and 15 °C with a golden-section search on the likelihood, with the fitted rates held. It keeps $g$ when the history has at least 3 hours with the add-on on, the likelihood improves by at least 2, and the forecast at 6 hours is no worse. The forecast search then runs again with $g$ held. Otherwise $g = 0$. The plan uses $n = 0$.
 
+With a compressor sensor, $c$ is the share of the step that the compressor ran, between 0 and 1. An on/off sensor gives the share of time it was on. A speed in Hz or rpm is divided by the highest quarter-hour mean in the month, and a percentage is divided by 100. The heat the supply gives the emitter, $k_w\,(T_\text{supply} - T_\text{emitter})$, is multiplied by $1 - w(1 - c)$. With $w = 1$, a stopped compressor gives no heat. With $w = 0$, the compressor is ignored. The fit finds $w$ between 0 and 1 with a golden-section search on the likelihood, with the fitted rates and $g$ held. It needs the history to hold at least 3 hours of the compressor stopped, counted as the sum of $1 - c$ outside hot water, and the likelihood to improve by at least 2. The forecast search then runs again with $w$ held, and Kompromiss keeps $w$ when the forecast at 6 hours is no worse. Otherwise $w = 0$. The plan uses the mean of $c$ over the last day.
+
 ## How Kompromiss fits the model
 
 Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. The objective has 2 parts:

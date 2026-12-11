@@ -7,6 +7,8 @@ from typing import Any, Final
 
 import numpy as np
 
+from .identify import stopped
+
 COLD_SIDE: Final = 0.0
 REFERENCE_SUPPLY: Final = 35.0
 REFERENCE_OUTDOOR: Final = 0.0
@@ -110,7 +112,7 @@ def _points(
 ) -> list[_Point]:
     points = []
     for row in rows:
-        if row.get("hot_water") or row.get("addon"):
+        if row.get("hot_water") or row.get("addon") or stopped(row):
             continue
         power, emitter, outdoor = (row.get(name) for name in _READ)
         supply = _supply(row, curve)

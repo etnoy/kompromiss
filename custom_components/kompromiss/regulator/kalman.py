@@ -103,13 +103,19 @@ class HouseFilter:
         trusted: bool = True,
         hot_water: float = 0.0,
         addon: float = 0.0,
+        running: float = 1.0,
     ) -> None:
         if self.mean is None or self.covariance is None or hours <= 0:
             return
         share = min(max(hot_water, 0.0), 1.0)
         self._advance(model, hours * share, None, outdoor, trusted)
         self._advance(
-            model, hours * (1 - share), supply, outdoor, trusted, max(addon, 0.0)
+            model,
+            hours * (1 - share),
+            supply,
+            outdoor,
+            trusted,
+            (max(addon, 0.0), min(max(running, 0.0), 1.0)),
         )
 
     def _advance(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -119,7 +125,7 @@ class HouseFilter:
         supply: float | None,
         outdoor: float,
         trusted: bool,
-        boost: float = 0.0,
+        heat: tuple[float, float] = (0.0, 1.0),
     ) -> None:
         if self.mean is None or self.covariance is None or hours <= 0:
             return
@@ -127,7 +133,9 @@ class HouseFilter:
             model = HouseModel(replace(model.parameters, water=0.0))
             supply = 0.0
         transition, inputs = augmented(model, hours)
-        effective = max(supply, float(self.mean[EMITTER])) + boost
+        boost, running = heat
+        emitter = float(self.mean[EMITTER])
+        effective = emitter + running * max(supply - emitter, 0.0) + boost
         self.mean = transition @ self.mean + inputs @ np.array([effective, outdoor])
         self.covariance = (
             transition @ self.covariance @ transition.T
