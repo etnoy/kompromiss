@@ -7,19 +7,60 @@
     learningSteps,
   } from "../learning.js";
   import type { LearningStepName } from "../learning.js";
-  import type { Learning } from "../types.js";
+  import type { Learning, Snapshot } from "../types.js";
+
+  const ADDON_HOURS = 3;
 
   let {
     learning,
+    addon,
     t,
     locale,
     hour12,
   }: {
     learning: Learning;
+    addon?: Snapshot["addon"];
     t: Translate;
     locale: string;
     hour12: boolean | undefined;
   } = $props();
+
+  const addonFit = $derived(learning.fit?.addon);
+  const addonWatts = $derived(learning.electricity?.addon_watts ?? null);
+
+  const addonNow = $derived.by(() => {
+    if (!addon || addon.stages === null) {
+      return t("vote_missing");
+    }
+
+    if (addon.stages === 0) {
+      return t("state_off");
+    }
+
+    return addon.entity_ids.length > 1
+      ? t("learned_addon_stages", {
+          on: formatNumber(addon.stages, locale, 0),
+          of: formatNumber(addon.entity_ids.length, locale, 0),
+        })
+      : t("state_on");
+  });
+
+  const addonHeat = $derived.by(() => {
+    const gain = learning.addon?.gain ?? 0;
+
+    if (gain > 0) {
+      return t("learned_addon_gain", { gain: formatNumber(gain, locale, 1) });
+    }
+
+    if (addonFit === undefined || addonFit.hours < ADDON_HOURS) {
+      return t("learned_addon_hours", {
+        have: formatNumber(addonFit?.hours ?? 0, locale, 1),
+        need: formatNumber(ADDON_HOURS, locale, 0),
+      });
+    }
+
+    return t("learned_addon_none");
+  });
 
   const model = $derived(learning.model);
   const progress = $derived(learning.progress);
@@ -108,6 +149,31 @@
       <dd>{t("learned_hours", { hours: hours(model.slow_hours) })}</dd>
     </div>
   </dl>
+  {#if addon && addon.entity_ids.length > 0}
+    <p id="kmp-learned-addon" class="kmp-learned-label">
+      {t("learned_addon")}
+    </p>
+    <dl class="kmp-learned-times" aria-labelledby="kmp-learned-addon">
+      <div>
+        <dt>{t("learned_addon_now")}</dt>
+        <dd>{addonNow}</dd>
+      </div>
+      <div>
+        <dt>{t("learned_addon_heat")}</dt>
+        <dd>{addonHeat}</dd>
+      </div>
+      {#if addonWatts !== null}
+        <div>
+          <dt>{t("learned_addon_power")}</dt>
+          <dd>
+            {t("learned_addon_watts", {
+              kw: formatNumber(addonWatts / 1000, locale, 1),
+            })}
+          </dd>
+        </div>
+      {/if}
+    </dl>
+  {/if}
   <div class="kmp-learned-confidence" role="status">
     <p class="kmp-learned-score">
       <span class="kmp-learned-label">{t("learned_confidence")}</span>

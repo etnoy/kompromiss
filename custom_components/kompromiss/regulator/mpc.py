@@ -43,7 +43,7 @@ from .house import (
     HouseParameters,
     prior,
 )
-from .identify import SupplyCurve, better_than_prior
+from .identify import ADDON_HIGHEST_GAIN, SupplyCurve, better_than_prior
 from .kalman import HouseFilter
 from .planner import Planners, PlannerSettings
 from .weights import (
@@ -123,6 +123,8 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._water_sensor: str | None = None
         self._electricity = Electricity()
         self._power_sensors: tuple[str, ...] | None = None
+        self._addon_heaters: tuple[str, ...] | None = None
+        self._addon_gain = 0.0
         self.hot_water = HotWater()
         self._confidence = 0.0
         self._probe = False
@@ -178,6 +180,23 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._electricity = Electricity()
         self._power_sensors = tuple(entity_ids)
 
+    @property
+    def addon_gain(self) -> float:
+        return self._addon_gain
+
+    def use_addon_heaters(self, entity_ids: tuple[str, ...]) -> None:
+        if self._addon_heaters is not None and entity_ids != self._addon_heaters:
+            self._addon_gain = 0.0
+        if not entity_ids:
+            self._addon_gain = 0.0
+        self._addon_heaters = tuple(entity_ids)
+
+    def _fitted_addon_gain(self, result: dict[str, Any]) -> float:
+        addon = result.get("addon") or {}
+        if not self._addon_heaters or not addon.get("used"):
+            return 0.0
+        return min(max(float(addon.get("gain") or 0.0), 0.0), ADDON_HIGHEST_GAIN)
+
     async def async_apply_electricity(self, electricity: Electricity) -> None:
         async with self._planning:
             self._electricity = electricity
@@ -200,9 +219,15 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         accepted = False
         if result.get("chosen") == "prior" or not better_than_prior(result):
             self._fitted = None
+            self._addon_gain = (
+                self._fitted_addon_gain(result)
+                if result.get("chosen") == "prior"
+                else 0.0
+            )
         elif result.get("confidence") != "low":
             accepted = True
             self._fitted = HouseParameters.from_dict(result["parameters"])
+            self._addon_gain = self._fitted_addon_gain(result)
         changed = self.parameters != before
         if changed:
             self._filter.loosen()
@@ -284,6 +309,10 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "power_sensors": (
                 None if self._power_sensors is None else list(self._power_sensors)
             ),
+            "addon_heaters": (
+                None if self._addon_heaters is None else list(self._addon_heaters)
+            ),
+            "addon_gain": self._addon_gain,
             "hot_water": self.hot_water.saved(),
             "filter": self._filter.saved(),
             "filtered_at": self._filtered_at,
@@ -314,6 +343,13 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             self._power_sensors = (
                 None if power_sensors is None else tuple(map(str, power_sensors))
             )
+            addon_heaters = saved.get("addon_heaters")
+            self._addon_heaters = (
+                None if addon_heaters is None else tuple(map(str, addon_heaters))
+            )
+            self._addon_gain = min(
+                max(float(saved.get("addon_gain") or 0.0), 0.0), ADDON_HIGHEST_GAIN
+            )
             self.hot_water.restore(saved.get("hot_water"))
             if saved.get("filter"):
                 self._filter.restore(saved["filter"])
@@ -329,6 +365,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         self._fitted_curve = None
         self._curve_correction = 0.0
         self._electricity = Electricity()
+        self._addon_gain = 0.0
         self.hot_water = HotWater()
         self._fit = None
         self._filter = HouseFilter()
@@ -530,7 +567,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
         if not self._filter.started or gap is None or gap > 3 * 3600 or gap < 0:
             self._filter.start(model, indoor, supply, outdoor)
         else:
-            if delivered is not None and state.supply_trusted:
+            if delivered is not None and state.supply_trusted and not state.addon:
                 self._correct_curve(gap / 3600, float(delivered))
             hot_water = 0.0 if state.hot_water is None else float(state.hot_water)
             if state.hot_water is not None:
@@ -542,6 +579,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
                 self._held_outdoor if self._held_outdoor is not None else outdoor,
                 trusted=state.supply_trusted,
                 hot_water=hot_water,
+                addon=self._addon_gain * (state.addon or 0.0),
             )
             self._filter.update(indoor)
         self._filtered_at = now
@@ -558,6 +596,7 @@ class MPCRegulator(Regulator):  # pylint: disable=too-many-instance-attributes,t
             "curve_correction": self._curve_correction,
             "electricity": self._electricity.as_dict(),
             "hot_water": self.hot_water.describe(),
+            "addon": {"gain": self._addon_gain},
             "confidence": self.confidence,
             "authority": None if math.isinf(self.authority) else self.authority,
             "margin": self.margin,

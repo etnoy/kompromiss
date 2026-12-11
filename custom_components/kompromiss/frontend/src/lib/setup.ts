@@ -58,7 +58,7 @@ export function candidates(
   ];
 }
 
-export function reading(sensor: TemperatureSensor) {
+export function reading(sensor: Pick<TemperatureSensor, "state">) {
   const value = Number(sensor.state);
 
   return sensor.state.trim() !== "" && Number.isFinite(value) ? value : null;

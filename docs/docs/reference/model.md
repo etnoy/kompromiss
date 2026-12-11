@@ -111,6 +111,8 @@ $$
 
 $Q$ is 10 times larger when Kompromiss does not trust the supply temperature, for example while the hot water tank gets warmer. While the heat pump makes hot water, the emitter gets no water: $k_w = 0$ for that part of the step. In the plan, Kompromiss learns the share of time that goes to hot water and makes $k_w$ smaller to match.
 
+With add-on heater switches, $n$ is the mean number of stages that are on during the step. Each stage raises the supply by $g$ degrees, so the filter uses $T_s + g\,n$ as the supply. The fit finds $g$ between 0 and 15 °C with a golden-section search on the likelihood, with the fitted rates held. It keeps $g$ when the history has at least 3 hours with the add-on on, the likelihood improves by at least 2, and the forecast at 6 hours is no worse. The forecast search then runs again with $g$ held. Otherwise $g = 0$. The plan uses $n = 0$.
+
 ## How Kompromiss fits the model
 
 Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. The objective has 2 parts:

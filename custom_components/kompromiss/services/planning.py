@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 from ..const import (
+    ADDON_HEATERS,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
@@ -39,6 +40,7 @@ from ..models import (
 from ..price_data import ended
 from ..regulator.efficiency import Electricity
 from ..regulator.mpc import MPCRegulator
+from .addon import AddonMonitor, stages
 from .forecast import WeatherForecast
 from .indoor import ColdRooms, combine, outlier
 from .reported import ReportedCheck
@@ -136,6 +138,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         self._setpoint_entity_id: str | None = None
         self._power_entity_ids: tuple[str, ...] = ()
         self._tank_entity_id: str | None = None
+        self._addon_entity_ids: tuple[str, ...] = ()
+        self._addon = AddonMonitor()
         self._supply = SupplyMonitor()
         self._tank = TankMonitor()
         self._supply_notified: tuple[SupplyStatus, float | None] | None = None
@@ -282,6 +286,37 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         return float(sum(readings))
 
     @property
+    def addon_entity_ids(self) -> tuple[str, ...]:
+        return self._addon_entity_ids
+
+    @property
+    def addon_stages(self) -> float | None:
+        if not self._addon_entity_ids:
+            return None
+        return stages(
+            reading.state if reading else None
+            for reading in map(self._entities.reading, self._addon_entity_ids)
+        )
+
+    def addon_heaters(self) -> list[dict[str, Any]]:
+        heaters = []
+        for entity_id in self._addon_entity_ids:
+            reading = self._entities.reading(entity_id)
+            heaters.append(
+                {
+                    "entity_id": entity_id,
+                    "name": reading.name if reading else None,
+                    "state": reading.state if reading else None,
+                }
+            )
+        return heaters
+
+    def update_addon(self) -> float | None:
+        value = self.addon_stages
+        self._addon.update(self._clock(), value)
+        return value
+
+    @property
     def tank_entity_id(self) -> str | None:
         return self._tank_entity_id
 
@@ -319,6 +354,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             setpoint=self._setpoint_entity_id,
             power=self._power_entity_ids,
             tank=self._tank_entity_id,
+            addon=self._addon_entity_ids,
         )
 
     def indoor_sensors(self) -> list[dict[str, Any]]:
@@ -485,6 +521,11 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         if tank != self._tank_entity_id:
             self._tank.reset()
         self._tank_entity_id = tank
+        addon = power_sensor_ids(options.get(ADDON_HEATERS, self._addon_entity_ids))
+        self._regulator.use_addon_heaters(addon)
+        if addon != self._addon_entity_ids:
+            self._addon.reset()
+        self._addon_entity_ids = addon
 
         reported = (
             options.get(REPORTED_TEMPERATURE_SENSOR, self.reported.entity_id) or None
@@ -510,6 +551,7 @@ class PlanningService:  # pylint: disable=too-many-public-methods
             self._regulator.restore_learned(stored)
             self._regulator.use_water_sensor(self.water_entity_id)
             self._regulator.use_power_sensors(self._power_entity_ids)
+            self._regulator.use_addon_heaters(self._addon_entity_ids)
             curve = self._regulator.base_curve
             self._supply.curve = (curve.slope, curve.intercept)
             self._told = kept_told(stored.get("told"), self._clock())
@@ -682,6 +724,8 @@ class PlanningService:  # pylint: disable=too-many-public-methods
         )
         self._state.supply_trusted = interval.plausible and not tank_share
         self._state.hot_water = hot_water
+        self.update_addon()
+        self._state.addon = self._addon.take_mean(now)
         self._regulator.set_state(self._state)
         self._regulator.set_told(self._told)
         try:

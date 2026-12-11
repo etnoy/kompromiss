@@ -25,4 +25,6 @@ If you have several indoor temperature sensors in different rooms, that can be u
 
 A power sensor, like the Shelly 3EM, can measure the power drawn by the heater
 
+Switches or binary sensors that show when the electric add-on heater runs, one per stage, let Kompromiss learn the heat and the power of the add-on
+
 The more information about the heat pump the better. Internal heat curve, forward water temperature, return water temperature all validate the thermal model and make it more accurate.

@@ -14,6 +14,7 @@ import {
   EntrySummary,
   History,
   PowerSensor,
+  OnOffEntity,
   RecordedStates,
   SaveResult,
   SaveSensorsResult,
@@ -249,6 +250,20 @@ export class PanelSession {
               connection,
               { type: "kompromiss/power_sensors" },
               Schema.Array(PowerSensor),
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  addonHeaters() {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/addon_heaters" },
+              Schema.Array(OnOffEntity),
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

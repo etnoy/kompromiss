@@ -400,7 +400,13 @@
     />
   {/if}
 
-  <LearnedModel learning={snapshot.learning} {t} {locale} {hour12} />
+  <LearnedModel
+    learning={snapshot.learning}
+    addon={snapshot.addon}
+    {t}
+    {locale}
+    {hour12}
+  />
 
   <ForecastTable
     plan={snapshot.plan}

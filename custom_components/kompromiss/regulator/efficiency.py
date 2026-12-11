@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any, Final
 
 import numpy as np
@@ -24,6 +24,7 @@ SHAPE_GAIN: Final = 0.05
 TRIM_SHARE: Final = 0.1
 TRIM_PASSES: Final = 2
 SOURCES: Final = ("assumed", "scaled", "measured")
+MINIMUM_ADDON_ROWS: Final = 8
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,8 @@ class Electricity:
     source: str = "assumed"
     count: int = 0
     residual: float | None = None
+    addon_watts: float | None = None
+    addon_count: int = 0
 
     def per_heat(self, supply, outdoor=REFERENCE_OUTDOOR):
         supply = np.clip(supply, LOWEST_SUPPLY, HIGHEST_SUPPLY)
@@ -62,6 +65,7 @@ class Electricity:
         watts = values.get("watts")
         base = values.get("base")
         residual = values.get("residual")
+        addon_watts = values.get("addon_watts")
         return cls(
             supply=float(values["supply"]),
             outdoor=float(values["outdoor"]),
@@ -71,6 +75,8 @@ class Electricity:
             source=source,
             count=int(values.get("count", 0)),
             residual=None if residual is None else float(residual),
+            addon_watts=None if addon_watts is None else float(addon_watts),
+            addon_count=int(values.get("addon_count", 0)),
         )
 
 
@@ -104,7 +110,7 @@ def _points(
 ) -> list[_Point]:
     points = []
     for row in rows:
-        if row.get("hot_water"):
+        if row.get("hot_water") or row.get("addon"):
             continue
         power, emitter, outdoor = (row.get(name) for name in _READ)
         supply = _supply(row, curve)
@@ -151,6 +157,45 @@ def _plausible(shape: Electricity) -> bool:
 
 
 def fit_electricity(
+    rows: Sequence[dict[str, Any]],
+    water: float,
+    curve: Callable[[float], float],
+) -> Electricity:
+    electricity = _fit_heat_pump(rows, water, curve)
+    return _with_addon(electricity, rows, water, curve)
+
+
+def _with_addon(
+    electricity: Electricity,
+    rows: Sequence[dict[str, Any]],
+    water: float,
+    curve: Callable[[float], float],
+) -> Electricity:
+    extra = []
+    for row in rows:
+        running = row.get("addon")
+        if not running or row.get("hot_water"):
+            continue
+        power, emitter, outdoor, told = (row.get(name) for name in (*_READ, "told"))
+        values = (power, emitter, outdoor, told)
+        if any(value is None or not math.isfinite(value) for value in values):
+            continue
+        supply = float(curve(float(told)))
+        heat = water * max(supply - emitter, 0.0)
+        pump = electricity.power(heat, supply, outdoor)
+        if pump is None:
+            return replace(electricity, addon_count=0)
+        extra.append((float(power) - float(pump)) / float(running))
+    if len(extra) < MINIMUM_ADDON_ROWS:
+        return replace(electricity, addon_count=len(extra))
+    return replace(
+        electricity,
+        addon_watts=max(float(np.median(extra)), 0.0),
+        addon_count=len(extra),
+    )
+
+
+def _fit_heat_pump(
     rows: Sequence[dict[str, Any]],
     water: float,
     curve: Callable[[float], float],

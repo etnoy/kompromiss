@@ -49,6 +49,7 @@ The basic scenario only requires an indoor sensor, but if Home Assistant knows t
 * A heating setpoint sensor tells a heat pump at its limit from one that ignores the simulated temperature
 * A sensor in the hot water tank shows when the heat pump makes hot water instead of heating the house, also without water sensors
 * Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money
+* Switches or binary sensors that show when the electric add-on heater runs, one per stage, teach it how much heat the add-on adds and how much power it draws. The house model then does not mistake that heat for the house, and the heat pump's electricity is learned without it
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
 ![The price histogram: heating cost 6 % less than at the average electricity price over the past 7 days](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/savings.png)

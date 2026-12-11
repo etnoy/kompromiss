@@ -23,6 +23,9 @@ class HeatPump:
     response: float = 6.0
     hot_water_every: float | None = None
     hot_water_for: float = 0.5
+    addon_every: float | None = None
+    addon_for: float = 2.0
+    addon_boost: float = 0.0
 
     def setpoint(self, told: float) -> float:
         return min(self.intercept + self.slope * told, self.maximum_supply)
@@ -61,13 +64,18 @@ class SimulatedHouse:  # pylint: disable=too-many-instance-attributes
         every = self.pump.hot_water_every
         return every is not None and (self.hours % every) < self.pump.hot_water_for
 
+    def addon(self) -> float:
+        every = self.pump.addon_every
+        running = every is not None and (self.hours % every) < self.pump.addon_for
+        return 1.0 if running and not self.hot_water() else 0.0
+
     def settle(self, told: float, hours: float = 48.0) -> None:
         for _ in range(int(hours * 60)):
             self.step(told)
 
     def step(self, told: float) -> None:
         pump = self.pump
-        target = pump.setpoint(told)
+        target = pump.setpoint(told) + pump.addon_boost * self.addon()
         if self.hot_water():
             target = self.emitter
         self.supply += (target - self.supply) * (1 - math.exp(-pump.response * MINUTE))
@@ -109,6 +117,7 @@ def run(
             "told": 0.0,
             "supply": 0.0,
             "setpoint": 0.0,
+            "addon": 0.0,
         }
         for _ in range(15):
             told = told_at(house)
@@ -118,7 +127,10 @@ def run(
             sums["told"] += told
             sums["supply"] += house.measured_supply()
             sums["setpoint"] += house.pump.setpoint(told)
+            sums["addon"] += house.addon()
         row = {name: value / 15 for name, value in sums.items()}
+        if house.pump.addon_every is None:
+            del row["addon"]
         if not supply_sensor:
             row["supply"] = None
         if not setpoint_sensor:

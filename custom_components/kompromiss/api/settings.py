@@ -32,12 +32,21 @@ class Setting:
                 _sensor_list,
                 vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+(,sensor\.[a-z0-9_]+)*$")),
             )
+        if self.kind == "addon_heaters":
+            return vol.All(
+                str,
+                _sensor_list,
+                vol.Any("", vol.Match(rf"^{_ON_OFF}(,{_ON_OFF})*$")),
+            )
         if self.kind in _CHOICES:
             return vol.All(str, vol.Strip, vol.Any("", vol.Match(_CHOICES[self.kind])))
         coerce = int if self.kind == "integer" else float
         return vol.All(
             vol.Coerce(coerce), vol.Range(min=self.minimum, max=self.maximum)
         )
+
+
+_ON_OFF = r"(binary_sensor|switch|input_boolean)\.[a-z0-9_]+"
 
 
 def _sensor_list(value: str) -> str:
@@ -153,6 +162,12 @@ SETTINGS: tuple[Setting, ...] = (
         "heat_pump",
         "power_sensors",
         const.DEFAULT_POWER_SENSORS,
+    ),
+    Setting(
+        const.ADDON_HEATERS,
+        "heat_pump",
+        "addon_heaters",
+        const.DEFAULT_ADDON_HEATERS,
     ),
     Setting(
         const.HEATING_SETPOINT_SENSOR,

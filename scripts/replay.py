@@ -31,7 +31,7 @@ from custom_components.kompromiss.regulator.identify import (
     identify,
 )
 
-_COLUMNS = ("indoor", "outdoor", "told", "supply", "setpoint")
+_COLUMNS = ("indoor", "outdoor", "told", "supply", "setpoint", "addon")
 
 
 def rows_from(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
