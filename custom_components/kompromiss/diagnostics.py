@@ -279,19 +279,19 @@ async def _recorded(
     now: float,
 ) -> dict[str, Any]:
     start = now - RECORDED_HOURS * 3600
-    entity_ids = sorted(
+    recorded_ids = sorted(
         {
             entity_id
-            for role, entity_ids in _used(entry, controller).items()
+            for role, used_ids in _used(entry, controller).items()
             if role != "weather"
-            for entity_id in entity_ids
+            for entity_id in used_ids
         }
     )
     return {
         "start": _iso(start),
         "hours": RECORDED_HOURS,
         "entities": await RecordedStatesRepository(hass).async_state_columns(
-            entity_ids, start, now
+            recorded_ids, start, now
         ),
     }
 
