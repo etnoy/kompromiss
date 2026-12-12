@@ -7,7 +7,11 @@ const sidebars: SidebarsConfig = {
       type: "category",
       label: "Installation",
       collapsed: false,
-      items: ["install/requirements", "install/installation"],
+      items: [
+        "install/requirements",
+        "install/installation",
+        "install/room-sensor-input",
+      ],
     },
     {
       type: "category",

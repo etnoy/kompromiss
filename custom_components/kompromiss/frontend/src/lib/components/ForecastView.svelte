@@ -217,11 +217,19 @@
 
   const output = $derived(snapshot.output);
 
+  const fallbackNote = $derived(
+    output.input === "room"
+      ? t("output_note_fallback_room", {
+          value: formatTemperature(output.device_value, locale),
+        })
+      : t("output_note_fallback", {
+          value: formatTemperature(output.value, locale),
+        }),
+  );
+
   const outputNote = $derived(
     output.entity_id && !paused && !output.error && output.source === "fallback"
-      ? t("output_note_fallback", {
-          value: formatTemperature(output.value, locale),
-        })
+      ? fallbackNote
       : null,
   );
 

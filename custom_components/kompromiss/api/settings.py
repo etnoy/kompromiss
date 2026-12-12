@@ -6,6 +6,7 @@ from typing import Any
 import voluptuous as vol
 
 from .. import const
+from ..services.sensor_input import SensorInput
 from ..services.sensors import power_sensor_ids
 from ..services.supply import coldest_for_supply
 
@@ -22,10 +23,8 @@ class Setting:
     unit: str | None = None
 
     def validator(self) -> Any:
-        if self.kind == "boolean":
-            return bool
-        if self.kind == "text":
-            return vol.All(str, vol.Strip, vol.Length(max=16))
+        if self.kind in _FIXED:
+            return _FIXED[self.kind]
         if self.kind == "power_sensors":
             return vol.All(
                 str,
@@ -47,6 +46,12 @@ class Setting:
 
 
 _ON_OFF = r"(binary_sensor|switch|input_boolean)\.[a-z0-9_]+"
+
+_FIXED: dict[str, Any] = {
+    "boolean": bool,
+    "text": vol.All(str, vol.Strip, vol.Length(max=16)),
+    "sensor_input": vol.In([sensor.value for sensor in SensorInput]),
+}
 
 
 def _sensor_list(value: str) -> str:
@@ -115,6 +120,31 @@ SETTINGS: tuple[Setting, ...] = (
         "price",
         "price_source",
         const.DEFAULT_ELECTRICITY_PRICE_SOURCE,
+    ),
+    Setting(
+        const.OUTPUT_INPUT,
+        "output",
+        "sensor_input",
+        const.DEFAULT_OUTPUT_INPUT,
+    ),
+    Setting(
+        const.ROOM_ZERO_POINT,
+        "output",
+        "number",
+        const.DEFAULT_ROOM_ZERO_POINT,
+        10.0,
+        30.0,
+        0.5,
+        "°C",
+    ),
+    Setting(
+        const.ROOM_INPUT_RATIO,
+        "output",
+        "number",
+        const.DEFAULT_ROOM_INPUT_RATIO,
+        0.5,
+        20.0,
+        0.1,
     ),
     Setting(
         const.OUTPUT_ENTITY,

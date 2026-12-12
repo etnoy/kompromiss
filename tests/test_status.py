@@ -79,6 +79,18 @@ async def test_a_warm_house_holds_back_heating(hass, device):
     assert "It is really -2.0 °C." in text
 
 
+async def test_the_room_input_is_named_in_the_summary(hass, device):
+    await setup(
+        hass,
+        indoor="23.5",
+        **{const.OUTPUT_ENTITY: DEVICE, const.OUTPUT_INPUT: "room"},
+    )
+
+    status = hass.states.get(STATUS)
+    assert status.attributes["reason"] == "active_room_less"
+    assert "room sensor input gets" in hass.states.get(SUMMARY).state
+
+
 async def test_pausing_hands_the_heat_pump_back(hass, device):
     _, controller = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
     assert hass.states.get(SWITCH).state == "on"

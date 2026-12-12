@@ -78,6 +78,8 @@ var en_default = {
     "Kompromiss is experimental and controls your heat pump at your own risk. Keep an eye on the indoor temperature, especially in cold weather.",
   output_note_fallback:
     "No new plan, so the device has the real outdoor temperature, {value}.",
+  output_note_fallback_room:
+    "No new plan, so the device sends the room temperature set on the heat pump, {value}. The heat pump follows its own heat curve.",
   supply_note_catching_up: "{water} is {measured}, on its way to {expected}.",
   supply_note_warmer:
     "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
@@ -157,15 +159,41 @@ var en_default = {
   group_output: "Heat pump input",
   group_output_help:
     "The device standing in for the heat pump's outdoor sensor, such as an Ohmigo Ohm on WiFi.",
+  group_output_room_help:
+    "The device stands in for the heat pump's room sensor, such as an Ohmigo Ohm on WiFi. The real outdoor sensor stays connected to the heat pump.",
   output_entity: "Device",
   output_entity_help:
     "Set after every plan. Without a plan, or when Home Assistant stops, it gets the real outdoor temperature. Leave empty to send nothing.",
+  output_input: "Input",
+  output_input_outdoor: "Outdoor sensor input",
+  output_input_outdoor_help:
+    "The device replaces the outdoor sensor. The heat pump gets a simulated outdoor temperature.",
+  output_input_room: "Room sensor input",
+  output_input_room_help:
+    "The device replaces the room sensor, and the real outdoor sensor stays connected. The heat pump gets a room temperature near the one set on it.",
+  input_terminal_outdoor: "Outdoor",
+  input_terminal_room: "Room",
+  room_zero_point: "Room temperature set on the heat pump",
+  room_zero_point_help:
+    "The room temperature you set on the heat pump, menu 1.10 on an IVT Rego 637. Kompromiss sends this when it wants no change.",
+  room_input_ratio: "Outdoor degrees per room degree",
+  room_input_ratio_help:
+    "How many degrees colder outside one degree colder in the room counts as for the heat pump. The documentation shows how to measure it. A value that is too high only makes Kompromiss steer less.",
+  room_input_example:
+    "With this value, a plan that heats as for {outdoor} colder outside sends {room} less than the room temperature set on the heat pump.",
+  room_input_now: "Now sending {room}, which heats as for {outdoor} outside.",
+  output_entity_room: "Device",
+  output_entity_room_help:
+    "Set after every plan. Without a plan, or when Home Assistant stops, it gets the room temperature set on the heat pump. Leave empty to send nothing.",
   output_switch: "Active switch",
   output_switch_help:
     "Optional. A switch that must be on for the device to pass the temperature on, such as the Ohmigo's relay (on is Active, off is Bypass). Kompromiss turns it on with every temperature it sends, so the device's safety timer falls back to Bypass only if Home Assistant stops. Pausing Kompromiss turns it off, and the heat pump reads its own sensor. Filled in from the device when it has one switch.",
   reported_temperature_sensor: "Heat pump's outdoor reading",
   reported_temperature_sensor_help:
     "Optional. Kompromiss warns if it differs from the simulated temperature by more than 1 \xB0C for 10 minutes.",
+  reported_temperature_sensor_room: "Heat pump's room reading",
+  reported_temperature_sensor_room_help:
+    "Optional. The room temperature the heat pump reads, such as GT5 on an IVT. Kompromiss warns if it differs from what was sent by more than 1 \xB0C for 10 minutes.",
   outdoor_temperature_sensor: "Outdoor sensors",
   outdoor_temperature_sensor_help:
     "In the shade, away from sunny walls. The plan follows their middle reading, so with three or more one sensor in the sun cannot pull it up.",
@@ -394,6 +422,10 @@ var en_default = {
     "The heat pump reads the wrong outdoor temperature",
   problem_reported_differs_text:
     "The heat pump reads {value} outside but should read {expected}, so it does not get the plan. Check the wiring between the device and the heat pump's outdoor sensor input.",
+  problem_reported_room_differs_title:
+    "The heat pump reads the wrong room temperature",
+  problem_reported_room_differs_text:
+    "The heat pump reads {value} on its room sensor input but should read {expected}, so it does not get the plan. Check the wiring between the device and the heat pump's room sensor input, and that the room sensor is turned on in the heat pump.",
   problem_not_following_title: "The heat pump is not getting the plan",
   problem_not_following_text:
     "The heat pump heats for the real outdoor temperature and runs on its own heat curve. Check that the device is connected to the heat pump's outdoor sensor input in place of the real sensor.",
@@ -492,6 +524,8 @@ var sv_default = {
     "Kompromiss \xE4r experimentell och styr din v\xE4rmepump p\xE5 egen risk. H\xE5ll koll p\xE5 innetemperaturen, s\xE4rskilt n\xE4r det \xE4r kallt.",
   output_note_fallback:
     "Ingen ny plan, s\xE5 enheten har den verkliga utetemperaturen, {value}.",
+  output_note_fallback_room:
+    "Ingen ny plan, s\xE5 enheten skickar rumstemperaturen som \xE4r inst\xE4lld p\xE5 v\xE4rmepumpen, {value}. V\xE4rmepumpen f\xF6ljer sin egen v\xE4rmekurva.",
   supply_note_catching_up:
     "{water} \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
   supply_note_warmer:
@@ -572,15 +606,42 @@ var sv_default = {
   group_output: "V\xE4rmepumpens givaring\xE5ng",
   group_output_help:
     "Enheten som ers\xE4tter v\xE4rmepumpens utegivare, till exempel en Ohmigo Ohm on WiFi.",
+  group_output_room_help:
+    "Enheten ers\xE4tter v\xE4rmepumpens rumsgivare, till exempel en Ohmigo Ohm on WiFi. Den riktiga utegivaren sitter kvar p\xE5 v\xE4rmepumpen.",
   output_entity: "Enhet",
   output_entity_help:
     "St\xE4lls in efter varje plan. Utan plan, eller n\xE4r Home Assistant st\xE4ngs av, f\xE5r den den verkliga utetemperaturen. L\xE4mna tomt f\xF6r att inte skicka n\xE5got.",
+  output_input: "Ing\xE5ng",
+  output_input_outdoor: "Ing\xE5ng f\xF6r utegivaren",
+  output_input_outdoor_help:
+    "Enheten ers\xE4tter utegivaren. V\xE4rmepumpen f\xE5r en simulerad utetemperatur.",
+  output_input_room: "Ing\xE5ng f\xF6r rumsgivaren",
+  output_input_room_help:
+    "Enheten ers\xE4tter rumsgivaren, och den riktiga utegivaren sitter kvar. V\xE4rmepumpen f\xE5r en rumstemperatur n\xE4ra den som \xE4r inst\xE4lld p\xE5 den.",
+  input_terminal_outdoor: "Ute",
+  input_terminal_room: "Rum",
+  room_zero_point: "Rumstemperatur inst\xE4lld p\xE5 v\xE4rmepumpen",
+  room_zero_point_help:
+    "Rumstemperaturen du st\xE4llt in p\xE5 v\xE4rmepumpen, meny 1.10 p\xE5 en IVT Rego 637. Kompromiss skickar den n\xE4r den inte vill \xE4ndra n\xE5got.",
+  room_input_ratio: "Utegrader per rumsgrad",
+  room_input_ratio_help:
+    "Hur m\xE5nga grader kallare ute en grad kallare inne r\xE4knas som f\xF6r v\xE4rmepumpen. Dokumentationen visar hur du m\xE4ter det. Ett f\xF6r h\xF6gt v\xE4rde g\xF6r bara att Kompromiss styr mindre.",
+  room_input_example:
+    "Med det h\xE4r v\xE4rdet skickar en plan som v\xE4rmer som vid {outdoor} kallare ute {room} mindre \xE4n rumstemperaturen som \xE4r inst\xE4lld p\xE5 v\xE4rmepumpen.",
+  room_input_now:
+    "Skickar nu {room}, och v\xE4rmepumpen v\xE4rmer som vid {outdoor} ute.",
+  output_entity_room: "Enhet",
+  output_entity_room_help:
+    "St\xE4lls in efter varje plan. Utan plan, eller n\xE4r Home Assistant st\xE4ngs av, f\xE5r den rumstemperaturen som \xE4r inst\xE4lld p\xE5 v\xE4rmepumpen. L\xE4mna tomt f\xF6r att inte skicka n\xE5got.",
   output_switch: "Aktiv-brytare",
   output_switch_help:
     "Valfri. En brytare som m\xE5ste vara p\xE5 f\xF6r att enheten ska skicka temperaturen vidare, till exempel Ohmigons rel\xE4 (p\xE5 \xE4r Active, av \xE4r Bypass). Kompromiss sl\xE5r p\xE5 den med varje temperatur den skickar, s\xE5 att enhetens s\xE4kerhetstimer g\xE5r \xF6ver till Bypass bara om Home Assistant stannar. N\xE4r du pausar Kompromiss sl\xE5s den av, och v\xE4rmepumpen l\xE4ser sin egen givare. Fylls i fr\xE5n enheten n\xE4r den har en brytare.",
   reported_temperature_sensor: "V\xE4rmepumpens utetemperatur",
   reported_temperature_sensor_help:
     "Valfri. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n den simulerade temperaturen i 10 minuter.",
+  reported_temperature_sensor_room: "V\xE4rmepumpens rumstemperatur",
+  reported_temperature_sensor_room_help:
+    "Valfri. Rumstemperaturen som v\xE4rmepumpen l\xE4ser, till exempel GT5 p\xE5 en IVT. Kompromiss varnar om den skiljer sig mer \xE4n 1 \xB0C fr\xE5n det som skickades i 10 minuter.",
   outdoor_temperature_sensor: "Utegivare",
   outdoor_temperature_sensor_help:
     "I skugga, en bit fr\xE5n soliga v\xE4ggar. Planen f\xF6ljer deras mittv\xE4rde, s\xE5 med tre eller fler kan inte en givare i solen dra upp det.",
@@ -812,6 +873,10 @@ var sv_default = {
   problem_reported_differs_title: "V\xE4rmepumpen l\xE4ser fel utetemperatur",
   problem_reported_differs_text:
     "V\xE4rmepumpen l\xE4ser {value} ute men borde l\xE4sa {expected}, s\xE5 den f\xE5r inte planen. Kontrollera kopplingen mellan enheten och v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren.",
+  problem_reported_room_differs_title:
+    "V\xE4rmepumpen l\xE4ser fel rumstemperatur",
+  problem_reported_room_differs_text:
+    "V\xE4rmepumpen l\xE4ser {value} p\xE5 ing\xE5ngen f\xF6r rumsgivaren men borde l\xE4sa {expected}, s\xE5 den f\xE5r inte planen. Kontrollera kopplingen mellan enheten och v\xE4rmepumpens ing\xE5ng f\xF6r rumsgivaren, och att rumsgivaren \xE4r aktiverad i v\xE4rmepumpen.",
   problem_not_following_title: "V\xE4rmepumpen f\xE5r inte planen",
   problem_not_following_text:
     "V\xE4rmepumpen v\xE4rmer f\xF6r den verkliga utetemperaturen och g\xE5r p\xE5 sin egen v\xE4rmekurva. Kontrollera att enheten sitter p\xE5 v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren i st\xE4llet f\xF6r den riktiga givaren.",

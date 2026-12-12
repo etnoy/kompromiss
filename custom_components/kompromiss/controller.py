@@ -29,6 +29,7 @@ from .models import OutputCommand
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
+from .services.sensor_input import input_mapping
 from .services.sensors import Sensors
 from .status import cold_room_notice, problems
 
@@ -257,6 +258,7 @@ class TemperatureController:
                 self._output.set_switch(switch)
                 if self._started:
                     self._output.start()
+            self._output.set_mapping(input_mapping(options))
             tracked = self.planning.sensors
             self.planning.apply_options(options)
             self._forget_replaced(tracked)
@@ -450,12 +452,16 @@ class TemperatureController:
             command.value,
             command.source,
             active=self.planning.enabled and not hand_back,
+            outdoor=self.planning.outdoor_now(),
         )
 
     def _expected_report(self) -> float | None:
         if self._output.entity_id:
-            return self._output.sent
-        return self.planning.planned
+            return self._output.device_value
+        planned = self.planning.planned
+        if planned is None:
+            return None
+        return self._output.mapping.to_device(planned, self.planning.outdoor_now())
 
     def _schedule_next_plan(self) -> None:
         self._stop("timer")

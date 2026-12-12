@@ -10,6 +10,9 @@ import {
   deviceSwitch,
   parseField,
   reviewDraft,
+  roomOffset,
+  sensorInput,
+  shownInGroup,
   splitChanges,
   toDraft,
   withSensors,
@@ -264,4 +267,38 @@ void test("the active switch is the one switch on the output's device", () => {
     ),
     null,
   );
+});
+
+void test("the room settings show only for the room sensor input", () => {
+  const input = definition({
+    key: "output_input",
+    group: "output",
+    kind: "sensor_input",
+    default: "outdoor",
+    minimum: null,
+    maximum: null,
+    step: null,
+    unit: null,
+  });
+
+  const zero = definition({ key: "room_zero_point", group: "output" });
+  const ratio = definition({ key: "room_input_ratio", group: "output" });
+  const all = [input, zero, ratio, target];
+
+  assert.deepEqual(shownInGroup(all, "output", "outdoor"), [input]);
+  assert.deepEqual(shownInGroup(all, "output", "room"), [input, zero, ratio]);
+  assert.deepEqual(parseField(input, "room"), Result.succeed("room"));
+});
+
+void test("the input defaults to the outdoor sensor", () => {
+  assert.equal(sensorInput("room"), "room");
+  assert.equal(sensorInput("outdoor"), "outdoor");
+  assert.equal(sensorInput(undefined), "outdoor");
+  assert.equal(sensorInput(3), "outdoor");
+});
+
+void test("an outdoor change becomes a smaller room change", () => {
+  assert.equal(roomOffset(6, 3), 2);
+  assert.equal(roomOffset(6, 0), null);
+  assert.equal(roomOffset(NaN, 3), null);
 });

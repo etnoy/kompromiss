@@ -161,6 +161,10 @@
       "title": "The heat pump reads the wrong outdoor temperature",
       "description": "The heat pump reads {value} °C outside but should read {expected} °C, so it does not get the plan.\n\nCheck the wiring between the device and the heat pump's outdoor sensor input. This issue goes away once the two agree."
     },
+    "reported_room_differs": {
+      "title": "The heat pump reads the wrong room temperature",
+      "description": "The heat pump reads {value} °C on its room sensor input but should read {expected} °C, so it does not get the plan.\n\nCheck the wiring between the device and the heat pump's room sensor input, and that the room sensor is turned on in the heat pump. This issue goes away once the two agree."
+    },
     "not_following": {
       "title": "The heat pump is not getting the plan",
       "description": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. It runs on its own heat curve.\n\nCheck that the device is connected to the heat pump's outdoor sensor input in place of the real sensor. This issue goes away once the supply water follows the plan."

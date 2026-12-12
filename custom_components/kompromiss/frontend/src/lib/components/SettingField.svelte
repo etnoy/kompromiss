@@ -1,6 +1,7 @@
 <script lang="ts">
   import EntityPicker from "./EntityPicker.svelte";
   import IndoorSensorsField from "./IndoorSensorsField.svelte";
+  import SensorInputField from "./SensorInputField.svelte";
   import { formatNumber } from "../format.js";
   import { isMessageKey } from "../i18n/translations.js";
   import type { Translate } from "../i18n/translations.js";
@@ -30,6 +31,7 @@
     compressorSensors = null,
     hass = null,
     price = null,
+    textKey = null,
     onchange,
   }: {
     definition: SettingDefinition;
@@ -44,6 +46,7 @@
     compressorSensors?: ReadonlyArray<CompressorSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
+    textKey?: string | null;
     onchange: (value: DraftValue) => void;
   } = $props();
 
@@ -59,12 +62,12 @@
 
   const required = $derived(definition.group === "sensors");
 
-  const label = $derived(
-    isMessageKey(definition.key) ? t(definition.key) : definition.key,
-  );
+  const words = $derived(textKey ?? definition.key);
+
+  const label = $derived(isMessageKey(words) ? t(words) : definition.key);
 
   const help = $derived.by(() => {
-    const key = `${definition.key}_help`;
+    const key = `${words}_help`;
 
     return isMessageKey(key) ? t(key) : "";
   });
@@ -159,6 +162,15 @@
       </span>
     </label>
   </div>
+{:else if definition.kind === "sensor_input"}
+  <SensorInputField
+    {id}
+    {label}
+    value={String(value)}
+    {changed}
+    {t}
+    onchange={(choice) => onchange(choice)}
+  />
 {:else if definition.kind === "slider"}
   <div
     class="kmp-field wide kmp-slider"

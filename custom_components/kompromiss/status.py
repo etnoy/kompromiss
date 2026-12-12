@@ -54,10 +54,14 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "error_output_unavailable": "{entity} is unavailable, so the heat pump does not get the plan.",
         "error_output_failed": "Could not set {entity}, so the heat pump does not get the plan.",
         "error_reported_differs": "The heat pump reads {value} outside but should read {expected}. Check the wiring between the device and the heat pump.",
+        "error_reported_room_differs": "The heat pump reads {value} on its room sensor input but should read {expected}. Check the wiring between the device and the heat pump.",
         "error_not_following": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. Check the device and its wiring.",
         "active_less": "Holding back heating by {offset}. The heat pump is told it is {sent} outside. It is really {actual}.",
         "active_more": "Boosting heating by {offset}. The heat pump is told it is {sent} outside. It is really {actual}.",
         "active_same": "Heating as usual. The heat pump gets the real outdoor temperature, {actual}.",
+        "active_room_less": "Holding back heating by {offset}. The heat pump's room sensor input gets {room}, which heats as for {sent} outside. It is really {actual}.",
+        "active_room_more": "Boosting heating by {offset}. The heat pump's room sensor input gets {room}, which heats as for {sent} outside. It is really {actual}.",
+        "active_room_same": "Heating as usual. The heat pump's room sensor input gets the room temperature set on the heat pump, {room}.",
         "planning_only_less": "The plan holds back heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
         "planning_only_more": "The plan boosts heating by {offset}, using {sent} instead of the real {actual}. No device is chosen to send it to.",
         "planning_only_same": "The plan uses the real outdoor temperature, {actual}. No device is chosen to send it to.",
@@ -83,10 +87,14 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "error_output_unavailable": "{entity} är inte tillgänglig, så värmepumpen får inte planen.",
         "error_output_failed": "Kunde inte ställa in {entity}, så värmepumpen får inte planen.",
         "error_reported_differs": "Värmepumpen läser {value} ute men borde läsa {expected}. Kontrollera kopplingen mellan enheten och värmepumpen.",
+        "error_reported_room_differs": "Värmepumpen läser {value} på ingången för rumsgivaren men borde läsa {expected}. Kontrollera kopplingen mellan enheten och värmepumpen.",
         "error_not_following": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Kontrollera enheten och kopplingen.",
         "active_less": "Håller igen värmen med {offset}. Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}.",
         "active_more": "Ökar värmen med {offset}. Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}.",
         "active_same": "Värmer som vanligt. Värmepumpen får den verkliga utetemperaturen, {actual}.",
+        "active_room_less": "Håller igen värmen med {offset}. Värmepumpens ingång för rumsgivaren får {room}, och den värmer som vid {sent} ute. Egentligen är det {actual}.",
+        "active_room_more": "Ökar värmen med {offset}. Värmepumpens ingång för rumsgivaren får {room}, och den värmer som vid {sent} ute. Egentligen är det {actual}.",
+        "active_room_same": "Värmer som vanligt. Värmepumpens ingång för rumsgivaren får rumstemperaturen som är inställd på värmepumpen, {room}.",
         "planning_only_less": "Planen håller igen värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
         "planning_only_more": "Planen ökar värmen med {offset}, med {sent} i stället för verkliga {actual}. Ingen enhet är vald att skicka den till.",
         "planning_only_same": "Planen använder den verkliga utetemperaturen, {actual}. Ingen enhet är vald att skicka den till.",
@@ -98,7 +106,15 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
 }
 # pylint: enable=line-too-long
 
-_TEMPERATURES: Final = ("sent", "actual", "value", "expected", "minimum", "recovered")
+_TEMPERATURES: Final = (
+    "sent",
+    "actual",
+    "room",
+    "value",
+    "expected",
+    "minimum",
+    "recovered",
+)
 _DIFFERENCES: Final = ("offset",)
 
 
@@ -137,14 +153,19 @@ def _describe(controller: TemperatureController) -> Report:
 
     note = "no_prices" if planning.prices.enabled and not plan.priced else None
 
-    if not controller.output.entity_id:
+    output = controller.output
+    if not output.entity_id:
         return Report(
             Status.PLANNING_ONLY, f"planning_only_{direction}", values, note=note
         )
+    reason = f"active_{direction}"
+    if output.mapping.room and output.device_value is not None:
+        values["room"] = output.device_value
+        reason = f"active_room_{direction}"
     delivery = _delivery_problems(controller, time.time())
     return next(
         iter(delivery),
-        Report(Status.ACTIVE, f"active_{direction}", values, note=note),
+        Report(Status.ACTIVE, reason, values, note=note),
     )
 
 
@@ -237,7 +258,11 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
         found.append(
             Report(
                 Status.ERROR,
-                "error_reported_differs",
+                (
+                    "error_reported_room_differs"
+                    if output.mapping.room
+                    else "error_reported_differs"
+                ),
                 {"value": reported.value, "expected": reported.expected},
             )
         )

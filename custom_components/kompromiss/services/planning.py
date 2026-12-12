@@ -199,9 +199,10 @@ class PlanningService:
         return self._tell(self._ramped(self.fallback()))
 
     def fallback(self) -> OutputCommand:
-        return OutputCommand(
-            self.thermometers.outdoor(self._clock()), OutputSource.FALLBACK
-        )
+        return OutputCommand(self.outdoor_now(), OutputSource.FALLBACK)
+
+    def outdoor_now(self) -> float | None:
+        return self.thermometers.outdoor(self._clock())
 
     def _ramped(self, command: OutputCommand) -> OutputCommand:
         if command.value is None or self._told is None:
