@@ -375,3 +375,52 @@ async def test_choosing_another_relay_releases_the_old_one(hass, device, relay):
     assert relay[before:] == ["turn_off", "turn_on"]
     assert hass.states.get(RELAY).state == "off"
     assert hass.states.get(other).state == "on"
+
+
+ROOM_OPTIONS = {
+    const.OUTPUT_INPUT: "room",
+    const.ROOM_ZERO_POINT: 20.0,
+    const.ROOM_INPUT_RATIO: 5.0,
+}
+
+
+async def test_the_room_input_gets_the_plan_as_a_room_temperature(hass, device):
+    _, controller = await setup(hass, **ROOM_OPTIONS)
+
+    planned = controller.planning.plan.sent[0]
+    assert device[-1] == pytest.approx(round(20.0 + (planned + 2.0) / 5.0, 1))
+    assert controller.output.device_value == device[-1]
+    assert controller.output.sent == pytest.approx(-2.0 + (device[-1] - 20.0) * 5.0)
+
+
+async def test_without_a_plan_the_room_input_gets_the_zero_point(hass, device):
+    _, controller = await setup(hass, indoor=STATE_UNAVAILABLE, **ROOM_OPTIONS)
+
+    assert device == [20.0]
+    assert controller.output.sent == pytest.approx(-2.0)
+
+
+async def test_the_heat_pump_room_reading_is_compared_with_the_room_value(hass, device):
+    hass.states.async_set(REPORTED, "30.0")
+    _, controller = await setup(
+        hass, **ROOM_OPTIONS, **{const.REPORTED_TEMPERATURE_SENSOR: REPORTED}
+    )
+
+    assert controller.planning.reported.expected == controller.output.device_value
+
+    hass.states.async_set(REPORTED, str(controller.output.device_value))
+    await hass.async_block_till_done()
+    assert controller.planning.reported.status(time.time()) is ReportedStatus.MATCHING
+
+
+async def test_switching_to_the_room_input_resends_the_value(hass, device):
+    entry, controller = await setup(hass)
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, **ROOM_OPTIONS}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert controller.output.mapping.room
+    assert device[-1] == controller.output.device_value
+    assert 10.0 < device[-1] < 30.0

@@ -15,6 +15,7 @@ export const SettingKind = Schema.Literals([
   "switch",
   "weather",
   "slider",
+  "sensor_input",
 ]);
 export const SettingGroup = Schema.Literals([
   "sensors",
@@ -319,6 +320,8 @@ export const Snapshot = Schema.Struct({
   output: Schema.Struct({
     entity_id: NullableString,
     value: NullableNumber,
+    input: Schema.optional(Schema.Literals(["outdoor", "room"])),
+    device_value: Schema.optional(NullableNumber),
     source: Schema.NullOr(Schema.Literals(["plan", "fallback"])),
     error: NullableString,
   }),

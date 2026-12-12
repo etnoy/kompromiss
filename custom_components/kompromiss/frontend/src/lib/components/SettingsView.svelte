@@ -5,7 +5,12 @@
   import ForgetLearned from "./ForgetLearned.svelte";
   import HeatCurve from "./HeatCurve.svelte";
   import SettingField from "./SettingField.svelte";
-  import { formatClock, formatNumber, hour12Preference } from "../format.js";
+  import {
+    formatClock,
+    formatNumber,
+    formatTemperature,
+    hour12Preference,
+  } from "../format.js";
   import { loadEntityPicker } from "../ha-components.js";
   import { isMessageKey } from "../i18n/translations.js";
   import type { Translate } from "../i18n/translations.js";
@@ -15,11 +20,14 @@
     INDOOR_SENSOR,
     OUTDOOR_SENSOR,
     OUTPUT_ENTITY,
+    OUTPUT_INPUT,
     OUTPUT_SWITCH,
     SENSOR_DEFINITIONS,
     deviceSwitch,
-    inGroup,
     parseField,
+    roomOffset,
+    sensorInput,
+    shownInGroup,
     reviewDraft,
     splitChanges,
     toDraft,
@@ -311,8 +319,38 @@
         });
   }
 
+  const ROOM_EXAMPLE = 6;
+
+  const input = $derived(sensorInput(draft[OUTPUT_INPUT]));
+
+  const exampleRoom = $derived(
+    roomOffset(ROOM_EXAMPLE, draftNumber("room_input_ratio")),
+  );
+
+  const roomNow = $derived.by(() => {
+    const output = snapshot.output;
+    const room = output.device_value ?? null;
+
+    return output.input === "room" && room !== null && output.value !== null
+      ? { room, outdoor: output.value }
+      : null;
+  });
+
+  function textKey(key: string) {
+    if (input !== "room") {
+      return null;
+    }
+
+    const roomKey = `${key}_room`;
+
+    return isMessageKey(roomKey) ? roomKey : null;
+  }
+
   function groupHelp(group: string) {
-    const key = `group_${group}_help`;
+    const key =
+      group === "output" && input === "room"
+        ? "group_output_room_help"
+        : `group_${group}_help`;
 
     return isMessageKey(key) ? t(key) : "";
   }
@@ -350,7 +388,7 @@
           {/if}
         </header>
         <div class="kmp-fields">
-          {#each inGroup(definitions, group) as definition (definition.key)}
+          {#each shownInGroup(definitions, group, input) as definition (definition.key)}
             <SettingField
               {definition}
               value={draft[definition.key] ?? ""}
@@ -364,9 +402,30 @@
               {compressorSensors}
               hass={picker ? hass : null}
               price={snapshot.price}
+              textKey={textKey(definition.key)}
               onchange={(value) => update(definition.key, value)}
             />
           {/each}
+          {#if group === "output" && input === "room"}
+            <div class="kmp-room-note wide" role="status">
+              {#if exampleRoom !== null}
+                <p>
+                  {t("room_input_example", {
+                    outdoor: formatTemperature(ROOM_EXAMPLE, locale),
+                    room: formatTemperature(exampleRoom, locale),
+                  })}
+                </p>
+              {/if}
+              {#if roomNow !== null}
+                <p>
+                  {t("room_input_now", {
+                    room: formatTemperature(roomNow.room, locale),
+                    outdoor: formatTemperature(roomNow.outdoor, locale),
+                  })}
+                </p>
+              {/if}
+            </div>
+          {/if}
           {#if group === "weather"}
             {@const note = weatherNote(snapshot.weather)}
             {#if note}

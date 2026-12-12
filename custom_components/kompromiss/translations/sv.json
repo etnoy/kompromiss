@@ -161,6 +161,10 @@
       "title": "Värmepumpen läser fel utetemperatur",
       "description": "Värmepumpen läser {value} °C ute men borde läsa {expected} °C, så den får inte planen.\n\nKontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren. Det här ärendet försvinner när de två stämmer överens."
     },
+    "reported_room_differs": {
+      "title": "Värmepumpen läser fel rumstemperatur",
+      "description": "Värmepumpen läser {value} °C på ingången för rumsgivaren men borde läsa {expected} °C, så den får inte planen.\n\nKontrollera kopplingen mellan enheten och värmepumpens ingång för rumsgivaren, och att rumsgivaren är aktiverad i värmepumpen. Det här ärendet försvinner när de två stämmer överens."
+    },
     "not_following": {
       "title": "Värmepumpen får inte planen",
       "description": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Den går på sin egen värmekurva.\n\nKontrollera att enheten är kopplad till värmepumpens ingång för utegivaren i stället för den riktiga givaren. Det här ärendet försvinner när framledningsvattnet följer planen."

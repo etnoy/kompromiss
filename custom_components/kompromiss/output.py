@@ -14,6 +14,7 @@ from homeassistant.helpers.event import (
 from .error import OutputError
 from .models import NumberState, OutputSource
 from .repositories import HeatPumpRepository
+from .services.sensor_input import InputMapping
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -42,8 +43,11 @@ class HeatPumpOutput:
         self._active = True
         self._switched: bool | None = None
         self._wanted: float | None = None
+        self._outdoor: float | None = None
+        self.mapping = InputMapping()
         self.source: OutputSource | None = None
         self.sent: float | None = None
+        self.device_value: float | None = None
         self.error: str | None = None
         self.on_error_change: Callable[[], Awaitable[None]] | None = None
 
@@ -69,10 +73,15 @@ class HeatPumpOutput:
         self._switch_id = entity_id
         self._switched = None
 
+    def set_mapping(self, mapping: InputMapping) -> None:
+        self.mapping = mapping
+
     def forget(self) -> None:
         self._wanted = None
+        self._outdoor = None
         self.source = None
         self.sent = None
+        self.device_value = None
         self.error = None
 
     def start(self) -> None:
@@ -97,13 +106,19 @@ class HeatPumpOutput:
             self._unsub_repeat = None
 
     async def async_send(
-        self, value: float | None, source: OutputSource, *, active: bool = True
+        self,
+        value: float | None,
+        source: OutputSource,
+        *,
+        active: bool = True,
+        outdoor: float | None = None,
     ) -> None:
         self._active = active
         if value is None:
             self.forget()
         else:
             self._wanted = value
+            self._outdoor = outdoor
             self.source = source
         await self._apply()
 
@@ -138,7 +153,7 @@ class HeatPumpOutput:
             self.error = "unavailable"
             return None
 
-        value = fit(number, self._wanted)
+        value = fit(number, self.mapping.to_device(self._wanted, self._outdoor))
         step = number.step or 0.0
         unchanged = number.value is not None and abs(number.value - value) <= max(
             step / 2, 1e-6
@@ -151,7 +166,8 @@ class HeatPumpOutput:
                 _LOGGER.warning("Could not set %s to %s: %s", entity_id, value, err)
                 self.error = str(err)
                 return None
-        self.sent = value
+        self.sent = self.mapping.from_device(value, self._outdoor)
+        self.device_value = value
         self.error = None
         return written
 

@@ -15,6 +15,21 @@ export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
 export const OUTPUT_ENTITY = "output_entity";
 export const OUTPUT_SWITCH = "output_switch";
+export const OUTPUT_INPUT = "output_input";
+export const ROOM_SETTINGS = ["room_zero_point", "room_input_ratio"];
+export function sensorInput(value) {
+  return value === "room" ? "room" : "outdoor";
+}
+export function shownInGroup(definitions, group, input) {
+  return inGroup(definitions, group).filter(
+    (definition) => input === "room" || !ROOM_SETTINGS.includes(definition.key),
+  );
+}
+export function roomOffset(outdoorOffset, ratio) {
+  return Number.isFinite(outdoorOffset) && Number.isFinite(ratio) && ratio > 0
+    ? outdoorOffset / ratio
+    : null;
+}
 export function deviceSwitch(entities, entityId) {
   const device = entities?.[entityId]?.device_id;
   if (!entities || !device) {
@@ -85,6 +100,7 @@ export function parseField(definition, raw) {
       "output",
       "switch",
       "weather",
+      "sensor_input",
     ].includes(definition.kind)
   ) {
     return Result.succeed(text);

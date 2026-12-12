@@ -21,6 +21,35 @@ export const OUTPUT_ENTITY = "output_entity";
 
 export const OUTPUT_SWITCH = "output_switch";
 
+export const OUTPUT_INPUT = "output_input";
+
+export const ROOM_SETTINGS: ReadonlyArray<string> = [
+  "room_zero_point",
+  "room_input_ratio",
+];
+
+export type SensorInput = "outdoor" | "room";
+
+export function sensorInput(value: SettingValue | undefined): SensorInput {
+  return value === "room" ? "room" : "outdoor";
+}
+
+export function shownInGroup(
+  definitions: ReadonlyArray<SettingDefinition>,
+  group: SettingGroup,
+  input: SensorInput,
+) {
+  return inGroup(definitions, group).filter(
+    (definition) => input === "room" || !ROOM_SETTINGS.includes(definition.key),
+  );
+}
+
+export function roomOffset(outdoorOffset: number, ratio: number) {
+  return Number.isFinite(outdoorOffset) && Number.isFinite(ratio) && ratio > 0
+    ? outdoorOffset / ratio
+    : null;
+}
+
 export function deviceSwitch(
   entities: Readonly<Record<string, { device_id?: string | null }>> | undefined,
   entityId: string,
@@ -145,6 +174,7 @@ export function parseField(
       "output",
       "switch",
       "weather",
+      "sensor_input",
     ].includes(definition.kind)
   ) {
     return Result.succeed(text);

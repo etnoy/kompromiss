@@ -1865,6 +1865,147 @@ nav button[aria-current="page"]:not(:disabled):hover {
   gap: 0.25rem;
 }
 
+.kmp-input-choice {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.kmp-input-choice legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.kmp-input-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+
+.kmp-input-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.625rem;
+  row-gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--color-kumo-base);
+  box-shadow: 0 0 0 1px var(--color-kumo-hairline);
+  cursor: pointer;
+}
+
+.kmp-input-option.chosen {
+  box-shadow: 0 0 0 2px var(--color-kumo-brand);
+}
+
+.kmp-input-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-kumo-brand);
+  outline-offset: 3px;
+}
+
+.kmp-input-option input {
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+}
+
+.kmp-input-option svg {
+  grid-row: 1;
+  grid-column: 2;
+  width: 100%;
+  max-width: 11rem;
+  height: auto;
+  overflow: visible;
+}
+
+.kmp-input-text {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kmp-input-option .pump {
+  fill: none;
+  stroke: var(--text-color-kumo-subtle);
+  stroke-width: 1.25;
+}
+
+.kmp-input-option .terminal {
+  fill: var(--text-color-kumo-subtle);
+  font-size: 10px;
+  dominant-baseline: middle;
+}
+
+.kmp-input-option .pin {
+  fill: var(--text-color-kumo-subtle);
+}
+
+.kmp-input-option .wire {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.kmp-input-option .wire.device {
+  stroke: var(--kmp-indoor);
+}
+
+.kmp-input-option .wire.real {
+  stroke: var(--kmp-outdoor);
+}
+
+.kmp-input-option .wire.empty {
+  stroke: var(--color-kumo-hairline);
+  stroke-dasharray: 3 3;
+}
+
+.kmp-input-option .resistor rect {
+  fill: var(--color-kumo-base);
+  stroke: var(--kmp-indoor);
+  stroke-width: 1.5;
+}
+
+.kmp-input-option .resistor path {
+  fill: none;
+  stroke: var(--kmp-indoor);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.kmp-input-option .sensor {
+  fill: var(--color-kumo-base);
+  stroke: var(--kmp-outdoor);
+  stroke-width: 1.5;
+}
+
+.kmp-input-option:not(.chosen) svg {
+  opacity: 0.6;
+}
+
+.kmp-room-note {
+  grid-column: 1 / -1;
+  max-width: 40rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--kmp-indoor);
+  color: var(--text-color-kumo-subtle);
+  font-size: 0.875rem;
+}
+
+.kmp-room-note p {
+  margin: 0;
+}
+
+.kmp-room-note p + p {
+  margin-top: 0.25rem;
+  color: var(--text-color-kumo-default);
+}
+
 .kmp-curve {
   grid-column: 1 / -1;
   max-width: 30rem;

@@ -35,6 +35,7 @@ _REASONS: Final[dict[str, str]] = {
     "error_output_unavailable": "output_unavailable",
     "error_output_failed": "output_failed",
     "error_reported_differs": "reported_differs",
+    "error_reported_room_differs": "reported_room_differs",
     "error_not_following": "not_following",
     "error_outdoor_sensor": "sensor_missing",
     "error_outdoor_sensors": "sensor_missing",

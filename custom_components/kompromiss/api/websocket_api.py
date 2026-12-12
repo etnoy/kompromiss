@@ -205,6 +205,8 @@ def snapshot(
         "output": {
             "entity_id": controller.output.entity_id,
             "value": controller.output.sent,
+            "input": str(controller.output.mapping.sensor),
+            "device_value": controller.output.device_value,
             "source": controller.output.source,
             "error": controller.output.error,
         },
