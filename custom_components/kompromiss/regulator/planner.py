@@ -62,6 +62,7 @@ class Pricing:
     comfort_supply: np.ndarray
     mean_price: np.ndarray
     heat_price: np.ndarray
+    curvature_price: np.ndarray
     weight: float
     comfort_room: float
 
@@ -243,6 +244,14 @@ def plan(
         problem.add_linear(
             planned_supply,
             scale * spread * priced.comfort_heat * priced.efficiency_slope,
+        )
+        problem.squares(
+            planned_supply,
+            given.curve_intercept - priced.comfort_supply,
+            scale
+            * priced.curvature_price
+            * priced.efficiency_slope
+            * model.parameters.water,
         )
         problem.equal(
             sparse.csr_matrix(np.ones(steps)) @ room,

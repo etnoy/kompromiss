@@ -192,18 +192,23 @@ class Problem:
         return self.model.parameters.water * np.maximum(supply - emitter, 0.0)
 
     def price_credit(
-        self, mean_price: float, efficiency: np.ndarray, heat: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
-        credit = MEAN_SHARE * mean_price
+        self, prices: np.ndarray, efficiency: np.ndarray, heat: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        credit = MEAN_SHARE * float(prices.mean())
         if self.electricity.source == "assumed":
-            return np.full(len(efficiency), credit), np.zeros(len(efficiency))
+            none = np.zeros(len(efficiency))
+            return np.full(len(efficiency), credit), none, none
         total = float(np.sum(heat))
         typical = (
             float(np.sum(heat * efficiency)) / total
             if total > 0
             else float(np.mean(efficiency))
         )
-        return np.zeros(len(efficiency)), np.full(len(efficiency), credit * typical)
+        return (
+            np.zeros(len(efficiency)),
+            np.full(len(efficiency), credit * typical),
+            prices,
+        )
 
     def comfort(self) -> Comfort:
         real, sends_real = self.real, self.sends_real
@@ -271,8 +276,8 @@ def _priced(
     floor = (
         0.05 * problem.reference_heat(float(problem.real[0])) * problem.steps * hours
     )
-    mean_prices, heat_prices = problem.price_credit(
-        mean_price, efficiency, plain.heat * unsent
+    mean_prices, heat_prices, curvature_prices = problem.price_credit(
+        prices, efficiency, plain.heat * unsent
     )
     around = plain
     for _ in range(PRICED_PASSES):
@@ -287,6 +292,7 @@ def _priced(
                 comfort_supply=around.supply,
                 mean_price=mean_prices,
                 heat_price=heat_prices,
+                curvature_price=curvature_prices,
                 weight=weight / (mean_price * max(usage, floor)),
                 comfort_room=float(plain.states[ROOM, 1:].mean()),
             ),
