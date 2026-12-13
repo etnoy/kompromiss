@@ -323,10 +323,12 @@ async def test_at_full_comfort_prices_change_nothing(indoor):
     np.testing.assert_allclose(planned_indoor, plain_indoor, atol=1e-4)
 
 
-@pytest.mark.parametrize("savings", [25.0, 50.0, 100.0])
-async def test_more_savings_saves_more(savings):
+@pytest.mark.parametrize(
+    ("lower", "savings"), [(0.0, 25.0), (25.0, 50.0), (50.0, 100.0)]
+)
+async def test_more_savings_saves_more(lower, savings):
     day = [1.0] * 24 + [2.5] * 12 + [1.5] * 24 + [3.0] * 16 + [1.2] * 20
-    less = _priced(day, prediction_horizon=96, savings=savings - 25.0)
+    less = _priced(day, prediction_horizon=96, savings=lower)
     more = _priced(day, prediction_horizon=96, savings=savings)
 
     await _plan(less, TARGET)
@@ -1145,3 +1147,85 @@ async def test_a_learned_add_on_leaves_the_comfort_plan_alone():
     with_addon, _ = await _asked_above(30.0, savings=0.0)
 
     np.testing.assert_allclose(with_addon, without, atol=1e-6)
+
+
+SLOW = HouseParameters(
+    water=0.01, emitter_room=0.2, room_emitter=1.0, room_outdoor=0.04
+)
+METERED = Electricity(watts=9000.0, base=200.0, source="scaled")
+CHEAP_NIGHT = [1.0] * 24 + [3.0] * 40
+
+
+def _metered(house, savings: float, prices=None) -> MPCRegulator:
+    regulator = _priced(
+        CHEAP_NIGHT if prices is None else prices,
+        savings=savings,
+        prediction_horizon=64,
+    )
+    regulator.house.fitted = house
+    regulator.house.electricity = METERED
+    return regulator
+
+
+@pytest.mark.parametrize("house", [prior("radiators"), prior("floor"), SLOW])
+@pytest.mark.parametrize("savings", [50.0, 75.0, 100.0])
+async def test_a_metered_plan_moves_heat_to_the_cheap_hours(house, savings):
+    regulator = _metered(house, savings)
+
+    _, _, heat = await _plan(regulator, TARGET)
+
+    plan = _last(regulator)
+    assert plan.savings > 0.02
+    assert heat[:24].mean() > heat[24:].mean()
+    assert max(plan.supply) < 50.0
+
+
+@pytest.mark.parametrize("house", [prior("radiators"), prior("floor"), SLOW])
+async def test_a_metered_plan_saves_more_with_more_savings(house):
+    saved = []
+    for savings in (25.0, 50.0, 75.0, 100.0):
+        regulator = _metered(house, savings)
+        await _plan(regulator, TARGET)
+        saved.append(_last(regulator).savings)
+
+    assert saved == sorted(saved)
+    assert saved[0] > 0
+
+
+@pytest.mark.parametrize("house", [prior("radiators"), prior("floor"), SLOW])
+@pytest.mark.parametrize("prices", [CHEAP_NIGHT, [0.3, 4.0, 0.1, 6.0] * 16])
+async def test_more_passes_over_the_prices_leave_a_metered_plan_alone(
+    monkeypatch, house, prices
+):
+    async def planned(passes):
+        monkeypatch.setattr(problem, "PRICED_PASSES", passes)
+        regulator = _metered(house, 100.0, prices)
+        sent, indoor, _ = await _plan(regulator, TARGET)
+        return sent, indoor, _last(regulator).savings
+
+    sent, indoor, savings = await planned(2)
+    later_sent, later_indoor, later_savings = await planned(6)
+
+    assert savings > 0
+    assert later_savings == pytest.approx(savings, abs=0.01)
+    np.testing.assert_allclose(later_indoor, indoor, atol=0.05)
+    np.testing.assert_allclose(later_sent, sent, atol=1.0)
+
+
+async def test_a_priced_plan_that_scores_worse_than_comfort_is_not_used(monkeypatch):
+    solved = problem.plan
+
+    def worse(model, settings, comfort, priced=None):
+        planned = solved(model, settings, comfort, priced)
+        if priced is None:
+            return planned
+        return replace(planned, comfort_cost=planned.comfort_cost + 1e6)
+
+    monkeypatch.setattr(problem, "plan", worse)
+    regulator = _priced(PEAK, savings=100.0)
+
+    sent, _, _ = await _plan(regulator, TARGET)
+    plain, _, _ = await _plan(_regulator(), TARGET)
+
+    np.testing.assert_allclose(sent, plain, atol=1e-6)
+    assert _last(regulator).savings == pytest.approx(0.0, abs=1e-9)

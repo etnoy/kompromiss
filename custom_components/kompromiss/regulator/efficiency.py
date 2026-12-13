@@ -67,6 +67,10 @@ class Electricity:
         share = self.constant + self.supply * supply + self.outdoor * outdoor
         return np.maximum(share, LOWEST_SHARE)
 
+    def base_per_heat(self, outdoor=REFERENCE_OUTDOOR):
+        outdoor = np.clip(outdoor, COLDEST_OUTDOOR, WARMEST_OUTDOOR)
+        return self.constant + self.outdoor * outdoor
+
     def power(self, heat, supply, outdoor):
         if self.watts is None:
             return None
