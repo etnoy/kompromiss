@@ -72,7 +72,7 @@ A supply water sensor is optional, but we recommend it. The model learns the rea
 
 If the heat pump only reports the return water temperature, set the return water sensor. The model then learns from the return water. A supply water sensor gives better forecasts, most of all with floor heating, because the return water changes slowly. If you set both sensors, the model uses the supply water. Kompromiss then uses the return water only to find hot water. If you change one of these sensors, Kompromiss forgets the history of the old sensor.
 
-The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit prevents a plan that needs the electric add-on heater. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
+The simulated temperature is never colder than a limit. At this limit, the heat curve gets to the warmest supply water, 55 °C by default. This limit keeps the plan within the supply temperatures that the heat pump can make. It does not keep the electric add-on heater off. Most heat pumps start the add-on when the compressor alone has not kept up with the heat curve for some time, and that can occur far below the limit. With power sensors, Kompromiss learns when the add-on starts and what it costs, and a plan that weighs prices pays for it. Set the slope of the heat curve and its value at 0 °C to the values of the heat pump.
 
 ![The heat curve chart: supply water against outdoor temperature, the range of simulated temperatures, the warmest supply water and the measured supply water](/img/screenshots/heat-curve.png)
 
