@@ -24,11 +24,13 @@
     title,
     hours,
     historyHours = 0,
+    entryId,
   }: {
     hass: Readable<CardHass | null>;
     title: string;
     hours: number;
     historyHours?: number;
+    entryId?: string;
   } = $props();
 
   const hassValue = $derived(fromStore(hass));
@@ -57,7 +59,7 @@
       (value) => {
         overview = value;
       },
-      historyHours,
+      { historyHours, entryId },
     );
   });
 

@@ -1,4 +1,5 @@
 DOMAIN = "kompromiss"
+DEFAULT_NAME = "Kompromiss"
 
 ACTUAL_OUTDOOR_TEMPERATURE_SENSOR = "actual_outdoor_temperature_sensor"
 SIMULATED_OUTDOOR_TEMPERATURE_SENSOR = "simulated_outdoor_temperature_sensor"

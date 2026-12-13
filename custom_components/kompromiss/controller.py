@@ -25,7 +25,7 @@ from .const import OUTPUT_ENTITY, OUTPUT_SWITCH, REPLAN_INTERVAL
 from .history import BUCKET, SPEND_HOURS, PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
-from .models import OutputCommand
+from .models import OutputCommand, RecordedPower
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
@@ -61,7 +61,7 @@ class TemperatureController:
         self._issue_tracker = IssueTracker()
         self._notifications = repositories.notifications
         self._recorded_power = repositories.recorded_power
-        self._recorded: dict[int, float] = {}
+        self._recorded = RecordedPower()
         self._noticed: tuple[str, ...] = ()
         self._regulation_lock = asyncio.Lock()
         self._started = False
@@ -89,21 +89,25 @@ class TemperatureController:
     def next_plan_at(self) -> float | None:
         return self._next_plan_at
 
+    @property
+    def recorded_power(self) -> RecordedPower:
+        return self._recorded
+
     def metered(self, now: float) -> list[tuple[float, float]]:
-        return self.history.metered(now, recorded=self._recorded)
+        return self.history.metered(now, recorded=self._recorded.energy)
 
     async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:
         entity_ids = list(self.planning.sensors.power)
         now = time.time()
-        recorded = await self._recorded_power.async_quarter_energy(
+        recorded = await self._recorded_power.async_quarter_power(
             entity_ids, now - SPEND_HOURS * 3600 - BUCKET, now
         )
         if list(self.planning.sensors.power) != entity_ids:
             return
-        first = not self._recorded
+        first = not self._recorded.energy
         self._recorded = recorded
         assumed = self.planning.regulator.house.electricity.source == "assumed"
-        if first and recorded and assumed:
+        if first and recorded.energy and assumed:
             await self.learning.async_refit_electricity(self._hass)
 
     def _read_recorded_power_soon(self) -> None:
@@ -276,7 +280,7 @@ class TemperatureController:
             self.history.forget_return()
         if after.power != before.power:
             self.history.forget_power()
-            self._recorded = {}
+            self._recorded = RecordedPower()
             self._read_recorded_power_soon()
         if after.tank != before.tank:
             self.history.forget_tank()

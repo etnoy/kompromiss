@@ -20,6 +20,7 @@ BAND_WEIGHT: Final = 1000.0
 MOVE_WEIGHT: Final = 1.0
 IDLE_WEIGHT: Final = 100.0
 MAX_ITERATIONS: Final = 250
+ADDON_ROOM: Final = 100.0
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,12 @@ class Pricing:
     heat_price: np.ndarray
     weight: float
     comfort_room: float
+    addon_knee: float | None = None
+    addon_rate: float = 0.0
+
+    @property
+    def addon(self) -> bool:
+        return self.addon_knee is not None and self.addon_rate > 0
 
 
 @dataclass(frozen=True, eq=False)
@@ -162,6 +169,7 @@ def _stacked(blocks: Sequence[_Rows]) -> sparse.csc_matrix:
 @dataclass(frozen=True)
 class _Layout:
     steps: int
+    addon: bool = False
 
     @property
     def too_cold_start(self) -> int:
@@ -176,8 +184,12 @@ class _Layout:
         return self.too_warm_start + self.steps
 
     @property
-    def size(self) -> int:
+    def addon_start(self) -> int:
         return self.idle_start + self.steps
+
+    @property
+    def size(self) -> int:
+        return self.addon_start + (self.steps if self.addon else 0)
 
     def pick(self, columns: np.ndarray) -> _Rows:
         return _Rows(
@@ -204,6 +216,9 @@ class _Layout:
 
     def idle(self) -> _Rows:
         return self.pick(np.arange(self.steps) + self.idle_start)
+
+    def addon_heat(self) -> _Rows:
+        return self.pick(np.arange(self.steps) + self.addon_start)
 
     def states_of(self, x: np.ndarray) -> np.ndarray:
         trajectory = x[self.steps : self.too_cold_start]
@@ -286,7 +301,7 @@ def plan(
     ad, bd = model.discretize(settings.time_step / 3600)
     if spectral_radius(ad) >= 1:
         raise RuntimeError("The house model is unstable with these rates")
-    layout = _Layout(steps)
+    layout = _Layout(steps, addon=priced is not None and priced.addon)
     problem = _Problem(layout.size)
 
     sends_planned = 1.0 - given.sends_real
@@ -360,17 +375,28 @@ def plan(
         problem.squares(mean_emitter, 0.0, cheaper)
         problem.add_linear(doubled, -2.0 * cheaper * around)
         problem.equal(room.total(), steps * priced.comfort_room)
+        if layout.addon:
+            problem.within(
+                layout.addon_heat() - sends_planned * planned_supply,
+                sends_planned * (given.curve_intercept - priced.addon_knee),
+                np.inf,
+            )
+            problem.add_linear(
+                layout.addon_heat(), scale * priced.prices * priced.addon_rate
+            )
 
     lower = np.full(layout.size, -np.inf)
     upper = np.full(layout.size, np.inf)
     lower[:steps] = given.lowest
     upper[:steps] = given.highest
     lower[layout.too_cold_start :] = 0.0
+    if layout.addon:
+        upper[layout.addon_start :] = ADDON_ROOM
 
     x = problem.solve(float(steps), lower, upper)
     return Planned(
         simulated=x[:steps],
         states=layout.states_of(x),
-        idle=x[layout.idle_start :],
+        idle=x[layout.idle_start : layout.idle_start + steps],
         comfort_cost=comfort.of(x),
     )

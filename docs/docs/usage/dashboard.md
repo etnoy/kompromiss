@@ -7,6 +7,8 @@ description: Kompromiss entities, its dashboard card and an overview built from 
 
 ## Entities
 
+The entity IDs below are for the first Kompromiss. If you have more than one Kompromiss, the entity IDs of the others start with their names. Refer to [More than one heat pump](../install/installation.md#more-than-one-heat-pump).
+
 - `sensor.kompromiss_status` shows the status: Active, Planning only, Paused, Waiting, Not set up or Error. Planning only means that you did not select a device. The `reason` attribute gives the cause, for example `error_output_unavailable`. The `detail` attribute contains the error text, if there is one. The `note` attribute is `no_prices` when there are no prices.
 - `sensor.kompromiss_summary` gives the same data in one sentence, in English or Swedish.
 - `switch.kompromiss_enabled` pauses Kompromiss. When the switch is off, the heat pump gets the real outdoor temperature. The switch keeps its state after a restart.
@@ -30,7 +32,11 @@ type: custom:kompromiss-card
 title: Kompromiss
 hours: 12
 history_hours: 3
+# Optional: which Kompromiss to show, if you have more than one.
+entry_id: 01J0EXAMPLE0ENTRY0ID000000
 ```
+
+Without `entry_id`, the card shows the first Kompromiss. To find the entry ID, go to Settings, Devices & services, Kompromiss, and select the Kompromiss. The ID is at the end of the address in the browser, after `config_entry=`.
 
 ![The Kompromiss card: the change to the heat, the indoor temperature and the target, and small charts of the offset and the price, with 3 hours before now](/img/screenshots/card.png)
 

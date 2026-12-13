@@ -40,6 +40,12 @@ The simulated temperature is never colder than a limit. At this limit, the heat 
 
 Kompromiss sets the number entity after each plan and every 60 seconds. A safety timer, such as the timer of the Ohmigo, then expires only if the values from Home Assistant stop.
 
+## More than one heat pump
+
+Each Kompromiss controls one heat pump. To control one more heat pump, add the Kompromiss integration again. Kompromiss asks for a name, for example `Attic`. The name is also the name of the device and the start of the entity IDs, for example `sensor.attic_status`. Each Kompromiss has its own sensors, settings, learned model and history.
+
+In the panel, select the Kompromiss in the list at the top.
+
 ## Update Kompromiss
 
 1. Update Kompromiss in Marketplace.

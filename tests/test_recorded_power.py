@@ -1,6 +1,9 @@
 import pytest
 
-from custom_components.kompromiss.repositories.recorded_power import quarter_energy
+from custom_components.kompromiss.repositories.recorded_power import (
+    quarter_energy,
+    quarter_peak,
+)
 
 QUARTER = 900
 START = 1_800_000_000 // QUARTER * QUARTER
@@ -57,3 +60,40 @@ def test_a_sensor_without_statistics_leaves_nothing():
         == {}
     )
     assert quarter_energy({}, []) == {}
+
+
+def test_the_peak_is_the_highest_five_minutes_of_a_quarter_in_watts():
+    peaks = quarter_peak(
+        {"sensor.heat_pump": rows(1.2, 6.4, 2.4, 0.1, 0.1, 0.1)},
+        ["sensor.heat_pump"],
+    )
+
+    assert peaks == {
+        START: pytest.approx(6400.0),
+        START + QUARTER: pytest.approx(100.0),
+    }
+
+
+def test_the_peak_adds_the_phases_five_minutes_at_a_time():
+    peaks = quarter_peak(
+        {
+            "sensor.l1": rows(1.0, 3.0, 1.0),
+            "sensor.l2": rows(2.0, 0.5, 0.5),
+        },
+        ["sensor.l1", "sensor.l2"],
+    )
+
+    assert peaks == {START: pytest.approx(3500.0)}
+
+
+def test_a_peak_counts_only_when_every_sensor_covers_the_whole_quarter():
+    peaks = quarter_peak(
+        {
+            "sensor.l1": rows(1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+            "sensor.l2": rows(1.0, None, 1.0, 1.0, 1.0, 1.0),
+        },
+        ["sensor.l1", "sensor.l2"],
+    )
+
+    assert peaks == {START + QUARTER: pytest.approx(2000.0)}
+    assert quarter_peak({}, []) == {}

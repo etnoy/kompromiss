@@ -15,6 +15,7 @@ interface CardConfig {
   title?: string;
   hours?: number;
   history_hours?: number;
+  entry_id?: string;
 }
 
 interface CustomCardEntry {
@@ -73,6 +74,7 @@ export class KompromissCard extends HTMLElement {
       title: config.title ?? "Kompromiss",
       hours,
       historyHours,
+      entryId: config.entry_id,
     };
 
     if (this.isConnected) {

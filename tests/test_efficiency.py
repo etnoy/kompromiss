@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -174,3 +176,60 @@ def test_a_quarter_without_an_emitter_estimate_expects_nothing():
     row = HEATING_ROW | {"emitter": None}
 
     assert expected_power(LEARNED, row, WATER, _identity) is None
+
+
+def _with_peaks(steps_from=None, count=400):
+    rows = _rows(count)
+    for index, row in enumerate(rows):
+        told = 15.0 - 40.0 * ((index * 11) % count) / count
+        peak = 3000.0 + 20.0 * (_identity(told) - 35.0) + 100.0 * (index % 3)
+        power = row["power"]
+        above = None if steps_from is None else _identity(told) - steps_from
+        if above is not None and above > 10.0 * ((index * 7) % 10) / 10:
+            power = peak + 1500.0
+            peak += 3000.0
+        row |= {"told": told, "peak": peak, "power": power}
+    return rows
+
+
+def test_power_steps_above_the_compressor_teach_where_the_add_on_starts():
+    learned = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+
+    assert learned.addon_knee == pytest.approx(42.0, abs=2.0)
+    assert learned.addon_rate > 0
+    assert learned.addon_quarters >= 8
+    assert learned.addon_power(learned.addon_knee - 1.0) == 0.0
+    assert learned.addon_power(50.0) > learned.addon_power(46.0) > 0.0
+
+
+def test_without_steps_above_the_compressor_no_add_on_is_learned():
+    learned = fit_electricity(_with_peaks(), WATER, _identity)
+
+    assert learned.ceiling is not None
+    assert learned.addon_knee is None
+    assert learned.addon_quarters == 0
+    assert learned.addon_power(55.0) == 0.0
+
+
+def test_without_five_minute_peaks_nothing_is_learned_about_the_add_on():
+    rows = [row | {"peak": None} for row in _with_peaks(steps_from=42.0)]
+
+    learned = fit_electricity(rows, WATER, _identity)
+
+    assert learned.ceiling is None
+    assert learned.addon_knee is None
+
+
+def test_the_learned_add_on_is_saved_and_restored():
+    learned = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+
+    assert Electricity.from_dict(learned.as_dict()) == learned
+
+
+def test_a_quarter_without_heater_switches_expects_the_learned_add_on():
+    knee = replace(LEARNED, addon_knee=30.0, addon_rate=100.0)
+    row = HEATING_ROW | {"addon": None, "told": 0.0}
+
+    pump = expected_power(LEARNED, row, WATER, _identity)
+
+    assert expected_power(knee, row, WATER, _identity) == pytest.approx(pump + 500.0)

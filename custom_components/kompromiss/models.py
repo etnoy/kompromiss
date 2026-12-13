@@ -61,6 +61,12 @@ class PowerSensor:
 
 
 @dataclass(frozen=True)
+class RecordedPower:
+    energy: dict[int, float] = field(default_factory=dict)
+    peak: dict[int, float] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class CompressorSensor:
     entity_id: str
     name: str

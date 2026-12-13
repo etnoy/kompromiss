@@ -13542,6 +13542,8 @@ var Electricity = Struct({
   residual: NullableNumber,
   addon_watts: optional2(NullableNumber),
   addon_count: optional2(Number4),
+  addon_knee: optional2(NullableNumber),
+  addon_rate: optional2(Number4),
 });
 var Learning = Struct({
   fitted: Boolean3,
@@ -13817,7 +13819,12 @@ var Overview = Struct({
   ),
 });
 var decodeOverview = decodeUnknownOption2(Overview);
-function followOverview(connection, language, onUpdate, historyHours = 0) {
+function followOverview(
+  connection,
+  language,
+  onUpdate,
+  { historyHours = 0, entryId } = {},
+) {
   let stop;
   let closed = false;
   connection
@@ -13825,9 +13832,12 @@ function followOverview(connection, language, onUpdate, historyHours = 0) {
       (reply) => {
         onUpdate(getOrNull(decodeOverview(reply)));
       },
-      historyHours > 0
-        ? { type: "kompromiss/overview", language, history_hours: historyHours }
-        : { type: "kompromiss/overview", language },
+      {
+        type: "kompromiss/overview",
+        language,
+        ...(historyHours > 0 && { history_hours: historyHours }),
+        ...(entryId && { entry_id: entryId }),
+      },
       { resubscribe: true },
     )
     .then((unsubscribe) => {
@@ -14731,6 +14741,8 @@ var en_default = {
   learned_addon_gain: "+{gain} \xB0C supply per stage",
   learned_addon_hours: "Learning: {have} of {need} h with it on",
   learned_addon_none: "Nothing beyond the heat curve",
+  learned_addon_starts: "Starts above",
+  learned_addon_knee: "{supply} \xB0C supply, then {watts} W more per \xB0C",
   learned_addon_power: "Power",
   learned_addon_watts: "{kw} kW per stage",
   learned_compressor: "Compressor",
@@ -15148,6 +15160,9 @@ var sv_default = {
   learned_addon_gain: "+{gain} \xB0C framledning per steg",
   learned_addon_hours: "L\xE4r sig: {have} av {need} h med den p\xE5",
   learned_addon_none: "Inget ut\xF6ver v\xE4rmekurvan",
+  learned_addon_starts: "Startar \xF6ver",
+  learned_addon_knee:
+    "{supply} \xB0C framledning, sedan {watts} W mer per \xB0C",
   learned_addon_power: "Effekt",
   learned_addon_watts: "{kw} kW per steg",
   learned_compressor: "Kompressor",
@@ -15348,7 +15363,7 @@ function OverviewCard($$anchor, $$props) {
       (value) => {
         set(overview, value, true);
       },
-      historyHours(),
+      { historyHours: historyHours(), entryId: $$props.entryId },
     );
   });
   const sent = user_derived(() => get(overview)?.now.simulated_outdoor ?? null);

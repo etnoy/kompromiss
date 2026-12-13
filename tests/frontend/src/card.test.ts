@@ -226,12 +226,23 @@ void test("the history before now decodes, and older versions without it do", ()
 void test("the card asks for history only when it shows some", async () => {
   const connection = fakeConnection([]);
 
-  followOverview(connection, "en", () => {}, 3);
+  followOverview(connection, "en", () => {}, { historyHours: 3 });
   followOverview(connection, "en", () => {});
   await Promise.resolve();
 
   assert.deepEqual(connection.sent, [
     { type: "kompromiss/overview", language: "en", history_hours: 3 },
     { type: "kompromiss/overview", language: "en" },
+  ]);
+});
+
+void test("the card asks for the entry it is set up for", async () => {
+  const connection = fakeConnection([]);
+
+  followOverview(connection, "en", () => {}, { entryId: "attic" });
+  await Promise.resolve();
+
+  assert.deepEqual(connection.sent, [
+    { type: "kompromiss/overview", language: "en", entry_id: "attic" },
   ]);
 });

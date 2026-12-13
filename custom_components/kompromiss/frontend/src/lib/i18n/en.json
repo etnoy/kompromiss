@@ -249,6 +249,8 @@
   "learned_addon_gain": "+{gain} °C supply per stage",
   "learned_addon_hours": "Learning: {have} of {need} h with it on",
   "learned_addon_none": "Nothing beyond the heat curve",
+  "learned_addon_starts": "Starts above",
+  "learned_addon_knee": "{supply} °C supply, then {watts} W more per °C",
   "learned_addon_power": "Power",
   "learned_addon_watts": "{kw} kW per stage",
   "learned_compressor": "Compressor",

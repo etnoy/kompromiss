@@ -19,7 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .controller import TemperatureController
-from .device import ensure_device
+from .device import EntryEntity, ensure_device, entry_unique_id
 from .history import measured_savings
 from .models import Plan
 from .services.planning import PlanningService
@@ -40,7 +40,8 @@ async def async_setup_entry(
     controller = hass.data[DOMAIN][config_entry.entry_id]
 
     registry = er.async_get(hass)
-    for unique_id in _REMOVED_SENSOR_UNIQUE_IDS:
+    for key in _REMOVED_SENSOR_UNIQUE_IDS:
+        unique_id = entry_unique_id(config_entry.entry_id, key)
         if entity_id := registry.async_get_entity_id("sensor", DOMAIN, unique_id):
             registry.async_remove(entity_id)
 
@@ -62,14 +63,10 @@ async def async_setup_entry(
     async_add_entities(sensors)
 
 
-class _BaseKompromissSensor(SensorEntity):
+class _BaseKompromissSensor(SensorEntity, EntryEntity):
     def __init__(self, config_entry: ConfigEntry, device_id: str):
-        self._config_entry = config_entry
+        super().__init__(config_entry)
         self._device_id = device_id
-
-    @property
-    def device_info(self):
-        return {"identifiers": {(DOMAIN, self._config_entry.entry_id)}}
 
 
 class _ControllerBoundSensor(_BaseKompromissSensor):
@@ -115,7 +112,7 @@ class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Simulated Outdoor Temperature"
-    _attr_unique_id = "kompromiss_simulated_outdoor_temperature"
+    _unique_key = "kompromiss_simulated_outdoor_temperature"
 
     def __init__(
         self,
@@ -149,7 +146,7 @@ class ActualOutdoorTemperatureSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Actual Outdoor Temperature"
-    _attr_unique_id = "kompromiss_actual_outdoor_temperature"
+    _unique_key = "kompromiss_actual_outdoor_temperature"
 
     def __init__(
         self,
@@ -177,7 +174,7 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Indoor Temperature"
-    _attr_unique_id = "kompromiss_indoor_temperature"
+    _unique_key = "kompromiss_indoor_temperature"
 
     def __init__(
         self,
@@ -232,7 +229,7 @@ class ProjectedIndoorTemperatureSensor(_ProjectedSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = "°C"
     _attr_name = "Projected Indoor Temperature"
-    _attr_unique_id = "kompromiss_projected_indoor_temperature"
+    _unique_key = "kompromiss_projected_indoor_temperature"
     _attr_translation_key = "projected_indoor_temperature"
 
     def _series(self, plan: Plan) -> tuple[float, ...]:
@@ -242,7 +239,7 @@ class ProjectedIndoorTemperatureSensor(_ProjectedSensor):
 class ProjectedHeatSensor(_ProjectedSensor):
     _attr_native_unit_of_measurement = "%"
     _attr_name = "Projected Heat"
-    _attr_unique_id = "kompromiss_projected_heat"
+    _unique_key = "kompromiss_projected_heat"
     _attr_translation_key = "projected_heat"
 
     def _series(self, plan: Plan) -> tuple[float, ...]:
@@ -255,7 +252,7 @@ class TemperatureOffsetSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
     _attr_name = "Temperature Offset"
-    _attr_unique_id = "kompromiss_temperature_offset"
+    _unique_key = "kompromiss_temperature_offset"
 
     def __init__(
         self,
@@ -276,7 +273,7 @@ class MPCComputationTimeSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "ms"
     _attr_has_entity_name = True
     _attr_name = "MPC Computation Time"
-    _attr_unique_id = "kompromiss_mpc_computation_time"
+    _unique_key = "kompromiss_mpc_computation_time"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
@@ -329,7 +326,7 @@ class _PlanTimeSensor(_BaseKompromissSensor):
 
 class PlanUpdatedSensor(_PlanTimeSensor):
     _attr_name = "Plan Updated"
-    _attr_unique_id = "kompromiss_plan_updated"
+    _unique_key = "kompromiss_plan_updated"
     _attr_translation_key = "plan_updated"
 
     def _seconds(self) -> float | None:
@@ -338,7 +335,7 @@ class PlanUpdatedSensor(_PlanTimeSensor):
 
 class NextPlanSensor(_PlanTimeSensor):
     _attr_name = "Next Plan"
-    _attr_unique_id = "kompromiss_next_plan"
+    _unique_key = "kompromiss_next_plan"
     _attr_translation_key = "next_plan"
 
     def _seconds(self) -> float | None:
@@ -359,7 +356,7 @@ class ModelConfidenceSensor(_ControllerBoundSensor):
     _attr_suggested_display_precision = 0
     _attr_has_entity_name = True
     _attr_name = "Model Confidence"
-    _attr_unique_id = "kompromiss_model_confidence"
+    _unique_key = "kompromiss_model_confidence"
     _attr_translation_key = "model_confidence"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -379,7 +376,7 @@ class CostVersusAverageSensor(_BaseKompromissSensor):
     _attr_suggested_display_precision = 1
     _attr_has_entity_name = True
     _attr_name = "Cost Versus Average Price"
-    _attr_unique_id = "kompromiss_cost_versus_average"
+    _unique_key = "kompromiss_cost_versus_average"
     _attr_translation_key = "cost_versus_average"
 
     def __init__(
@@ -456,7 +453,7 @@ class StatusSensor(_ReportSensor):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options: ClassVar[list[str]] = [str(status) for status in Status]
     _attr_name = "Status"
-    _attr_unique_id = "kompromiss_status"
+    _unique_key = "kompromiss_status"
     _attr_translation_key = "status"
 
     @property
@@ -474,7 +471,7 @@ class StatusSensor(_ReportSensor):
 
 class SummarySensor(_ReportSensor):
     _attr_name = "Summary"
-    _attr_unique_id = "kompromiss_summary"
+    _unique_key = "kompromiss_summary"
     _attr_translation_key = "summary"
 
     @property

@@ -1,6 +1,7 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 
 from .api.panel import async_register_panel, async_remove_panel
 from .api.websocket_api import async_register_websocket_commands
@@ -14,6 +15,7 @@ from .const import (
     REMOVED_OPTIONS,
 )
 from .controller import TemperatureController
+from .device import entry_unique_id
 from .history import PlanHistory, history_store
 from .repositories import (
     IssueRepository,
@@ -71,7 +73,25 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             )
         hass.config_entries.async_update_entry(config_entry, data=data, minor_version=8)
 
+    if config_entry.minor_version < 9:
+        await er.async_migrate_entries(
+            hass, config_entry.entry_id, _entry_unique_id(config_entry.entry_id)
+        )
+        hass.config_entries.async_update_entry(config_entry, minor_version=9)
+
     return True
+
+
+def _entry_unique_id(entry_id: str):
+    prefix = entry_unique_id(entry_id, "")
+
+    @callback
+    def migrate(entity: er.RegistryEntry) -> dict[str, str] | None:
+        if entity.unique_id.startswith(prefix):
+            return None
+        return {"new_unique_id": entry_unique_id(entry_id, entity.unique_id)}
+
+    return migrate
 
 
 def _price_source_options(hass: HomeAssistant, options: dict) -> dict:

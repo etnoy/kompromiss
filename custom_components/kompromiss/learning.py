@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -12,6 +12,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
+from .models import RecordedPower
 from .regulator.efficiency import fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.weights import DEFAULT_MARGIN
@@ -111,11 +112,11 @@ class HouseLearning:
         self,
         history: PlanHistory,
         planning: PlanningService,
-        recorded: Callable[[], Mapping[int, float]] | None = None,
+        recorded: Callable[[], RecordedPower] | None = None,
     ) -> None:
         self._history = history
         self._planning = planning
-        self._recorded = recorded or dict
+        self._recorded = recorded or RecordedPower
         self._running = False
         self._started: float | None = None
         self.result: dict[str, Any] | None = None
@@ -222,8 +223,14 @@ class HouseLearning:
             self._running = False
 
     def _rows(self, now: float) -> list[dict[str, Any]]:
+        recorded = self._recorded()
         return self._planning.sensors.water_rows(
-            self._history.rows(now, RETENTION / 3600, recorded=self._recorded())
+            self._history.rows(
+                now,
+                RETENTION / 3600,
+                recorded=recorded.energy,
+                peaks=recorded.peak,
+            )
         )
 
     async def async_refit_electricity(self, hass: HomeAssistant) -> None:
