@@ -9,11 +9,13 @@ from homeassistant.components.recorder.statistics import statistics_during_perio
 from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 
+from ..models import RecordedPower
 from .recorder import async_read_recorder
 
 QUARTER: Final = 900
 FIVE_MINUTES: Final = 300
 ROWS_PER_QUARTER: Final = QUARTER // FIVE_MINUTES
+WATTS_PER_KILOWATT: Final = 1000.0
 
 
 def quarter_energy(
@@ -45,13 +47,41 @@ def quarter_energy(
     }
 
 
+def quarter_peak(
+    rows: Mapping[str, Sequence[Mapping[str, Any]]], entity_ids: Iterable[str]
+) -> dict[int, float]:
+    sensors = tuple(entity_ids)
+    if not sensors:
+        return {}
+    slots: dict[int, list[float]] = {}
+    for entity_id in sensors:
+        for row in rows.get(entity_id, ()):
+            mean = row.get("mean")
+            start = row.get("start")
+            if mean is None or start is None or not math.isfinite(mean):
+                continue
+            slot = int(start // FIVE_MINUTES * FIVE_MINUTES)
+            totals = slots.setdefault(slot, [0.0, 0.0])
+            totals[0] += float(mean)
+            totals[1] += 1
+    quarters: dict[int, list[float]] = {}
+    for slot, (power, count) in slots.items():
+        if count == len(sensors):
+            quarters.setdefault(slot // QUARTER * QUARTER, []).append(power)
+    return {
+        quarter: max(powers) * WATTS_PER_KILOWATT
+        for quarter, powers in quarters.items()
+        if len(powers) == ROWS_PER_QUARTER
+    }
+
+
 class RecordedPowerRepository:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
-    async def async_quarter_energy(
+    async def async_quarter_power(
         self, entity_ids: Sequence[str], start: float, end: float
-    ) -> dict[int, float]:
+    ) -> RecordedPower:
         rows = await async_read_recorder(
             self._hass,
             entity_ids,
@@ -66,4 +96,9 @@ class RecordedPowerRepository:
             ),
             "recorded power",
         )
-        return {} if rows is None else quarter_energy(rows, entity_ids)
+        if rows is None:
+            return RecordedPower()
+        return RecordedPower(
+            energy=quarter_energy(rows, entity_ids),
+            peak=quarter_peak(rows, entity_ids),
+        )

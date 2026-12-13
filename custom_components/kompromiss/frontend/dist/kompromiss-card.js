@@ -299,6 +299,8 @@ var en_default = {
   learned_addon_gain: "+{gain} \xB0C supply per stage",
   learned_addon_hours: "Learning: {have} of {need} h with it on",
   learned_addon_none: "Nothing beyond the heat curve",
+  learned_addon_starts: "Starts above",
+  learned_addon_knee: "{supply} \xB0C supply, then {watts} W more per \xB0C",
   learned_addon_power: "Power",
   learned_addon_watts: "{kw} kW per stage",
   learned_compressor: "Compressor",
@@ -716,6 +718,9 @@ var sv_default = {
   learned_addon_gain: "+{gain} \xB0C framledning per steg",
   learned_addon_hours: "L\xE4r sig: {have} av {need} h med den p\xE5",
   learned_addon_none: "Inget ut\xF6ver v\xE4rmekurvan",
+  learned_addon_starts: "Startar \xF6ver",
+  learned_addon_knee:
+    "{supply} \xB0C framledning, sedan {watts} W mer per \xB0C",
   learned_addon_power: "Effekt",
   learned_addon_watts: "{kw} kW per steg",
   learned_compressor: "Kompressor",

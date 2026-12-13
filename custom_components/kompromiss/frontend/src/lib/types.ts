@@ -224,6 +224,8 @@ export const Electricity = Schema.Struct({
   residual: NullableNumber,
   addon_watts: Schema.optional(NullableNumber),
   addon_count: Schema.optional(Schema.Number),
+  addon_knee: Schema.optional(NullableNumber),
+  addon_rate: Schema.optional(Schema.Number),
 });
 
 export type Electricity = typeof Electricity.Type;

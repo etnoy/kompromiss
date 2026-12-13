@@ -30,6 +30,12 @@
 
   const addonFit = $derived(learning.fit?.addon);
   const addonWatts = $derived(learning.electricity?.addon_watts ?? null);
+  const addonKnee = $derived(learning.electricity?.addon_knee ?? null);
+  const addonRate = $derived(learning.electricity?.addon_rate ?? 0);
+
+  const addonSwitches = $derived(
+    addon !== undefined && addon.entity_ids.length > 0,
+  );
 
   const addonNow = $derived.by(() => {
     if (!addon || addon.stages === null) {
@@ -188,20 +194,33 @@
       <dd>{t("learned_hours", { hours: hours(model.slow_hours) })}</dd>
     </div>
   </dl>
-  {#if addon && addon.entity_ids.length > 0}
+  {#if addonSwitches || addonKnee !== null}
     <p id="kmp-learned-addon" class="kmp-learned-label">
       {t("learned_addon")}
     </p>
     <dl class="kmp-learned-times" aria-labelledby="kmp-learned-addon">
-      <div>
-        <dt>{t("learned_addon_now")}</dt>
-        <dd>{addonNow}</dd>
-      </div>
-      <div>
-        <dt>{t("learned_addon_heat")}</dt>
-        <dd>{addonHeat}</dd>
-      </div>
-      {#if addonWatts !== null}
+      {#if addonSwitches}
+        <div>
+          <dt>{t("learned_addon_now")}</dt>
+          <dd>{addonNow}</dd>
+        </div>
+        <div>
+          <dt>{t("learned_addon_heat")}</dt>
+          <dd>{addonHeat}</dd>
+        </div>
+      {/if}
+      {#if addonKnee !== null}
+        <div>
+          <dt>{t("learned_addon_starts")}</dt>
+          <dd>
+            {t("learned_addon_knee", {
+              supply: formatNumber(addonKnee, locale, 0),
+              watts: formatNumber(addonRate, locale, 0),
+            })}
+          </dd>
+        </div>
+      {/if}
+      {#if addonSwitches && addonWatts !== null}
         <div>
           <dt>{t("learned_addon_power")}</dt>
           <dd>

@@ -1109,3 +1109,39 @@ async def test_a_fitted_meter_at_flat_prices_heats_no_more_than_comfort():
 
     assert heat.sum() <= comfort.sum() + 1e-6
     assert _last(regulator).savings >= -1e-3
+
+
+async def _asked_above(knee: float | None, savings: float = 100.0):
+    regulator = _priced(PEAK, savings=savings)
+    regulator.house.electricity = replace(
+        SCALED, addon_knee=knee, addon_rate=0.0 if knee is None else 200.0
+    )
+    await _plan(regulator, TARGET - 1.0, outdoor=-10.0)
+    plan = _last(regulator)
+    asked = np.array([float(regulator.curve(told)) for told in plan.sent])
+    return asked, plan
+
+
+async def test_a_learned_add_on_keeps_the_priced_plan_from_asking_for_hot_water():
+    without, _ = await _asked_above(None)
+    knee = float(np.percentile(without, 50))
+
+    with_addon, plan = await _asked_above(knee)
+
+    assert np.maximum(with_addon - knee, 0).sum() < np.maximum(without - knee, 0).sum()
+    assert plan.savings is not None
+
+
+async def test_the_planned_power_counts_the_add_on_above_its_knee():
+    _, plain = await _asked_above(None)
+    _, with_addon = await _asked_above(0.0)
+
+    assert np.all(np.array(with_addon.power) > 0)
+    assert sum(with_addon.power) > sum(plain.power)
+
+
+async def test_a_learned_add_on_leaves_the_comfort_plan_alone():
+    without, _ = await _asked_above(None, savings=0.0)
+    with_addon, _ = await _asked_above(30.0, savings=0.0)
+
+    np.testing.assert_allclose(with_addon, without, atol=1e-6)

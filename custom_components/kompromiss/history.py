@@ -40,6 +40,7 @@ _SUPPLY: Final = "supply"
 _RETURN: Final = "return"
 _SETPOINT: Final = "setpoint"
 _POWER: Final = "power"
+_PEAK: Final = "peak"
 _TANK: Final = "tank"
 _ADDON: Final = "addon"
 _COMPRESSOR: Final = "compressor"
@@ -265,6 +266,7 @@ class PlanHistory:
         now: float,
         hours: float,
         recorded: Mapping[int, float] | None = None,
+        peaks: Mapping[int, float] | None = None,
     ) -> list[dict[str, Any]]:
         for name in _HELD:
             self._hold(name, now)
@@ -283,6 +285,7 @@ class PlanHistory:
                     row[name] = _mean(bucket.get(name))
                 if row[_POWER] is None and recorded and start in recorded:
                     row[_POWER] = recorded[start] * JOULES_PER_KWH / BUCKET
+                row[_PEAK] = peaks.get(start) if peaks else None
                 for name in _STATUSES:
                     row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))
@@ -316,9 +319,14 @@ class PlanHistory:
                 quarters.append((price, energy))
         return quarters
 
-    def columns(self, now: float) -> dict[str, Any]:
-        rows = self.rows(now, RETENTION / 3600)
-        names = (*_MEANS, *_HELD)
+    def columns(
+        self,
+        now: float,
+        recorded: Mapping[int, float] | None = None,
+        peaks: Mapping[int, float] | None = None,
+    ) -> dict[str, Any]:
+        rows = self.rows(now, RETENTION / 3600, recorded=recorded, peaks=peaks)
+        names = (*_MEANS, *_HELD, _PEAK)
         return {
             "start": rows[0]["start"] if rows else None,
             "step": BUCKET,
