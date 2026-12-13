@@ -1077,3 +1077,35 @@ async def test_measured_efficiency_moves_heat_to_mild_hours_at_flat_prices():
     assert assumed_savings == pytest.approx(0.0, abs=1e-3)
     assert measured_early < assumed_early
     assert measured_savings > 0.0
+
+
+SCALED = replace(MEASURED, supply=1 / 35, outdoor=0.0, constant=0.0, source="scaled")
+
+
+@pytest.mark.parametrize("cheap_first", [True, False])
+async def test_a_fitted_meter_moves_heat_to_the_cheap_hours(cheap_first):
+    cheap, dear = [2.0] * 32, [4.0] * 32
+    regulator = _priced(
+        cheap + dear if cheap_first else dear + cheap,
+        savings=100.0,
+        prediction_horizon=64,
+    )
+    regulator.house.electricity = SCALED
+
+    _, _, heat = await _plan(regulator, TARGET)
+    _, _, comfort = await _plan(_regulator(prediction_horizon=64), TARGET)
+
+    hours = slice(0, 32) if cheap_first else slice(32, 64)
+    assert heat[hours].sum() > comfort[hours].sum()
+    assert _last(regulator).savings > 0.0
+
+
+async def test_a_fitted_meter_at_flat_prices_heats_no_more_than_comfort():
+    regulator = _priced([3.0] * 64, savings=100.0, prediction_horizon=64)
+    regulator.house.electricity = SCALED
+
+    _, _, heat = await _plan(regulator, TARGET)
+    _, _, comfort = await _plan(_regulator(prediction_horizon=64), TARGET)
+
+    assert heat.sum() <= comfort.sum() + 1e-6
+    assert _last(regulator).savings >= -1e-3
