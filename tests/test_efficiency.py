@@ -6,6 +6,7 @@ import pytest
 
 from custom_components.kompromiss.regulator.efficiency import (
     ASSUMED,
+    Addon,
     Electricity,
     electricity_per_heat,
     expected_power,
@@ -292,7 +293,7 @@ def test_power_that_rises_without_a_gap_is_not_taken_for_an_add_on():
 def test_with_the_search_turned_off_the_power_teaches_no_add_on():
     rows = _with_peaks(steps_from=42.0)
 
-    learned = fit_electricity(rows, WATER, _identity, detect=False)
+    learned = fit_electricity(rows, WATER, _identity, Addon(detect=False))
 
     assert learned.source != "assumed"
     assert learned.ceiling is None
@@ -331,7 +332,7 @@ def _with_heaters(watts=(3000.0, 6000.0), steps_from=42.0, rare=None):
 def test_each_heater_entity_gets_the_power_the_meter_shows_for_it():
     rows = _with_heaters()
 
-    learned = fit_electricity(rows, WATER, _identity, heaters=2)
+    learned = fit_electricity(rows, WATER, _identity, Addon(heaters=2))
 
     assert learned.addon_source == "entity"
     assert learned.heater_watts == pytest.approx((3000.0, 6000.0), rel=0.05)
@@ -342,7 +343,7 @@ def test_each_heater_entity_gets_the_power_the_meter_shows_for_it():
 
 
 def test_a_heater_that_has_run_in_few_quarters_has_no_power_yet():
-    learned = fit_electricity(_with_heaters(rare=1), WATER, _identity, heaters=2)
+    learned = fit_electricity(_with_heaters(rare=1), WATER, _identity, Addon(heaters=2))
 
     assert learned.heater_watts[0] == pytest.approx(3000.0, rel=0.05)
     assert learned.heater_watts[1] is None
@@ -354,7 +355,7 @@ def test_with_heater_entities_only_they_say_when_the_add_on_ran():
         row | {"addon": 0.0, "heaters": [0.0]} for row in _with_peaks(steps_from=42.0)
     ]
 
-    learned = fit_electricity(rows, WATER, _identity, heaters=1)
+    learned = fit_electricity(rows, WATER, _identity, Addon(heaters=1))
 
     assert learned.addon_source == "entity"
     assert learned.heater_watts == (None,)
@@ -364,16 +365,96 @@ def test_with_heater_entities_only_they_say_when_the_add_on_ran():
 
 
 def test_heater_entities_without_any_reading_teach_nothing():
-    learned = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity, heaters=2)
+    learned = fit_electricity(
+        _with_peaks(steps_from=42.0), WATER, _identity, Addon(heaters=2)
+    )
 
     assert learned.addon_source == "entity"
     assert learned.heater_watts == (None, None)
     assert learned.addon_knee is None
 
 
+def _mild(rows, warmest=40.0):
+    return [row for row in rows if _identity(row["told"]) < warmest]
+
+
+def test_a_mild_spell_does_not_forget_where_the_add_on_starts():
+    known = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+
+    mild = fit_electricity(_mild(_with_peaks()), WATER, _identity, Addon(known=known))
+    unknown = fit_electricity(_mild(_with_peaks()), WATER, _identity)
+
+    assert unknown.addon_knee is None
+    assert mild.addon_source == "power"
+    assert (mild.addon_knee, mild.addon_rate) == (known.addon_knee, known.addon_rate)
+    assert mild.addon_levels == known.addon_levels
+    assert mild.addon_quarters == 0
+    assert mild.addon_kept
+    assert not known.addon_kept
+    assert Electricity.from_dict(mild.as_dict()) == mild
+
+
+def test_cold_quarters_without_the_add_on_forget_where_it_started():
+    known = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+
+    learned = fit_electricity(_with_peaks(), WATER, _identity, Addon(known=known))
+
+    assert learned.addon_knee is None
+    assert learned.addon_source is None
+    assert not learned.addon_kept
+
+
+def test_a_newly_learned_start_replaces_the_one_kept():
+    known = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+
+    learned = fit_electricity(
+        _with_peaks(steps_from=46.0), WATER, _identity, Addon(known=known)
+    )
+
+    assert learned.addon_knee == pytest.approx(46.0, abs=2.0)
+    assert not learned.addon_kept
+
+
+def test_what_the_power_taught_is_not_kept_for_heater_entities():
+    known = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
+    rows = [row | {"addon": 0.0, "heaters": [0.0]} for row in _mild(_with_peaks())]
+
+    learned = fit_electricity(rows, WATER, _identity, Addon(heaters=1, known=known))
+
+    assert learned.addon_source == "entity"
+    assert learned.addon_knee is None
+
+
+def test_heater_entities_keep_their_start_and_power_through_a_mild_spell():
+    known = fit_electricity(_with_heaters(), WATER, _identity, Addon(heaters=2))
+
+    mild = fit_electricity(
+        _mild(_with_heaters()), WATER, _identity, Addon(heaters=2, known=known)
+    )
+    fewer = fit_electricity(
+        _mild(_with_heaters()), WATER, _identity, Addon(heaters=1, known=known)
+    )
+
+    assert mild.heater_watts == known.heater_watts
+    assert (mild.addon_knee, mild.addon_rate) == (known.addon_knee, known.addon_rate)
+    assert mild.addon_kept
+    assert fewer.heater_watts == (None,)
+    assert fewer.addon_knee is None
+
+
+def test_heater_entities_that_stay_off_in_the_cold_forget_the_start():
+    known = fit_electricity(_with_heaters(), WATER, _identity, Addon(heaters=2))
+    rows = [row | {"addon": 0.0, "heaters": [0.0, 0.0]} for row in _with_peaks()]
+
+    learned = fit_electricity(rows, WATER, _identity, Addon(heaters=2, known=known))
+
+    assert learned.addon_knee is None
+    assert learned.heater_watts == known.heater_watts
+
+
 def test_the_learned_add_on_is_saved_and_restored():
     found = fit_electricity(_with_peaks(steps_from=42.0), WATER, _identity)
-    told = fit_electricity(_with_heaters(rare=1), WATER, _identity, heaters=2)
+    told = fit_electricity(_with_heaters(rare=1), WATER, _identity, Addon(heaters=2))
 
     assert Electricity.from_dict(found.as_dict()) == found
     assert Electricity.from_dict(told.as_dict()) == told

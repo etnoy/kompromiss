@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .models import RecordedPower
-from .regulator.efficiency import fit_electricity
+from .regulator.efficiency import Addon, fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.weights import DEFAULT_MARGIN
 from .services.planning import PlanningService
@@ -250,11 +250,14 @@ class HouseLearning:
         regulator = self._planning.regulator
         water = regulator.house.parameters.water
         curve = regulator.curve
-        heaters = len(self._planning.sensors.addon)
-        detect = self._planning.addon_detection
+        addon = Addon(
+            heaters=len(self._planning.sensors.addon),
+            detect=self._planning.addon_detection,
+            known=regulator.house.electricity,
+        )
         try:
             electricity = await hass.async_add_executor_job(
-                lambda: fit_electricity(rows, water, curve, heaters, detect)
+                lambda: fit_electricity(rows, water, curve, addon)
             )
         except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
             _LOGGER.warning("Could not fit the heat pump's electricity: %s", err)

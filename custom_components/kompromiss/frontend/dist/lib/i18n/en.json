@@ -251,6 +251,7 @@
   "learned_addon_none": "Nothing beyond the heat curve",
   "learned_addon_starts": "Starts above",
   "learned_addon_knee": "{supply} °C supply, then {watts} W more per °C",
+  "learned_addon_kept": "Kept from earlier, not seen lately",
   "learned_addon_power": "Power",
   "learned_addon_source": "Known from",
   "learned_addon_source_entity": "Its entities",

@@ -301,6 +301,7 @@ var en_default = {
   learned_addon_none: "Nothing beyond the heat curve",
   learned_addon_starts: "Starts above",
   learned_addon_knee: "{supply} \xB0C supply, then {watts} W more per \xB0C",
+  learned_addon_kept: "Kept from earlier, not seen lately",
   learned_addon_power: "Power",
   learned_addon_source: "Known from",
   learned_addon_source_entity: "Its entities",
@@ -729,6 +730,7 @@ var sv_default = {
   learned_addon_starts: "Startar \xF6ver",
   learned_addon_knee:
     "{supply} \xB0C framledning, sedan {watts} W mer per \xB0C",
+  learned_addon_kept: "Kvar sedan tidigare, inte sedd p\xE5 sistone",
   learned_addon_power: "Effekt",
   learned_addon_source: "K\xE4nd fr\xE5n",
   learned_addon_source_entity: "Dess entiteter",

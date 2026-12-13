@@ -39,6 +39,7 @@ GAP_SHARE: Final = 0.3
 STRAY_SHARE: Final = 0.2
 LEVEL_ROWS: Final = 3
 KNEE_STEP: Final = 0.5
+KEPT_SHARE: Final = 0.5
 KNEE_GAIN: Final = 0.1
 
 
@@ -61,6 +62,22 @@ class Electricity:
     addon_knee: float | None = None
     addon_rate: float = 0.0
     addon_quarters: int = 0
+    addon_kept: bool = False
+
+    def without_addon(self) -> Electricity:
+        return replace(
+            self,
+            ceiling=None,
+            ceiling_slope=0.0,
+            ceiling_margin=None,
+            addon_source=None,
+            heater_watts=(),
+            addon_levels=(),
+            addon_knee=None,
+            addon_rate=0.0,
+            addon_quarters=0,
+            addon_kept=False,
+        )
 
     def addon_power(self, supply):
         if self.addon_knee is None:
@@ -125,6 +142,7 @@ class Electricity:
             addon_knee=None if addon_knee is None else float(addon_knee),
             addon_rate=float(values.get("addon_rate") or 0.0),
             addon_quarters=int(values.get("addon_quarters", 0)),
+            addon_kept=bool(values.get("addon_kept", False)),
         )
 
 
@@ -260,21 +278,28 @@ def _plausible(shape: Electricity) -> bool:
     return min(corners) >= LOWEST_SHARE
 
 
+@dataclass(frozen=True)
+class Addon:
+    heaters: int = 0
+    detect: bool = True
+    known: Electricity | None = None
+
+
 def fit_electricity(
     rows: Sequence[dict[str, Any]],
     water: float,
     curve: Callable[[float], float],
-    heaters: int = 0,
-    detect: bool = True,
+    addon: Addon | None = None,
 ) -> Electricity:
+    addon = addon or Addon()
     electricity = _fit_heat_pump(rows, water, curve)
     if electricity.watts is None:
         return electricity
     quarters = _quarters(rows, curve)
-    if heaters:
-        return _addon_from_entities(electricity, quarters, water, heaters)
-    if detect:
-        return _addon_from_power(electricity, quarters)
+    if addon.heaters:
+        return _addon_from_entities(electricity, quarters, water, addon)
+    if addon.detect:
+        return _addon_from_power(electricity, quarters, addon.known)
     return electricity
 
 
@@ -485,18 +510,60 @@ def _with_knee(
     return replace(electricity, addon_knee=knee[0], addon_rate=knee[1])
 
 
+_NOTHING: Final = np.zeros(0)
+
+
+def _kept_knee(
+    fitted: Electricity,
+    known: Electricity | None,
+    source: str,
+    asked: np.ndarray = _NOTHING,
+    extra: np.ndarray = _NOTHING,
+) -> Electricity:
+    if fitted.addon_knee is not None or known is None or known.addon_knee is None:
+        return fitted
+    if known.addon_source != source:
+        return fitted
+    if len(known.heater_watts) != len(fitted.heater_watts):
+        return fitted
+    steps = [
+        step
+        for step in (
+            *fitted.heater_watts,
+            *known.heater_watts,
+            *fitted.addon_levels,
+            *known.addon_levels,
+        )
+        if step
+    ]
+    if steps:
+        above = np.maximum(asked - known.addon_knee, 0.0)
+        expected = known.addon_rate * float(above.sum()) / min(steps)
+        drawn = float(extra.sum()) / min(steps)
+        if expected >= MINIMUM_ADDON_ROWS and drawn < KEPT_SHARE * expected:
+            return fitted
+    return replace(
+        fitted,
+        addon_source=source,
+        addon_levels=fitted.addon_levels or known.addon_levels,
+        addon_knee=known.addon_knee,
+        addon_rate=known.addon_rate,
+        addon_kept=True,
+    )
+
+
 def _addon_from_power(
-    electricity: Electricity, quarters: list[_Quarter]
+    electricity: Electricity, quarters: list[_Quarter], known: Electricity | None
 ) -> Electricity:
     measured = [quarter for quarter in quarters if quarter.peak is not None]
     if len(measured) < MINIMUM_ROWS:
-        return electricity
+        return _kept_knee(electricity, known, "power")
     asked = np.array([quarter.asked for quarter in measured])
     peak = np.array([quarter.peak for quarter in measured])
     power = np.array([quarter.power for quarter in measured])
     ceiling = _ceiling(asked, peak)
     if ceiling is None:
-        return electricity
+        return _kept_knee(electricity, known, "power")
     line, spread, margin = ceiling
     found = replace(
         electricity,
@@ -505,7 +572,7 @@ def _addon_from_power(
         ceiling_margin=margin,
     )
     if margin is None:
-        return found
+        return _kept_knee(found, known, "power", asked, np.zeros(len(asked)))
     top = line[0] + line[1] * asked
     running = peak > top + margin
     extra = np.where(running, np.clip(power - top, 0.0, peak - top), 0.0)
@@ -515,7 +582,9 @@ def _addon_from_power(
         addon_levels=_levels((peak - top)[running], spread),
         addon_quarters=int(running.sum()),
     )
-    return _with_knee(found, asked, extra, running)
+    return _kept_knee(
+        _with_knee(found, asked, extra, running), known, "power", asked, extra
+    )
 
 
 def _compressor_line(
@@ -590,13 +659,31 @@ def _drawn(shares: list[float] | None, watts: tuple[float | None, ...]) -> float
     return drawn
 
 
+def _kept_watts(
+    watts: tuple[float | None, ...], known: Electricity | None
+) -> tuple[float | None, ...]:
+    if known is None or known.addon_source != "entity":
+        return watts
+    if len(known.heater_watts) != len(watts):
+        return watts
+    return tuple(
+        earlier if learned is None else learned
+        for learned, earlier in zip(watts, known.heater_watts, strict=True)
+    )
+
+
 def _addon_from_entities(
-    electricity: Electricity, quarters: list[_Quarter], water: float, heaters: int
+    electricity: Electricity, quarters: list[_Quarter], water: float, addon: Addon
 ) -> Electricity:
+    heaters, known = addon.heaters, addon.known
     quarters = [quarter for quarter in quarters if quarter.row.get("addon") is not None]
-    found = replace(electricity, addon_source="entity", heater_watts=(None,) * heaters)
+    found = replace(
+        electricity,
+        addon_source="entity",
+        heater_watts=_kept_watts((None,) * heaters, known),
+    )
     if not quarters:
-        return found
+        return _kept_knee(found, known, "entity")
     on = np.array([bool(quarter.row["addon"]) for quarter in quarters])
     found = replace(found, addon_quarters=int(on.sum()))
     asked = np.array([quarter.asked for quarter in quarters])
@@ -611,16 +698,18 @@ def _addon_from_entities(
         alone = line[0] + line[1] * asked
         found = replace(found, ceiling=line[0], ceiling_slope=line[1])
     above = power - alone
-    watts = _heater_watts(
+    learned = _heater_watts(
         [share for share, running in zip(shares, on, strict=True) if running],
         above[on],
         heaters,
     )
+    watts = _kept_watts(learned, known)
     drawn = np.array([_drawn(share, watts) for share in shares])
     if line is not None:
         drawn = np.where(np.isfinite(drawn), drawn, np.maximum(above, 0.0))
     extra = np.where(on, drawn, 0.0)
     judged = np.isfinite(extra)
-    return _with_knee(
+    fitted = _with_knee(
         replace(found, heater_watts=watts), asked[judged], extra[judged], on[judged]
     )
+    return _kept_knee(fitted, known, "entity", asked[judged], extra[judged])

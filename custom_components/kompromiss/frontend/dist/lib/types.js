@@ -176,6 +176,7 @@ export const Electricity = Schema.Struct({
   addon_levels: Schema.optional(Schema.Array(Schema.Number)),
   addon_knee: Schema.optional(NullableNumber),
   addon_rate: Schema.optional(Schema.Number),
+  addon_kept: Schema.optional(Schema.Boolean),
 });
 export const Learning = Schema.Struct({
   fitted: Schema.Boolean,
