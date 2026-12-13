@@ -4,7 +4,18 @@
       "user": {
         "title": "Add Kompromiss",
         "description": "Kompromiss is added without questions. You choose your temperature sensors in the Kompromiss panel afterwards."
+      },
+      "name": {
+        "title": "Add one more Kompromiss",
+        "description": "Kompromiss is already added. Each Kompromiss controls one heat pump. Give this one a name, for example the name of the building. The name is also the name of its device and entities.",
+        "data": {
+          "name": "Name"
+        }
       }
+    },
+    "error": {
+      "name_missing": "Type a name.",
+      "name_taken": "A Kompromiss with this name exists. Type a different name."
     },
     "create_entry": {
       "default": "Kompromiss is added. [Open Kompromiss](/kompromiss) to choose your temperature sensors. You can also find it under Settings, Devices & services, Kompromiss."

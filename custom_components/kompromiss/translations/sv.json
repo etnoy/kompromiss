@@ -4,7 +4,18 @@
       "user": {
         "title": "Lägg till Kompromiss",
         "description": "Kompromiss läggs till utan frågor. Du väljer dina temperaturgivare i Kompromiss-panelen efteråt."
+      },
+      "name": {
+        "title": "Lägg till en Kompromiss till",
+        "description": "Kompromiss är redan tillagt. Varje Kompromiss styr en värmepump. Ge den här ett namn, till exempel namnet på byggnaden. Namnet blir också namnet på dess enhet och entiteter.",
+        "data": {
+          "name": "Namn"
+        }
       }
+    },
+    "error": {
+      "name_missing": "Skriv ett namn.",
+      "name_taken": "Det finns redan en Kompromiss med det här namnet. Skriv ett annat namn."
     },
     "create_entry": {
       "default": "Kompromiss är tillagt. [Öppna Kompromiss](/kompromiss) för att välja dina temperaturgivare. Du hittar det också under Inställningar, Enheter och tjänster, Kompromiss."

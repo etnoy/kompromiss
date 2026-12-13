@@ -11,7 +11,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
 from .controller import TemperatureController
-from .device import ensure_device
+from .device import EntryEntity, ensure_device
 
 
 async def async_setup_entry(
@@ -24,21 +24,16 @@ async def async_setup_entry(
     async_add_entities([EnabledSwitch(config_entry, controller)])
 
 
-class EnabledSwitch(SwitchEntity, RestoreEntity):
-    _attr_has_entity_name = True
+class EnabledSwitch(SwitchEntity, RestoreEntity, EntryEntity):
     _attr_name = "Enabled"
-    _attr_unique_id = "kompromiss_enabled"
+    _unique_key = "kompromiss_enabled"
     _attr_translation_key = "enabled"
 
     def __init__(
         self, config_entry: ConfigEntry, controller: TemperatureController
     ) -> None:
-        self._config_entry = config_entry
+        super().__init__(config_entry)
         self._controller = controller
-
-    @property
-    def device_info(self):
-        return {"identifiers": {(DOMAIN, self._config_entry.entry_id)}}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

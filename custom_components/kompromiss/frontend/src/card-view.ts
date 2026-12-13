@@ -8,6 +8,7 @@ export interface CardOptions {
   title: string;
   hours: number;
   historyHours: number;
+  entryId?: string;
 }
 
 export class CardView {

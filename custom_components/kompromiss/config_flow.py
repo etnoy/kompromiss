@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
+from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
@@ -19,6 +20,7 @@ from .const import (
     DEFAULT_HIGHEST_SIMULATED_TEMPERATURE,
     DEFAULT_LEARNING_GATE,
     DEFAULT_LOWEST_SIMULATED_TEMPERATURE,
+    DEFAULT_NAME,
     DEFAULT_OUTDOOR_RAMP_LIMIT,
     DEFAULT_PREDICTION_HORIZON,
     DEFAULT_SAVINGS,
@@ -51,10 +53,29 @@ class _Number:
 
 class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 8
+    MINOR_VERSION = 9
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
-        return self.async_create_entry(title="Kompromiss", data={})
+        titles = {entry.title for entry in self._async_current_entries()}
+        if not titles:
+            return self.async_create_entry(title=DEFAULT_NAME, data={})
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input[CONF_NAME]).strip()
+            if not name:
+                errors[CONF_NAME] = "name_missing"
+            elif name in titles:
+                errors[CONF_NAME] = "name_taken"
+            else:
+                return self.async_create_entry(title=name, data={})
+        return self.async_show_form(
+            step_id="name",
+            data_schema=vol.Schema({vol.Required(CONF_NAME): selector.TextSelector()}),
+            errors=errors,
+        )
+
+    async def async_step_name(self, user_input: dict[str, Any] | None = None):
+        return await self.async_step_user(user_input)
 
     @staticmethod
     @callback

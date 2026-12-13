@@ -66,7 +66,7 @@ export function followOverview(
   connection,
   language,
   onUpdate,
-  historyHours = 0,
+  { historyHours = 0, entryId } = {},
 ) {
   let stop;
   let closed = false;
@@ -75,9 +75,12 @@ export function followOverview(
       (reply) => {
         onUpdate(Option.getOrNull(decodeOverview(reply)));
       },
-      historyHours > 0
-        ? { type: "kompromiss/overview", language, history_hours: historyHours }
-        : { type: "kompromiss/overview", language },
+      {
+        type: "kompromiss/overview",
+        language,
+        ...(historyHours > 0 && { history_hours: historyHours }),
+        ...(entryId && { entry_id: entryId }),
+      },
       { resubscribe: true },
     )
     .then((unsubscribe) => {

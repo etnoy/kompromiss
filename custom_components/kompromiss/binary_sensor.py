@@ -12,7 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .controller import TemperatureController
-from .device import ensure_device
+from .device import EntryEntity, ensure_device
 
 
 async def async_setup_entry(
@@ -25,22 +25,17 @@ async def async_setup_entry(
     async_add_entities([ColdRoomSensor(config_entry, controller)])
 
 
-class ColdRoomSensor(BinarySensorEntity):
-    _attr_has_entity_name = True
+class ColdRoomSensor(BinarySensorEntity, EntryEntity):
     _attr_name = "Room Below Lowest Allowed"
-    _attr_unique_id = "kompromiss_cold_room"
+    _unique_key = "kompromiss_cold_room"
     _attr_translation_key = "cold_room"
     _attr_device_class = BinarySensorDeviceClass.COLD
 
     def __init__(
         self, config_entry: ConfigEntry, controller: TemperatureController
     ) -> None:
-        self._config_entry = config_entry
+        super().__init__(config_entry)
         self._controller = controller
-
-    @property
-    def device_info(self):
-        return {"identifiers": {(DOMAIN, self._config_entry.entry_id)}}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

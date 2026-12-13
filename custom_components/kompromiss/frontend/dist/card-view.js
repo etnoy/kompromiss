@@ -13819,7 +13819,12 @@ var Overview = Struct({
   ),
 });
 var decodeOverview = decodeUnknownOption2(Overview);
-function followOverview(connection, language, onUpdate, historyHours = 0) {
+function followOverview(
+  connection,
+  language,
+  onUpdate,
+  { historyHours = 0, entryId } = {},
+) {
   let stop;
   let closed = false;
   connection
@@ -13827,9 +13832,12 @@ function followOverview(connection, language, onUpdate, historyHours = 0) {
       (reply) => {
         onUpdate(getOrNull(decodeOverview(reply)));
       },
-      historyHours > 0
-        ? { type: "kompromiss/overview", language, history_hours: historyHours }
-        : { type: "kompromiss/overview", language },
+      {
+        type: "kompromiss/overview",
+        language,
+        ...(historyHours > 0 && { history_hours: historyHours }),
+        ...(entryId && { entry_id: entryId }),
+      },
       { resubscribe: true },
     )
     .then((unsubscribe) => {
@@ -15355,7 +15363,7 @@ function OverviewCard($$anchor, $$props) {
       (value) => {
         set(overview, value, true);
       },
-      historyHours(),
+      { historyHours: historyHours(), entryId: $$props.entryId },
     );
   });
   const sent = user_derived(() => get(overview)?.now.simulated_outdoor ?? null);
