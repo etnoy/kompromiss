@@ -250,9 +250,11 @@ class HouseLearning:
         regulator = self._planning.regulator
         water = regulator.house.parameters.water
         curve = regulator.curve
+        heaters = len(self._planning.sensors.addon)
+        detect = self._planning.addon_detection
         try:
             electricity = await hass.async_add_executor_job(
-                lambda: fit_electricity(rows, water, curve)
+                lambda: fit_electricity(rows, water, curve, heaters, detect)
             )
         except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
             _LOGGER.warning("Could not fit the heat pump's electricity: %s", err)

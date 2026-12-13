@@ -13540,8 +13540,9 @@ var Electricity = Struct({
   source: Literals(["assumed", "scaled", "measured"]),
   count: Number4,
   residual: NullableNumber,
-  addon_watts: optional2(NullableNumber),
-  addon_count: optional2(Number4),
+  addon_source: optional2(NullOr(Literals(["entity", "power"]))),
+  heater_watts: optional2(ArraySchema(NullableNumber)),
+  addon_levels: optional2(ArraySchema(Number4)),
   addon_knee: optional2(NullableNumber),
   addon_rate: optional2(Number4),
 });
@@ -14744,7 +14745,12 @@ var en_default = {
   learned_addon_starts: "Starts above",
   learned_addon_knee: "{supply} \xB0C supply, then {watts} W more per \xB0C",
   learned_addon_power: "Power",
-  learned_addon_watts: "{kw} kW per stage",
+  learned_addon_source: "Known from",
+  learned_addon_source_entity: "Its entities",
+  learned_addon_source_power: "Steps in the power",
+  learned_addon_kw: "{kw} kW",
+  learned_addon_heater: "{name}: {power}",
+  learned_addon_unseen: "not learned yet",
   learned_compressor: "Compressor",
   learned_compressor_now: "Now",
   learned_compressor_heat: "Heat",
@@ -14790,8 +14796,11 @@ var en_default = {
   error_not_a_power_sensor: "That sensor does not report power.",
   addon_heaters: "Add-on heater",
   addon_heaters_help:
-    "Optional. Switches or binary sensors that are on while the heat pump's electric add-on heater runs, one per stage. Kompromiss learns how much heat the add-on adds so it does not mistake it for the house, and leaves it out of the heat pump's electricity.",
+    "Optional. Switches or binary sensors that are on while the heat pump's electric add-on heater runs, one per stage. Kompromiss learns how much heat the add-on adds so it does not mistake it for the house, and leaves it out of the heat pump's electricity. With them set, they alone say when the add-on runs, and the power sensor shows how much each one draws.",
   addon_add: "Add an add-on heater switch",
+  addon_detection: "Find the add-on heater in the power",
+  addon_detection_help:
+    "Without an add-on heater entity, Kompromiss looks for the heater's steps in the heat pump's power and plans around what they cost. Turn it off if a compressor that changes speed gets taken for a heater. With an entity set, only the entity counts.",
   error_not_an_on_off_entity: "That entity is not a switch or binary sensor.",
   compressor_sensor: "Compressor",
   compressor_sensor_help:
@@ -15164,7 +15173,12 @@ var sv_default = {
   learned_addon_knee:
     "{supply} \xB0C framledning, sedan {watts} W mer per \xB0C",
   learned_addon_power: "Effekt",
-  learned_addon_watts: "{kw} kW per steg",
+  learned_addon_source: "K\xE4nd fr\xE5n",
+  learned_addon_source_entity: "Dess entiteter",
+  learned_addon_source_power: "Steg i effekten",
+  learned_addon_kw: "{kw} kW",
+  learned_addon_heater: "{name}: {power}",
+  learned_addon_unseen: "inte inl\xE4rd \xE4n",
   learned_compressor: "Kompressor",
   learned_compressor_now: "Nu",
   learned_compressor_heat: "V\xE4rme",
@@ -15213,8 +15227,11 @@ var sv_default = {
   error_not_a_power_sensor: "Den givaren rapporterar ingen effekt.",
   addon_heaters: "Eltillsats",
   addon_heaters_help:
-    "Valfri. Brytare eller bin\xE4ra givare som \xE4r p\xE5 medan v\xE4rmepumpens eltillsats g\xE5r, en per steg. Kompromiss l\xE4r sig hur mycket v\xE4rme tillsatsen ger s\xE5 att den inte tas f\xF6r husets egen, och r\xE4knar inte med den i v\xE4rmepumpens el.",
+    "Valfri. Brytare eller bin\xE4ra givare som \xE4r p\xE5 medan v\xE4rmepumpens eltillsats g\xE5r, en per steg. Kompromiss l\xE4r sig hur mycket v\xE4rme tillsatsen ger s\xE5 att den inte tas f\xF6r husets egen, och r\xE4knar inte med den i v\xE4rmepumpens el. N\xE4r de \xE4r valda avg\xF6r bara de n\xE4r tillsatsen g\xE5r, och effektgivaren visar hur mycket var och en drar.",
   addon_add: "L\xE4gg till en brytare f\xF6r eltillsatsen",
+  addon_detection: "Hitta eltillsatsen i effekten",
+  addon_detection_help:
+    "Utan entitet f\xF6r eltillsatsen letar Kompromiss efter tillsatsens steg i v\xE4rmepumpens effekt och planerar efter vad de kostar. St\xE4ng av om en kompressor som \xE4ndrar varvtal tas f\xF6r en tillsats. Med en entitet vald r\xE4knas bara den.",
   error_not_an_on_off_entity:
     "Den entiteten \xE4r ingen brytare eller bin\xE4r givare.",
   compressor_sensor: "Kompressor",

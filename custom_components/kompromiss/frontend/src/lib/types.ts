@@ -222,8 +222,11 @@ export const Electricity = Schema.Struct({
   source: Schema.Literals(["assumed", "scaled", "measured"]),
   count: Schema.Number,
   residual: NullableNumber,
-  addon_watts: Schema.optional(NullableNumber),
-  addon_count: Schema.optional(Schema.Number),
+  addon_source: Schema.optional(
+    Schema.NullOr(Schema.Literals(["entity", "power"])),
+  ),
+  heater_watts: Schema.optional(Schema.Array(NullableNumber)),
+  addon_levels: Schema.optional(Schema.Array(Schema.Number)),
   addon_knee: Schema.optional(NullableNumber),
   addon_rate: Schema.optional(Schema.Number),
 });

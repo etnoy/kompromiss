@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import math
 from bisect import bisect_right
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
@@ -44,6 +44,8 @@ _PEAK: Final = "peak"
 _TANK: Final = "tank"
 _ADDON: Final = "addon"
 _COMPRESSOR: Final = "compressor"
+_HEATER: Final = "heater_"
+_HEATERS: Final = "heaters"
 _HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK, _ADDON, _COMPRESSOR)
 _STATUSES: Final = ("supply_status", "reported_status")
 
@@ -76,6 +78,10 @@ def _iso(time: float) -> str:
     return datetime.fromtimestamp(time, tz=UTC).isoformat()
 
 
+def _heater(index: int) -> str:
+    return f"{_HEATER}{index}"
+
+
 def _mean(pair: list[float] | None) -> float | None:
     if not pair or not pair[1]:
         return None
@@ -88,6 +94,7 @@ class PlanHistory:
         self._buckets: dict[int, dict[str, Any]] = {}
         self._plans: list[tuple[float, float, list[float]]] = []
         self._held: dict[str, tuple[float, float] | None] = dict.fromkeys(_HELD)
+        self._heaters = 0
 
     async def async_load(self) -> None:
         if self._store is None:
@@ -113,8 +120,8 @@ class PlanHistory:
                 if name in values:
                     total, count = values[name]
                     bucket[name] = [float(total), int(count)]
-            for name in _HELD:
-                if name in values:
+            for name in values:
+                if name in _HELD or name.startswith(_HEATER):
                     total, seconds = values[name]
                     bucket[name] = [float(total), float(seconds)]
             for name in _STATUSES:
@@ -127,6 +134,15 @@ class PlanHistory:
         ]
         self._buckets = buckets
         self._plans = sorted(plans, key=lambda plan: plan[0])
+        self._heaters = max(
+            (
+                int(name.removeprefix(_HEATER)) + 1
+                for bucket in buckets.values()
+                for name in bucket
+                if name.startswith(_HEATER)
+            ),
+            default=0,
+        )
 
     def _serialize(self) -> dict[str, Any]:
         return {
@@ -182,8 +198,13 @@ class PlanHistory:
     def record_tank(self, now: float, value: float | None) -> None:
         self._record_held(_TANK, now, value)
 
-    def record_addon(self, now: float, value: float | None) -> None:
+    def record_addon(
+        self, now: float, value: float | None, heaters: Sequence[float | None] = ()
+    ) -> None:
         self._record_held(_ADDON, now, value)
+        self._heaters = len(heaters)
+        for index, state in enumerate(heaters):
+            self._record_held(_heater(index), now, state)
 
     def record_compressor(self, now: float, value: float | None) -> None:
         self._record_held(_COMPRESSOR, now, value)
@@ -201,13 +222,16 @@ class PlanHistory:
         self._forget(_TANK)
 
     def forget_addon(self) -> None:
+        for index in range(self._heaters):
+            self._forget(_heater(index))
+        self._heaters = 0
         self._forget(_ADDON)
 
     def forget_compressor(self) -> None:
         self._forget(_COMPRESSOR)
 
     def _forget(self, name: str) -> None:
-        self._held[name] = None
+        self._held.pop(name, None)
         for bucket in self._buckets.values():
             bucket.pop(name, None)
         if self._store is not None:
@@ -221,7 +245,7 @@ class PlanHistory:
             self._held[name] = (now, float(value))
 
     def _hold(self, name: str, now: float) -> None:
-        held = self._held[name]
+        held = self._held.get(name)
         if held is None:
             return
         since, value = held
@@ -268,7 +292,8 @@ class PlanHistory:
         recorded: Mapping[int, float] | None = None,
         peaks: Mapping[int, float] | None = None,
     ) -> list[dict[str, Any]]:
-        for name in _HELD:
+        heaters = [_heater(index) for index in range(self._heaters)]
+        for name in (*_HELD, *heaters):
             self._hold(name, now)
         current = _bucket(now)
         start = _bucket(now - min(hours * 3600, RETENTION))
@@ -283,6 +308,7 @@ class PlanHistory:
                     row[name] = _mean(bucket.get(name))
                 for name in _HELD:
                     row[name] = _mean(bucket.get(name))
+                row[_HEATERS] = [_mean(bucket.get(name)) for name in heaters]
                 if row[_POWER] is None and recorded and start in recorded:
                     row[_POWER] = recorded[start] * JOULES_PER_KWH / BUCKET
                 row[_PEAK] = peaks.get(start) if peaks else None
@@ -337,6 +363,15 @@ class PlanHistory:
                 ]
                 for name in names
             },
+            _HEATERS: [
+                [
+                    None
+                    if row[_HEATERS][index] is None
+                    else round(row[_HEATERS][index], 3)
+                    for row in rows
+                ]
+                for index in range(self._heaters)
+            ],
         }
 
 

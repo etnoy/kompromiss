@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..contracts import EntityReader
-from .addon import stages
+from .addon import running, stages
 from .sensors import Sensors
 
 
@@ -55,13 +55,15 @@ class Instruments:
         }
 
     @property
-    def addon_stages(self) -> float | None:
-        if not self.sensors.addon:
-            return None
-        return stages(
+    def addon_running(self) -> tuple[float | None, ...]:
+        return running(
             reading.state if reading else None
             for reading in map(self._entities.reading, self.sensors.addon)
         )
+
+    @property
+    def addon_stages(self) -> float | None:
+        return stages(self.addon_running)
 
     def addon_heaters(self) -> list[dict[str, Any]]:
         heaters = []

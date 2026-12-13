@@ -29,7 +29,7 @@
   } = $props();
 
   const addonFit = $derived(learning.fit?.addon);
-  const addonWatts = $derived(learning.electricity?.addon_watts ?? null);
+  const addonSource = $derived(learning.electricity?.addon_source ?? null);
   const addonKnee = $derived(learning.electricity?.addon_knee ?? null);
   const addonRate = $derived(learning.electricity?.addon_rate ?? 0);
 
@@ -52,6 +52,30 @@
           of: formatNumber(addon.entity_ids.length, locale, 0),
         })
       : t("state_on");
+  });
+
+  const kilowatts = (watts: number) =>
+    t("learned_addon_kw", { kw: formatNumber(watts / 1000, locale, 1) });
+
+  const addonPower = $derived.by(() => {
+    const electricity = learning.electricity;
+
+    if (addonSource === "power") {
+      return (electricity?.addon_levels ?? []).map((level) => kilowatts(level));
+    }
+
+    if (addonSource !== "entity" || !addon) {
+      return [];
+    }
+
+    return addon.heaters.map((heater, index) => {
+      const watts = electricity?.heater_watts?.[index] ?? null;
+
+      return t("learned_addon_heater", {
+        name: heater.name ?? heater.entity_id,
+        power: watts === null ? t("learned_addon_unseen") : kilowatts(watts),
+      });
+    });
   });
 
   const addonHeat = $derived.by(() => {
@@ -194,7 +218,7 @@
       <dd>{t("learned_hours", { hours: hours(model.slow_hours) })}</dd>
     </div>
   </dl>
-  {#if addonSwitches || addonKnee !== null}
+  {#if addonSwitches || addonSource !== null}
     <p id="kmp-learned-addon" class="kmp-learned-label">
       {t("learned_addon")}
     </p>
@@ -209,6 +233,12 @@
           <dd>{addonHeat}</dd>
         </div>
       {/if}
+      {#if addonSource !== null}
+        <div>
+          <dt>{t("learned_addon_source")}</dt>
+          <dd>{t(`learned_addon_source_${addonSource}`)}</dd>
+        </div>
+      {/if}
       {#if addonKnee !== null}
         <div>
           <dt>{t("learned_addon_starts")}</dt>
@@ -220,13 +250,13 @@
           </dd>
         </div>
       {/if}
-      {#if addonSwitches && addonWatts !== null}
+      {#if addonPower.length > 0}
         <div>
           <dt>{t("learned_addon_power")}</dt>
           <dd>
-            {t("learned_addon_watts", {
-              kw: formatNumber(addonWatts / 1000, locale, 1),
-            })}
+            {#each addonPower as line (line)}
+              <span class="kmp-learned-line">{line}</span>
+            {/each}
           </dd>
         </div>
       {/if}

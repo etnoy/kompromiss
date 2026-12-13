@@ -26,13 +26,18 @@ SHAPE_GAIN: Final = 0.05
 TRIM_SHARE: Final = 0.1
 TRIM_PASSES: Final = 2
 SOURCES: Final = ("assumed", "scaled", "measured")
+ADDON_SOURCES: Final = ("entity", "power")
 MINIMUM_ADDON_ROWS: Final = 8
 RUNNING_SHARE: Final = 0.5
 CEILING_SPREADS: Final = 3.0
 CEILING_PASSES: Final = 4
 MEDIAN_PASSES: Final = 30
 MAD_TO_SPREAD: Final = 1.4826
-SMALLEST_STEP: Final = 0.4
+QUIETEST_SPREAD: Final = 1.0
+GAP_SPREADS: Final = 4.0
+GAP_SHARE: Final = 0.3
+STRAY_SHARE: Final = 0.2
+LEVEL_ROWS: Final = 3
 KNEE_STEP: Final = 0.5
 KNEE_GAIN: Final = 0.1
 
@@ -47,11 +52,12 @@ class Electricity:
     source: str = "assumed"
     count: int = 0
     residual: float | None = None
-    addon_watts: float | None = None
-    addon_count: int = 0
     ceiling: float | None = None
     ceiling_slope: float = 0.0
     ceiling_margin: float | None = None
+    addon_source: str | None = None
+    heater_watts: tuple[float | None, ...] = ()
+    addon_levels: tuple[float, ...] = ()
     addon_knee: float | None = None
     addon_rate: float = 0.0
     addon_quarters: int = 0
@@ -90,9 +96,11 @@ class Electricity:
         watts = values.get("watts")
         base = values.get("base")
         residual = values.get("residual")
-        addon_watts = values.get("addon_watts")
         ceiling = values.get("ceiling")
         ceiling_margin = values.get("ceiling_margin")
+        addon_source = values.get("addon_source")
+        if addon_source is not None and addon_source not in ADDON_SOURCES:
+            raise ValueError(f"Unknown add-on source {addon_source}")
         addon_knee = values.get("addon_knee")
         return cls(
             supply=float(values["supply"]),
@@ -103,11 +111,17 @@ class Electricity:
             source=source,
             count=int(values.get("count", 0)),
             residual=None if residual is None else float(residual),
-            addon_watts=None if addon_watts is None else float(addon_watts),
-            addon_count=int(values.get("addon_count", 0)),
             ceiling=None if ceiling is None else float(ceiling),
             ceiling_slope=float(values.get("ceiling_slope") or 0.0),
             ceiling_margin=None if ceiling_margin is None else float(ceiling_margin),
+            addon_source=addon_source,
+            heater_watts=tuple(
+                None if watts is None else float(watts)
+                for watts in values.get("heater_watts") or ()
+            ),
+            addon_levels=tuple(
+                float(level) for level in values.get("addon_levels") or ()
+            ),
             addon_knee=None if addon_knee is None else float(addon_knee),
             addon_rate=float(values.get("addon_rate") or 0.0),
             addon_quarters=int(values.get("addon_quarters", 0)),
@@ -180,11 +194,39 @@ def expected_power(
     ):
         return None
     heat = water * max(supply - emitter, 0.0)
-    pump = float(electricity.power(heat, supply, outdoor))
-    if row.get("addon") is None and row.get("told") is not None:
-        asked = float(curve(float(row["told"])))
-        return pump + float(electricity.addon_power(asked))
-    return pump + (electricity.addon_watts or 0.0) * float(row.get("addon") or 0.0)
+    addon = _expected_addon(electricity, row, curve)
+    if addon is None:
+        return None
+    return float(electricity.power(heat, supply, outdoor)) + addon
+
+
+def _expected_addon(
+    electricity: Electricity, row: dict[str, Any], curve: Callable[[float], float]
+) -> float | None:
+    if row.get("addon") is None:
+        if row.get("told") is None:
+            return 0.0
+        return float(electricity.addon_power(float(curve(float(row["told"])))))
+    if not row["addon"]:
+        return 0.0
+    shares = heater_shares(row, len(electricity.heater_watts))
+    if shares is None or not shares:
+        return None
+    drawn = 0.0
+    for watts, share in zip(electricity.heater_watts, shares, strict=True):
+        if share and watts is None:
+            return None
+        drawn += (watts or 0.0) * share
+    return drawn
+
+
+def heater_shares(row: dict[str, Any], heaters: int) -> list[float] | None:
+    shares = row.get("heaters") or []
+    if len(shares) == heaters and all(share is not None for share in shares):
+        return [float(share) for share in shares]
+    if heaters == 1 and row.get("addon") is not None:
+        return [float(row["addon"])]
+    return None
 
 
 def _least_squares(
@@ -222,42 +264,18 @@ def fit_electricity(
     rows: Sequence[dict[str, Any]],
     water: float,
     curve: Callable[[float], float],
+    heaters: int = 0,
+    detect: bool = True,
 ) -> Electricity:
     electricity = _fit_heat_pump(rows, water, curve)
-    electricity = _with_addon(electricity, rows, water, curve)
     if electricity.watts is None:
         return electricity
-    return _with_addon_knee(electricity, rows, curve)
-
-
-def _with_addon(
-    electricity: Electricity,
-    rows: Sequence[dict[str, Any]],
-    water: float,
-    curve: Callable[[float], float],
-) -> Electricity:
-    extra = []
-    for row in rows:
-        running = row.get("addon")
-        if not running or row.get("hot_water"):
-            continue
-        power, emitter, outdoor, told = (row.get(name) for name in (*_READ, "told"))
-        values = (power, emitter, outdoor, told)
-        if any(value is None or not math.isfinite(value) for value in values):
-            continue
-        supply = float(curve(float(told)))
-        heat = water * max(supply - emitter, 0.0)
-        pump = electricity.power(heat, supply, outdoor)
-        if pump is None:
-            return replace(electricity, addon_count=0)
-        extra.append((float(power) - float(pump)) / float(running))
-    if len(extra) < MINIMUM_ADDON_ROWS:
-        return replace(electricity, addon_count=len(extra))
-    return replace(
-        electricity,
-        addon_watts=max(float(np.median(extra)), 0.0),
-        addon_count=len(extra),
-    )
+    quarters = _quarters(rows, curve)
+    if heaters:
+        return _addon_from_entities(electricity, quarters, water, heaters)
+    if detect:
+        return _addon_from_power(electricity, quarters)
+    return electricity
 
 
 def _fit_heat_pump(
@@ -337,43 +355,34 @@ def _shaped(
 
 
 @dataclass(frozen=True)
-class _Peak:
+class _Quarter:
     asked: float
-    peak: float
     power: float
+    peak: float | None
+    row: dict[str, Any]
 
 
-def _peaks(
+def _quarters(
     rows: Sequence[dict[str, Any]], curve: Callable[[float], float]
-) -> list[_Peak]:
-    peaks = []
+) -> list[_Quarter]:
+    quarters = []
     for row in rows:
         if row.get("hot_water") or stopped(row):
             continue
-        peak, power, told = row.get("peak"), row.get("power"), row.get("told")
-        values = (peak, power, told)
-        if any(value is None or not math.isfinite(value) for value in values):
+        power, told, peak = row.get("power"), row.get("told"), row.get("peak")
+        if any(value is None or not math.isfinite(value) for value in (power, told)):
             continue
-        peaks.append(_Peak(float(curve(float(told))), float(peak), float(power)))
-    return peaks
-
-
-def _ceiling(asked: np.ndarray, peak: np.ndarray) -> tuple[float, float, float] | None:
-    running = peak >= RUNNING_SHARE * float(np.percentile(peak, 75))
-    columns = np.column_stack([np.ones(len(peak)), asked])
-    below = running
-    coefficients, margin = np.zeros(2), 0.0
-    for _ in range(CEILING_PASSES):
-        if int(below.sum()) < MINIMUM_HEATING_ROWS:
-            return None
-        coefficients = _median_line(columns[below], peak[below])
-        top = columns @ coefficients
-        spread = MAD_TO_SPREAD * float(np.median(np.abs(peak[below] - top[below])))
-        margin = max(
-            CEILING_SPREADS * spread, SMALLEST_STEP * float(np.median(top[running]))
+        if peak is not None and not math.isfinite(peak):
+            peak = None
+        quarters.append(
+            _Quarter(
+                float(curve(float(told))),
+                float(power),
+                None if peak is None else float(peak),
+                row,
+            )
         )
-        below = running & (peak <= top + margin)
-    return float(coefficients[0]), float(coefficients[1]), margin
+    return quarters
 
 
 def _median_line(columns: np.ndarray, values: np.ndarray) -> np.ndarray:
@@ -384,8 +393,67 @@ def _median_line(columns: np.ndarray, values: np.ndarray) -> np.ndarray:
         coefficients = np.linalg.lstsq(
             columns * root[:, None], values * root, rcond=None
         )[0]
-        weights = 1.0 / np.maximum(np.abs(values - columns @ coefficients), 1.0)
+        miss = np.abs(values - columns @ coefficients)
+        weights = 1.0 / np.maximum(miss, QUIETEST_SPREAD)
     return coefficients
+
+
+def _spread(miss: np.ndarray) -> float:
+    return max(MAD_TO_SPREAD * float(np.median(np.abs(miss))), QUIETEST_SPREAD)
+
+
+def _running(peak: np.ndarray) -> np.ndarray:
+    return peak >= RUNNING_SHARE * float(np.percentile(peak, 75))
+
+
+def _gap(above: np.ndarray, spread: float) -> tuple[float, float] | None:
+    floor = CEILING_SPREADS * spread
+    ordered = np.sort(above[above > floor])
+    edges = np.concatenate([[floor], ordered])
+    best: tuple[float, float, float] | None = None
+    for first, upper in enumerate(ordered):
+        most = min(first, int(STRAY_SHARE * (len(ordered) - first)))
+        for strays in range(most + 1):
+            lower = float(edges[first - strays])
+            width = float(upper) - lower
+            if width < GAP_SPREADS * spread or width < GAP_SHARE * upper:
+                continue
+            step = int(np.searchsorted(ordered, upper + width)) - first
+            if step < MINIMUM_ADDON_ROWS or strays > STRAY_SHARE * step:
+                continue
+            if best is None or width / upper > best[0]:
+                best = (width / float(upper), lower, float(upper))
+    return None if best is None else (best[1], best[2])
+
+
+def _ceiling(
+    asked: np.ndarray, peak: np.ndarray
+) -> tuple[np.ndarray, float, float | None] | None:
+    running = _running(peak)
+    columns = np.column_stack([np.ones(len(peak)), asked])
+    below = running
+    line, spread, margin = np.zeros(2), QUIETEST_SPREAD, None
+    for _ in range(CEILING_PASSES):
+        if int(below.sum()) < MINIMUM_HEATING_ROWS:
+            return None
+        line = _median_line(columns[below], peak[below])
+        above = peak - columns @ line
+        spread = _spread(above[below])
+        gap = _gap(above[running], spread)
+        margin = None if gap is None else (gap[0] + gap[1]) / 2
+        highest = CEILING_SPREADS * spread if margin is None else margin
+        below = running & (above <= highest)
+    return line, spread, margin
+
+
+def _levels(above: np.ndarray, spread: float) -> tuple[float, ...]:
+    ordered = np.sort(above)
+    breaks = np.flatnonzero(np.diff(ordered) > GAP_SPREADS * spread) + 1
+    return tuple(
+        float(np.median(level))
+        for level in np.split(ordered, breaks)
+        if len(level) >= LEVEL_ROWS
+    )
 
 
 def _knee(
@@ -406,32 +474,153 @@ def _knee(
     return best[1], best[2]
 
 
-def _with_addon_knee(
-    electricity: Electricity,
-    rows: Sequence[dict[str, Any]],
-    curve: Callable[[float], float],
+def _with_knee(
+    electricity: Electricity, asked: np.ndarray, extra: np.ndarray, running: np.ndarray
 ) -> Electricity:
-    peaks = _peaks(rows, curve)
-    if len(peaks) < MINIMUM_ROWS:
+    if len(asked) < MINIMUM_ROWS or not running.any():
         return electricity
-    asked = np.array([point.asked for point in peaks])
-    peak = np.array([point.peak for point in peaks])
-    power = np.array([point.power for point in peaks])
+    knee = _knee(asked, extra, running)
+    if knee is None:
+        return electricity
+    return replace(electricity, addon_knee=knee[0], addon_rate=knee[1])
+
+
+def _addon_from_power(
+    electricity: Electricity, quarters: list[_Quarter]
+) -> Electricity:
+    measured = [quarter for quarter in quarters if quarter.peak is not None]
+    if len(measured) < MINIMUM_ROWS:
+        return electricity
+    asked = np.array([quarter.asked for quarter in measured])
+    peak = np.array([quarter.peak for quarter in measured])
+    power = np.array([quarter.power for quarter in measured])
     ceiling = _ceiling(asked, peak)
     if ceiling is None:
         return electricity
-    intercept, slope, margin = ceiling
-    top = intercept + slope * asked
+    line, spread, margin = ceiling
+    found = replace(
+        electricity,
+        ceiling=float(line[0]),
+        ceiling_slope=float(line[1]),
+        ceiling_margin=margin,
+    )
+    if margin is None:
+        return found
+    top = line[0] + line[1] * asked
     running = peak > top + margin
     extra = np.where(running, np.clip(power - top, 0.0, peak - top), 0.0)
     found = replace(
-        electricity,
-        ceiling=intercept,
-        ceiling_slope=slope,
-        ceiling_margin=margin,
+        found,
+        addon_source="power",
+        addon_levels=_levels((peak - top)[running], spread),
         addon_quarters=int(running.sum()),
     )
-    knee = _knee(asked, extra, running)
-    if knee is None:
+    return _with_knee(found, asked, extra, running)
+
+
+def _compressor_line(
+    quarters: list[_Quarter], on: np.ndarray
+) -> tuple[float, float] | None:
+    off = [
+        quarter
+        for quarter, running in zip(quarters, on, strict=True)
+        if not running and quarter.peak is not None
+    ]
+    if len(off) < MINIMUM_HEATING_ROWS:
+        return None
+    asked = np.array([quarter.asked for quarter in off])
+    peak = np.array([quarter.peak for quarter in off])
+    running = _running(peak)
+    if int(running.sum()) < MINIMUM_HEATING_ROWS:
+        return None
+    columns = np.column_stack([np.ones(len(peak)), asked])
+    line = _median_line(columns[running], peak[running])
+    return float(line[0]), float(line[1])
+
+
+def _modelled(electricity: Electricity, quarter: _Quarter, water: float) -> float:
+    emitter, outdoor = quarter.row.get("emitter"), quarter.row.get("outdoor")
+    if any(value is None or not math.isfinite(value) for value in (emitter, outdoor)):
+        return math.nan
+    heat = water * max(quarter.asked - emitter, 0.0)
+    return float(electricity.power(heat, quarter.asked, outdoor))
+
+
+def _nonnegative(columns: np.ndarray, values: np.ndarray) -> np.ndarray:
+    kept = np.ones(columns.shape[1], dtype=bool)
+    watts = np.zeros(columns.shape[1])
+    while kept.any():
+        watts = np.zeros(columns.shape[1])
+        watts[kept] = _least_squares(columns[:, kept], values)[0]
+        if np.all(watts >= 0):
+            break
+        kept &= watts > 0
+    return np.maximum(watts, 0.0)
+
+
+def _heater_watts(
+    shares: list[list[float] | None], extra: np.ndarray, heaters: int
+) -> tuple[float | None, ...]:
+    known = [
+        index
+        for index, share in enumerate(shares)
+        if share is not None and math.isfinite(extra[index])
+    ]
+    unknown: tuple[float | None, ...] = (None,) * heaters
+    if not known:
+        return unknown
+    columns = np.array([shares[index] for index in known])
+    seen = np.sum(columns > 0, axis=0) >= MINIMUM_ADDON_ROWS
+    clear = ~np.any(columns[:, ~seen] > 0, axis=1)
+    if not seen.any() or int(clear.sum()) < MINIMUM_ADDON_ROWS:
+        return unknown
+    watts = _nonnegative(columns[clear][:, seen], extra[known][clear])
+    learned = iter(watts)
+    return tuple(float(next(learned)) if found else None for found in seen)
+
+
+def _drawn(shares: list[float] | None, watts: tuple[float | None, ...]) -> float:
+    if shares is None:
+        return math.nan
+    drawn = 0.0
+    for share, heater in zip(shares, watts, strict=True):
+        if share and heater is None:
+            return math.nan
+        drawn += share * (heater or 0.0)
+    return drawn
+
+
+def _addon_from_entities(
+    electricity: Electricity, quarters: list[_Quarter], water: float, heaters: int
+) -> Electricity:
+    quarters = [quarter for quarter in quarters if quarter.row.get("addon") is not None]
+    found = replace(electricity, addon_source="entity", heater_watts=(None,) * heaters)
+    if not quarters:
         return found
-    return replace(found, addon_knee=knee[0], addon_rate=knee[1])
+    on = np.array([bool(quarter.row["addon"]) for quarter in quarters])
+    found = replace(found, addon_quarters=int(on.sum()))
+    asked = np.array([quarter.asked for quarter in quarters])
+    power = np.array([quarter.power for quarter in quarters])
+    shares = [heater_shares(quarter.row, heaters) for quarter in quarters]
+    line = _compressor_line(quarters, on)
+    if line is None:
+        alone = np.array(
+            [_modelled(electricity, quarter, water) for quarter in quarters]
+        )
+    else:
+        alone = line[0] + line[1] * asked
+        found = replace(found, ceiling=line[0], ceiling_slope=line[1])
+    above = power - alone
+    watts = _heater_watts(
+        [share for share, running in zip(shares, on, strict=True) if running],
+        above[on],
+        heaters,
+    )
+    drawn = np.array([_drawn(share, watts) for share in shares])
+    if line is not None:
+        drawn = np.where(np.isfinite(drawn), drawn, np.maximum(above, 0.0))
+    extra = np.where(on, drawn, 0.0)
+    judged = np.isfinite(extra)
+    return _with_knee(
+        replace(found, heater_watts=watts), asked[judged], extra[judged], on[judged]
+    )

@@ -1939,6 +1939,10 @@ nav button[aria-current="page"]:not(:disabled):hover {
   text-align: end;
 }
 
+.kmp-learned-line {
+  display: block;
+}
+
 .kmp-learned-confidence {
   display: flex;
   flex-direction: column;

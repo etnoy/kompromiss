@@ -171,6 +171,12 @@ SETTINGS: tuple[Setting, ...] = (
         const.DEFAULT_ADDON_HEATERS,
     ),
     Setting(
+        const.ADDON_DETECTION,
+        "heat_pump",
+        "boolean",
+        const.DEFAULT_ADDON_DETECTION,
+    ),
+    Setting(
         const.COMPRESSOR_SENSOR,
         "heat_pump",
         "compressor_sensor",
