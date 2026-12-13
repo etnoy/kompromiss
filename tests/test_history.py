@@ -378,6 +378,57 @@ def test_a_replaced_meter_or_tank_is_forgotten():
     assert row["tank"] is None
 
 
+def test_each_heater_is_kept_as_the_share_of_the_quarter_it_was_on():
+    history = PlanHistory()
+    history.record_addon(START, 0.0, (0.0, 0.0))
+    history.record_addon(START + 300, 1.0, (0.0, 1.0))
+    history.record_addon(START + 750, 1.0, (1.0, None))
+
+    (row,) = history.rows(START + 900, 0.1)
+
+    assert row["addon"] == pytest.approx(600 / 900)
+    assert row["heaters"] == [pytest.approx(150 / 900), pytest.approx(450 / 750)]
+    columns = history.columns(START + 900)
+    assert [heater[-1] for heater in columns["heaters"]] == [0.167, 0.6]
+
+
+def test_without_add_on_heaters_a_quarter_has_none_to_show():
+    history = PlanHistory()
+    history.record_addon(START, None)
+
+    (row,) = history.rows(START + 900, 0.1)
+
+    assert row["addon"] is None
+    assert row["heaters"] == []
+    assert history.columns(START + 900)["heaters"] == []
+
+
+def test_replaced_add_on_heaters_are_forgotten_one_by_one():
+    history = PlanHistory()
+    history.record_addon(START, 2.0, (1.0, 1.0))
+
+    history.forget_addon()
+    history.record_addon(START + 300, 0.0, (0.0,))
+    (row,) = history.rows(START + 600, 0.1)
+
+    assert row["addon"] == pytest.approx(0.0)
+    assert row["heaters"] == [pytest.approx(0.0)]
+
+
+async def test_each_heater_survives_a_restart(hass):
+    history = PlanHistory(history_store(hass, "entry"))
+    history.record_addon(START, 1.0, (0.0, 1.0))
+    history.record_addon(START + 450, 1.0, (1.0, 0.0))
+    history.rows(START + 900, 0.1)
+    await history.async_save()
+
+    restored = PlanHistory(history_store(hass, "entry"))
+    await restored.async_load()
+    (row,) = restored.rows(START + 900, 0.1)
+
+    assert row["heaters"] == [pytest.approx(0.5), pytest.approx(0.5)]
+
+
 def priced_quarter(history, start, price, watts):
     history.record_power(start, watts)
     sample(history, start + 60, price=price)

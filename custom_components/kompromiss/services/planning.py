@@ -8,6 +8,8 @@ from dataclasses import replace
 from typing import Any, Final
 
 from ..const import (
+    ADDON_DETECTION,
+    DEFAULT_ADDON_DETECTION,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
     ELECTRICITY_PRICE_ENABLED,
     ELECTRICITY_PRICE_SOURCE,
@@ -74,6 +76,7 @@ class PlanningService:
         self.plan: Plan | None = None
         self.inputs: PlanInputs | None = None
         self.minimum_indoor_temperature = DEFAULT_MINIMUM_INDOOR_TEMPERATURE
+        self.addon_detection = bool(DEFAULT_ADDON_DETECTION)
         self.enabled = True
         self.handed_back = False
         self.planned: float | None = None
@@ -120,6 +123,7 @@ class PlanningService:
         self.minimum_indoor_temperature = float(
             options.get(MINIMUM_INDOOR_TEMPERATURE, self.minimum_indoor_temperature)
         )
+        self.addon_detection = bool(options.get(ADDON_DETECTION, self.addon_detection))
         sensors = self.sensors.with_options(options)
         self._bind_house(sensors)
         self._rewire(sensors)

@@ -262,12 +262,18 @@ class TemperatureController:
                 if self._started:
                     self._output.start()
             tracked = self.planning.sensors
+            detecting = self.planning.addon_detection
             self.planning.apply_options(options)
             self._forget_replaced(tracked)
             if self._started:
                 if self.planning.sensors != tracked:
                     self._track_sensors()
+                if (tracked.addon, detecting) != self._addon_source():
+                    await self.learning.async_refit_electricity(self._hass)
                 await self._regulate()
+
+    def _addon_source(self) -> tuple[tuple[str, ...], bool]:
+        return self.planning.sensors.addon, self.planning.addon_detection
 
     def _forget_replaced(self, before: Sensors) -> None:
         if not self._options_applied:
@@ -363,7 +369,11 @@ class TemperatureController:
             old, new = event.data["old_state"], event.data["new_state"]
             if old is not None and new is not None and old.state == new.state:
                 return
-        self.history.record_addon(time.time(), self.planning.update_addon())
+        self.history.record_addon(
+            time.time(),
+            self.planning.update_addon(),
+            self.planning.instruments.addon_running,
+        )
         await self._notify_subscribers()
 
     async def _handle_compressor_change(
@@ -444,7 +454,9 @@ class TemperatureController:
         self.history.record_setpoint(now, instruments.setpoint)
         self.history.record_power(now, instruments.power)
         self.history.record_tank(now, instruments.tank)
-        self.history.record_addon(now, instruments.addon_stages)
+        self.history.record_addon(
+            now, instruments.addon_stages, instruments.addon_running
+        )
         self.history.record_compressor(now, instruments.compressor_reading)
 
     async def _async_send(

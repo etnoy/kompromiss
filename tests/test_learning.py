@@ -17,6 +17,7 @@ from custom_components.kompromiss.learning import (
     recent_cap,
 )
 from custom_components.kompromiss.models import RecordedPower
+from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
 from custom_components.kompromiss.services.sensors import Sensors
@@ -215,6 +216,7 @@ class FakePlanning:
     def __init__(self) -> None:
         self.regulator = RecordingRegulator()
         self.sensors = Sensors()
+        self.addon_detection = True
         self.applied = []
         self.electricity = []
 
@@ -321,6 +323,31 @@ async def test_power_the_recorder_kept_teaches_the_electricity(hass, monkeypatch
     assert unmetered.source == "assumed"
     assert metered.source == "scaled"
     assert metered.count >= 96
+
+
+async def test_the_electricity_fit_is_told_of_the_heaters_and_the_search(
+    hass, monkeypatch
+):
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    asked = []
+
+    def fit(rows, water, curve, heaters, detect):
+        asked.append((heaters, detect))
+        return Electricity()
+
+    monkeypatch.setattr(learning_module, "fit_electricity", fit)
+    planning = FakePlanning()
+    planning.sensors = Sensors(power=("sensor.meter",))
+    learning = HouseLearning(_steady_history(12), planning)
+
+    await learning.async_refit_electricity(hass)
+    planning.sensors = Sensors(
+        power=("sensor.meter",), addon=("switch.one", "switch.two")
+    )
+    planning.addon_detection = False
+    await learning.async_refit_electricity(hass)
+
+    assert asked == [(0, True), (2, False)]
 
 
 async def test_without_a_meter_no_electricity_is_fitted(hass, monkeypatch):
