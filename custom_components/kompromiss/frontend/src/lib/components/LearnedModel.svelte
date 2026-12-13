@@ -32,6 +32,7 @@
   const addonSource = $derived(learning.electricity?.addon_source ?? null);
   const addonKnee = $derived(learning.electricity?.addon_knee ?? null);
   const addonRate = $derived(learning.electricity?.addon_rate ?? 0);
+  const addonKept = $derived(learning.electricity?.addon_kept ?? false);
 
   const addonSwitches = $derived(
     addon !== undefined && addon.entity_ids.length > 0,
@@ -243,10 +244,17 @@
         <div>
           <dt>{t("learned_addon_starts")}</dt>
           <dd>
-            {t("learned_addon_knee", {
-              supply: formatNumber(addonKnee, locale, 0),
-              watts: formatNumber(addonRate, locale, 0),
-            })}
+            <span class="kmp-learned-line">
+              {t("learned_addon_knee", {
+                supply: formatNumber(addonKnee, locale, 0),
+                watts: formatNumber(addonRate, locale, 0),
+              })}
+            </span>
+            {#if addonKept}
+              <span class="kmp-learned-line kmp-learned-note">
+                {t("learned_addon_kept")}
+              </span>
+            {/if}
           </dd>
         </div>
       {/if}

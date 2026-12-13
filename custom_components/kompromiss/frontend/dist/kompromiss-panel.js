@@ -13477,28 +13477,34 @@ var root7 = from_html(
   1,
 );
 var root_113 = from_html(`<div><dt> </dt> <dd> </dd></div>`);
-var root_212 = from_html(`<span class="kmp-learned-line"> </span>`);
-var root_36 = from_html(`<div><dt> </dt> <dd></dd></div>`);
-var root_44 = from_html(
+var root_212 = from_html(
+  `<span class="kmp-learned-line kmp-learned-note"> </span>`,
+);
+var root_36 = from_html(
+  `<div><dt> </dt> <dd><span class="kmp-learned-line"> </span> <!></dd></div>`,
+);
+var root_44 = from_html(`<span class="kmp-learned-line"> </span>`);
+var root_54 = from_html(`<div><dt> </dt> <dd></dd></div>`);
+var root_64 = from_html(
   `<p id="kmp-learned-addon" class="kmp-learned-label"> </p> <dl class="kmp-learned-times" aria-labelledby="kmp-learned-addon"><!> <!> <!> <!></dl>`,
   1,
 );
-var root_54 = from_html(
+var root_74 = from_html(
   `<p id="kmp-learned-compressor" class="kmp-learned-label"> </p> <dl class="kmp-learned-times" aria-labelledby="kmp-learned-compressor"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!></dl>`,
   1,
 );
-var root_64 = from_svg(
+var root_84 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_74 = from_html(`<p class="kmp-step-hint"> </p>`);
-var root_84 = from_html(
+var root_94 = from_html(`<p class="kmp-step-hint"> </p>`);
+var root_104 = from_html(
   `<span class="kmp-learning-meter" aria-hidden="true"><span></span></span>`,
 );
-var root_94 = from_html(
+var root_114 = from_html(
   `<li><span class="kmp-marker" aria-hidden="true"><!></span> <div class="kmp-step"><p class="kmp-step-label"><span> </span> <span class="sr-only"> </span></p> <!> <!></div></li>`,
 );
-var root_104 = from_html(`<ol class="kmp-learning-steps"></ol>`);
-var root_114 = from_html(
+var root_123 = from_html(`<ol class="kmp-learning-steps"></ol>`);
+var root_133 = from_html(
   `<section class="kmp-learned" aria-labelledby="kmp-learned-title"><h3 id="kmp-learned-title"> </h3> <p id="kmp-learned-times" class="kmp-learned-label"> </p> <dl class="kmp-learned-times" aria-labelledby="kmp-learned-times"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div></dl> <!> <!> <div class="kmp-learned-confidence" role="status"><p class="kmp-learned-score"><span class="kmp-learned-label"> </span> <strong> </strong></p> <span class="kmp-learning-meter" aria-hidden="true"><span></span></span></div> <!></section>`,
 );
 function LearnedModel($$anchor, $$props) {
@@ -13514,6 +13520,9 @@ function LearnedModel($$anchor, $$props) {
   );
   const addonRate = user_derived(
     () => $$props.learning.electricity?.addon_rate ?? 0,
+  );
+  const addonKept = user_derived(
+    () => $$props.learning.electricity?.addon_kept ?? false,
   );
   const addonSwitches = user_derived(
     () => $$props.addon !== void 0 && $$props.addon.entity_ids.length > 0,
@@ -13690,7 +13699,7 @@ function LearnedModel($$anchor, $$props) {
       }
     }
   }
-  var section = root_114();
+  var section = root_133();
   var h3 = child(section);
   var text_1 = only_child(h3, true);
   var p = sibling(h3, 2);
@@ -13711,8 +13720,8 @@ function LearnedModel($$anchor, $$props) {
   reset(dl);
   var node = sibling(dl, 2);
   {
-    var consequent_4 = ($$anchor2) => {
-      var fragment = root_44();
+    var consequent_5 = ($$anchor2) => {
+      var fragment = root_64();
       var p_1 = first_child(fragment);
       var text_7 = only_child(p_1, true);
       var dl_1 = sibling(p_1, 2);
@@ -13777,12 +13786,29 @@ function LearnedModel($$anchor, $$props) {
       }
       var node_3 = sibling(node_2, 2);
       {
-        var consequent_2 = ($$anchor3) => {
-          var div_5 = root_113();
+        var consequent_3 = ($$anchor3) => {
+          var div_5 = root_36();
           var dt_5 = child(div_5);
           var text_14 = only_child(dt_5, true);
           var dd_5 = sibling(dt_5, 2);
-          var text_15 = only_child(dd_5, true);
+          var span = child(dd_5);
+          var text_15 = only_child(span, true);
+          var node_4 = sibling(span, 2);
+          {
+            var consequent_2 = ($$anchor4) => {
+              var span_1 = root_212();
+              var text_16 = only_child(span_1, true);
+              template_effect(
+                ($0) => set_text(text_16, $0),
+                [() => $$props.t("learned_addon_kept")],
+              );
+              append($$anchor4, span_1);
+            };
+            if_block(node_4, ($$render) => {
+              if (get(addonKept)) $$render(consequent_2);
+            });
+          }
+          reset(dd_5);
           reset(div_5);
           template_effect(
             ($0, $1) => {
@@ -13801,15 +13827,15 @@ function LearnedModel($$anchor, $$props) {
           append($$anchor3, div_5);
         };
         if_block(node_3, ($$render) => {
-          if (get(addonKnee) !== null) $$render(consequent_2);
+          if (get(addonKnee) !== null) $$render(consequent_3);
         });
       }
-      var node_4 = sibling(node_3, 2);
+      var node_5 = sibling(node_3, 2);
       {
-        var consequent_3 = ($$anchor3) => {
-          var div_6 = root_36();
+        var consequent_4 = ($$anchor3) => {
+          var div_6 = root_54();
           var dt_6 = child(div_6);
-          var text_16 = only_child(dt_6, true);
+          var text_17 = only_child(dt_6, true);
           var dd_6 = sibling(dt_6, 2);
           each(
             dd_6,
@@ -13817,22 +13843,22 @@ function LearnedModel($$anchor, $$props) {
             () => get(addonPower),
             (line) => line,
             ($$anchor4, line) => {
-              var span = root_212();
-              var text_17 = only_child(span, true);
-              template_effect(() => set_text(text_17, line));
-              append($$anchor4, span);
+              var span_2 = root_44();
+              var text_18 = only_child(span_2, true);
+              template_effect(() => set_text(text_18, line));
+              append($$anchor4, span_2);
             },
           );
           reset(dd_6);
           reset(div_6);
           template_effect(
-            ($0) => set_text(text_16, $0),
+            ($0) => set_text(text_17, $0),
             [() => $$props.t("learned_addon_power")],
           );
           append($$anchor3, div_6);
         };
-        if_block(node_4, ($$render) => {
-          if (get(addonPower).length > 0) $$render(consequent_3);
+        if_block(node_5, ($$render) => {
+          if (get(addonPower).length > 0) $$render(consequent_4);
         });
       }
       reset(dl_1);
@@ -13844,41 +13870,41 @@ function LearnedModel($$anchor, $$props) {
     };
     if_block(node, ($$render) => {
       if (get(addonSwitches) || get(addonSource) !== null)
-        $$render(consequent_4);
+        $$render(consequent_5);
     });
   }
-  var node_5 = sibling(node, 2);
+  var node_6 = sibling(node, 2);
   {
-    var consequent_6 = ($$anchor2) => {
-      var fragment_2 = root_54();
+    var consequent_7 = ($$anchor2) => {
+      var fragment_2 = root_74();
       var p_2 = first_child(fragment_2);
-      var text_18 = only_child(p_2, true);
+      var text_19 = only_child(p_2, true);
       var dl_2 = sibling(p_2, 2);
       var div_7 = child(dl_2);
       var dt_7 = child(div_7);
-      var text_19 = only_child(dt_7, true);
+      var text_20 = only_child(dt_7, true);
       var dd_7 = sibling(dt_7, 2);
-      var text_20 = only_child(dd_7, true);
+      var text_21 = only_child(dd_7, true);
       reset(div_7);
       var div_8 = sibling(div_7, 2);
       var dt_8 = child(div_8);
-      var text_21 = only_child(dt_8, true);
+      var text_22 = only_child(dt_8, true);
       var dd_8 = sibling(dt_8, 2);
-      var text_22 = only_child(dd_8, true);
+      var text_23 = only_child(dd_8, true);
       reset(div_8);
-      var node_6 = sibling(div_8, 2);
+      var node_7 = sibling(div_8, 2);
       {
-        var consequent_5 = ($$anchor3) => {
+        var consequent_6 = ($$anchor3) => {
           var div_9 = root_113();
           var dt_9 = child(div_9);
-          var text_23 = only_child(dt_9, true);
+          var text_24 = only_child(dt_9, true);
           var dd_9 = sibling(dt_9, 2);
-          var text_24 = only_child(dd_9, true);
+          var text_25 = only_child(dd_9, true);
           reset(div_9);
           template_effect(
             ($0, $1) => {
-              set_text(text_23, $0);
-              set_text(text_24, $1);
+              set_text(text_24, $0);
+              set_text(text_25, $1);
             },
             [
               () => $$props.t("learned_compressor_plan"),
@@ -13890,19 +13916,19 @@ function LearnedModel($$anchor, $$props) {
           );
           append($$anchor3, div_9);
         };
-        if_block(node_6, ($$render) => {
+        if_block(node_7, ($$render) => {
           if (get(compressorWeight) > 0 && get(compressorShare) !== null)
-            $$render(consequent_5);
+            $$render(consequent_6);
         });
       }
       reset(dl_2);
       template_effect(
         ($0, $1, $2) => {
-          set_text(text_18, $0);
-          set_text(text_19, $1);
-          set_text(text_20, get(compressorNow));
-          set_text(text_21, $2);
-          set_text(text_22, get(compressorHeat));
+          set_text(text_19, $0);
+          set_text(text_20, $1);
+          set_text(text_21, get(compressorNow));
+          set_text(text_22, $2);
+          set_text(text_23, get(compressorHeat));
         },
         [
           () => $$props.t("learned_compressor"),
@@ -13912,26 +13938,26 @@ function LearnedModel($$anchor, $$props) {
       );
       append($$anchor2, fragment_2);
     };
-    if_block(node_5, ($$render) => {
-      if ($$props.compressor) $$render(consequent_6);
+    if_block(node_6, ($$render) => {
+      if ($$props.compressor) $$render(consequent_7);
     });
   }
-  var div_10 = sibling(node_5, 2);
+  var div_10 = sibling(node_6, 2);
   var p_3 = child(div_10);
-  var span_1 = child(p_3);
-  var text_25 = only_child(span_1, true);
-  var strong = sibling(span_1, 2);
-  var text_26 = only_child(strong, true);
+  var span_3 = child(p_3);
+  var text_26 = only_child(span_3, true);
+  var strong = sibling(span_3, 2);
+  var text_27 = only_child(strong, true);
   reset(p_3);
-  var span_2 = sibling(p_3, 2);
-  var span_3 = child(span_2);
+  var span_4 = sibling(p_3, 2);
+  var span_5 = child(span_4);
   let styles;
-  reset(span_2);
+  reset(span_4);
   reset(div_10);
-  var node_7 = sibling(div_10, 2);
+  var node_8 = sibling(div_10, 2);
   {
-    var consequent_10 = ($$anchor2) => {
-      var ol = root_104();
+    var consequent_11 = ($$anchor2) => {
+      var ol = root_123();
       each(
         ol,
         21,
@@ -13941,56 +13967,56 @@ function LearnedModel($$anchor, $$props) {
           const text2 = user_derived(() =>
             get(item).phase === "done" ? null : detail(get(item).step),
           );
-          var li = root_94();
-          var span_4 = child(li);
-          var node_8 = child(span_4);
-          {
-            var consequent_7 = ($$anchor4) => {
-              var svg = root_64();
-              append($$anchor4, svg);
-            };
-            if_block(node_8, ($$render) => {
-              if (get(item).phase === "done") $$render(consequent_7);
-            });
-          }
-          reset(span_4);
-          var div_11 = sibling(span_4, 2);
-          var p_4 = child(div_11);
-          var span_5 = child(p_4);
-          var text_27 = only_child(span_5, true);
-          var span_6 = sibling(span_5, 2);
-          var text_28 = only_child(span_6, true);
-          reset(p_4);
-          var node_9 = sibling(p_4, 2);
+          var li = root_114();
+          var span_6 = child(li);
+          var node_9 = child(span_6);
           {
             var consequent_8 = ($$anchor4) => {
-              var p_5 = root_74();
-              var text_29 = only_child(p_5, true);
-              template_effect(() => set_text(text_29, get(text2)));
-              append($$anchor4, p_5);
+              var svg = root_84();
+              append($$anchor4, svg);
             };
             if_block(node_9, ($$render) => {
-              if (get(text2)) $$render(consequent_8);
+              if (get(item).phase === "done") $$render(consequent_8);
             });
           }
-          var node_10 = sibling(node_9, 2);
+          reset(span_6);
+          var div_11 = sibling(span_6, 2);
+          var p_4 = child(div_11);
+          var span_7 = child(p_4);
+          var text_28 = only_child(span_7, true);
+          var span_8 = sibling(span_7, 2);
+          var text_29 = only_child(span_8, true);
+          reset(p_4);
+          var node_10 = sibling(p_4, 2);
           {
             var consequent_9 = ($$anchor4) => {
-              var span_7 = root_84();
-              var span_8 = child(span_7);
+              var p_5 = root_94();
+              var text_30 = only_child(p_5, true);
+              template_effect(() => set_text(text_30, get(text2)));
+              append($$anchor4, p_5);
+            };
+            if_block(node_10, ($$render) => {
+              if (get(text2)) $$render(consequent_9);
+            });
+          }
+          var node_11 = sibling(node_10, 2);
+          {
+            var consequent_10 = ($$anchor4) => {
+              var span_9 = root_104();
+              var span_10 = child(span_9);
               let styles_1;
-              reset(span_7);
+              reset(span_9);
               template_effect(
                 () =>
-                  (styles_1 = set_style(span_8, "", styles_1, {
+                  (styles_1 = set_style(span_10, "", styles_1, {
                     "inline-size": `${get(item).share * 100}%`,
                   })),
               );
-              append($$anchor4, span_7);
+              append($$anchor4, span_9);
             };
-            if_block(node_10, ($$render) => {
+            if_block(node_11, ($$render) => {
               if (get(item).share !== null && get(item).phase !== "done")
-                $$render(consequent_9);
+                $$render(consequent_10);
             });
           }
           reset(div_11);
@@ -13998,8 +14024,8 @@ function LearnedModel($$anchor, $$props) {
           template_effect(
             ($0, $1) => {
               set_attribute2(li, "data-phase", get(item).phase);
-              set_text(text_27, $0);
-              set_text(text_28, $1);
+              set_text(text_28, $0);
+              set_text(text_29, $1);
             },
             [
               () => $$props.t(`learned_step_${get(item).step}`),
@@ -14016,8 +14042,8 @@ function LearnedModel($$anchor, $$props) {
       );
       append($$anchor2, ol);
     };
-    if_block(node_7, ($$render) => {
-      if ($$props.learning.authority !== null) $$render(consequent_10);
+    if_block(node_8, ($$render) => {
+      if ($$props.learning.authority !== null) $$render(consequent_11);
     });
   }
   reset(section);
@@ -14029,9 +14055,9 @@ function LearnedModel($$anchor, $$props) {
       set_text(text_4, $3);
       set_text(text_5, $4);
       set_text(text_6, $5);
-      set_text(text_25, $6);
-      set_text(text_26, $7);
-      styles = set_style(span_3, "", styles, {
+      set_text(text_26, $6);
+      set_text(text_27, $7);
+      styles = set_style(span_5, "", styles, {
         "inline-size": `${get(confidence) * 100}%`,
       });
     },
@@ -15420,6 +15446,7 @@ var en_default = {
   learned_addon_none: "Nothing beyond the heat curve",
   learned_addon_starts: "Starts above",
   learned_addon_knee: "{supply} \xB0C supply, then {watts} W more per \xB0C",
+  learned_addon_kept: "Kept from earlier, not seen lately",
   learned_addon_power: "Power",
   learned_addon_source: "Known from",
   learned_addon_source_entity: "Its entities",
@@ -15848,6 +15875,7 @@ var sv_default = {
   learned_addon_starts: "Startar \xF6ver",
   learned_addon_knee:
     "{supply} \xB0C framledning, sedan {watts} W mer per \xB0C",
+  learned_addon_kept: "Kvar sedan tidigare, inte sedd p\xE5 sistone",
   learned_addon_power: "Effekt",
   learned_addon_source: "K\xE4nd fr\xE5n",
   learned_addon_source_entity: "Dess entiteter",
@@ -27009,7 +27037,7 @@ function hasHourlyForecast(state2) {
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
 var root16 = from_html(`<small class="hint"> </small>`);
-var root_123 = from_html(
+var root_124 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <!></span></label></div>`,
 );
 var root_219 = from_html(`<small class="error"> </small>`);
@@ -27029,7 +27057,7 @@ var root_105 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <!></div>`,
 );
 var root_1110 = from_html(`<span> </span>`);
-var root_124 = from_html(
+var root_125 = from_html(
   `<div><label> </label> <div class="kmp-input"><input type="text" autocomplete="off" spellcheck="false"/> <!></div> <!> <small class="hint"> <!></small></div>`,
 );
 function SettingField($$anchor, $$props) {
@@ -27132,7 +27160,7 @@ function SettingField($$anchor, $$props) {
   var node = first_child(fragment);
   {
     var consequent_1 = ($$anchor2) => {
-      var div = root_123();
+      var div = root_124();
       let classes;
       var label_1 = child(div);
       var input = child(label_1);
@@ -27979,7 +28007,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_10);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_11 = root_124();
+      var div_11 = root_125();
       let classes_11;
       var label_5 = child(div_11);
       var text_26 = only_child(label_5, true);
@@ -28103,7 +28131,7 @@ delegate(["change", "input"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root17 = from_html(`<li><button type="button"> </button></li>`);
-var root_125 = from_html(`<p> </p>`);
+var root_126 = from_html(`<p> </p>`);
 var root_220 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <!></header> <div class="kmp-fields"><!> <!> <!> <!></div></section>`,
 );
@@ -28379,7 +28407,7 @@ function SettingsView($$anchor, $$props) {
       var node_1 = sibling(h2, 2);
       {
         var consequent = ($$anchor3) => {
-          var p = root_125();
+          var p = root_126();
           var text_3 = only_child(p, true);
           template_effect(
             ($0) => set_text(text_3, $0),
@@ -28458,7 +28486,7 @@ function SettingsView($$anchor, $$props) {
           var node_4 = first_child(fragment_1);
           {
             var consequent_1 = ($$anchor4) => {
-              var p_1 = root_125();
+              var p_1 = root_126();
               let classes;
               var text_4 = only_child(p_1, true);
               template_effect(() => {
@@ -28638,7 +28666,7 @@ function SettingsView($$anchor, $$props) {
           append($$anchor3, fragment_4);
         };
         var consequent_6 = ($$anchor3) => {
-          var p_3 = root_125();
+          var p_3 = root_126();
           var text_8 = only_child(p_3, true);
           template_effect(
             ($0) => set_text(text_8, $0),
@@ -28689,7 +28717,7 @@ delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SetupView.svelte
 var marker = ($$anchor, done3 = noop) => {
-  var span = root_126();
+  var span = root_127();
   var node = child(span);
   {
     var consequent = ($$anchor2) => {
@@ -28706,7 +28734,7 @@ var marker = ($$anchor, done3 = noop) => {
 var root18 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_126 = from_html(
+var root_127 = from_html(
   `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
 var root_221 = from_html(
@@ -28731,11 +28759,11 @@ var root_106 = from_html(
   `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_1111 = from_html(`<p class="kmp-picker-empty"> </p>`);
-var root_127 = from_html(
+var root_128 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div> <!> <div class="kmp-step-next"><!></div>`,
   1,
 );
-var root_133 = from_html(
+var root_134 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div> <!>`,
   1,
 );
@@ -29051,7 +29079,7 @@ function SetupView($$anchor, $$props) {
           append($$anchor3, div_1);
         };
         var alternate_1 = ($$anchor3) => {
-          var fragment_5 = root_127();
+          var fragment_5 = root_128();
           var p_2 = first_child(fragment_5);
           var text_10 = only_child(p_2, true);
           var node_9 = sibling(p_2, 2);
@@ -29172,7 +29200,7 @@ function SetupView($$anchor, $$props) {
       var node_14 = sibling(legend_1, 2);
       {
         var consequent_10 = ($$anchor3) => {
-          var fragment_8 = root_133();
+          var fragment_8 = root_134();
           var p_4 = first_child(fragment_8);
           var text_14 = only_child(p_4, true);
           var node_15 = sibling(p_4, 2);
@@ -29348,7 +29376,7 @@ delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
 var root19 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
-var root_128 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_129 = from_html(`<div class="kmp-state"><p> </p></div>`);
 var root_223 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_316 = from_html(`<option> </option>`);
 var root_414 = from_html(`<label class="kmp-entry"> <select></select></label>`);
@@ -29461,7 +29489,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_128();
+      var div_3 = root_129();
       var p_1 = child(div_3);
       var text_3 = only_child(p_1, true);
       reset(div_3);
@@ -33353,6 +33381,11 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   display: block;
 }
 
+.kmp-learned-note {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
 .kmp-learned-confidence {
   flex-direction: column;
   gap: .375rem;
@@ -34883,6 +34916,7 @@ var Electricity = Struct({
   addon_levels: optional2(ArraySchema(Number5)),
   addon_knee: optional2(NullableNumber),
   addon_rate: optional2(Number5),
+  addon_kept: optional2(Boolean3),
 });
 var Learning = Struct({
   fitted: Boolean3,

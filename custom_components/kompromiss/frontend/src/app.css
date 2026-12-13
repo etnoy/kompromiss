@@ -1943,6 +1943,11 @@ nav button[aria-current="page"]:not(:disabled):hover {
   display: block;
 }
 
+.kmp-learned-note {
+  color: var(--text-color-kumo-subtle);
+  font-weight: 400;
+}
+
 .kmp-learned-confidence {
   display: flex;
   flex-direction: column;

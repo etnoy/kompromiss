@@ -251,6 +251,7 @@
   "learned_addon_none": "Inget utöver värmekurvan",
   "learned_addon_starts": "Startar över",
   "learned_addon_knee": "{supply} °C framledning, sedan {watts} W mer per °C",
+  "learned_addon_kept": "Kvar sedan tidigare, inte sedd på sistone",
   "learned_addon_power": "Effekt",
   "learned_addon_source": "Känd från",
   "learned_addon_source_entity": "Dess entiteter",

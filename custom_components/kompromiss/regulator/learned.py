@@ -89,6 +89,8 @@ class LearnedHouse:
         replaced = self.addon_heaters is not None and entity_ids != self.addon_heaters
         if replaced or not entity_ids:
             self.addon_gain = 0.0
+        if replaced:
+            self.electricity = self.electricity.without_addon()
         self.addon_heaters = tuple(entity_ids)
 
     def apply_fit(self, result: dict[str, Any]) -> bool:

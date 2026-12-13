@@ -331,8 +331,9 @@ async def test_the_electricity_fit_is_told_of_the_heaters_and_the_search(
     monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
     asked = []
 
-    def fit(rows, water, curve, heaters, detect):
-        asked.append((heaters, detect))
+    def fit(rows, water, curve, addon):
+        asked.append((addon.heaters, addon.detect))
+        assert addon.known is planning.regulator.house.electricity
         return Electricity()
 
     monkeypatch.setattr(learning_module, "fit_electricity", fit)

@@ -11,6 +11,7 @@ from custom_components.kompromiss.api.settings import validate_settings
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.models import Delivery, EntityReading, PlanInputs
 from custom_components.kompromiss.regulator.efficiency import (
+    Addon,
     Electricity,
     fit_electricity,
 )
@@ -192,7 +193,7 @@ def _curve(told):
 
 
 def test_the_electricity_fit_leaves_the_addon_out_and_prices_each_heater():
-    electricity = fit_electricity(_power_rows(), WATER, _curve, heaters=2)
+    electricity = fit_electricity(_power_rows(), WATER, _curve, Addon(heaters=2))
 
     assert electricity.source == "scaled"
     assert electricity.watts == pytest.approx(150.0, rel=0.01)
@@ -207,7 +208,7 @@ def test_without_enough_addon_quarters_its_power_is_unknown():
     rows = [row | {"addon": 0.0, "heaters": [0.0, 0.0]} for row in _power_rows()]
     rows[0] |= {"addon": 1.0, "heaters": [1.0, 0.0]}
 
-    electricity = fit_electricity(rows, WATER, _curve, heaters=2)
+    electricity = fit_electricity(rows, WATER, _curve, Addon(heaters=2))
 
     assert electricity.heater_watts == (None, None)
     assert electricity.addon_quarters == 1
@@ -217,8 +218,8 @@ def test_without_enough_addon_quarters_its_power_is_unknown():
 def test_quarters_from_before_each_heater_was_kept_teach_one_heater_alone():
     rows = [row | {"heaters": []} for row in _power_rows(watts=(3000.0, 3000.0))]
 
-    one = fit_electricity(rows, WATER, _curve, heaters=1)
-    two = fit_electricity(rows, WATER, _curve, heaters=2)
+    one = fit_electricity(rows, WATER, _curve, Addon(heaters=1))
+    two = fit_electricity(rows, WATER, _curve, Addon(heaters=2))
 
     assert one.heater_watts == pytest.approx((3000.0,), rel=0.02)
     assert two.heater_watts == (None, None)
@@ -277,6 +278,26 @@ def test_the_regulator_uses_the_fitted_gain_while_the_switches_stay():
 
     regulator.house.use_addon_heaters(("switch.other",))
     assert regulator.house.addon_gain == 0.0
+
+
+def test_replaced_heaters_forget_what_the_meter_taught_about_the_add_on():
+    regulator = MPCRegulator()
+    learned = Electricity(
+        watts=150.0,
+        source="scaled",
+        addon_source="entity",
+        heater_watts=(3000.0,),
+        addon_knee=45.0,
+        addon_rate=200.0,
+    )
+    regulator.house.use_addon_heaters(("switch.addon",))
+    regulator.house.electricity = learned
+
+    regulator.house.use_addon_heaters(("switch.addon",))
+    assert regulator.house.electricity == learned
+
+    regulator.house.use_addon_heaters(("switch.other",))
+    assert regulator.house.electricity == Electricity(watts=150.0, source="scaled")
 
 
 def test_without_switches_no_gain_is_used():
