@@ -35,7 +35,7 @@ async def setup(hass, readings, sensors=None):
             const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
         },
         options={const.PREDICTION_HORIZON: 8},
-        minor_version=8,
+        minor_version=9,
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -111,7 +111,7 @@ async def test_an_entry_with_one_outdoor_sensor_is_upgraded(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert entry.minor_version == 8
+    assert entry.minor_version == 9
     assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == [NORTH]
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.planning.readings.outdoor == -2.0

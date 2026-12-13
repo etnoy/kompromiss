@@ -884,6 +884,7 @@ var KompromissCard = class extends HTMLElement {
       title: config.title ?? "Kompromiss",
       hours,
       historyHours,
+      entryId: config.entry_id,
     };
     if (this.isConnected) {
       this.view?.render(this.options);

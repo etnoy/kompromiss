@@ -29,7 +29,7 @@ async def test_what_people_watch_are_sensors_and_the_planner_internals_diagnosti
     entry = await setup(hass)
 
     categories = {
-        entity.unique_id: entity.entity_category
+        entity.unique_id.removeprefix(f"{entry.entry_id}_"): entity.entity_category
         for entity in er.async_entries_for_config_entry(
             er.async_get(hass), entry.entry_id
         )
@@ -67,7 +67,9 @@ async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass, monkeyp
     registry = er.async_get(hass)
 
     def state(unique_id):
-        entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        entity_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, f"{entry.entry_id}_{unique_id}"
+        )
         return hass.states.get(entity_id)
 
     assert state("kompromiss_plan_updated").state == "unknown"

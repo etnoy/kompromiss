@@ -13,7 +13,7 @@ from .const import (
     DEFAULT_TARGET_TEMPERATURE,
     DOMAIN,
 )
-from .device import ensure_device
+from .device import ensure_device, entry_unique_id
 
 
 @dataclass
@@ -89,7 +89,7 @@ class KompromissNumber(NumberEntity):
         self._device_id = device_id
         self._config = config
 
-        self._attr_unique_id = config.unique_id
+        self._attr_unique_id = entry_unique_id(config_entry.entry_id, config.unique_id)
         self._attr_native_min_value = config.min_value
         self._attr_native_max_value = config.max_value
         self._attr_native_step = config.step
