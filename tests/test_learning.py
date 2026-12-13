@@ -16,6 +16,7 @@ from custom_components.kompromiss.learning import (
     offset_swing,
     recent_cap,
 )
+from custom_components.kompromiss.models import RecordedPower
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
 from custom_components.kompromiss.services.sensors import Sensors
@@ -309,7 +310,9 @@ async def test_power_the_recorder_kept_teaches_the_electricity(hass, monkeypatch
     planning.sensors = Sensors(power=("sensor.meter",))
     history, recorded = _heating_history(30)
     without = HouseLearning(history, planning)
-    learning = HouseLearning(history, planning, recorded=lambda: recorded)
+    learning = HouseLearning(
+        history, planning, recorded=lambda: RecordedPower(energy=recorded)
+    )
 
     await without.async_refit_electricity(hass)
     await learning.async_refit_electricity(hass)

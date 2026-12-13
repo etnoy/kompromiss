@@ -249,6 +249,8 @@
   "learned_addon_gain": "+{gain} °C framledning per steg",
   "learned_addon_hours": "Lär sig: {have} av {need} h med den på",
   "learned_addon_none": "Inget utöver värmekurvan",
+  "learned_addon_starts": "Startar över",
+  "learned_addon_knee": "{supply} °C framledning, sedan {watts} W mer per °C",
   "learned_addon_power": "Effekt",
   "learned_addon_watts": "{kw} kW per steg",
   "learned_compressor": "Kompressor",

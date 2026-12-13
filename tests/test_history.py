@@ -456,6 +456,18 @@ def test_recorded_energy_fills_quarters_kompromiss_held_no_power_for():
     assert history.rows(START + 2 * BUCKET, 0.5)[0]["power"] is None
 
 
+def test_the_recorded_peak_of_each_quarter_is_kept_for_the_fit():
+    history = PlanHistory()
+    sample(history, START + 60, price=1.0)
+
+    peaks = {START: 6100.0}
+    rows = history.rows(START + 2 * BUCKET, 0.5, peaks=peaks)
+    columns = history.columns(START + 2 * BUCKET, peaks=peaks)
+
+    assert [row["peak"] for row in rows] == [pytest.approx(6100.0), None]
+    assert columns["peak"][-2:] == [pytest.approx(6100.0), None]
+
+
 def test_heating_in_cheap_quarters_saves_against_the_average_price():
     result = measured_savings([(2.0, 0.3), (0.5, 0.6), (1.1, 0.0), (0.8, 0.1)])
 

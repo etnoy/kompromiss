@@ -249,6 +249,7 @@ class _Outcome:
     states: np.ndarray
     supply: np.ndarray
     heat: np.ndarray
+    asked: np.ndarray
 
 
 def _run(
@@ -259,7 +260,8 @@ def _run(
     )
     simulated = np.clip(simulated, comfort.lowest, comfort.highest)
     supply = problem.supply(simulated, idle)
-    return _Outcome(simulated, states, supply, problem.flow(supply, states))
+    asked = problem.supply(simulated, np.zeros(len(simulated)))
+    return _Outcome(simulated, states, supply, problem.flow(supply, states), asked)
 
 
 def _priced(
@@ -279,6 +281,23 @@ def _priced(
     mean_prices, heat_prices, curvature_prices = problem.price_credit(
         prices, efficiency, plain.heat * unsent
     )
+    addon_rate = (
+        electricity.addon_rate / electricity.watts
+        if electricity.addon_knee is not None
+        and electricity.watts
+        and electricity.source != "assumed"
+        else 0.0
+    )
+
+    def addon(outcome: _Outcome) -> float:
+        return addon_rate * float(
+            np.sum(
+                unsent
+                * prices
+                * np.maximum(outcome.asked - (electricity.addon_knee or 0.0), 0.0)
+            )
+        )
+
     around = plain
     for _ in range(PRICED_PASSES):
         around = _run(
@@ -295,6 +314,8 @@ def _priced(
                 curvature_price=curvature_prices,
                 weight=weight / (mean_price * max(usage, floor)),
                 comfort_room=float(plain.states[ROOM, 1:].mean()),
+                addon_knee=electricity.addon_knee if addon_rate > 0 else None,
+                addon_rate=addon_rate,
             ),
         )
     cost = float(
@@ -303,6 +324,8 @@ def _priced(
         )
     )
     comfort_cost = float(np.sum(unsent * prices * efficiency * plain.heat))
+    cost += addon(around)
+    comfort_cost += addon(plain)
     cost -= float(np.sum(unsent * heat_prices * (around.heat - plain.heat)))
     savings = 1.0 - cost / comfort_cost if comfort_cost > 0 else None
     return around, savings
@@ -328,6 +351,8 @@ def solve(problem: Problem) -> Plan:
     ):
         sent[0] = max(float(sent[0]), min(float(comfort.highest[0]), idles_at))
     power = problem.electricity.power(outcome.heat, outcome.supply, problem.outdoor)
+    if power is not None:
+        power = power + problem.electricity.addon_power(outcome.asked)
     heat = 100.0 * outcome.heat / problem.reference_heat(float(problem.real[0]))
     offset = np.where(sends_real, 0.0, sent - problem.outdoor)
     return Plan(

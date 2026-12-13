@@ -7,6 +7,7 @@ import pytest
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.websocket_api import history
+from custom_components.kompromiss.models import RecordedPower
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):
@@ -363,8 +364,8 @@ class _Recorder:
     def __init__(self, quarters):
         self.quarters = quarters
 
-    async def async_quarter_energy(self, entity_ids, start, end):
-        return dict(self.quarters)
+    async def async_quarter_power(self, entity_ids, start, end):
+        return RecordedPower(energy=dict(self.quarters))
 
 
 async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatch):
@@ -373,11 +374,11 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
     refits = []
 
     async def refit(_hass):
-        refits.append(dict(controller._recorded))
+        refits.append(dict(controller.recorded_power.energy))
 
     monkeypatch.setattr(controller, "_recorded_power", _Recorder({0: 0.5}))
     monkeypatch.setattr(controller.learning, "async_refit_electricity", refit)
-    controller._recorded = {}
+    controller._recorded = RecordedPower()
 
     await controller._async_read_recorded_power()
     await controller._async_read_recorded_power()
