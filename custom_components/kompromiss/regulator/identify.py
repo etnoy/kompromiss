@@ -25,6 +25,7 @@ CONFIDENT_SWING: Final = 4.0
 MINIMUM_SWING: Final = 1.5
 LEADS: Final = (1, 3, 6)
 HOT_WATER_MARGIN: Final = 8.0
+MOSTLY_HOT_WATER: Final = 0.5
 CURVE_ROWS: Final = 16
 CURVE_SPAN: Final = 3.0
 SEARCH_BUDGET: Final = 400
@@ -223,7 +224,10 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
             measured = row.get("supply")
             if measured is not None:
                 hot_water[index] = float(measured) > expected + HOT_WATER_MARGIN
-                trusted[index] = not hot_water[index]
+            tank = row.get("hot_water")
+            if tank is not None and float(tank) >= MOSTLY_HOT_WATER:
+                hot_water[index] = True
+            trusted[index] = not hot_water[index]
         restart[index] = usable and not usable_before
         usable_before = usable
     return Series(

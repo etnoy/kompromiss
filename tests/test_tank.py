@@ -66,3 +66,65 @@ def test_an_unavailable_tank_forgets_its_rise():
 
     assert not tank.heating(START + 120)
     assert tank.latest is None
+
+
+def _charge(tank, start, low, high):
+    minutes = int((high - low) / 0.5)
+    for minute in range(minutes + 1):
+        tank.update(start + minute * 60, low + minute * 0.5)
+    return start + minutes * 60
+
+
+def _cool(tank, start, high, low):
+    minutes = int((high - low) / 0.05)
+    for minute in range(1, minutes + 1):
+        tank.update(start + minute * 60, high - minute * 0.05)
+    return start + minutes * 60 + 3600
+
+
+def _usual_runs(tank, start, count=3):
+    for _ in range(count):
+        start = _cool(tank, _charge(tank, start, 50.0, 56.0), 56.0, 50.0)
+    return start
+
+
+def test_the_tank_learns_how_hot_its_usual_runs_get():
+    tank = TankMonitor()
+    assert tank.usual_top is None
+
+    _usual_runs(tank, START)
+
+    assert tank.usual_top == pytest.approx(56.0)
+
+
+def test_a_tank_held_well_above_its_usual_top_is_heating():
+    tank = TankMonitor()
+    now = _charge(tank, _usual_runs(tank, START), 56.0, 65.0)
+    tank.take_share(now)
+    for minute in range(60):
+        tank.update(now + minute * 60, 65.0 + (0.1 if minute % 10 < 5 else 0.0))
+
+    assert tank.heating(now + 3600)
+    assert tank.take_share(now + 3600) == pytest.approx(1.0)
+
+
+def test_a_hot_tank_that_only_cools_is_not_heating():
+    tank = TankMonitor()
+    now = _charge(tank, _usual_runs(tank, START), 56.0, 65.0)
+    tank.take_share(now + 1800)
+    for minute in range(1, 121):
+        tank.update(now + 1800 + minute * 60, 65.0 - minute * 0.02)
+
+    assert not tank.heating(now + 1800 + 120 * 60)
+    assert tank.take_share(now + 1800 + 120 * 60) == 0.0
+
+
+def test_a_hot_tank_is_not_held_before_its_usual_top_is_known():
+    tank = TankMonitor()
+    now = _charge(tank, START, 56.0, 65.0) + 900
+    tank.take_share(now)
+    for minute in range(60):
+        tank.update(now + minute * 60, 65.0 + (0.1 if minute % 10 < 5 else 0.0))
+
+    assert not tank.heating(now + 3600)
+    assert tank.take_share(now + 3600) == 0.0
