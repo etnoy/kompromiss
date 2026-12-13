@@ -270,3 +270,16 @@ def test_quarters_of_hot_water_are_quarters_without_heat(heating):
     assert data.trusted.sum() == len(rows) - 12 * 2
     assert learned == pytest.approx(0.0, abs=0.02)
     assert as_heat < learned - 0.008
+
+
+def test_a_quarter_spent_mostly_on_the_tank_is_hot_water():
+    rows = _history(FLOOR, days=1)
+    rows[10]["hot_water"] = 0.75
+    rows[11]["hot_water"] = 0.25
+
+    data = series(rows, SETTINGS)
+
+    assert data.hot_water[10]
+    assert not data.trusted[10]
+    assert not data.hot_water[11]
+    assert data.trusted[11]
