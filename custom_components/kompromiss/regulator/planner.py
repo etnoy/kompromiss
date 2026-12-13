@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from functools import reduce
+from operator import add
 from typing import Any, Final
 
 import numpy as np
@@ -56,14 +59,104 @@ class Comfort:
 @dataclass(frozen=True, eq=False)
 class Pricing:
     prices: np.ndarray
-    efficiency: np.ndarray
-    efficiency_slope: np.ndarray
-    comfort_heat: np.ndarray
-    comfort_supply: np.ndarray
+    efficiency_base: np.ndarray
+    efficiency_slope: float
+    around_supply: np.ndarray
+    around_emitter: np.ndarray
     mean_price: np.ndarray
     heat_price: np.ndarray
     weight: float
     comfort_room: float
+
+
+@dataclass(frozen=True, eq=False)
+class Planned:
+    simulated: np.ndarray
+    states: np.ndarray
+    idle: np.ndarray
+    comfort_cost: float
+
+
+@dataclass(frozen=True, eq=False)
+class _Rows:
+    __array_ufunc__ = None
+
+    shape: tuple[int, int]
+    row: np.ndarray
+    column: np.ndarray
+    value: np.ndarray
+
+    def __add__(self, other: _Rows) -> _Rows:
+        return replace(
+            self,
+            row=np.concatenate([self.row, other.row]),
+            column=np.concatenate([self.column, other.column]),
+            value=np.concatenate([self.value, other.value]),
+        )
+
+    def __sub__(self, other: _Rows) -> _Rows:
+        return self + -1.0 * other
+
+    def __rmul__(self, weight: Any) -> _Rows:
+        return replace(self, value=self.value * self._each(weight))
+
+    def __rmatmul__(self, mixing: np.ndarray) -> _Rows:
+        mixed = len(mixing)
+        return _Rows(
+            (mixed, self.shape[1]),
+            np.repeat(np.arange(mixed), len(self.row)),
+            np.tile(self.column, mixed),
+            (mixing[:, self.row] * self.value).ravel(),
+        )
+
+    def delayed(self) -> _Rows:
+        kept = self.row < self.shape[0] - 1
+        return replace(
+            self,
+            row=self.row[kept] + 1,
+            column=self.column[kept],
+            value=self.value[kept],
+        )
+
+    def only(self, row: int) -> _Rows:
+        kept = self.row == row
+        return _Rows(
+            (1, self.shape[1]),
+            np.zeros(int(kept.sum()), dtype=int),
+            self.column[kept],
+            self.value[kept],
+        )
+
+    def total(self) -> _Rows:
+        return _Rows(
+            (1, self.shape[1]), np.zeros_like(self.row), self.column, self.value
+        )
+
+    def gradient(self, weight: Any) -> np.ndarray:
+        return np.bincount(
+            self.column, self.value * self._each(weight), minlength=self.shape[1]
+        )
+
+    def _each(self, weight: Any) -> Any:
+        return weight if np.ndim(weight) == 0 else np.asarray(weight)[self.row]
+
+
+def _stacked(blocks: Sequence[_Rows]) -> sparse.csc_matrix:
+    starts = np.cumsum([0] + [block.shape[0] for block in blocks])
+    stacked = sparse.csc_matrix(
+        (
+            np.concatenate([block.value for block in blocks]),
+            (
+                np.concatenate(
+                    [block.row + start for block, start in zip(blocks, starts)]
+                ),
+                np.concatenate([block.column for block in blocks]),
+            ),
+        ),
+        shape=(int(starts[-1]), blocks[0].shape[1]),
+    )
+    stacked.eliminate_zeros()
+    return stacked
 
 
 @dataclass(frozen=True)
@@ -86,28 +179,30 @@ class _Layout:
     def size(self) -> int:
         return self.idle_start + self.steps
 
-    def pick(self, columns: np.ndarray) -> sparse.csr_matrix:
-        return sparse.csr_matrix(
-            (np.ones(len(columns)), (np.arange(len(columns)), columns)),
-            shape=(len(columns), self.size),
+    def pick(self, columns: np.ndarray) -> _Rows:
+        return _Rows(
+            (len(columns), self.size),
+            np.arange(len(columns)),
+            columns,
+            np.ones(len(columns)),
         )
 
-    def simulated(self) -> sparse.csr_matrix:
+    def simulated(self) -> _Rows:
         return self.pick(np.arange(self.steps))
 
-    def state(self, which: int, first: int) -> sparse.csr_matrix:
+    def state(self, which: int, first: int) -> _Rows:
         return self.pick(self._state_column(which, np.arange(self.steps) + first))
 
-    def at(self, time: int) -> sparse.csr_matrix:
+    def at(self, time: int) -> _Rows:
         return self.pick(self._state_column(np.array([ROOM, EMITTER]), time))
 
-    def too_cold(self) -> sparse.csr_matrix:
+    def too_cold(self) -> _Rows:
         return self.pick(np.arange(self.steps) + self.too_cold_start)
 
-    def too_warm(self) -> sparse.csr_matrix:
+    def too_warm(self) -> _Rows:
         return self.pick(np.arange(self.steps) + self.too_warm_start)
 
-    def idle(self) -> sparse.csr_matrix:
+    def idle(self) -> _Rows:
         return self.pick(np.arange(self.steps) + self.idle_start)
 
     def states_of(self, x: np.ndarray) -> np.ndarray:
@@ -118,49 +213,57 @@ class _Layout:
         return self.steps + STATES * time + which
 
 
+@dataclass(frozen=True, eq=False)
+class _Cost:
+    rows: sparse.csc_matrix
+    linear: np.ndarray
+
+    def of(self, x: np.ndarray) -> float:
+        residual = self.rows @ x
+        return float(residual @ residual + self.linear @ x)
+
+
 class _Problem:
     def __init__(self, size: int) -> None:
-        self.hessian = sparse.csr_matrix((size, size))
         self.linear = np.zeros(size)
-        self._equal: list[tuple[sparse.csr_matrix, np.ndarray]] = []
-        self._ranged: list[tuple[sparse.csr_matrix, np.ndarray, np.ndarray]] = []
+        self._squared: list[_Rows] = []
+        self._equal: list[tuple[_Rows, np.ndarray]] = []
+        self._ranged: list[tuple[_Rows, np.ndarray, np.ndarray]] = []
 
-    def squares(self, matrix: sparse.csr_matrix, offset: Any, weight: Any) -> None:
-        rows = matrix.shape[0]
-        self.quadratic(
-            matrix,
-            np.broadcast_to(offset, rows),
-            sparse.diags(np.broadcast_to(weight, rows)),
-        )
+    def squares(self, matrix: _Rows, offset: Any, weight: Any) -> None:
+        self._squared.append(np.sqrt(weight) * matrix)
+        self.add_linear(matrix, 2.0 * np.asarray(weight) * offset)
 
-    def quadratic(
-        self, matrix: sparse.csr_matrix, offset: np.ndarray, weight: Any
-    ) -> None:
-        weighted = sparse.csr_matrix(weight) @ matrix
-        self.hessian = self.hessian + 2.0 * (matrix.T @ weighted)
-        self.linear += 2.0 * (weighted.T @ offset)
+    def quadratic(self, matrix: _Rows, offset: np.ndarray, weight: np.ndarray) -> None:
+        sizes, directions = np.linalg.eigh(weight)
+        root = (directions * np.sqrt(np.maximum(sizes, 0.0))).T
+        self.squares(root @ matrix, root @ offset, 1.0)
 
-    def add_linear(self, matrix: sparse.csr_matrix, weight: Any) -> None:
-        self.linear += matrix.T @ np.broadcast_to(weight, matrix.shape[0])
+    def add_linear(self, matrix: _Rows, weight: Any) -> None:
+        self.linear += matrix.gradient(weight)
 
-    def equal(self, matrix: sparse.csr_matrix, value: Any) -> None:
+    def equal(self, matrix: _Rows, value: Any) -> None:
         self._equal.append((matrix, np.broadcast_to(value, matrix.shape[0])))
 
-    def within(self, matrix: sparse.csr_matrix, lower: Any, upper: Any) -> None:
+    def within(self, matrix: _Rows, lower: Any, upper: Any) -> None:
         rows = matrix.shape[0]
         self._ranged.append(
             (matrix, np.broadcast_to(lower, rows), np.broadcast_to(upper, rows))
         )
 
+    def cost(self) -> _Cost:
+        return _Cost(_stacked(self._squared), self.linear.copy())
+
     def solve(self, scale: float, lower: np.ndarray, upper: np.ndarray) -> np.ndarray:
+        rows = _stacked(self._squared)
         solver = piqp.SparseSolver()
         solver.settings.max_iter = MAX_ITERATIONS
         solver.setup(
-            sparse.csc_matrix(sparse.triu(self.hessian) / scale),
+            sparse.triu(rows.T @ rows, format="csc") * (2.0 / scale),
             self.linear / scale,
-            sparse.csc_matrix(sparse.vstack([m for m, _ in self._equal])),
+            _stacked([m for m, _ in self._equal]),
             np.concatenate([v for _, v in self._equal]),
-            sparse.csc_matrix(sparse.vstack([m for m, _, _ in self._ranged])),
+            _stacked([m for m, _, _ in self._ranged]),
             np.concatenate([lo for _, lo, _ in self._ranged]),
             np.concatenate([up for _, _, up in self._ranged]),
             lower,
@@ -178,7 +281,7 @@ def plan(
     settings: PlannerSettings,
     given: Comfort,
     priced: Pricing | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> Planned:
     steps = given.steps
     ad, bd = model.discretize(settings.time_step / 3600)
     if spectral_radius(ad) >= 1:
@@ -189,7 +292,7 @@ def plan(
     sends_planned = 1.0 - given.sends_real
     simulated = layout.simulated()
     planned_supply = given.curve_slope * simulated
-    supply = sparse.diags(sends_planned) @ planned_supply + layout.idle()
+    supply = sends_planned * planned_supply + layout.idle()
     supply_offset = (
         sends_planned * given.curve_intercept + given.sends_real * given.real_supply
     )
@@ -198,8 +301,8 @@ def plan(
 
     problem.equal(layout.at(0), given.initial_state)
     for which in range(STATES):
-        previous = sum(
-            ad[which, other] * layout.state(other, 0) for other in range(STATES)
+        previous = reduce(
+            add, (ad[which, other] * layout.state(other, 0) for other in range(STATES))
         )
         problem.equal(
             layout.state(which, 1) - previous - bd[which, 0] * supply,
@@ -216,7 +319,7 @@ def plan(
         settings.maximum - given.upper_margin,
     )
 
-    move = simulated - sparse.eye(steps, k=-1, format="csr") @ simulated
+    move = simulated - simulated.delayed()
     move_offset = np.zeros(steps)
     move_offset[0] = -given.previous_simulated
     reach = np.full(steps, settings.ramp)
@@ -231,30 +334,32 @@ def plan(
     problem.squares(room, -settings.target, 1.0)
     problem.squares(simulated, -given.probe, given.probe_weight * sends_planned)
 
-    if priced is not None:
-        heat = model.parameters.water * (
-            supply - 0.5 * (emitter + layout.state(EMITTER, 1))
-        )
-        scale = steps * priced.weight * sends_planned * settings.time_step / 3600
-        spread = priced.prices - priced.mean_price
-        problem.add_linear(
-            heat, scale * (spread * priced.efficiency - priced.heat_price)
-        )
-        problem.add_linear(
-            planned_supply,
-            scale * spread * priced.comfort_heat * priced.efficiency_slope,
-        )
-        problem.equal(
-            sparse.csr_matrix(np.ones(steps)) @ room,
-            steps * priced.comfort_room,
-        )
-
     problem.quadratic(
         layout.at(steps),
         -given.settles_at,
         cost_to_go(ad, 1.0),
     )
-    problem.squares(simulated[steps - 1], -given.hand_back, MOVE_WEIGHT)
+    problem.squares(simulated.only(steps - 1), -given.hand_back, MOVE_WEIGHT)
+    comfort = problem.cost()
+
+    if priced is not None:
+        water = model.parameters.water
+        mean_emitter = 0.5 * (emitter + layout.state(EMITTER, 1))
+        scale = steps * priced.weight * sends_planned * settings.time_step / 3600
+        spread = priced.prices - priced.mean_price
+        problem.add_linear(
+            water * (supply - mean_emitter),
+            scale * (spread * priced.efficiency_base - priced.heat_price),
+        )
+        curved = 0.25 * scale * spread * water * priced.efficiency_slope
+        dearer, cheaper = np.maximum(curved, 0.0), np.maximum(-curved, 0.0)
+        doubled = 2.0 * supply - mean_emitter
+        around = 2.0 * priced.around_supply - priced.around_emitter
+        problem.squares(doubled, 2.0 * supply_offset, dearer)
+        problem.add_linear(mean_emitter, -2.0 * dearer * priced.around_emitter)
+        problem.squares(mean_emitter, 0.0, cheaper)
+        problem.add_linear(doubled, -2.0 * cheaper * around)
+        problem.equal(room.total(), steps * priced.comfort_room)
 
     lower = np.full(layout.size, -np.inf)
     upper = np.full(layout.size, np.inf)
@@ -263,4 +368,9 @@ def plan(
     lower[layout.too_cold_start :] = 0.0
 
     x = problem.solve(float(steps), lower, upper)
-    return x[:steps], layout.states_of(x), x[layout.idle_start :]
+    return Planned(
+        simulated=x[:steps],
+        states=layout.states_of(x),
+        idle=x[layout.idle_start :],
+        comfort_cost=comfort.of(x),
+    )

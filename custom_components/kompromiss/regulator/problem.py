@@ -244,17 +244,26 @@ class _Outcome:
     states: np.ndarray
     supply: np.ndarray
     heat: np.ndarray
+    comfort_cost: float
+
+    @property
+    def mean_emitter(self) -> np.ndarray:
+        return 0.5 * (self.states[EMITTER, :-1] + self.states[EMITTER, 1:])
 
 
 def _run(
     problem: Problem, comfort: Comfort, pricing: Pricing | None = None
 ) -> _Outcome:
-    simulated, states, idle = plan(
-        problem.model, problem.settings.planner(), comfort, pricing
+    planned = plan(problem.model, problem.settings.planner(), comfort, pricing)
+    simulated = np.clip(planned.simulated, comfort.lowest, comfort.highest)
+    supply = problem.supply(simulated, planned.idle)
+    return _Outcome(
+        simulated,
+        planned.states,
+        supply,
+        problem.flow(supply, planned.states),
+        planned.comfort_cost,
     )
-    simulated = np.clip(simulated, comfort.lowest, comfort.highest)
-    supply = problem.supply(simulated, idle)
-    return _Outcome(simulated, states, supply, problem.flow(supply, states))
 
 
 def _priced(
@@ -274,23 +283,34 @@ def _priced(
     mean_prices, heat_prices = problem.price_credit(
         mean_price, efficiency, plain.heat * unsent
     )
-    around = plain
+    weight /= mean_price * max(usage, floor)
+
+    def total(outcome: _Outcome) -> float:
+        paid = (prices - mean_prices) * electricity.per_heat(outcome.supply, outdoor)
+        bill = float(np.sum(unsent * (paid - heat_prices) * outcome.heat))
+        return outcome.comfort_cost + problem.steps * weight * hours * bill
+
+    around, lowest = plain, total(plain)
     for _ in range(PRICED_PASSES):
-        around = _run(
+        found = _run(
             problem,
             comfort,
             Pricing(
                 prices=prices,
-                efficiency=electricity.per_heat(around.supply, outdoor),
-                efficiency_slope=np.full(problem.steps, electricity.supply),
-                comfort_heat=around.heat,
-                comfort_supply=around.supply,
+                efficiency_base=electricity.base_per_heat(outdoor),
+                efficiency_slope=electricity.supply,
+                around_supply=around.supply,
+                around_emitter=around.mean_emitter,
                 mean_price=mean_prices,
                 heat_price=heat_prices,
-                weight=weight / (mean_price * max(usage, floor)),
+                weight=weight,
                 comfort_room=float(plain.states[ROOM, 1:].mean()),
             ),
         )
+        score = total(found)
+        if score >= lowest:
+            break
+        around, lowest = found, score
     cost = float(
         np.sum(
             unsent * prices * electricity.per_heat(around.supply, outdoor) * around.heat
