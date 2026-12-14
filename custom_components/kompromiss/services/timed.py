@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+from typing import NamedTuple
+
+
+class Share(NamedTuple):
+    share: float
+    covered: float
+
 
 class TimeWeightedMean:
     def __init__(self) -> None:

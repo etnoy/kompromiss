@@ -1,16 +1,20 @@
+import time
 from datetime import UTC, timedelta, timezone
 
 import pytest
 
+from custom_components.kompromiss import const
 from custom_components.kompromiss.history import (
     BUCKET,
     RETENTION,
+    SPREAD,
     PlanHistory,
     Sample,
     accuracy,
     history_store,
     measured_savings,
 )
+from tests.helpers import INDOOR, OUTDOOR, async_fire_time_changed, mock_entry
 
 START = 1_800_000_000.0
 STEP = 900.0
@@ -354,6 +358,7 @@ def test_power_tank_and_hot_water_are_kept_per_quarter():
             price=None,
             paused=False,
             hot_water=0.25,
+            covered=60.0,
         ),
     )
 
@@ -365,6 +370,229 @@ def test_power_tank_and_hot_water_are_kept_per_quarter():
     columns = history.columns(START + 900)
     assert columns["power"][-1] == pytest.approx(600.0)
     assert columns["tank"][-1] == pytest.approx(48.0)
+
+
+def hot_water(history, now, share, covered, paused=False):
+    history.record(
+        now,
+        Sample(
+            indoor=20.0,
+            outdoor=-2.0,
+            told=5.0,
+            heat=50.0,
+            price=None,
+            paused=paused,
+            hot_water=share,
+            covered=covered,
+        ),
+    )
+
+
+def shares(history, now, hours):
+    return [row["hot_water"] for row in history.rows(now, hours)]
+
+
+def test_hot_water_recorded_on_a_quarter_boundary_belongs_to_the_quarter_before():
+    history = PlanHistory()
+
+    hot_water(history, START + BUCKET, 0.8, BUCKET)
+
+    before, after = history.rows(START + BUCKET + 60, 0.25)
+    assert before["hot_water"] == pytest.approx(0.8)
+    assert before["indoor"] is None
+    assert after["hot_water"] is None
+    assert after["indoor"] == pytest.approx(20.0)
+    assert history.columns(START + BUCKET + 60)["hot_water"][-2:] == [0.8, None]
+
+
+def test_hot_water_recorded_mid_quarter_is_split_by_the_seconds_in_each_quarter():
+    history = PlanHistory()
+
+    hot_water(history, START + 300, 1.0, BUCKET)
+    hot_water(history, START + 300 + BUCKET, 0.0, BUCKET)
+
+    assert shares(history, START + 2 * BUCKET, 0.75) == pytest.approx([1.0, 1 / 3, 0.0])
+
+
+def test_a_short_interval_of_hot_water_weighs_less_than_a_long_one():
+    history = PlanHistory()
+
+    hot_water(history, START + 60, 1.0, 60.0)
+    hot_water(history, START + BUCKET, 0.0, BUCKET - 60.0)
+
+    assert shares(history, START + BUCKET, 0.25) == pytest.approx([60 / BUCKET])
+
+
+def test_a_long_interval_of_hot_water_is_kept_to_the_end_of_it():
+    history = PlanHistory()
+
+    hot_water(history, START + 300, 0.5, 4 * HOUR)
+
+    kept = SPREAD // BUCKET + 1
+    assert shares(history, START + 600, 5) == [None] * (21 - kept) + [0.5] * kept
+
+
+async def test_hot_water_from_long_ago_makes_no_quarters_to_keep(hass):
+    store = history_store(hass, "entry")
+    history = PlanHistory(store)
+
+    hot_water(history, START + 300, 0.5, 2.0 * RETENTION)
+    hot_water(history, START + 600, 0.5, float("inf"))
+    await history.async_save()
+
+    saved = await store.async_load()
+    assert sorted(float(start) for start in saved["buckets"]) == [
+        START - SPREAD,
+        START - BUCKET,
+        START,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("share", "covered"),
+    [(None, BUCKET), (0.5, 0.0), (0.5, -BUCKET), (float("nan"), BUCKET)],
+)
+def test_without_a_share_or_the_time_it_covers_nothing_is_known_of_hot_water(
+    share, covered
+):
+    history = PlanHistory()
+
+    hot_water(history, START + BUCKET, share, covered)
+
+    assert shares(history, START + BUCKET + 60, 0.25) == [None, None]
+
+
+def test_hot_water_while_paused_is_kept_in_the_quarter_it_ran_in():
+    history = PlanHistory()
+
+    hot_water(history, START + BUCKET, 1.0, BUCKET, paused=True)
+
+    before, after = history.rows(START + BUCKET + 60, 0.25)
+    assert (before["hot_water"], before["paused"]) == (1.0, False)
+    assert (after["hot_water"], after["paused"]) == (None, True)
+
+
+async def test_hot_water_survives_a_restart(hass):
+    history = PlanHistory(history_store(hass, "entry"))
+    hot_water(history, START + 300, 1.0, BUCKET)
+    hot_water(history, START + 300 + BUCKET, 0.25, BUCKET)
+    await history.async_save()
+
+    restored = PlanHistory(history_store(hass, "entry"))
+    await restored.async_load()
+    hot_water(restored, START + 2 * BUCKET, 0.25, 600.0)
+    hot_water(history, START + 2 * BUCKET, 0.25, 600.0)
+
+    assert shares(restored, START + 2 * BUCKET, 0.75) == pytest.approx([1.0, 0.5, 0.25])
+    assert restored.rows(START + 2 * BUCKET, 0.75) == history.rows(
+        START + 2 * BUCKET, 0.75
+    )
+
+
+async def test_hot_water_saved_as_the_mean_of_its_plans_still_loads(hass):
+    store = history_store(hass, "entry")
+    await store.async_save(
+        {
+            "buckets": {
+                str(int(START)): {"paused": False, "hot_water": [1.5, 2]},
+                str(int(START + BUCKET)): {"paused": False, "hot_water": [0.0, 1]},
+            },
+            "plans": [],
+        }
+    )
+
+    history = PlanHistory(store)
+    await history.async_load()
+
+    assert shares(history, START + 2 * BUCKET, 0.5) == pytest.approx([0.75, 0.0])
+
+
+SUPPLY = "sensor.supply"
+HOT, HEATING = 75.0, 38.0
+
+
+async def running(hass, freezer):
+    freezer.move_to("2027-01-15T08:00:00+00:00")
+    hass.states.async_set(OUTDOOR, "-2.0", {"device_class": "temperature"})
+    hass.states.async_set(INDOOR, "20.5", {"device_class": "temperature"})
+    hass.states.async_set(SUPPLY, str(HEATING), {"device_class": "temperature"})
+    entry = mock_entry(
+        **{const.PREDICTION_HORIZON: 8, const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY}
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return hass.data[const.DOMAIN][entry.entry_id]
+
+
+async def supply_reads(hass, value):
+    hass.states.async_set(SUPPLY, str(value), {"device_class": "temperature"})
+    await hass.async_block_till_done()
+
+
+async def next_quarter(hass, freezer):
+    freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_hot_water_between_two_plans_is_kept_in_the_quarter_it_ran_in(
+    hass, freezer
+):
+    controller = await running(hass, freezer)
+    await supply_reads(hass, HOT)
+    await next_quarter(hass, freezer)
+    await supply_reads(hass, HEATING)
+    await next_quarter(hass, freezer)
+
+    assert shares(controller.history, time.time(), 0.5) == [1.0, 0.0]
+
+
+async def test_hot_water_is_kept_when_the_plan_after_it_fails(
+    hass, freezer, monkeypatch
+):
+    controller = await running(hass, freezer)
+    await supply_reads(hass, HOT)
+
+    async def fail(_inputs):
+        raise RuntimeError("no plan")
+
+    monkeypatch.setattr(controller.planning.regulator, "async_plan", fail)
+    await next_quarter(hass, freezer)
+
+    assert controller.readiness()[-1]["status"] == "failed"
+    assert shares(controller.history, time.time() + 60, 0.25) == [1.0, None]
+
+
+async def test_hot_water_is_kept_while_kompromiss_is_paused(hass, freezer):
+    controller = await running(hass, freezer)
+    await controller.async_set_enabled(False)
+    await supply_reads(hass, HOT)
+    await next_quarter(hass, freezer)
+
+    rows = controller.history.rows(time.time() + 60, 0.25)
+    assert [row["hot_water"] for row in rows] == [1.0, None]
+    assert [row["paused"] for row in rows] == [True, True]
+
+
+async def test_hot_water_is_counted_once_and_not_spread_over_a_wait_for_readings(
+    hass, freezer
+):
+    controller = await running(hass, freezer)
+    await supply_reads(hass, HOT)
+    hass.states.async_set(INDOOR, "unavailable")
+    await hass.async_block_till_done()
+    for _ in range(8):
+        await next_quarter(hass, freezer)
+
+    waiting = shares(controller.history, time.time(), 2)
+    hass.states.async_set(INDOOR, "20.5", {"device_class": "temperature"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert waiting == [1.0, 1.0] + [None] * 6
+    assert shares(controller.history, time.time(), 2) == (
+        [1.0, 1.0] + [None] * 4 + [1.0, 1.0]
+    )
 
 
 def test_a_replaced_meter_or_tank_is_forgotten():

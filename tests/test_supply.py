@@ -194,6 +194,62 @@ def test_an_interval_of_hot_water_alone_has_no_supply():
     assert interval.hot_water == pytest.approx(1.0)
 
 
+def _watch_with_a_tank(supply_for, heating_for, minutes=60):
+    monitor = SupplyMonitor()
+    monitor.curve = (SLOPE, INTERCEPT)
+    for minute in range(minutes + 1):
+        now = minute * 60.0
+        reading = SupplyReading(
+            supply_for(now), SENT, OUTDOOR, tank_heating=heating_for(now)
+        )
+        monitor.update(now, reading)
+        if minute == 0:
+            monitor.take_interval()
+    return monitor
+
+
+def test_a_warming_tank_spoils_the_interval_but_is_not_seen_as_hot_water():
+    def supply(now):
+        return AIMED + 4.0 if 20 * 60 <= now < 35 * 60 else AIMED
+
+    monitor = _watch_with_a_tank(supply, lambda now: 20 * 60 <= now < 35 * 60)
+
+    interval = monitor.take_interval()
+    assert not interval.plausible
+    assert interval.supply == pytest.approx(AIMED)
+    assert interval.hot_water == 0.0
+    assert interval.covered == pytest.approx(3600.0)
+
+
+def test_hot_water_seen_on_the_supply_counts_while_the_tank_waits():
+    def supply(now):
+        return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
+
+    monitor = _watch_with_a_tank(supply, lambda now: 20 * 60 <= now < 45 * 60)
+
+    interval = monitor.take_interval()
+    assert not interval.plausible
+    assert interval.supply == pytest.approx(AIMED)
+    assert interval.hot_water == pytest.approx(0.25)
+
+
+def test_the_setpoint_mean_leaves_out_a_warming_tank():
+    monitor = SupplyMonitor()
+    monitor.curve = (SLOPE, INTERCEPT)
+    for minute in range(61):
+        heating = 20 <= minute < 35
+        reading = SupplyReading(
+            AIMED,
+            SENT,
+            OUTDOOR,
+            setpoint=50.0 if heating else 36.0,
+            tank_heating=heating,
+        )
+        monitor.update(minute * 60.0, reading)
+
+    assert monitor.take_interval().setpoint == pytest.approx(36.0)
+
+
 def test_supply_that_drops_is_still_what_the_radiators_got():
     def supply(now):
         return 25.0 if 20 * 60 <= now < 35 * 60 else BOOSTED
@@ -231,7 +287,7 @@ def test_without_readings_there_is_no_interval():
     for minute in range(61):
         monitor.update(minute * 60.0, SupplyReading(None, BOOST, OUTDOOR))
 
-    assert monitor.take_interval() == (None, True, None, None)
+    assert monitor.take_interval() == (None, True, None, None, 0.0)
 
 
 OFFSET = 2.0
@@ -251,6 +307,7 @@ def test_with_a_setpoint_the_supply_is_judged_against_it():
         True,
         0.0,
         pytest.approx(_setpoint(SENT)),
+        pytest.approx(3600.0),
     )
 
 
@@ -264,6 +321,7 @@ def test_a_setpoint_short_of_its_target_is_learned_from():
         True,
         0.0,
         pytest.approx(_setpoint(BOOST)),
+        pytest.approx(3600.0),
     )
 
 

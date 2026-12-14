@@ -7,9 +7,14 @@ from ..models import Delivery
 from .sensors import Sensors
 from .supply import SupplyMonitor, SupplyReading, SupplyStatus
 from .tank import TankMonitor
-from .timed import TimeWeightedMean
+from .timed import Share, TimeWeightedMean
 
 SUPPLY_NEWS: Final = 0.5
+
+
+def _larger(*shares: Share | None) -> Share | None:
+    known = [share for share in shares if share is not None]
+    return max(known, key=lambda share: (share.share, share.covered), default=None)
 
 
 class WaterMonitor:
@@ -80,15 +85,19 @@ class WaterMonitor:
 
     def take(self, now: float) -> Delivery:
         interval = self.supply.take_interval()
-        hot_water = interval.hot_water
-        tank_share = self.tank.take_share(now) if self._has_tank else None
-        if tank_share is not None:
-            hot_water = tank_share if hot_water is None else max(hot_water, tank_share)
+        seen = (
+            None
+            if interval.hot_water is None
+            else Share(interval.hot_water, interval.covered)
+        )
+        tank = self.tank.take_share(now) if self._has_tank else None
+        hot_water = _larger(seen, tank)
         return Delivery(
             supply=interval.supply,
             setpoint=None if self.status is SupplyStatus.COLDER else interval.setpoint,
-            trusted=interval.plausible and not tank_share,
-            hot_water=hot_water,
+            trusted=interval.plausible and (tank is None or tank.share <= 0),
+            hot_water=None if hot_water is None else hot_water.share,
+            covered=0.0 if hot_water is None else hot_water.covered,
             addon=self.addon.take_mean(now),
             compressor=self.compressor.take_mean(now),
         )

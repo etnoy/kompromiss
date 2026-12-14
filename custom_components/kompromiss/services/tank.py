@@ -4,6 +4,8 @@ from collections import deque
 from statistics import median
 from typing import Final
 
+from .timed import Share
+
 WINDOW: Final = 900.0
 RISE: Final = 1.0
 QUIET: Final = 600.0
@@ -74,7 +76,7 @@ class TankMonitor:
         )
         return rising or self._held_until(now) >= now
 
-    def take_share(self, now: float) -> float | None:
+    def take_share(self, now: float) -> Share | None:
         self._advance(now)
         since = self._taken_at if self._taken_at is not None else now - self._covered
         heating = sum(
@@ -86,7 +88,7 @@ class TankMonitor:
         self._runs = [run for run in self._runs if run[1] >= now - self._window]
         if covered <= 0:
             return None
-        return min(heating / covered, 1.0)
+        return Share(min(heating / covered, 1.0), covered)
 
     def _note_peak(self, value: float) -> None:
         run = self._runs[-1]

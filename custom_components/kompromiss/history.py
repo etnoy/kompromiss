@@ -17,6 +17,7 @@ from .const import DOMAIN
 _LOGGER: Final = logging.getLogger(__name__)
 
 BUCKET: Final = 900
+SPREAD: Final = 2 * BUCKET
 RETENTION: Final = 30 * 24 * 3600
 PLAN_RETENTION: Final = 7 * 24 * 3600
 LEADS: Final = (1, 3, 6)
@@ -34,8 +35,8 @@ _MEANS: Final = (
     "reported",
     "emitter",
     "disturbance",
-    "hot_water",
 )
+_HOT_WATER: Final = "hot_water"
 _SUPPLY: Final = "supply"
 _RETURN: Final = "return"
 _SETPOINT: Final = "setpoint"
@@ -47,6 +48,8 @@ _COMPRESSOR: Final = "compressor"
 _HEATER: Final = "heater_"
 _HEATERS: Final = "heaters"
 _HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK, _ADDON, _COMPRESSOR)
+_TIMED: Final = (_HOT_WATER, *_HELD)
+_VALUES: Final = (*_MEANS, _HOT_WATER, *_HELD)
 _STATUSES: Final = ("supply_status", "reported_status")
 
 
@@ -62,6 +65,7 @@ class Sample:
     emitter: float | None = None
     disturbance: float | None = None
     hot_water: float | None = None
+    covered: float = 0.0
     supply_status: str | None = None
     reported_status: str | None = None
 
@@ -121,7 +125,7 @@ class PlanHistory:
                     total, count = values[name]
                     bucket[name] = [float(total), int(count)]
             for name in values:
-                if name in _HELD or name.startswith(_HEATER):
+                if name in _TIMED or name.startswith(_HEATER):
                     total, seconds = values[name]
                     bucket[name] = [float(total), float(seconds)]
             for name in _STATUSES:
@@ -166,6 +170,7 @@ class PlanHistory:
             pair = bucket.setdefault(name, [0.0, 0])
             pair[0] += float(value)
             pair[1] += 1
+        self._record_hot_water(now, sample.hot_water, sample.covered)
         for name in _STATUSES:
             status = getattr(sample, name)
             if status is not None and status not in bucket.setdefault(name, []):
@@ -182,6 +187,13 @@ class PlanHistory:
         self._prune(now)
         if self._store is not None:
             self._store.async_delay_save(self._serialize, SAVE_DELAY)
+
+    def _record_hot_water(
+        self, now: float, share: float | None, covered: float
+    ) -> None:
+        if share is None or not math.isfinite(share) or not covered > 0:
+            return
+        self._credit(_HOT_WATER, now - min(covered, SPREAD), now, share)
 
     def record_supply(self, now: float, value: float | None) -> None:
         self._record_held(_SUPPLY, now, value)
@@ -249,7 +261,10 @@ class PlanHistory:
         if held is None:
             return
         since, value = held
-        since = max(since, _bucket(now - RETENTION))
+        self._credit(name, max(since, _bucket(now - RETENTION)), now, value)
+        self._held[name] = (now, value)
+
+    def _credit(self, name: str, since: float, now: float, value: float) -> None:
         while since < now:
             start = _bucket(since)
             until = min(start + BUCKET, now)
@@ -258,7 +273,6 @@ class PlanHistory:
             pair[0] += value * (until - since)
             pair[1] += until - since
             since = until
-        self._held[name] = (now, value)
 
     def _prune(self, now: float) -> None:
         oldest = _bucket(now - RETENTION)
@@ -304,9 +318,7 @@ class PlanHistory:
                 bucket = self._buckets.get(start, {})
                 middle = (start + end) / 2
                 row: dict[str, Any] = {"start": _iso(start), "end": _iso(end)}
-                for name in _MEANS:
-                    row[name] = _mean(bucket.get(name))
-                for name in _HELD:
+                for name in _VALUES:
                     row[name] = _mean(bucket.get(name))
                 row[_HEATERS] = [_mean(bucket.get(name)) for name in heaters]
                 if row[_POWER] is None and recorded and start in recorded:
@@ -352,7 +364,7 @@ class PlanHistory:
         peaks: Mapping[int, float] | None = None,
     ) -> dict[str, Any]:
         rows = self.rows(now, RETENTION / 3600, recorded=recorded, peaks=peaks)
-        names = (*_MEANS, *_HELD, _PEAK)
+        names = (*_VALUES, _PEAK)
         return {
             "start": rows[0]["start"] if rows else None,
             "step": BUCKET,
