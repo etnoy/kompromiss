@@ -146,7 +146,7 @@ The plan uses the rates with the smallest error. If the typical house has the sm
 
 ## How Kompromiss solves the plan
 
-Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. The program is solved in a worker thread. The plan for comfort alone gets a short try with OSQP, then IPOPT. The plan with prices goes to IPOPT. If IPOPT cannot solve a plan, Kompromiss gives OSQP more time.
+Each plan is a convex quadratic program. Kompromiss builds the program again for each plan, as sparse matrices. [PIQP](https://github.com/PREDICT-EPFL/piqp), an interior-point solver, solves it in a worker thread, with a maximum of 250 iterations. If the solver cannot solve the program, Kompromiss has no plan at that step. It then moves the simulated temperature toward the real outdoor temperature, and it tries again at the next step.
 
 Kompromiss solves the plan for comfort alone first. The plan with prices must have the same sum of supply water temperatures over the horizon as the plan for comfort. Thus prices move heat between hours, but they do not change how much heat the plan asks for. The reason is that Kompromiss carries out only the first step of each plan. If a plan could ask for less heat when it asks early, each first step would ask for too much, and the room would stay above the target.
 
