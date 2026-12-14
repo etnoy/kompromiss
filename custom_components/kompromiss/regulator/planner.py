@@ -67,7 +67,7 @@ class Pricing:
     mean_price: np.ndarray
     heat_price: np.ndarray
     weight: float
-    comfort_room: float
+    comfort_supply: float
     addon_knee: float | None = None
     addon_rate: float = 0.0
 
@@ -374,7 +374,9 @@ def plan(
         problem.add_linear(mean_emitter, -2.0 * dearer * priced.around_emitter)
         problem.squares(mean_emitter, 0.0, cheaper)
         problem.add_linear(doubled, -2.0 * cheaper * around)
-        problem.equal(room.total(), steps * priced.comfort_room)
+        problem.equal(
+            supply.total(), priced.comfort_supply - float(np.sum(supply_offset))
+        )
         if layout.addon:
             problem.within(
                 layout.addon_heat() - sends_planned * planned_supply,

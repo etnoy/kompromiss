@@ -323,7 +323,7 @@ def _priced(
                 mean_price=mean_prices,
                 heat_price=heat_prices,
                 weight=weight,
-                comfort_room=float(plain.states[ROOM, 1:].mean()),
+                comfort_supply=float(np.sum(plain.supply)),
                 addon_knee=electricity.addon_knee if addon_rate > 0 else None,
                 addon_rate=addon_rate,
             ),
