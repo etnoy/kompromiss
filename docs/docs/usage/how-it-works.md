@@ -16,7 +16,7 @@ A slider sets the balance between comfort and savings.
 - At comfort, the plan keeps the target temperature and ignores prices.
 - Toward savings, the indoor temperature can move around the target, in the allowed range. The house gets warmer before expensive hours and cooler during them, so the heat pump uses more electricity when the price is low.
 
-At all positions of the slider, the average indoor temperature stays at the target. Toward savings, only the changes around the target become larger.
+At all positions of the slider, the plan asks for supply water that is as warm, on average over the plan, as in the plan for comfort. Thus a plan cannot save by asking for less heat. It only moves heat between hours, so the indoor temperature stays near the target on average. Toward savings, the plan moves more heat, and the changes around the target become larger.
 
 Each quarter of the slider adds a comparable part of the saving. In a simulation of two winter weeks with Swedish spot prices, a house with radiators paid approximately 1 %, 2 %, 4 % and 5 % less for the electricity of the heat pump at 25, 50, 75 and 100 than with the heat pump alone. A house with floor heating paid approximately 3 %, 6 %, 8 % and 10 % less. These are simulated results. Your house and your prices will give different numbers. Toward savings, the indoor temperature can go near the lowest and the highest allowed temperature, but the plan keeps a small margin from both.
 

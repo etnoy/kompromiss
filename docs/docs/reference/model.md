@@ -148,6 +148,8 @@ The plan uses the rates with the smallest error. If the typical house has the sm
 
 Each plan is a convex quadratic program. Kompromiss builds the program one time with CasADi. The program is solved in a worker thread. The plan for comfort alone gets a short try with OSQP, then IPOPT. The plan with prices goes to IPOPT. If IPOPT cannot solve a plan, Kompromiss gives OSQP more time.
 
+Kompromiss solves the plan for comfort alone first. The plan with prices must have the same sum of supply water temperatures over the horizon as the plan for comfort. Thus prices move heat between hours, but they do not change how much heat the plan asks for. The reason is that Kompromiss carries out only the first step of each plan. If a plan could ask for less heat when it asks early, each first step would ask for too much, and the room would stay above the target.
+
 The default time step is 15 minutes. Kompromiss makes a new plan at each step. Refer to [When Kompromiss makes a plan](../usage/how-it-works.md#when-kompromiss-makes-a-plan).
 
 We want feedback from experts in this field. Open an issue or a discussion on [GitHub](https://github.com/etnoy/kompromiss).

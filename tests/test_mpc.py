@@ -15,6 +15,8 @@ from custom_components.kompromiss.models import (
 from custom_components.kompromiss.regulator import mpc, planner, problem, weights
 from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.regulator.house import (
+    EMITTER,
+    ROOM,
     HouseModel,
     HouseParameters,
     prior,
@@ -339,14 +341,20 @@ async def test_more_savings_saves_more(lower, savings):
     assert indoor.max() <= 22.0 + 0.02
 
 
+def _total_supply(regulator: MPCRegulator) -> float:
+    return sum(_last(regulator).supply)
+
+
 @pytest.mark.parametrize("savings", [50.0, 100.0])
-async def test_a_day_of_prices_keeps_the_average_at_the_target(savings):
+async def test_a_day_of_prices_moves_the_heat_and_asks_for_as_much_supply(savings):
     day = [1.0] * 24 + [2.5] * 12 + [1.5] * 24 + [3.0] * 16 + [1.2] * 20
     regulator = _priced(day, prediction_horizon=96, savings=savings)
+    comfort = _regulator(prediction_horizon=96)
 
     _, indoor, heat = await _plan(regulator, TARGET)
+    await _plan(comfort, TARGET)
 
-    assert indoor.mean() == pytest.approx(TARGET, abs=0.03)
+    assert _total_supply(regulator) == pytest.approx(_total_supply(comfort), abs=1e-4)
     assert indoor.max() - indoor.min() > 0.3
     assert _last(regulator).savings > 0.03
     prices = np.array(day)
@@ -355,13 +363,15 @@ async def test_a_day_of_prices_keeps_the_average_at_the_target(savings):
 
 @pytest.mark.parametrize("savings", [50.0, 100.0])
 @pytest.mark.parametrize("indoor", [TARGET - 1, TARGET + 1])
-async def test_away_from_the_target_prices_keep_the_comfort_plans_average(
+async def test_away_from_the_target_prices_ask_for_the_comfort_plans_supply(
     savings, indoor
 ):
-    _, priced_indoor, priced_heat = await _plan(_priced(PEAK, savings=savings), indoor)
-    _, comfort_indoor, comfort_heat = await _plan(_regulator(), indoor)
+    regulator, comfort = _priced(PEAK, savings=savings), _regulator()
 
-    assert priced_indoor.mean() == pytest.approx(comfort_indoor.mean(), abs=0.03)
+    _, _, priced_heat = await _plan(regulator, indoor)
+    _, _, comfort_heat = await _plan(comfort, indoor)
+
+    assert _total_supply(regulator) == pytest.approx(_total_supply(comfort), abs=1e-4)
     assert priced_heat[8:16].mean() < comfort_heat[8:16].mean()
 
 
@@ -447,13 +457,12 @@ DEAR_FIRST = [3.0] * 16 + [0.5] * 16
 
 
 async def test_prices_push_the_forecast_no_lower_than_the_margin_above_the_minimum():
-    prices = [0.5] * 8 + [3.0] * 24
     lowest = 20.4
-    without = _priced(prices, savings=100.0, minimum_indoor_temperature=lowest)
+    without = _priced(DEAR_FIRST, savings=100.0, minimum_indoor_temperature=lowest)
     without.set_margin(0.0)
     _, bare, _ = await _plan(without, TARGET)
 
-    regulator = _priced(prices, savings=100.0, minimum_indoor_temperature=lowest)
+    regulator = _priced(DEAR_FIRST, savings=100.0, minimum_indoor_temperature=lowest)
     regulator.set_margin(0.3)
     _, indoor, _ = await _plan(regulator, TARGET)
 
@@ -773,6 +782,21 @@ async def test_a_warm_afternoon_sends_the_real_temperature_only_while_warm():
     assert warm[0] and not warm[-1]
     np.testing.assert_allclose(simulated[warm], expected[warm], atol=0.05)
     assert np.all(simulated[~warm] <= 19.0 + 1e-6)
+
+
+async def test_prices_through_a_warm_afternoon_ask_for_the_supply_of_comfort():
+    options = {"clock": lambda: 0.0, "highest_simulated_temperature": 19.0}
+    regulator = _priced(PEAK, savings=100.0, **options)
+    comfort = _regulator(**options)
+    for each in (regulator, comfort):
+        _forecast(each, [24.0] * 2 + [-5.0] * 10)
+
+    simulated, _, heat = await _plan(regulator, TARGET - 1, 24.0)
+    _, _, comfort_heat = await _plan(comfort, TARGET - 1, 24.0)
+
+    assert simulated[0] == 24.0
+    assert heat[8:16].mean() < comfort_heat[8:16].mean()
+    assert _total_supply(regulator) == pytest.approx(_total_supply(comfort), abs=1e-4)
 
 
 async def test_a_cold_room_stops_the_plan_holding_back_heat():
@@ -1102,15 +1126,70 @@ async def test_a_fitted_meter_moves_heat_to_the_cheap_hours(cheap_first):
     assert _last(regulator).savings > 0.0
 
 
-async def test_a_fitted_meter_at_flat_prices_heats_no_more_than_comfort():
+async def test_a_fitted_meter_at_flat_prices_asks_for_the_supply_of_comfort():
     regulator = _priced([3.0] * 64, savings=100.0, prediction_horizon=64)
     regulator.house.electricity = SCALED
+    comfort = _regulator(prediction_horizon=64)
 
-    _, _, heat = await _plan(regulator, TARGET)
-    _, _, comfort = await _plan(_regulator(prediction_horizon=64), TARGET)
+    await _plan(regulator, TARGET)
+    await _plan(comfort, TARGET)
 
-    assert heat.sum() <= comfort.sum() + 1e-6
-    assert _last(regulator).savings >= -1e-3
+    assert _total_supply(regulator) == pytest.approx(_total_supply(comfort), abs=1e-4)
+    assert _last(regulator).supply[0] <= _last(comfort).supply[0] + 0.01
+    assert _last(regulator).savings == pytest.approx(0.0, abs=1e-3)
+
+
+async def _closed_loop_with_a_meter(
+    regulator: MPCRegulator, prices: list[float], rounds: int
+):
+    regulator.house.electricity = SCALED
+    await _plan(regulator, TARGET)
+    start = regulator.problem(
+        PlanInputs(outdoor=OUTDOOR, indoor=TARGET, **_inputs(regulator)), 0.0
+    )
+    ad, bd = start.model.discretize(start.settings.hours)
+    state, told = start.initial_state, OUTDOOR
+    rooms, cost = [], 0.0
+    for step in range(rounds):
+        ahead = np.array([prices[(step + k) % len(prices)] for k in range(start.steps)])
+        planned = problem.solve(
+            replace(
+                start,
+                initial_state=state,
+                ramp_start=(told, start.settings.outdoor_ramp_limit),
+                prices=ahead,
+            )
+        )
+        told = planned.sent[0]
+        supply = max(float(start.curve(told)), state[EMITTER])
+        after = ad @ state + bd @ np.array([supply, OUTDOOR, start.disturbance])
+        heat = start.flow(np.array([supply]), np.stack([state, after], axis=1))[0]
+        cost += ahead[0] * float(SCALED.per_heat(supply, OUTDOOR)) * heat
+        state = after
+        rooms.append(state[ROOM])
+    return np.array(rooms), cost
+
+
+async def test_flat_prices_with_a_fitted_meter_hold_the_target_in_closed_loop():
+    flat = [3.0] * 32
+
+    rooms, _ = await _closed_loop_with_a_meter(_priced(flat, savings=100.0), flat, 32)
+
+    np.testing.assert_allclose(rooms, TARGET, atol=0.02)
+
+
+async def test_price_swings_in_closed_loop_save_and_stay_near_the_target():
+    swings = [1.0] * 12 + [3.0] * 12
+
+    def regulator(savings: float) -> MPCRegulator:
+        return _priced(swings, savings=savings, prediction_horizon=24)
+
+    rooms, cost = await _closed_loop_with_a_meter(regulator(100.0), swings, 72)
+    _, comfort = await _closed_loop_with_a_meter(regulator(0.0), swings, 72)
+
+    assert cost < 0.8 * comfort
+    assert rooms[-24:].mean() == pytest.approx(TARGET, abs=0.1)
+    assert rooms[-24:].max() - rooms[-24:].min() > 0.3
 
 
 async def _asked_above(knee: float | None, savings: float = 100.0):
@@ -1147,6 +1226,14 @@ async def test_a_learned_add_on_leaves_the_comfort_plan_alone():
     with_addon, _ = await _asked_above(30.0, savings=0.0)
 
     np.testing.assert_allclose(with_addon, without, atol=1e-6)
+
+
+async def test_a_learned_add_on_asks_for_the_supply_of_the_comfort_plan():
+    _, comfort = await _asked_above(30.0, savings=0.0)
+    _, plan = await _asked_above(30.0)
+
+    assert plan.savings > 0
+    assert sum(plan.supply) == pytest.approx(sum(comfort.supply), abs=1e-4)
 
 
 SLOW = HouseParameters(
