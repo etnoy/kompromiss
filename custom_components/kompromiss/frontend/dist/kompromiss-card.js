@@ -378,14 +378,15 @@ var en_default = {
   series_tank: "Hot water tank",
   spend_title: "Price histogram for the past 7 days",
   spend_less:
-    "Heating cost {share} less than at the average electricity price.",
+    "Heating cost {share} less than at each day's average electricity price.",
   spend_more:
-    "Heating cost {share} more than at the average electricity price.",
-  spend_same: "Heating cost the same as at the average electricity price.",
+    "Heating cost {share} more than at each day's average electricity price.",
+  spend_same:
+    "Heating cost the same as at each day's average electricity price.",
   spend_partial:
     "Only {hours} hours have both a power reading and a price so far.",
   spend_paid: "Paid {price}",
-  spend_average: "Average {price}",
+  spend_average: "Daily average {price}",
   spend_plot: "Energy used at each price",
   spend_tip_energy: "used, {share} % of the heating",
   spend_tip_hours: "at this price",
@@ -810,13 +811,16 @@ var sv_default = {
     "Planen visar effekt n\xE4r Kompromiss har l\xE4rt sig vad v\xE4rmepumpen drar",
   series_tank: "Varmvattenberedare",
   spend_title: "Prishistogram f\xF6r de senaste 7 dagarna",
-  spend_less: "V\xE4rmen kostade {share} mindre \xE4n till elens medelpris.",
-  spend_more: "V\xE4rmen kostade {share} mer \xE4n till elens medelpris.",
-  spend_same: "V\xE4rmen kostade lika mycket som till elens medelpris.",
+  spend_less:
+    "V\xE4rmen kostade {share} mindre \xE4n till varje dygns medelpris p\xE5 el.",
+  spend_more:
+    "V\xE4rmen kostade {share} mer \xE4n till varje dygns medelpris p\xE5 el.",
+  spend_same:
+    "V\xE4rmen kostade lika mycket som till varje dygns medelpris p\xE5 el.",
   spend_partial:
     "Bara {hours} timmar har b\xE5de en effektm\xE4tning och ett pris \xE4n s\xE5 l\xE4nge.",
   spend_paid: "Betalt {price}",
-  spend_average: "Medel {price}",
+  spend_average: "Dygnsmedel {price}",
   spend_plot: "Energi anv\xE4nd vid varje pris",
   spend_tip_energy: "anv\xE4nt, {share} % av uppv\xE4rmningen",
   spend_tip_hours: "till det h\xE4r priset",

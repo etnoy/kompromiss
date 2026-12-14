@@ -399,7 +399,9 @@ class CostVersusAverageSensor(_BaseKompromissSensor):
         return await super().async_will_remove_from_hass()
 
     def _measure(self) -> None:
-        self._measured = measured_savings(self._controller.metered(time.time()))
+        self._measured = measured_savings(
+            self._controller.metered(time.time()), dt_util.get_default_time_zone()
+        )
 
     def _on_update(self) -> None:
         self._measure()

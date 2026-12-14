@@ -93,7 +93,7 @@ class TemperatureController:
     def recorded_power(self) -> RecordedPower:
         return self._recorded
 
-    def metered(self, now: float) -> list[tuple[float, float]]:
+    def metered(self, now: float) -> list[tuple[int, float, float]]:
         return self.history.metered(now, recorded=self._recorded.energy)
 
     async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:

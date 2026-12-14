@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 
 from ..const import (
     ACTUAL_OUTDOOR_TEMPERATURE_SENSOR,
@@ -157,7 +158,9 @@ def snapshot(
             "heat": _first(plan, "heat"),
         },
         "plan": _plan(plan),
-        "measured_savings": measured_savings(controller.metered(time.time())),
+        "measured_savings": measured_savings(
+            controller.metered(time.time()), dt_util.get_default_time_zone()
+        ),
         "energy": plan.energy if plan else None,
         "power": {
             "entity_ids": list(sensors.power),

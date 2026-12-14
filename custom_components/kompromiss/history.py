@@ -5,7 +5,7 @@ import math
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, tzinfo
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
@@ -327,7 +327,7 @@ class PlanHistory:
         now: float,
         hours: float = SPEND_HOURS,
         recorded: Mapping[int, float] | None = None,
-    ) -> list[tuple[float, float]]:
+    ) -> list[tuple[int, float, float]]:
         self._hold(_POWER, now)
         current = _bucket(now)
         quarters = []
@@ -342,7 +342,7 @@ class PlanHistory:
                 if power and power[1]:
                     energy = power[0] / JOULES_PER_KWH
             if energy is not None:
-                quarters.append((price, energy))
+                quarters.append((start, price, energy))
         return quarters
 
     def columns(
@@ -375,24 +375,32 @@ class PlanHistory:
         }
 
 
-def measured_savings(quarters: list[tuple[float, float]]) -> dict[str, Any] | None:
-    energy = sum(used for _, used in quarters)
+def measured_savings(
+    quarters: Sequence[tuple[int, float, float]], zone: tzinfo
+) -> dict[str, Any] | None:
+    energy = sum(used for _, _, used in quarters)
     if not quarters or energy <= 0:
         return None
-    cost = sum(price * used for price, used in quarters)
-    average = sum(price for price, _ in quarters) / len(quarters)
-    flat = average * energy
+    cost = sum(price * used for _, price, used in quarters)
+    days: dict[date, list[tuple[float, float]]] = {}
+    for start, price, used in quarters:
+        day = datetime.fromtimestamp(start, zone).date()
+        days.setdefault(day, []).append((price, used))
+    flat = sum(
+        sum(price for price, _ in day) / len(day) * sum(used for _, used in day)
+        for day in days.values()
+    )
     return {
         "hours": len(quarters) * BUCKET / 3600,
         "energy": energy,
         "cost": cost,
-        "average_price": average,
+        "average_price": flat / energy,
         "flat_cost": flat,
         "saved": flat - cost,
         "share": (flat - cost) / flat if flat > 0 else None,
         "quarters": [
             {"price": round(price, 4), "energy": round(used, 4)}
-            for price, used in quarters
+            for _, price, used in quarters
         ],
     }
 

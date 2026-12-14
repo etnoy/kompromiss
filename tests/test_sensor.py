@@ -120,9 +120,9 @@ async def test_cost_is_unknown_until_heating_is_metered(hass):
 @pytest.mark.parametrize(
     ("quarters", "percent"),
     [
-        ([(2.0, 0.0), (0.5, 1.0)], -60.0),
-        ([(2.0, 1.0), (0.5, 0.0)], 60.0),
-        ([(1.0, 1.0), (1.0, 1.0)], 0.0),
+        ([(0, 2.0, 0.0), (900, 0.5, 1.0)], -60.0),
+        ([(0, 2.0, 1.0), (900, 0.5, 0.0)], 60.0),
+        ([(0, 1.0, 1.0), (900, 1.0, 1.0)], 0.0),
     ],
 )
 async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price(
