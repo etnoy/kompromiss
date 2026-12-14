@@ -4,6 +4,7 @@ var en_default = {
   title: "Kompromiss",
   back: "Back",
   view_forecast: "Forecast",
+  view_cost: "Cost",
   view_settings: "Settings",
   entry: "Heat pump",
   loading: "Loading",
@@ -376,15 +377,6 @@ var en_default = {
   power_learning:
     "The plan shows power once Kompromiss has learned what the heat pump draws",
   series_tank: "Hot water tank",
-  spend_title: "Price histogram for the past 7 days",
-  spend_less:
-    "Heating cost {share} less than at each day's average electricity price.",
-  spend_more:
-    "Heating cost {share} more than at each day's average electricity price.",
-  spend_same:
-    "Heating cost the same as at each day's average electricity price.",
-  spend_partial:
-    "Only {hours} hours have both a power reading and a price so far.",
   spend_paid: "Paid {price}",
   spend_average: "Daily average {price}",
   spend_plot: "Energy used at each price",
@@ -421,6 +413,58 @@ var en_default = {
   problem_plan_failed_title: "Kompromiss cannot make a plan",
   problem_plan_failed_text:
     "The heat pump runs on its own heat curve until a plan works again. The error was: {error}",
+  timing_kind_day: "Day",
+  timing_kind_week: "Week",
+  timing_kind_month: "Month",
+  timing_period: "Period",
+  timing_earlier: "Earlier",
+  timing_later: "Later",
+  timing_today: "Today",
+  timing_yesterday: "Yesterday",
+  timing_week: "Week {week}",
+  timing_less_day:
+    "Heating cost {amount} less than at the day's average price.",
+  timing_more_day:
+    "Heating cost {amount} more than at the day's average price.",
+  timing_same_day: "Heating cost the same as at the day's average price.",
+  timing_less: "Heating cost {amount} less than at each day's average price.",
+  timing_more: "Heating cost {amount} more than at each day's average price.",
+  timing_same: "Heating cost the same as at each day's average price.",
+  timing_none: "The heat pump used no electricity.",
+  timing_day_partial:
+    "Only {hours} hours of this day have both a power reading and a price.",
+  timing_days_partial: "Measured on {days} of the {total} days.",
+  timing_used: "Electricity used",
+  timing_cost: "Cost",
+  timing_paid: "Paid per kWh",
+  timing_average: "Average per kWh",
+  timing_no_power:
+    "Choose the heat pump's power sensors in Settings to see what heating costs.",
+  timing_open_settings: "Open settings",
+  timing_no_data:
+    "No quarter hour has both a power reading and a price yet. The first one counts once it ends.",
+  timing_failed: "Could not load the cost: {error}",
+  timing_quarters_gone:
+    "Kompromiss keeps quarter hours for 30 days. Only this day's totals are left.",
+  timing_price_lane: "Price, {unit}",
+  timing_energy_lane: "Electricity used each quarter hour",
+  timing_day_plot: "Price and electricity used in each quarter hour",
+  timing_ladder_plot:
+    "Each day's prices and the price paid. Choose a day to see its quarter hours.",
+  timing_legend_range: "Cheapest to dearest quarter hour",
+  timing_legend_average: "Day's average",
+  timing_legend_paid: "Paid",
+  timing_column: "paid {paid}, day's average {average}, {saved}",
+  timing_column_empty: "no measurements",
+  timing_tip_price: "price",
+  timing_tip_used: "used",
+  timing_tip_paid: "paid",
+  timing_tip_average: "day's average",
+  timing_tip_less: "less than at the average",
+  timing_tip_more: "more than at the average",
+  timing_histogram: "Electricity used at each price",
+  timing_histogram_partial:
+    "Covers the last {days} days of the period. Kompromiss keeps quarter hours for 30 days.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/sv.json
@@ -428,6 +472,7 @@ var sv_default = {
   title: "Kompromiss",
   back: "Tillbaka",
   view_forecast: "Prognos",
+  view_cost: "Kostnad",
   view_settings: "Inst\xE4llningar",
   entry: "V\xE4rmepump",
   loading: "Laddar",
@@ -810,15 +855,6 @@ var sv_default = {
   power_learning:
     "Planen visar effekt n\xE4r Kompromiss har l\xE4rt sig vad v\xE4rmepumpen drar",
   series_tank: "Varmvattenberedare",
-  spend_title: "Prishistogram f\xF6r de senaste 7 dagarna",
-  spend_less:
-    "V\xE4rmen kostade {share} mindre \xE4n till varje dygns medelpris p\xE5 el.",
-  spend_more:
-    "V\xE4rmen kostade {share} mer \xE4n till varje dygns medelpris p\xE5 el.",
-  spend_same:
-    "V\xE4rmen kostade lika mycket som till varje dygns medelpris p\xE5 el.",
-  spend_partial:
-    "Bara {hours} timmar har b\xE5de en effektm\xE4tning och ett pris \xE4n s\xE5 l\xE4nge.",
   spend_paid: "Betalt {price}",
   spend_average: "Dygnsmedel {price}",
   spend_plot: "Energi anv\xE4nd vid varje pris",
@@ -854,6 +890,60 @@ var sv_default = {
   problem_plan_failed_title: "Kompromiss kan inte g\xF6ra en plan",
   problem_plan_failed_text:
     "V\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva tills en plan fungerar igen. Felet var: {error}",
+  timing_kind_day: "Dag",
+  timing_kind_week: "Vecka",
+  timing_kind_month: "M\xE5nad",
+  timing_period: "Period",
+  timing_earlier: "Tidigare",
+  timing_later: "Senare",
+  timing_today: "I dag",
+  timing_yesterday: "I g\xE5r",
+  timing_week: "Vecka {week}",
+  timing_less_day:
+    "V\xE4rmen kostade {amount} mindre \xE4n till dygnets medelpris.",
+  timing_more_day:
+    "V\xE4rmen kostade {amount} mer \xE4n till dygnets medelpris.",
+  timing_same_day: "V\xE4rmen kostade lika mycket som till dygnets medelpris.",
+  timing_less:
+    "V\xE4rmen kostade {amount} mindre \xE4n till varje dygns medelpris.",
+  timing_more:
+    "V\xE4rmen kostade {amount} mer \xE4n till varje dygns medelpris.",
+  timing_same: "V\xE4rmen kostade lika mycket som till varje dygns medelpris.",
+  timing_none: "V\xE4rmepumpen anv\xE4nde ingen el.",
+  timing_day_partial:
+    "Bara {hours} timmar av dygnet har b\xE5de en effektm\xE4tning och ett pris.",
+  timing_days_partial: "M\xE4tt under {days} av {total} dagar.",
+  timing_used: "Anv\xE4nd el",
+  timing_cost: "Kostnad",
+  timing_paid: "Betalt per kWh",
+  timing_average: "Medelpris per kWh",
+  timing_no_power:
+    "V\xE4lj v\xE4rmepumpens effektsensorer i Inst\xE4llningar f\xF6r att se vad v\xE4rmen kostar.",
+  timing_open_settings: "\xD6ppna inst\xE4llningar",
+  timing_no_data:
+    "Ingen kvart har b\xE5de en effektm\xE4tning och ett pris \xE4n. Den f\xF6rsta r\xE4knas n\xE4r den \xE4r slut.",
+  timing_failed: "Kunde inte l\xE4sa kostnaden: {error}",
+  timing_quarters_gone:
+    "Kompromiss sparar kvartarna i 30 dagar. Bara dygnets summor finns kvar.",
+  timing_price_lane: "Pris, {unit}",
+  timing_energy_lane: "Anv\xE4nd el varje kvart",
+  timing_day_plot: "Pris och anv\xE4nd el varje kvart",
+  timing_ladder_plot:
+    "Varje dygns priser och det betalda priset. V\xE4lj en dag f\xF6r att se dess kvartar.",
+  timing_legend_range: "Billigaste till dyraste kvarten",
+  timing_legend_average: "Dygnets medelpris",
+  timing_legend_paid: "Betalt",
+  timing_column: "betalt {paid}, dygnets medelpris {average}, {saved}",
+  timing_column_empty: "inga m\xE4tningar",
+  timing_tip_price: "pris",
+  timing_tip_used: "anv\xE4nt",
+  timing_tip_paid: "betalt",
+  timing_tip_average: "dygnets medelpris",
+  timing_tip_less: "mindre \xE4n till medelpriset",
+  timing_tip_more: "mer \xE4n till medelpriset",
+  timing_histogram: "Anv\xE4nd el vid varje pris",
+  timing_histogram_partial:
+    "G\xE4ller periodens sista {days} dagar. Kompromiss sparar kvartarna i 30 dagar.",
 };
 
 // custom_components/kompromiss/frontend/src/lib/i18n/translations.ts

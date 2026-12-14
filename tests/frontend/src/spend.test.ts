@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   direction,
   labelSide,
+  niceTicks,
   priceBins,
   priceDigits,
 } from "@kompromiss/lib/spend.js";
@@ -113,4 +114,9 @@ void test("the paid and average labels point away from each other", () => {
   assert.equal(labelSide(40, 30), "right");
   assert.equal(labelSide(5, 40), "right");
   assert.equal(labelSide(95, 40), "left");
+});
+
+void test("ticks cover the whole range on round prices", () => {
+  assert.deepEqual(niceTicks(0, 2.7, 3), { step: 1, values: [0, 1, 2, 3] });
+  assert.deepEqual(niceTicks(0.35, 0.8, 4).values, [0.2, 0.4, 0.6, 0.8]);
 });

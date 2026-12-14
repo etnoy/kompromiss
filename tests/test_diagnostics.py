@@ -95,6 +95,7 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert last["reported_status"] == ["no_sensor"]
     assert last["reported"] is None
     assert last["emitter"] is not None
+    assert result["spend"]["days"] == []
     columns = result["history"]["columns"]
     assert columns["step"] == 900
     assert columns["indoor"][-1] == 20.5

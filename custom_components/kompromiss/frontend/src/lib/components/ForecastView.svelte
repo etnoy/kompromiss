@@ -4,7 +4,6 @@
   import ForecastTable from "./ForecastTable.svelte";
   import IndoorVote from "./IndoorVote.svelte";
   import LearnedModel from "./LearnedModel.svelte";
-  import MeasuredSavings from "./MeasuredSavings.svelte";
   import OutdoorVote from "./OutdoorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
@@ -369,15 +368,6 @@
       {/if}
     {/snippet}
   </ForecastChart>
-
-  {#if snapshot.measured_savings}
-    <MeasuredSavings
-      spend={snapshot.measured_savings}
-      currency={snapshot.price.source?.currency ?? null}
-      {t}
-      {locale}
-    />
-  {/if}
 
   {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
     <IndoorVote

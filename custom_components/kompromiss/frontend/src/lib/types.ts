@@ -296,12 +296,34 @@ export const MeasuredSavings = Schema.Struct({
   flat_cost: Schema.Number,
   saved: Schema.Number,
   share: NullableNumber,
-  quarters: Schema.Array(
-    Schema.Struct({ price: Schema.Number, energy: Schema.Number }),
-  ),
 });
 
 export type MeasuredSavings = typeof MeasuredSavings.Type;
+
+export const SpendDay = Schema.Struct({
+  date: Schema.String,
+  start: Schema.Number,
+  end: Schema.Number,
+  energy: Schema.Number,
+  cost: Schema.Number,
+  flat_cost: Schema.Number,
+  hours: Schema.Number,
+  mean: Schema.Number,
+  low: Schema.Number,
+  high: Schema.Number,
+  quarters: Schema.NullOr(
+    Schema.Array(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number])),
+  ),
+});
+
+export type SpendDay = typeof SpendDay.Type;
+
+export const Spend = Schema.Struct({
+  today: Schema.String,
+  days: Schema.Array(SpendDay),
+});
+
+export type Spend = typeof Spend.Type;
 
 export const Problem = Schema.Struct({
   key: Schema.String,
@@ -535,4 +557,4 @@ export interface HomeAssistant {
   themes?: { darkMode?: boolean };
 }
 
-export type View = "forecast" | "settings";
+export type View = "forecast" | "cost" | "settings";

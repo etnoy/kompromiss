@@ -22,6 +22,7 @@ from .repositories import (
     LearnedModelRepository,
     NotificationRepository,
     Repositories,
+    SavingStatisticsRepository,
 )
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
 from .services.indoor import entity_ids
@@ -178,5 +179,6 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
     async_remove_panel(hass, config_entry.entry_id, removing=True)
     await history_store(hass, config_entry.entry_id).async_remove()
     await LearnedModelRepository(hass, config_entry.entry_id).async_remove()
+    SavingStatisticsRepository(hass, config_entry.entry_id).async_remove()
     IssueRepository(hass, config_entry.entry_id).clear()
     NotificationRepository(hass, config_entry.entry_id).dismiss()

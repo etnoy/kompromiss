@@ -4,6 +4,7 @@
   import { Banner } from "kumo-svelte/components/banner";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
+  import CostView from "./lib/components/CostView.svelte";
   import ForecastView from "./lib/components/ForecastView.svelte";
   import SettingsView from "./lib/components/SettingsView.svelte";
   import SetupView from "./lib/components/SetupView.svelte";
@@ -134,6 +135,13 @@
               aria-current={view === "forecast" ? "page" : undefined}
               onclick={() => (view = "forecast")}>{t("view_forecast")}</button
             >
+            {#if snapshot.price.enabled}
+              <button
+                type="button"
+                aria-current={view === "cost" ? "page" : undefined}
+                onclick={() => (view = "cost")}>{t("view_cost")}</button
+              >
+            {/if}
             <button
               type="button"
               aria-current={view === "settings" ? "page" : undefined}
@@ -153,7 +161,16 @@
           {/if}
         </div>
 
-        {#if view === "forecast"}
+        {#if view === "cost" && snapshot.price.enabled}
+          <CostView
+            {snapshot}
+            {session}
+            {t}
+            locale={language}
+            {hour12}
+            onsettings={() => (view = "settings")}
+          />
+        {:else if view !== "settings"}
           <ForecastView {snapshot} {session} {t} locale={language} {hour12} />
         {:else}
           <SettingsView

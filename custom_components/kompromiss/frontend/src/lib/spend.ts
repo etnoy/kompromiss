@@ -12,8 +12,6 @@ export const TIP_GAP = 12;
 
 export const SAME_SHARE = 0.005;
 
-export const PARTIAL_HOURS = 6 * 24;
-
 export const LABEL_ROOM = 15;
 
 export interface MeteredQuarter {
@@ -71,6 +69,26 @@ function niceSteps(from: number) {
   }
 
   return steps;
+}
+
+export function niceTicks(low: number, high: number, count: number) {
+  const range = Math.max(high - low, 1e-9);
+  const [step = range] = niceSteps(range / Math.max(count, 1));
+  const values: Array<number> = [];
+
+  for (
+    let index = Math.floor(low / step + 1e-9);
+    index * step < high + step - 1e-9;
+    index += 1
+  ) {
+    values.push(Number((index * step).toPrecision(12)));
+  }
+
+  if (values.length === 1) {
+    values.push((values[0] ?? 0) + step);
+  }
+
+  return { step, values };
 }
 
 export function priceDigits(step: number) {

@@ -6,7 +6,6 @@ export const BIN_PIXELS = 28;
 export const TICK_PIXELS = 72;
 export const TIP_GAP = 12;
 export const SAME_SHARE = 0.005;
-export const PARTIAL_HOURS = 6 * 24;
 export const LABEL_ROOM = 15;
 export function direction(saved, flatCost) {
   const scale = Math.abs(flatCost);
@@ -36,6 +35,22 @@ function niceSteps(from) {
     exponent += 1;
   }
   return steps;
+}
+export function niceTicks(low, high, count) {
+  const range = Math.max(high - low, 1e-9);
+  const [step = range] = niceSteps(range / Math.max(count, 1));
+  const values = [];
+  for (
+    let index = Math.floor(low / step + 1e-9);
+    index * step < high + step - 1e-9;
+    index += 1
+  ) {
+    values.push(Number((index * step).toPrecision(12)));
+  }
+  if (values.length === 1) {
+    values.push((values[0] ?? 0) + step);
+  }
+  return { step, values };
 }
 export function priceDigits(step) {
   return Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));

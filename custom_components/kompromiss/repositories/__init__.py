@@ -11,6 +11,7 @@ from .learned_model import LearnedModelRepository
 from .notifications import NotificationRepository
 from .prices import PriceRepository
 from .recorded_power import RecordedPowerRepository
+from .saving import SavingStatisticsRepository
 from .weather import WeatherRepository
 
 
@@ -24,6 +25,7 @@ class Repositories:
     issues: IssueRepository
     notifications: NotificationRepository
     recorded_power: RecordedPowerRepository
+    saving: SavingStatisticsRepository
 
     @classmethod
     def create(cls, hass: HomeAssistant, entry_id: str) -> Repositories:
@@ -36,6 +38,7 @@ class Repositories:
             issues=IssueRepository(hass, entry_id),
             notifications=NotificationRepository(hass, entry_id),
             recorded_power=RecordedPowerRepository(hass),
+            saving=SavingStatisticsRepository(hass, entry_id),
         )
 
 
@@ -48,5 +51,6 @@ __all__ = [
     "PriceRepository",
     "RecordedPowerRepository",
     "Repositories",
+    "SavingStatisticsRepository",
     "WeatherRepository",
 ]

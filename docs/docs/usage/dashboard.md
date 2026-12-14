@@ -15,11 +15,31 @@ The entity IDs below are for the first Kompromiss. If you have more than one Kom
 - `sensor.kompromiss_indoor_temperature` is the median of the indoor sensors. Refer to [Indoor sensors](how-it-works.md#indoor-sensors).
 - `binary_sensor.kompromiss_room_below_lowest_allowed` is on when a room is below the lowest allowed temperature for too long. Refer to [The lowest allowed temperature](how-it-works.md#the-lowest-allowed-temperature).
 - `sensor.kompromiss_actual_outdoor_temperature` is the real outdoor temperature, the median of the outdoor sensors. Refer to [Outdoor sensors](how-it-works.md#outdoor-sensors). `sensor.kompromiss_simulated_outdoor_temperature` is the temperature that the heat pump gets. `sensor.kompromiss_temperature_offset` is the difference between the two.
-- `sensor.kompromiss_cost_versus_average_price` compares what the heat pump's electricity cost over the last 7 days with what each day's energy would have cost at that day's average price. A negative value is a saving, and a positive value is an extra cost. For example, -8 % means that the heating cost 8 % less than at the daily average price. The attributes give the hours measured, the energy in kWh, the cost, the cost at the daily average price, and that cost per kWh. The sensor needs power sensors and prices. It shows the same measurement as the panel.
+- `sensor.kompromiss_cost_versus_average_price` compares what the heat pump's electricity cost over the last 7 days with what each day's energy would have cost at that day's average price. A negative value is a saving, and a positive value is an extra cost. For example, -8 % means that the heating cost 8 % less than at the daily average price. The attributes give the hours measured, the energy in kWh, the cost, the cost at the daily average price, and that cost per kWh. The sensor needs power sensors and prices. The Cost view of the panel measures the same way, by day, week and month.
 
 `sensor.kompromiss_model_confidence` is the confidence of the learned thermal model, from 0 to 100 %. The panel shows the same score.
 
 The projected indoor temperature, the projected heat, the MPC computation time, the model confidence, the time of the last plan (`sensor.kompromiss_plan_updated`) and the time of the next plan (`sensor.kompromiss_next_plan`) are diagnostic entities. Home Assistant shows them under Diagnostic on the device page.
+
+## The saving over time
+
+With power sensors and prices, Kompromiss also keeps the saving as a long-term statistic in the Home Assistant recorder, named after the Kompromiss with "price timing saving" at the end, in the currency of the prices. It is not an entity. Each hour holds what the timing saved in that hour against the day's average price, the same numbers as the Cost view. The first time, Kompromiss fills in the last 30 days. After that, every quarter hour, it writes the last 7 days again, because new power statistics from the recorder can still change them. Each saving stays in the hour where it happened. A negative hour cost more than the average.
+
+Show it with a statistics graph card. In the card editor, search for "price timing saving". This card shows the saving of each day of the last month:
+
+```yaml
+type: statistics-graph
+title: Price timing saving
+entities:
+  - kompromiss:price_timing_saving_<entry id>
+chart_type: bar
+stat_types:
+  - change
+period: day
+days_to_show: 30
+```
+
+Set `period` to `week` or `month` for a bar per week or per month. The statistic ID ends with the entry ID of the Kompromiss in lower case. The diagnostics list it under `spend.statistic_id`.
 
 ## The Kompromiss card
 
