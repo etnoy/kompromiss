@@ -1,3 +1,5 @@
+from datetime import UTC, timedelta, timezone
+
 import pytest
 
 from custom_components.kompromiss.history import (
@@ -429,6 +431,13 @@ async def test_each_heater_survives_a_restart(hass):
     assert row["heaters"] == [pytest.approx(0.5), pytest.approx(0.5)]
 
 
+def quarters(*pairs, start=START):
+    return [
+        (round(start) + index * BUCKET, price, used)
+        for index, (price, used) in enumerate(pairs)
+    ]
+
+
 def priced_quarter(history, start, price, watts):
     history.record_power(start, watts)
     sample(history, start + 60, price=price)
@@ -443,8 +452,8 @@ def test_metered_quarters_pair_each_price_with_the_energy_used():
     quarters = history.metered(START + 2 * BUCKET + 300)
 
     assert quarters == [
-        (pytest.approx(2.0), pytest.approx(0.3)),
-        (pytest.approx(0.5), pytest.approx(0.6)),
+        (START, pytest.approx(2.0), pytest.approx(0.3)),
+        (START + BUCKET, pytest.approx(0.5), pytest.approx(0.6)),
     ]
 
 
@@ -456,7 +465,7 @@ def test_metering_leaves_out_quarters_without_a_price_or_power_and_the_current_o
     sample(history, START + 2 * BUCKET + 60, price=3.0)
 
     assert history.metered(START + 2 * BUCKET + 600) == [
-        (pytest.approx(1.0), pytest.approx(0.3))
+        (START + BUCKET, pytest.approx(1.0), pytest.approx(0.3))
     ]
 
 
@@ -469,7 +478,7 @@ def test_metering_looks_back_only_a_week():
     priced_quarter(history, START + 169 * HOUR, 2.0, 1000.0)
 
     now = START + 169 * HOUR + BUCKET
-    assert [price for price, _ in history.metered(now)] == [
+    assert [price for _, price, _ in history.metered(now)] == [
         pytest.approx(1.5),
         pytest.approx(2.0),
     ]
@@ -486,9 +495,9 @@ def test_metering_prefers_recorded_energy_and_fills_quarters_without_held_power(
     quarters = history.metered(START + 3 * BUCKET, recorded=recorded)
 
     assert quarters == [
-        (pytest.approx(1.0), pytest.approx(0.5)),
-        (pytest.approx(2.0), pytest.approx(0.25)),
-        (pytest.approx(3.0), pytest.approx(0.3)),
+        (START, pytest.approx(1.0), pytest.approx(0.5)),
+        (START + BUCKET, pytest.approx(2.0), pytest.approx(0.25)),
+        (START + 2 * BUCKET, pytest.approx(3.0), pytest.approx(0.3)),
     ]
 
 
@@ -520,7 +529,9 @@ def test_the_recorded_peak_of_each_quarter_is_kept_for_the_fit():
 
 
 def test_heating_in_cheap_quarters_saves_against_the_average_price():
-    result = measured_savings([(2.0, 0.3), (0.5, 0.6), (1.1, 0.0), (0.8, 0.1)])
+    result = measured_savings(
+        quarters((2.0, 0.3), (0.5, 0.6), (1.1, 0.0), (0.8, 0.1)), UTC
+    )
 
     assert result["hours"] == 1.0
     assert result["energy"] == pytest.approx(1.0)
@@ -533,16 +544,42 @@ def test_heating_in_cheap_quarters_saves_against_the_average_price():
 
 
 def test_heating_in_dear_quarters_saves_less_than_nothing():
-    result = measured_savings([(2.0, 1.0), (0.5, 0.0)])
+    result = measured_savings(quarters((2.0, 1.0), (0.5, 0.0)), UTC)
 
     assert result["saved"] == pytest.approx(-0.75)
     assert result["share"] == pytest.approx(-0.6)
 
 
 def test_no_share_is_measured_when_the_average_price_is_not_positive():
-    assert measured_savings([(-0.5, 1.0), (0.1, 1.0)])["share"] is None
+    result = measured_savings(quarters((-0.5, 1.0), (0.1, 1.0)), UTC)
+
+    assert result["share"] is None
 
 
 def test_no_savings_are_measured_without_energy():
-    assert measured_savings([]) is None
-    assert measured_savings([(1.0, 0.0)]) is None
+    assert measured_savings([], UTC) is None
+    assert measured_savings(quarters((1.0, 0.0)), UTC) is None
+
+
+def test_each_days_energy_is_priced_at_that_days_average():
+    cold = quarters((3.0, 30.0), (1.0, 30.0), start=0)
+    mild = quarters((1.5, 10.0), (0.5, 10.0), start=24 * HOUR)
+
+    result = measured_savings(cold + mild, UTC)
+
+    assert result["cost"] == pytest.approx(140.0)
+    assert result["flat_cost"] == pytest.approx(140.0)
+    assert result["saved"] == pytest.approx(0.0)
+    assert result["average_price"] == pytest.approx(140.0 / 80.0)
+
+
+def test_days_end_at_local_midnight():
+    zone = timezone(timedelta(hours=2))
+    evening = quarters((2.0, 1.0), start=21 * HOUR)
+    night = quarters((1.0, 0.0), start=22 * HOUR)
+
+    in_utc = measured_savings(evening + night, UTC)
+    at_home = measured_savings(evening + night, zone)
+
+    assert in_utc["saved"] == pytest.approx(-0.5)
+    assert at_home["saved"] == pytest.approx(0.0)
