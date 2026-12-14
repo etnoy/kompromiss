@@ -53,7 +53,7 @@ The basic scenario only requires an indoor sensor, but if Home Assistant knows t
 * A compressor sensor, on/off for a compressor that starts and stops or a speed in %, Hz or rpm for one with an inverter, teaches it how much of the heat stops when the compressor does
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
-![The cost of one day: heating cost 24 % less than at the day's average price, with the price of each quarter hour above the line and the electricity used below it](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/cost-day.png)
+![The cost of one day: heating cost 24 % less than if the same amount of electricity had been used evenly over the day, with the price of each quarter hour above the line and the electricity used below it](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/cost-day.png)
 
 ## A panel you can read
 You set Kompromiss up in its own panel, in English or Swedish, without helpers or YAML.
