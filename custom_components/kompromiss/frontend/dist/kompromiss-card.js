@@ -423,13 +423,17 @@ var en_default = {
   timing_yesterday: "Yesterday",
   timing_week: "Week {week}",
   timing_less_day:
-    "Heating cost {amount} less than at the day's average price.",
+    "Heating cost {amount} less than if the same amount of electricity had been used evenly over the day.",
   timing_more_day:
-    "Heating cost {amount} more than at the day's average price.",
-  timing_same_day: "Heating cost the same as at the day's average price.",
-  timing_less: "Heating cost {amount} less than at each day's average price.",
-  timing_more: "Heating cost {amount} more than at each day's average price.",
-  timing_same: "Heating cost the same as at each day's average price.",
+    "Heating cost {amount} more than if the same amount of electricity had been used evenly over the day.",
+  timing_same_day:
+    "Heating cost as much as if the electricity had been used evenly over the day.",
+  timing_less:
+    "Heating cost {amount} less than if the same amount of electricity had been used evenly over each day.",
+  timing_more:
+    "Heating cost {amount} more than if the same amount of electricity had been used evenly over each day.",
+  timing_same:
+    "Heating cost as much as if the electricity had been used evenly over each day.",
   timing_none: "The heat pump used no electricity.",
   timing_day_partial:
     "Only {hours} hours of this day have both a power reading and a price.",
@@ -437,7 +441,7 @@ var en_default = {
   timing_used: "Electricity used",
   timing_cost: "Cost",
   timing_paid: "Paid per kWh",
-  timing_average: "Average per kWh",
+  timing_average: "At even use, per kWh",
   timing_no_power:
     "Choose the heat pump's power sensors in Settings to see what heating costs.",
   timing_open_settings: "Open settings",
@@ -900,15 +904,17 @@ var sv_default = {
   timing_yesterday: "I g\xE5r",
   timing_week: "Vecka {week}",
   timing_less_day:
-    "V\xE4rmen kostade {amount} mindre \xE4n till dygnets medelpris.",
+    "V\xE4rmen kostade {amount} mindre \xE4n om samma m\xE4ngd el hade anv\xE4nts j\xE4mnt \xF6ver dygnet.",
   timing_more_day:
-    "V\xE4rmen kostade {amount} mer \xE4n till dygnets medelpris.",
-  timing_same_day: "V\xE4rmen kostade lika mycket som till dygnets medelpris.",
+    "V\xE4rmen kostade {amount} mer \xE4n om samma m\xE4ngd el hade anv\xE4nts j\xE4mnt \xF6ver dygnet.",
+  timing_same_day:
+    "V\xE4rmen kostade lika mycket som om elen hade anv\xE4nts j\xE4mnt \xF6ver dygnet.",
   timing_less:
-    "V\xE4rmen kostade {amount} mindre \xE4n till varje dygns medelpris.",
+    "V\xE4rmen kostade {amount} mindre \xE4n om samma m\xE4ngd el hade anv\xE4nts j\xE4mnt \xF6ver varje dygn.",
   timing_more:
-    "V\xE4rmen kostade {amount} mer \xE4n till varje dygns medelpris.",
-  timing_same: "V\xE4rmen kostade lika mycket som till varje dygns medelpris.",
+    "V\xE4rmen kostade {amount} mer \xE4n om samma m\xE4ngd el hade anv\xE4nts j\xE4mnt \xF6ver varje dygn.",
+  timing_same:
+    "V\xE4rmen kostade lika mycket som om elen hade anv\xE4nts j\xE4mnt \xF6ver varje dygn.",
   timing_none: "V\xE4rmepumpen anv\xE4nde ingen el.",
   timing_day_partial:
     "Bara {hours} timmar av dygnet har b\xE5de en effektm\xE4tning och ett pris.",
@@ -916,7 +922,7 @@ var sv_default = {
   timing_used: "Anv\xE4nd el",
   timing_cost: "Kostnad",
   timing_paid: "Betalt per kWh",
-  timing_average: "Medelpris per kWh",
+  timing_average: "Vid j\xE4mn f\xF6rbrukning, per kWh",
   timing_no_power:
     "V\xE4lj v\xE4rmepumpens effektsensorer i Inst\xE4llningar f\xF6r att se vad v\xE4rmen kostar.",
   timing_open_settings: "\xD6ppna inst\xE4llningar",

@@ -35,9 +35,9 @@ At the bottom, the view shows when Kompromiss last made the plan, how long the c
 
 With power sensors and prices, the Cost view shows what heating cost for one day, week or month. The arrows step back to earlier periods. Today is shown first, and it changes with each quarter hour.
 
-![The cost of one day: heating cost 8.78 SEK, or 24 %, less than at the day's average price. Above the line, the price of each quarter hour; below it, the electricity used. Quarter hours cheaper than the average are green and dearer ones are olive](/img/screenshots/cost-day.png)
+![The cost of one day: heating cost 8.78 SEK, or 24 %, less than if the same amount of electricity had been used evenly over the day. Above the line, the price of each quarter hour; below it, the electricity used. Quarter hours cheaper than the average are green and dearer ones are olive](/img/screenshots/cost-day.png)
 
-For each quarter hour, Kompromiss multiplies the energy that the power sensors measured by the price of that quarter hour, and adds the results. It compares the sum with what each day's energy would have cost at the average price of that day's quarter hours. Kompromiss moves heat within a day, not between days, so a cold week with high prices does not count against it. The difference is the saving, in money and in percent. It is what the timing saved. Kompromiss does not guess how much electricity the house would have used without it.
+For each quarter hour, Kompromiss multiplies the energy that the power sensors measured by the price of that quarter hour, and adds the results. It compares the sum with what the same amount of electricity would have cost used evenly over each day, every quarter hour at its own price. That comes to the day's energy times the average price of its quarter hours. Kompromiss moves heat within a day, not between days, so a cold week with high prices does not count against it. The difference is the saving, in money and in percent. It is what the timing saved. Kompromiss does not guess how much electricity the house would have used without it.
 
 The day view puts the price of each quarter hour above a line and the electricity used below it. Green quarter hours are cheaper than the day's average, olive ones are dearer. When the heating works, the long bars below the line are green.
 
