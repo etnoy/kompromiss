@@ -24,6 +24,7 @@ class Interval(NamedTuple):
     plausible: bool
     hot_water: float | None
     setpoint: float | None = None
+    covered: float = 0.0
 
 
 class SupplyStatus(StrEnum):
@@ -147,9 +148,11 @@ class SupplyMonitor:
         self._stable: SupplyStatus | None = None
         self._history: deque[tuple[float, float, float | None]] = deque()
         self._latest_hot = False
+        self._latest_doubted = False
         self._supply_integral = 0.0
         self._heating = 0.0
         self._hot_water = 0.0
+        self._covered = 0.0
         self._plausible = True
 
     @property
@@ -177,9 +180,10 @@ class SupplyMonitor:
             ):
                 lag.advance(dt, self._lag)
             if dt > 0 and self.latest is not None:
+                self._covered += dt
                 if self._latest_hot:
                     self._hot_water += dt
-                else:
+                if not self._latest_doubted:
                     self._supply_integral += self.latest * dt
                     self._heating += dt
         self._last = now
@@ -201,10 +205,9 @@ class SupplyMonitor:
         aimed = setpoint if setpoint is not None else computed
         return_water = reading.return_water
         warmest = measured if return_water is None else max(measured, return_water)
-        self._latest_hot = reading.tank_heating or (
-            aimed is not None and warmest > aimed + HOT_WATER_MARGIN
-        )
-        if self._latest_hot:
+        self._latest_hot = aimed is not None and warmest > aimed + HOT_WATER_MARGIN
+        self._latest_doubted = self._latest_hot or reading.tank_heating
+        if self._latest_doubted:
             self._plausible = False
 
         self._remember(now)
@@ -218,7 +221,7 @@ class SupplyMonitor:
         if self._setpoint is not None:
             since, value = self._setpoint
             dt = now - since
-            if dt > 0 and not self._latest_hot:
+            if dt > 0 and not self._latest_doubted:
                 self._setpoint_integral += value * dt
                 self._setpoint_seconds += dt
         self._setpoint = None if setpoint is None else (now, setpoint)
@@ -239,7 +242,7 @@ class SupplyMonitor:
         return self._stable or SupplyStatus.WAITING
 
     def take_interval(self) -> Interval:
-        covered = self._heating + self._hot_water
+        covered = self._covered
         interval = Interval(
             self._supply_integral / self._heating if self._heating > 0 else None,
             self._plausible,
@@ -249,12 +252,14 @@ class SupplyMonitor:
                 if self._setpoint_seconds > 0
                 else None
             ),
+            covered,
         )
         self._setpoint_integral = 0.0
         self._setpoint_seconds = 0.0
         self._supply_integral = 0.0
         self._heating = 0.0
         self._hot_water = 0.0
+        self._covered = 0.0
         self._plausible = True
         return interval
 

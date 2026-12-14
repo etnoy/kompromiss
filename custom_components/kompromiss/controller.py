@@ -25,7 +25,7 @@ from .const import OUTPUT_ENTITY, OUTPUT_SWITCH, REPLAN_INTERVAL
 from .history import BUCKET, SPEND_HOURS, PlanHistory, Sample
 from .issues import IssueTracker, active
 from .learning import HouseLearning
-from .models import OutputCommand, RecordedPower
+from .models import Delivery, OutputCommand, PlanInputs, RecordedPower
 from .output import HeatPumpOutput
 from .repositories import Repositories
 from .services.planning import PlanningService
@@ -75,6 +75,7 @@ class TemperatureController:
         self._subscribers: list[Callable[[], Any]] = []
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
         self._next_plan_at: float | None = None
+        self._recorded_inputs: PlanInputs | None = None
         self._options_applied = False
         self.history = history or PlanHistory()
         self.learning = HouseLearning(
@@ -421,7 +422,7 @@ class TemperatureController:
         told = planning.told
         plan = planning.plan if planning.planned is not None else None
         estimate = planning.regulator.learning()["filter"] if fresh else {}
-        inputs = planning.inputs
+        delivery = self._delivery_to_record()
         self.history.record(
             now,
             Sample(
@@ -438,7 +439,8 @@ class TemperatureController:
                 reported=planning.reported.value,
                 emitter=estimate.get("emitter"),
                 disturbance=estimate.get("disturbance"),
-                hot_water=inputs.delivery.hot_water if fresh and inputs else None,
+                hot_water=delivery.hot_water,
+                covered=delivery.covered,
                 supply_status=str(planning.water.supply_status(now)),
                 reported_status=str(planning.reported.status(now)),
             ),
@@ -446,6 +448,13 @@ class TemperatureController:
             time_step=planning.regulator.settings.time_step,
         )
         self._record_water(now)
+
+    def _delivery_to_record(self) -> Delivery:
+        inputs = self.planning.inputs
+        if inputs is None or inputs is self._recorded_inputs:
+            return Delivery()
+        self._recorded_inputs = inputs
+        return inputs.delivery
 
     def _record_water(self, now: float) -> None:
         instruments = self.planning.instruments

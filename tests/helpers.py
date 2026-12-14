@@ -62,6 +62,7 @@ __all__ = [
     "INDOOR",
     "OUTDOOR",
     "MockConfigEntry",
+    "async_fire_time_changed",
     "end_sensor_cooldown",
     "mock_entry",
     "next_plan",

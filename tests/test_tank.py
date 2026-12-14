@@ -50,10 +50,11 @@ def test_the_share_of_time_spent_heating_is_counted_between_plans():
     tank.update(START + 300, 50.0)
     tank.update(START + 900, 50.0)
 
-    share = tank.take_share(START + 1800)
+    taken = tank.take_share(START + 1800)
 
-    assert share == pytest.approx(300 / 1800)
-    assert tank.take_share(START + 2700) == 0.0
+    assert taken.share == pytest.approx(300 / 1800)
+    assert taken.covered == pytest.approx(1800.0)
+    assert tank.take_share(START + 2700) == (0.0, 900.0)
 
 
 def test_an_unavailable_tank_forgets_its_rise():
@@ -105,7 +106,7 @@ def test_a_tank_held_well_above_its_usual_top_is_heating():
         tank.update(now + minute * 60, 65.0 + (0.1 if minute % 10 < 5 else 0.0))
 
     assert tank.heating(now + 3600)
-    assert tank.take_share(now + 3600) == pytest.approx(1.0)
+    assert tank.take_share(now + 3600) == pytest.approx((1.0, 3600.0))
 
 
 def test_a_hot_tank_that_only_cools_is_not_heating():
@@ -116,7 +117,7 @@ def test_a_hot_tank_that_only_cools_is_not_heating():
         tank.update(now + 1800 + minute * 60, 65.0 - minute * 0.02)
 
     assert not tank.heating(now + 1800 + 120 * 60)
-    assert tank.take_share(now + 1800 + 120 * 60) == 0.0
+    assert tank.take_share(now + 1800 + 120 * 60).share == 0.0
 
 
 def test_a_hot_tank_is_not_held_before_its_usual_top_is_known():
@@ -127,4 +128,4 @@ def test_a_hot_tank_is_not_held_before_its_usual_top_is_known():
         tank.update(now + minute * 60, 65.0 + (0.1 if minute % 10 < 5 else 0.0))
 
     assert not tank.heating(now + 3600)
-    assert tank.take_share(now + 3600) == 0.0
+    assert tank.take_share(now + 3600).share == 0.0

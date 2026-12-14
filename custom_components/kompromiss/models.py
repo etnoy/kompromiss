@@ -119,6 +119,7 @@ class Delivery:
     setpoint: float | None = None
     trusted: bool = True
     hot_water: float | None = None
+    covered: float = 0.0
     addon: float | None = None
     compressor: float | None = None
 
