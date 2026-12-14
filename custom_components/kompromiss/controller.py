@@ -1,8 +1,8 @@
 import asyncio
 import logging
 import time
-from collections.abc import Callable
-from datetime import datetime, timedelta
+from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta, tzinfo
 from typing import Any
 
 from homeassistant.core import (
@@ -20,9 +20,18 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
+from homeassistant.util import dt as dt_util
 
 from .const import OUTPUT_ENTITY, OUTPUT_SWITCH, REPLAN_INTERVAL
-from .history import BUCKET, SPEND_HOURS, PlanHistory, Sample
+from .history import (
+    BUCKET,
+    RETENTION,
+    SPEND_HOURS,
+    PlanHistory,
+    Sample,
+    first_whole_day,
+    hourly_savings,
+)
 from .issues import IssueTracker, active
 from .learning import HouseLearning
 from .models import Delivery, OutputCommand, PlanInputs, RecordedPower
@@ -61,6 +70,7 @@ class TemperatureController:
         self._issue_tracker = IssueTracker()
         self._notifications = repositories.notifications
         self._recorded_power = repositories.recorded_power
+        self._saving = repositories.saving
         self._recorded = RecordedPower()
         self._noticed: tuple[str, ...] = ()
         self._regulation_lock = asyncio.Lock()
@@ -97,6 +107,23 @@ class TemperatureController:
     def metered(self, now: float) -> list[tuple[int, float, float]]:
         return self.history.metered(now, recorded=self._recorded.energy)
 
+    @property
+    def saving_statistic_id(self) -> str:
+        return self._saving.statistic_id
+
+    def spend(self, now: float, detail: bool = True) -> dict[str, Any]:
+        return self.history.ledger.spend(
+            self._month(now, self._recorded.energy),
+            now,
+            dt_util.get_default_time_zone(),
+            detail=detail,
+        )
+
+    def _month(
+        self, now: float, recorded: Mapping[int, float]
+    ) -> list[tuple[int, float, float]]:
+        return self.history.metered(now, hours=RETENTION / 3600, recorded=recorded)
+
     async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:
         entity_ids = list(self.planning.sensors.power)
         now = time.time()
@@ -107,9 +134,29 @@ class TemperatureController:
             return
         first = not self._recorded.energy
         self._recorded = recorded
+        zone = dt_util.get_default_time_zone()
+        month = self._month(now, recorded.energy)
+        self.history.ledger.settle(month, now, zone)
+        await self._async_write_saving(month, now, zone)
         assumed = self.planning.regulator.house.electricity.source == "assumed"
         if first and recorded.energy and assumed:
             await self.learning.async_refit_electricity(self._hass)
+
+    async def _async_write_saving(
+        self, month: list[tuple[int, float, float]], now: float, zone: tzinfo
+    ) -> None:
+        source = self.planning.prices.source()
+        if not month or source is None or not source.currency:
+            return
+        await self._saving.async_write(
+            source.currency,
+            hourly_savings(month, zone),
+            backfill_from=first_whole_day(
+                now, zone, now // BUCKET * BUCKET - RETENTION
+            ),
+            refresh_from=first_whole_day(now, zone, now - SPEND_HOURS * 3600),
+            until=now,
+        )
 
     def _read_recorded_power_soon(self) -> None:
         self._hass.async_create_background_task(

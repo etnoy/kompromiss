@@ -48,12 +48,12 @@ The basic scenario only requires an indoor sensor, but if Home Assistant knows t
 * A return water sensor works too, for heat pumps that only report the return. With both, it learns from the supply and spots hot water on either pipe
 * A heating setpoint sensor tells a heat pump at its limit from one that ignores the simulated temperature
 * A sensor in the hot water tank shows when the heat pump makes hot water instead of heating the house, also without water sensors
-* Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money
+* Power sensors, such as the three phases of a Shelly 3EM, teach it how much electricity the heat pump really uses in each kind of weather. The plan then heats when the heat pump is most efficient, and the panel shows the saving in money for each day, week and month
 * Switches or binary sensors that show when the electric add-on heater runs, one per stage, teach it how much heat the add-on adds and how much power it draws. The house model then does not mistake that heat for the house, and the heat pump's electricity is learned without it
 * A compressor sensor, on/off for a compressor that starts and stops or a speed in %, Hz or rpm for one with an inverter, teaches it how much of the heat stops when the compressor does
 * The outdoor temperature the heat pump reports lets it warn when the heat pump does not get what was sent
 
-![The price histogram: heating cost 6 % less than at the average electricity price over the past 7 days](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/savings.png)
+![The cost of one day: heating cost 24 % less than at the day's average price, with the price of each quarter hour above the line and the electricity used below it](https://raw.githubusercontent.com/etnoy/kompromiss/main/docs/static/img/screenshots/cost-day.png)
 
 ## A panel you can read
 You set Kompromiss up in its own panel, in English or Swedish, without helpers or YAML.

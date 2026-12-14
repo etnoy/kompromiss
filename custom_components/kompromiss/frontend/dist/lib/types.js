@@ -231,9 +231,25 @@ export const MeasuredSavings = Schema.Struct({
   flat_cost: Schema.Number,
   saved: Schema.Number,
   share: NullableNumber,
-  quarters: Schema.Array(
-    Schema.Struct({ price: Schema.Number, energy: Schema.Number }),
+});
+export const SpendDay = Schema.Struct({
+  date: Schema.String,
+  start: Schema.Number,
+  end: Schema.Number,
+  energy: Schema.Number,
+  cost: Schema.Number,
+  flat_cost: Schema.Number,
+  hours: Schema.Number,
+  mean: Schema.Number,
+  low: Schema.Number,
+  high: Schema.Number,
+  quarters: Schema.NullOr(
+    Schema.Array(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number])),
   ),
+});
+export const Spend = Schema.Struct({
+  today: Schema.String,
+  days: Schema.Array(SpendDay),
 });
 export const Problem = Schema.Struct({
   key: Schema.String,

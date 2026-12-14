@@ -262,6 +262,21 @@ async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
     assert (await receive(client))["error"]["code"] == "not_found"
 
 
+async def test_spend_lists_each_day_and_needs_a_loaded_entry(hass, hass_ws_client):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/spend", "entry_id": entry.entry_id}
+    )
+    spend = (await receive(client))["result"]
+    assert spend["days"] == []
+    assert len(spend["today"]) == 10
+
+    await client.send_json({"id": 2, "type": "kompromiss/spend", "entry_id": "x"})
+    assert (await receive(client))["error"]["code"] == "not_found"
+
+
 async def test_overview_follows_the_pause_switch(hass, hass_ws_client):
     await setup(hass)
     client = await hass_ws_client(hass)

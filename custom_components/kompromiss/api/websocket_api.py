@@ -56,6 +56,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_subscribe,
         _ws_overview,
         _ws_history,
+        _ws_spend,
         _ws_save_settings,
         _ws_temperature_sensors,
         _ws_power_sensors,
@@ -431,6 +432,22 @@ def _ws_history(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
     connection.send_result(msg["id"], history(controller, msg["hours"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "kompromiss/spend",
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@callback
+def _ws_spend(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    controller = _controller(hass, msg["entry_id"])
+    if controller is None:
+        connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
+        return
+    connection.send_result(msg["id"], controller.spend(time.time()))
 
 
 @websocket_api.websocket_command(

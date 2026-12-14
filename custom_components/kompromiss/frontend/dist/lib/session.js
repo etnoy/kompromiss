@@ -20,6 +20,7 @@ import {
   SaveResult,
   SaveSensorsResult,
   Snapshot,
+  Spend,
   TemperatureSensor,
 } from "./types.js";
 export class HomeAssistantError extends Data.TaggedError(
@@ -293,6 +294,20 @@ export class PanelSession {
               connection,
               { type: "kompromiss/history", entry_id: entryId, hours },
               History,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+  spend(entryId) {
+    const connection = this.connection;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/spend", entry_id: entryId },
+              Spend,
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

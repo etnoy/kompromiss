@@ -20,6 +20,7 @@ import {
   SaveResult,
   SaveSensorsResult,
   Snapshot,
+  Spend,
   TemperatureSensor,
 } from "./types.js";
 import type { Connection, OutgoingMessage, Settings } from "./types.js";
@@ -389,6 +390,22 @@ export class PanelSession {
               connection,
               { type: "kompromiss/history", entry_id: entryId, hours },
               History,
+            )
+          : yield* new NotConnected({ message: "Not connected" });
+      }),
+    );
+  }
+
+  spend(entryId: string) {
+    const connection = this.connection;
+
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        return connection
+          ? yield* request(
+              connection,
+              { type: "kompromiss/spend", entry_id: entryId },
+              Spend,
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

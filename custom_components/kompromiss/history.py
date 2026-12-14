@@ -5,7 +5,7 @@ import math
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
@@ -24,6 +24,7 @@ LEADS: Final = (1, 3, 6)
 LONGEST_LEAD: Final = max(LEADS) * 3600
 SAVE_DELAY: Final = 300
 SPEND_HOURS: Final = 7 * 24
+DAY_RETENTION: Final = 3 * 366
 JOULES_PER_KWH: Final = 3_600_000
 STORAGE_VERSION: Final = 1
 _MEANS: Final = (
@@ -51,6 +52,7 @@ _HELD: Final = (_SUPPLY, _RETURN, _SETPOINT, _POWER, _TANK, _ADDON, _COMPRESSOR)
 _TIMED: Final = (_HOT_WATER, *_HELD)
 _VALUES: Final = (*_MEANS, _HOT_WATER, *_HELD)
 _STATUSES: Final = ("supply_status", "reported_status")
+_DAY_FIELDS: Final = ("energy", "cost", "flat_cost", "hours", "mean", "low", "high")
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +94,78 @@ def _mean(pair: list[float] | None) -> float | None:
     return pair[0] / pair[1]
 
 
+class SpendLedger:
+    def __init__(self) -> None:
+        self._days: dict[str, dict[str, float]] = {}
+
+    def restore(self, days: Mapping[str, Mapping[str, float]]) -> None:
+        self._days = {
+            str(day): {name: float(values[name]) for name in _DAY_FIELDS}
+            for day, values in days.items()
+            if all(name in values for name in _DAY_FIELDS)
+        }
+
+    def serialize(self) -> dict[str, dict[str, float]]:
+        return self._days
+
+    def settle(
+        self, quarters: Sequence[tuple[int, float, float]], now: float, zone: tzinfo
+    ) -> None:
+        current = _bucket(now)
+        oldest = current - RETENTION
+        for day, held in _by_day(quarters, zone).items():
+            start = _midnight(day, zone)
+            key = day.isoformat()
+            if start < oldest or _midnight(day + timedelta(days=1), zone) > current:
+                continue
+            if key in self._days and start < now - SPEND_HOURS * 3600:
+                continue
+            self._days[key] = day_spend(held)
+        first = (
+            datetime.fromtimestamp(now, zone).date() - timedelta(days=DAY_RETENTION)
+        ).isoformat()
+        self._days = {day: values for day, values in self._days.items() if day >= first}
+
+    def spend(
+        self,
+        quarters: Sequence[tuple[int, float, float]],
+        now: float,
+        zone: tzinfo,
+        detail: bool = True,
+    ) -> dict[str, Any]:
+        oldest = _bucket(now) - RETENTION
+        today = datetime.fromtimestamp(now, zone).date()
+        days: dict[str, dict[str, Any]] = {
+            day: dict(values) for day, values in self._days.items()
+        }
+        for day, held in _by_day(quarters, zone).items():
+            key = day.isoformat()
+            if _midnight(day, zone) < oldest:
+                continue
+            if key not in days or day == today:
+                days[key] = day_spend(held)
+            if detail:
+                days[key]["quarters"] = [
+                    [start, round(price, 4), round(used, 4)]
+                    for start, price, used in held
+                ]
+        return {
+            "today": today.isoformat(),
+            "days": [
+                {
+                    "date": day,
+                    "start": round(_midnight(date.fromisoformat(day), zone)),
+                    "end": round(
+                        _midnight(date.fromisoformat(day) + timedelta(days=1), zone)
+                    ),
+                    **{name: round(days[day][name], 4) for name in _DAY_FIELDS},
+                    "quarters": days[day].get("quarters"),
+                }
+                for day in sorted(days)
+            ],
+        }
+
+
 class PlanHistory:
     def __init__(self, store: Store | None = None) -> None:
         self._store = store
@@ -99,6 +173,7 @@ class PlanHistory:
         self._plans: list[tuple[float, float, list[float]]] = []
         self._held: dict[str, tuple[float, float] | None] = dict.fromkeys(_HELD)
         self._heaters = 0
+        self.ledger = SpendLedger()
 
     async def async_load(self) -> None:
         if self._store is None:
@@ -111,6 +186,7 @@ class PlanHistory:
             _LOGGER.warning("Starting a new plan history: %s", err)
             self._buckets = {}
             self._plans = []
+            self.ledger = SpendLedger()
 
     async def async_save(self) -> None:
         if self._store is not None:
@@ -138,6 +214,7 @@ class PlanHistory:
         ]
         self._buckets = buckets
         self._plans = sorted(plans, key=lambda plan: plan[0])
+        self.ledger.restore(data.get("days", {}))
         self._heaters = max(
             (
                 int(name.removeprefix(_HEATER)) + 1
@@ -152,6 +229,7 @@ class PlanHistory:
         return {
             "buckets": {str(start): values for start, values in self._buckets.items()},
             "plans": [list(plan) for plan in self._plans],
+            "days": self.ledger.serialize(),
         }
 
     def record(
@@ -387,6 +465,56 @@ class PlanHistory:
         }
 
 
+def _midnight(day: date, zone: tzinfo) -> float:
+    return datetime(day.year, day.month, day.day, tzinfo=zone).timestamp()
+
+
+def _by_day(
+    quarters: Sequence[tuple[int, float, float]], zone: tzinfo
+) -> dict[date, list[tuple[int, float, float]]]:
+    days: dict[date, list[tuple[int, float, float]]] = {}
+    for quarter in quarters:
+        days.setdefault(datetime.fromtimestamp(quarter[0], zone).date(), []).append(
+            quarter
+        )
+    return days
+
+
+def day_spend(quarters: Sequence[tuple[int, float, float]]) -> dict[str, float]:
+    prices = [price for _, price, _ in quarters]
+    energy = sum(used for _, _, used in quarters)
+    mean = sum(prices) / len(prices)
+    return {
+        "energy": energy,
+        "cost": sum(price * used for _, price, used in quarters),
+        "flat_cost": mean * energy,
+        "hours": len(quarters) * BUCKET / 3600,
+        "mean": mean,
+        "low": min(prices),
+        "high": max(prices),
+    }
+
+
+def first_whole_day(now: float, zone: tzinfo, after: float) -> float:
+    day = datetime.fromtimestamp(after, zone).date()
+    start = _midnight(day, zone)
+    if start < after:
+        start = _midnight(day + timedelta(days=1), zone)
+    return min(start, _midnight(datetime.fromtimestamp(now, zone).date(), zone))
+
+
+def hourly_savings(
+    quarters: Sequence[tuple[int, float, float]], zone: tzinfo
+) -> dict[int, float]:
+    hours: dict[int, float] = {}
+    for held in _by_day(quarters, zone).values():
+        mean = sum(price for _, price, _ in held) / len(held)
+        for start, price, used in held:
+            hour = int(start // 3600 * 3600)
+            hours[hour] = hours.get(hour, 0.0) + (mean - price) * used
+    return hours
+
+
 def measured_savings(
     quarters: Sequence[tuple[int, float, float]], zone: tzinfo
 ) -> dict[str, Any] | None:
@@ -394,14 +522,7 @@ def measured_savings(
     if not quarters or energy <= 0:
         return None
     cost = sum(price * used for _, price, used in quarters)
-    days: dict[date, list[tuple[float, float]]] = {}
-    for start, price, used in quarters:
-        day = datetime.fromtimestamp(start, zone).date()
-        days.setdefault(day, []).append((price, used))
-    flat = sum(
-        sum(price for price, _ in day) / len(day) * sum(used for _, used in day)
-        for day in days.values()
-    )
+    flat = sum(day_spend(day)["flat_cost"] for day in _by_day(quarters, zone).values())
     return {
         "hours": len(quarters) * BUCKET / 3600,
         "energy": energy,
@@ -410,10 +531,6 @@ def measured_savings(
         "flat_cost": flat,
         "saved": flat - cost,
         "share": (flat - cost) / flat if flat > 0 else None,
-        "quarters": [
-            {"price": round(price, 4), "energy": round(used, 4)}
-            for _, price, used in quarters
-        ],
     }
 
 

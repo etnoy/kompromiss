@@ -768,7 +768,6 @@ def test_heating_in_cheap_quarters_saves_against_the_average_price():
     assert result["flat_cost"] == pytest.approx(1.1)
     assert result["saved"] == pytest.approx(0.12)
     assert result["share"] == pytest.approx(0.12 / 1.1)
-    assert len(result["quarters"]) == 4
 
 
 def test_heating_in_dear_quarters_saves_less_than_nothing():
@@ -811,3 +810,117 @@ def test_days_end_at_local_midnight():
 
     assert in_utc["saved"] == pytest.approx(-0.5)
     assert at_home["saved"] == pytest.approx(0.0)
+
+
+DAY = 24 * HOUR
+MIDNIGHT = START - START % DAY
+
+
+def priced_days(history, first, count, prices=(2.0, 1.0)):
+    for index in range(round(count * DAY / BUCKET)):
+        start = first + index * BUCKET
+        sample(history, start + 60, price=prices[index % len(prices)])
+
+
+def energy(first, count, used=(0.25, 0.75)):
+    return {
+        round(first + index * BUCKET): used[index % len(used)]
+        for index in range(round(count * DAY / BUCKET))
+    }
+
+
+def month(history, now, recorded=None):
+    return history.metered(now, hours=RETENTION / HOUR, recorded=recorded)
+
+
+def settle(history, now, recorded=None):
+    history.ledger.settle(month(history, now, recorded), now, UTC)
+
+
+def spend(history, now, recorded=None):
+    return history.ledger.spend(month(history, now, recorded), now, UTC)
+
+
+def by_date(spend):
+    return {day["date"]: day for day in spend["days"]}
+
+
+def test_a_settled_day_outlives_its_quarter_hours():
+    history = PlanHistory()
+    priced_days(history, MIDNIGHT - 0.5 * DAY, 3)
+    now = MIDNIGHT + 2 * DAY - BUCKET
+    recorded = energy(MIDNIGHT - 0.5 * DAY, 3)
+
+    settle(history, now, recorded)
+    later = by_date(spend(history, now + 40 * DAY))
+
+    assert sorted(later) == ["2027-01-14", "2027-01-15"]
+    assert later["2027-01-14"]["hours"] == 12.0
+    day = later["2027-01-15"]
+    assert day["hours"] == 24.0
+    assert day["energy"] == pytest.approx(48.0)
+    assert day["cost"] == pytest.approx(48 * 2.0 * 0.25 + 48 * 1.0 * 0.75)
+    assert day["flat_cost"] == pytest.approx(1.5 * 48.0)
+    assert (day["low"], day["mean"], day["high"]) == (1.0, 1.5, 2.0)
+    assert day["quarters"] is None
+
+
+def test_days_older_than_a_week_keep_what_was_settled():
+    history = PlanHistory()
+    priced_days(history, MIDNIGHT, 1)
+    now = MIDNIGHT + DAY + BUCKET
+
+    settle(history, now, energy(MIDNIGHT, 1, (0.5,)))
+    settle(history, now, energy(MIDNIGHT, 1, (1.0,)))
+    settle(history, now + 8 * DAY, energy(MIDNIGHT, 1, (2.0,)))
+
+    day = by_date(spend(history, now + 8 * DAY))["2027-01-15"]
+    assert day["energy"] == pytest.approx(96.0)
+
+
+def test_spend_shows_today_so_far_and_the_quarter_hours_of_each_recent_day():
+    history = PlanHistory()
+    priced_days(history, MIDNIGHT, 1.5)
+    now = MIDNIGHT + 1.5 * DAY
+    recorded = energy(MIDNIGHT, 1.5)
+    settle(history, now, recorded)
+
+    result = spend(history, now, recorded)
+    days = by_date(result)
+
+    assert result["today"] == "2027-01-16"
+    assert days["2027-01-16"]["start"] == MIDNIGHT + DAY
+    assert days["2027-01-16"]["end"] == MIDNIGHT + 2 * DAY
+    assert days["2027-01-16"]["hours"] == 12.0
+    assert len(days["2027-01-16"]["quarters"]) == 48
+    assert days["2027-01-15"]["quarters"][0] == [round(MIDNIGHT), 2.0, 0.25]
+    assert len(days["2027-01-15"]["quarters"]) == 96
+
+
+def test_the_first_day_the_history_only_half_holds_is_left_out():
+    history = PlanHistory()
+    priced_days(history, MIDNIGHT, 31.5)
+    now = MIDNIGHT + 31.5 * DAY
+    recorded = energy(MIDNIGHT, 31.5)
+
+    settle(history, now, recorded)
+    days = by_date(spend(history, now, recorded))
+
+    assert "2027-01-16" not in days
+    assert days["2027-01-17"]["hours"] == 24.0
+
+
+async def test_settled_days_survive_a_restart(hass):
+    history = PlanHistory(history_store(hass, "entry"))
+    priced_days(history, MIDNIGHT, 1)
+    now = MIDNIGHT + DAY + BUCKET
+    settle(history, now, energy(MIDNIGHT, 1))
+    await history.async_save()
+
+    restored = PlanHistory(history_store(hass, "entry"))
+    await restored.async_load()
+
+    later = now + 40 * DAY
+    assert spend(restored, later) == spend(history, later)
+    assert len(spend(restored, later)["days"]) == 1
+    assert spend(restored, later)["days"][0]["energy"] == pytest.approx(48.0)
