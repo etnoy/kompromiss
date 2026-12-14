@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta, timezone
+import sys
 from importlib.util import find_spec
 
 import pytest
@@ -82,6 +83,10 @@ async def read(hass, statistic_id):
     return {row["start"]: row["sum"] for row in rows.get(statistic_id, [])}
 
 
+@pytest.mark.skipif(
+    (3, 14) <= sys.version_info[:3] < (3, 14, 4),
+    reason="unittest.mock before Python 3.14.4 cannot autospec the recorder",
+)
 async def test_the_saving_is_backfilled_then_only_the_last_days_are_rewritten(
     recorder_mock, hass
 ):
