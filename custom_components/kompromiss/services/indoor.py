@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from statistics import median
 from typing import Any, Final
 
-from ..const import SENSOR_GRACE_PERIOD
+from ..const import SENSOR_GRACE_PERIOD, SENSOR_NAME_LENGTH
 from ..contracts import EntityReader
 from ..models import Readings
 
@@ -20,6 +20,17 @@ def entity_ids(saved: object) -> list[str]:
     if not isinstance(saved, Iterable):
         return []
     return list(dict.fromkeys(str(item) for item in saved if item))
+
+
+def sensor_names(saved: object, ids: Iterable[str]) -> dict[str, str]:
+    if not isinstance(saved, Mapping):
+        return {}
+    names = {}
+    for entity_id in ids:
+        name = saved.get(entity_id)
+        if isinstance(name, str) and name.strip():
+            names[entity_id] = name.strip()[:SENSOR_NAME_LENGTH]
+    return names
 
 
 def combine(readings: Mapping[str, float | None]) -> float | None:
@@ -77,6 +88,7 @@ class Thermometers:
         self._entities = entities
         self.outdoor_ids: tuple[str, ...] = ()
         self.indoor_ids: tuple[str, ...] = ()
+        self.names: dict[str, str] = {}
         self.readings = Readings()
         self._values: dict[str, dict[str, float | None]] = {"outdoor": {}, "indoor": {}}
         self._held: dict[str, tuple[float, float]] = {}
@@ -126,12 +138,11 @@ class Thermometers:
     ) -> list[dict[str, Any]]:
         sensors = []
         for entity_id in ids:
-            reading = self._entities.reading(entity_id)
             value = self._values[kind].get(entity_id)
             sensors.append(
                 {
                     "entity_id": entity_id,
-                    "name": reading.name if reading else None,
+                    "name": self._shown(entity_id),
                     "value": value,
                     "outlier": outlier(value, middle),
                 }
@@ -150,5 +161,10 @@ class Thermometers:
         ]
 
     def name(self, entity_id: str) -> str:
+        return self._shown(entity_id) or entity_id
+
+    def _shown(self, entity_id: str) -> str | None:
+        if entity_id in self.names:
+            return self.names[entity_id]
         reading = self._entities.reading(entity_id)
-        return reading.name if reading and reading.name else entity_id
+        return reading.name if reading else None

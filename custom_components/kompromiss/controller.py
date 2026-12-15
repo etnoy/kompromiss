@@ -273,9 +273,11 @@ class TemperatureController:
         self._stop("timer")
         self._next_plan_at = None
 
-    async def async_set_sensors(self, outdoor: list[str], indoor: list[str]) -> None:
+    async def async_set_sensors(
+        self, outdoor: list[str], indoor: list[str], names: Mapping[str, str]
+    ) -> None:
         async with self._regulation_lock:
-            self.planning.set_sensors(outdoor, indoor)
+            self.planning.set_sensors(outdoor, indoor, names)
             if self._started:
                 self._track_sensors()
             await self._regulate()

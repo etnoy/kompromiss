@@ -17,7 +17,10 @@
     OUTPUT_ENTITY,
     OUTPUT_SWITCH,
     SENSOR_DEFINITIONS,
+    SENSOR_NAMES,
+    decodeNames,
     deviceSwitch,
+    encodeNames,
     inGroup,
     parseField,
     reviewDraft,
@@ -205,7 +208,17 @@
   }
 
   function changed(definition: SettingDefinition) {
-    return definition.key in review.changes || definition.key in review.errors;
+    return (
+      definition.key in review.changes ||
+      definition.key in review.errors ||
+      (definition.kind === "sensors" && SENSOR_NAMES in review.changes)
+    );
+  }
+
+  const names = $derived(decodeNames(String(draft[SENSOR_NAMES] ?? "{}")));
+
+  function rename(entityId: string, name: string) {
+    update(SENSOR_NAMES, encodeNames({ ...names, [entityId]: name }));
   }
 
   function discard() {
@@ -227,7 +240,11 @@
       let settings = snapshot.settings;
 
       if (chosen) {
-        const result = await session.saveSensors(chosen.outdoor, chosen.indoor);
+        const result = await session.saveSensors(
+          chosen.outdoor,
+          chosen.indoor,
+          chosen.names,
+        );
 
         if (!result.saved) {
           rejected(
@@ -350,7 +367,7 @@
           {/if}
         </header>
         <div class="kmp-fields">
-          {#each inGroup(definitions, group) as definition (definition.key)}
+          {#each inGroup(definitions, group).filter((item) => item.kind !== "names") as definition (definition.key)}
             <SettingField
               {definition}
               value={draft[definition.key] ?? ""}
@@ -364,6 +381,8 @@
               {compressorSensors}
               hass={picker ? hass : null}
               price={snapshot.price}
+              {names}
+              onrename={rename}
               onchange={(value) => update(definition.key, value)}
             />
           {/each}

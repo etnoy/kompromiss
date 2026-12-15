@@ -26,6 +26,7 @@ from ..const import (
     POWER_SENSORS,
     REPORTED_TEMPERATURE_SENSOR,
     RETURN_TEMPERATURE_SENSOR,
+    SENSOR_NAMES,
     SUPPLY_TEMPERATURE_SENSOR,
     TARGET_TEMPERATURE,
     WEATHER_ENTITY,
@@ -36,7 +37,7 @@ from ..issues import listed
 from ..models import Plan, PriceSource
 from ..regulator.efficiency import expected_power
 from ..repositories import EntityRepository, WeatherRepository
-from ..services.indoor import entity_ids
+from ..services.indoor import entity_ids, sensor_names
 from ..services.sensors import power_sensor_ids
 from ..status import problems, report, summary
 from .settings import current_settings, describe_settings, validate_settings
@@ -148,7 +149,11 @@ def snapshot(
         "next_plan_at": controller.next_plan_at,
         "computation_ms": plan.computation_ms if plan else None,
         "problems": listed(problems(controller, time.time())),
-        "sensors": {"outdoor": list(sensors.outdoor), "indoor": list(sensors.indoor)},
+        "sensors": {
+            "outdoor": list(sensors.outdoor),
+            "indoor": list(sensors.indoor),
+            "names": dict(sensors.names),
+        },
         "outdoor_sensors": planning.thermometers.outdoor_sensors(),
         "indoor_sensors": planning.thermometers.indoor_sensors(),
         "now": {
@@ -577,6 +582,7 @@ def _ws_compressor_sensors(
         vol.Required("entry_id"): str,
         vol.Required("outdoor"): vol.Any([str], str),
         vol.Required("indoor"): vol.Any([str], str),
+        vol.Optional("names"): {str: str},
     }
 )
 @websocket_api.require_admin
@@ -599,15 +605,19 @@ async def _ws_save_sensors(
         )
         return
 
+    names = sensor_names(
+        msg.get("names", entry.data.get(SENSOR_NAMES)), [*outdoor, *indoor]
+    )
     hass.config_entries.async_update_entry(
         entry,
         data={
             **entry.data,
             ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: outdoor,
             INDOOR_TEMPERATURE_SENSOR: indoor,
+            SENSOR_NAMES: names,
         },
     )
-    await controller.async_set_sensors(outdoor, indoor)
+    await controller.async_set_sensors(outdoor, indoor, names)
     connection.send_result(msg["id"], {"saved": True})
 
 

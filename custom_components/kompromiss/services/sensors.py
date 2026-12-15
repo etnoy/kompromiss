@@ -49,6 +49,7 @@ class Sensors:
     compressor: str | None = None
     reported: str | None = None
     weather: str | None = None
+    names: tuple[tuple[str, str], ...] = ()
 
     def with_options(self, options: Mapping[str, Any]) -> Sensors:
         changes: dict[str, Any] = {

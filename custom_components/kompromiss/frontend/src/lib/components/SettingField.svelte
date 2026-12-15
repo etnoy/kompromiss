@@ -30,6 +30,8 @@
     compressorSensors = null,
     hass = null,
     price = null,
+    names = {},
+    onrename,
     onchange,
   }: {
     definition: SettingDefinition;
@@ -44,6 +46,8 @@
     compressorSensors?: ReadonlyArray<CompressorSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
+    names?: Readonly<Record<string, string>>;
+    onrename?: (entityId: string, name: string) => void;
     onchange: (value: DraftValue) => void;
   } = $props();
 
@@ -207,6 +211,8 @@
     addLabel={t(
       definition.key === OUTDOOR_SENSOR ? "outdoor_add" : "indoor_add",
     )}
+    {names}
+    {onrename}
     onchange={(entities) => onchange(entities)}
   />
 {:else if definition.kind === "power_sensors"}

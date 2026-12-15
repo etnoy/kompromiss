@@ -4,6 +4,7 @@
   import { formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
   import { joinSensors, splitSensors } from "../indoor.js";
+  import { NAME_LENGTH } from "../settings.js";
   import { reading } from "../setup.js";
   import type { OnOffEntity, TemperatureSensor } from "../types.js";
 
@@ -22,6 +23,8 @@
     deviceClass = "temperature",
     unit = "°C",
     domains = ["sensor"],
+    names = {},
+    onrename,
     onchange,
   }: {
     id: string;
@@ -38,8 +41,35 @@
     deviceClass?: string;
     unit?: string;
     domains?: ReadonlyArray<string>;
+    names?: Readonly<Record<string, string>>;
+    onrename?: ((entityId: string, name: string) => void) | undefined;
     onchange: (value: string) => void;
   } = $props();
+
+  let editing = $state<string | null>(null);
+
+  function homeAssistantName(entityId: string) {
+    return find(entityId)?.name ?? entityId;
+  }
+
+  function startRename(entityId: string) {
+    editing = entityId;
+  }
+
+  function finishRename(entityId: string, text: string) {
+    if (editing !== entityId) {
+      return;
+    }
+
+    editing = null;
+    const name = text.trim() === homeAssistantName(entityId) ? "" : text;
+    onrename?.(entityId, name);
+  }
+
+  function focus(node: HTMLInputElement) {
+    node.focus();
+    node.select();
+  }
 
   const chosen = $derived(splitSensors(value));
 
@@ -110,15 +140,56 @@
   {#if chosen.length > 0}
     <ul class="kmp-indoor-list">
       {#each chosen as entityId (entityId)}
-        {@const name = find(entityId)?.name ?? entityId}
+        {@const name = names[entityId] ?? homeAssistantName(entityId)}
         <li>
-          <span class="kmp-option-text">
-            <span>{name}</span>
-            <small>{entityId}</small>
-          </span>
+          {#if editing === entityId}
+            <span class="kmp-option-text kmp-rename">
+              <input
+                type="text"
+                autocomplete="off"
+                maxlength={NAME_LENGTH}
+                value={names[entityId] ?? ""}
+                placeholder={homeAssistantName(entityId)}
+                aria-label={t("indoor_name", { entity: entityId })}
+                aria-describedby="{id}-name-hint"
+                use:focus
+                onkeydown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    finishRename(entityId, event.currentTarget.value);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    editing = null;
+                  }
+                }}
+                onblur={(event) =>
+                  finishRename(entityId, event.currentTarget.value)}
+              />
+              <small id="{id}-name-hint">{t("indoor_name_hint")}</small>
+            </span>
+          {:else}
+            <span class="kmp-option-text">
+              <span>{name}</span>
+              <small
+                >{names[entityId] === undefined
+                  ? entityId
+                  : `${homeAssistantName(entityId)} · ${entityId}`}</small
+              >
+            </span>
+          {/if}
           <span class="kmp-value" class:missing={missing(entityId)}
             >{shown(entityId)}</span
           >
+          {#if onrename && editing !== entityId}
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={t("indoor_rename", { name })}
+              onclick={() => startRename(entityId)}
+            >
+              {t("indoor_rename_short")}
+            </Button>
+          {/if}
           <Button
             variant="ghost"
             type="button"

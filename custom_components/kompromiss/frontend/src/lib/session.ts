@@ -435,7 +435,11 @@ export class PanelSession {
     );
   }
 
-  saveSensors(outdoor: ReadonlyArray<string>, indoor: ReadonlyArray<string>) {
+  saveSensors(
+    outdoor: ReadonlyArray<string>,
+    indoor: ReadonlyArray<string>,
+    names?: Readonly<Record<string, string>>,
+  ) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
 
@@ -445,16 +449,18 @@ export class PanelSession {
           return yield* new NotConnected({ message: "Not connected" });
         }
 
-        return yield* request(
-          connection,
-          {
-            type: "kompromiss/save_sensors",
-            entry_id: entryId,
-            outdoor,
-            indoor,
-          },
-          SaveSensorsResult,
-        );
+        const message: OutgoingMessage = {
+          type: "kompromiss/save_sensors",
+          entry_id: entryId,
+          outdoor,
+          indoor,
+        };
+
+        if (names !== undefined) {
+          message.names = names;
+        }
+
+        return yield* request(connection, message, SaveSensorsResult);
       }),
     );
   }

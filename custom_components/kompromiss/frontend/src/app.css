@@ -2204,11 +2204,27 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-indoor-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
   padding: 0.375rem 0.375rem 0.375rem 0.875rem;
   border-bottom: 1px solid var(--color-kumo-hairline);
+}
+
+.kmp-rename input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-kumo-control);
+  box-shadow: 0 0 0 1px var(--color-kumo-line);
+}
+
+.kmp-rename input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-kumo-focus);
 }
 
 .kmp-indoor-list li:last-child {

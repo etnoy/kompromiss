@@ -334,7 +334,7 @@ export class PanelSession {
       }),
     );
   }
-  saveSensors(outdoor, indoor) {
+  saveSensors(outdoor, indoor, names) {
     const connection = this.connection;
     const entryId = get(this.state).selected;
     return Effect.runPromise(
@@ -342,16 +342,16 @@ export class PanelSession {
         if (!connection || !entryId) {
           return yield* new NotConnected({ message: "Not connected" });
         }
-        return yield* request(
-          connection,
-          {
-            type: "kompromiss/save_sensors",
-            entry_id: entryId,
-            outdoor,
-            indoor,
-          },
-          SaveSensorsResult,
-        );
+        const message = {
+          type: "kompromiss/save_sensors",
+          entry_id: entryId,
+          outdoor,
+          indoor,
+        };
+        if (names !== undefined) {
+          message.names = names;
+        }
+        return yield* request(connection, message, SaveSensorsResult);
       }),
     );
   }
