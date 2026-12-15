@@ -5,6 +5,8 @@ ACTUAL_OUTDOOR_TEMPERATURE_SENSOR = "actual_outdoor_temperature_sensor"
 SIMULATED_OUTDOOR_TEMPERATURE_SENSOR = "simulated_outdoor_temperature_sensor"
 TEMPERATURE_OFFSET_SENSOR = "temperature_offset_sensor"
 INDOOR_TEMPERATURE_SENSOR = "indoor_temperature_sensor"
+SENSOR_NAMES = "sensor_names"
+SENSOR_NAME_LENGTH = 40
 
 TARGET_TEMPERATURE = "target_temperature"
 DEFAULT_TARGET_TEMPERATURE = 21.0

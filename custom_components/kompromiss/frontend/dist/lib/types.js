@@ -7,6 +7,7 @@ export const SettingKind = Schema.Literals([
   "text",
   "sensor",
   "sensors",
+  "names",
   "power_sensors",
   "addon_heaters",
   "compressor_sensor",
@@ -269,6 +270,7 @@ export const Snapshot = Schema.Struct({
   sensors: Schema.Struct({
     outdoor: Schema.Array(Schema.String),
     indoor: Schema.Array(Schema.String),
+    names: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   }),
   outdoor_sensors: Schema.Array(OutdoorSensor),
   indoor_sensors: Schema.Array(IndoorSensor),

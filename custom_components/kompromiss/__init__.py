@@ -13,6 +13,7 @@ from .const import (
     ELECTRICITY_PRICE_SOURCE,
     INDOOR_TEMPERATURE_SENSOR,
     REMOVED_OPTIONS,
+    SENSOR_NAMES,
 )
 from .controller import TemperatureController
 from .device import entry_unique_id
@@ -25,7 +26,7 @@ from .repositories import (
     SavingStatisticsRepository,
 )
 from .repositories.prices import NORD_POOL, NORD_POOL_AREAS, nord_pool_id
-from .services.indoor import entity_ids
+from .services.indoor import entity_ids, sensor_names
 from .services.sensors import Sensors
 
 PLATFORMS: list[Platform] = [
@@ -117,14 +118,16 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     history = PlanHistory(history_store(hass, config_entry.entry_id))
     await history.async_load()
 
+    outdoor = entity_ids(config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR))
+    indoor = entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR))
+    names = sensor_names(config_entry.data.get(SENSOR_NAMES), [*outdoor, *indoor])
     controller = TemperatureController(
         hass,
         Repositories.create(hass, config_entry.entry_id),
         Sensors(
-            outdoor=tuple(
-                entity_ids(config_entry.data.get(ACTUAL_OUTDOOR_TEMPERATURE_SENSOR))
-            ),
-            indoor=tuple(entity_ids(config_entry.data.get(INDOOR_TEMPERATURE_SENSOR))),
+            outdoor=tuple(outdoor),
+            indoor=tuple(indoor),
+            names=tuple(names.items()),
         ),
         history,
     )

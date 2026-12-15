@@ -113,9 +113,16 @@ class PlanningService:
         steps.append(step("plan", status, error=self._plan_error))
         return steps
 
-    def set_sensors(self, outdoor: list[str], indoor: list[str]) -> None:
+    def set_sensors(
+        self, outdoor: list[str], indoor: list[str], names: Mapping[str, str]
+    ) -> None:
         self._rewire(
-            replace(self.sensors, outdoor=tuple(outdoor), indoor=tuple(indoor))
+            replace(
+                self.sensors,
+                outdoor=tuple(outdoor),
+                indoor=tuple(indoor),
+                names=tuple(names.items()),
+            )
         )
 
     def apply_options(self, options: Mapping[str, Any]) -> None:
@@ -147,6 +154,7 @@ class PlanningService:
             self.reported.reset()
         self.weather.set_entity(sensors.weather)
         self.thermometers.watch(sensors.outdoor, sensors.indoor)
+        self.thermometers.names = dict(sensors.names)
         self.instruments.sensors = sensors
 
     def _follow_curve(self) -> None:

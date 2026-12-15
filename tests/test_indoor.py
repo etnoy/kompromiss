@@ -124,6 +124,58 @@ def test_a_silent_sensor_keeps_what_it_was():
     assert rooms.rooms == (BEDROOM,)
 
 
+async def test_a_display_name_replaces_the_home_assistant_name(hass, hass_ws_client):
+    entry, controller = await setup(
+        hass, {LIVING_ROOM: "21.0", BEDROOM: "20.4", FIREPLACE: "21.5"}
+    )
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "kompromiss/save_sensors",
+            "entry_id": entry.entry_id,
+            "outdoor": OUTDOOR,
+            "indoor": ROOMS,
+            "names": {BEDROOM: "  Upstairs  ", OUTDOOR: "Garden", "sensor.gone": "Old"},
+        }
+    )
+    response = await client.receive_json()
+    while response.get("id") != 1 or "result" not in response:
+        response = await client.receive_json()
+    assert response["result"] == {"saved": True}
+
+    names = {BEDROOM: "Upstairs", OUTDOOR: "Garden"}
+    assert entry.data[const.SENSOR_NAMES] == names
+    assert hass.states.get(BEDROOM).name != "Upstairs"
+    thermometers = controller.planning.thermometers
+    assert {s["entity_id"]: s["name"] for s in thermometers.indoor_sensors()}[
+        BEDROOM
+    ] == "Upstairs"
+    assert thermometers.outdoor_sensors()[0]["name"] == "Garden"
+    assert thermometers.name(BEDROOM) == "Upstairs"
+    assert thermometers.name(LIVING_ROOM) == hass.states.get(LIVING_ROOM).name
+
+    await client.send_json(
+        {
+            "id": 2,
+            "type": "kompromiss/save_sensors",
+            "entry_id": entry.entry_id,
+            "outdoor": OUTDOOR,
+            "indoor": [LIVING_ROOM, FIREPLACE],
+        }
+    )
+    response = await client.receive_json()
+    while response.get("id") != 2 or "result" not in response:
+        response = await client.receive_json()
+    assert entry.data[const.SENSOR_NAMES] == {OUTDOOR: "Garden"}
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller.planning.thermometers.name(OUTDOOR) == "Garden"
+
+
 async def test_a_fireplace_does_not_pull_the_house_temperature(hass):
     _, controller = await setup(
         hass, {LIVING_ROOM: "21.0", BEDROOM: "20.4", FIREPLACE: "25.5"}

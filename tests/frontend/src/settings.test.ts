@@ -5,6 +5,7 @@ import {
   INDOOR_SENSOR,
   OUTDOOR_SENSOR,
   SENSOR_DEFINITIONS,
+  SENSOR_NAMES,
   coldestForSupply,
   crossFieldErrors,
   deviceSwitch,
@@ -172,7 +173,11 @@ void test("several outdoor sensors are kept apart from the indoor ones", () => {
   assert.deepEqual(
     splitChanges({ [OUTDOOR_SENSOR]: "sensor.north,sensor.balcony" }, saved)
       .sensors,
-    { outdoor: ["sensor.north", "sensor.balcony"], indoor: ["sensor.hall"] },
+    {
+      outdoor: ["sensor.north", "sensor.balcony"],
+      indoor: ["sensor.hall"],
+      names: {},
+    },
   );
 });
 
@@ -194,6 +199,7 @@ void test("changing one sensor saves both, apart from the options", () => {
       sensors: {
         outdoor: ["sensor.outdoor"],
         indoor: ["sensor.hall", "sensor.bedroom"],
+        names: {},
       },
       options: { target_temperature: 21.5 },
     },
@@ -203,6 +209,45 @@ void test("changing one sensor saves both, apart from the options", () => {
     sensors: null,
     options: { target_temperature: 21.5 },
   });
+});
+
+void test("a display name is saved with the sensors and nothing else", () => {
+  const saved = withSensors(
+    { target_temperature: 21 },
+    {
+      outdoor: ["sensor.outdoor"],
+      indoor: ["sensor.hall", "sensor.bedroom"],
+      names: { "sensor.hall": "Hall" },
+    },
+  );
+
+  const draft = {
+    ...toDraft(saved, SENSOR_DEFINITIONS),
+    [SENSOR_NAMES]: JSON.stringify({
+      "sensor.hall": "  Hall  ",
+      "sensor.bedroom": "Bedroom",
+      "sensor.outdoor": "",
+    }),
+  };
+
+  const { changes, errors } = reviewDraft(draft, saved, SENSOR_DEFINITIONS);
+
+  assert.deepEqual(errors, {});
+  assert.deepEqual(splitChanges(changes, saved).sensors, {
+    outdoor: ["sensor.outdoor"],
+    indoor: ["sensor.hall", "sensor.bedroom"],
+    names: { "sensor.bedroom": "Bedroom", "sensor.hall": "Hall" },
+  });
+
+  const unchanged = {
+    ...toDraft(saved, SENSOR_DEFINITIONS),
+    [SENSOR_NAMES]: JSON.stringify({ "sensor.hall": "Hall " }),
+  };
+
+  assert.deepEqual(
+    reviewDraft(unchanged, saved, SENSOR_DEFINITIONS).changes,
+    {},
+  );
 });
 
 void test("power sensors are a tidy comma separated list", () => {

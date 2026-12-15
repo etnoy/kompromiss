@@ -176,6 +176,10 @@ var en_default = {
   indoor_add: "Add an indoor sensor",
   outdoor_add: "Add an outdoor sensor",
   indoor_remove: "Remove {name}",
+  indoor_rename: "Rename {name}",
+  indoor_rename_short: "Rename",
+  indoor_name: "Name shown in Kompromiss for {entity}",
+  indoor_name_hint: "Empty uses the name from Home Assistant.",
   indoor_remove_short: "Remove",
   error_sensor_required:
     "Planning needs at least one sensor outside and one indoors.",
@@ -651,6 +655,10 @@ var sv_default = {
   indoor_add: "L\xE4gg till en innegivare",
   outdoor_add: "L\xE4gg till en utegivare",
   indoor_remove: "Ta bort {name}",
+  indoor_rename: "Byt namn p\xE5 {name}",
+  indoor_rename_short: "Byt namn",
+  indoor_name: "Namn som visas i Kompromiss f\xF6r {entity}",
+  indoor_name_hint: "Tomt ger namnet fr\xE5n Home Assistant.",
   indoor_remove_short: "Ta bort",
   error_sensor_required:
     "Planeringen beh\xF6ver minst en givare ute och en inne.",

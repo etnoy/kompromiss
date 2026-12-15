@@ -1,4 +1,6 @@
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import { joinSensors, splitSensors } from "./indoor.js";
 import type { SettingDefinition, SettingGroup, SettingValue } from "./types.js";
 
@@ -16,6 +18,10 @@ export const GROUPS: ReadonlyArray<SettingGroup> = [
 export const OUTDOOR_SENSOR = "outdoor_temperature_sensor";
 
 export const INDOOR_SENSOR = "indoor_temperature_sensor";
+
+export const SENSOR_NAMES = "sensor_names";
+
+export const NAME_LENGTH = 40;
 
 export const OUTPUT_ENTITY = "output_entity";
 
@@ -44,6 +50,7 @@ export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
   [
     [OUTDOOR_SENSOR, "sensors"],
     [INDOOR_SENSOR, "sensors"],
+    [SENSOR_NAMES, "names"],
   ] as const
 ).map(([key, kind]) => ({
   key,
@@ -56,14 +63,51 @@ export const SENSOR_DEFINITIONS: ReadonlyArray<SettingDefinition> = (
   unit: null,
 }));
 
+export type SensorNames = Readonly<Record<string, string>>;
+
+const decodeNameRecord = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)),
+);
+
+export function cleanNames(names: SensorNames) {
+  const clean: Record<string, string> = {};
+
+  const sorted = Object.entries(names).toSorted(([a], [b]) =>
+    a.localeCompare(b),
+  );
+
+  for (const [entityId, name] of sorted) {
+    const shown = name.trim().slice(0, NAME_LENGTH);
+
+    if (shown !== "") {
+      clean[entityId] = shown;
+    }
+  }
+
+  return clean;
+}
+
+export function encodeNames(names: SensorNames) {
+  return JSON.stringify(cleanNames(names));
+}
+
+export function decodeNames(text: string) {
+  return cleanNames(Option.getOrElse(decodeNameRecord(text), () => ({})));
+}
+
 export function withSensors(
   settings: Readonly<Record<string, SettingValue>>,
-  sensors: { outdoor: ReadonlyArray<string>; indoor: ReadonlyArray<string> },
+  sensors: {
+    outdoor: ReadonlyArray<string>;
+    indoor: ReadonlyArray<string>;
+    names?: SensorNames | undefined;
+  },
 ) {
   return {
     ...settings,
     [OUTDOOR_SENSOR]: joinSensors(sensors.outdoor),
     [INDOOR_SENSOR]: joinSensors(sensors.indoor),
+    [SENSOR_NAMES]: encodeNames(sensors.names ?? {}),
   };
 }
 
@@ -74,15 +118,17 @@ export function splitChanges(
   const {
     [OUTDOOR_SENSOR]: outdoor,
     [INDOOR_SENSOR]: indoor,
+    [SENSOR_NAMES]: names,
     ...options
   } = changes;
 
   const sensors =
-    outdoor === undefined && indoor === undefined
+    outdoor === undefined && indoor === undefined && names === undefined
       ? null
       : {
           outdoor: splitSensors(String(outdoor ?? saved[OUTDOOR_SENSOR] ?? "")),
           indoor: splitSensors(String(indoor ?? saved[INDOOR_SENSOR] ?? "")),
+          names: decodeNames(String(names ?? saved[SENSOR_NAMES] ?? "{}")),
         };
 
   return { sensors, options };
@@ -148,6 +194,10 @@ export function parseField(
     ].includes(definition.kind)
   ) {
     return Result.succeed(text);
+  }
+
+  if (definition.kind === "names") {
+    return Result.succeed(encodeNames(decodeNames(text)));
   }
 
   if (["sensors", "power_sensors", "addon_heaters"].includes(definition.kind)) {
