@@ -344,6 +344,8 @@
   "problem_sensor_missing_text": "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve. Choose another sensor under Settings.",
   "problem_indoor_sensor_silent_title": "An indoor sensor is not reporting",
   "problem_indoor_sensor_silent_text": "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
+  "problem_power_frozen_title": "The heat pump's power meter is stuck",
+  "problem_power_frozen_text": "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss learns the wrong electricity use. Check the meter and its integration, or restart the meter.",
   "problem_prices_failed_title": "Electricity prices are missing",
   "problem_prices_failed_text": "Could not fetch electricity prices, so the plan aims for comfort alone. Check the price source under Settings.",
   "problem_plan_failed_title": "Kompromiss cannot make a plan",

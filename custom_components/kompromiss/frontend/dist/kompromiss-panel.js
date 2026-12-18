@@ -17090,6 +17090,9 @@ var en_default = {
   problem_indoor_sensor_silent_title: "An indoor sensor is not reporting",
   problem_indoor_sensor_silent_text:
     "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
+  problem_power_frozen_title: "The heat pump's power meter is stuck",
+  problem_power_frozen_text:
+    "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss learns the wrong electricity use. Check the meter and its integration, or restart the meter.",
   problem_prices_failed_title: "Electricity prices are missing",
   problem_prices_failed_text:
     "Could not fetch electricity prices, so the plan aims for comfort alone. Check the price source under Settings.",
@@ -17579,6 +17582,9 @@ var sv_default = {
   problem_indoor_sensor_silent_title: "En innegivare rapporterar inte",
   problem_indoor_sensor_silent_text:
     "Ingen temperatur har kommit fr\xE5n {entity} p\xE5 ett tag. Planen f\xF6ljer de innegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inst\xE4llningar.",
+  problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
+  problem_power_frozen_text:
+    "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen l\xE4r sig Kompromiss fel elf\xF6rbrukning. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
   problem_prices_failed_title: "Elpriserna saknas",
   problem_prices_failed_text:
     "Kunde inte h\xE4mta elpriser, s\xE5 planen siktar bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar.",

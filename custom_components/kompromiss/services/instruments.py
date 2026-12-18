@@ -15,6 +15,10 @@ class Instruments:
     def value(self, entity_id: str | None) -> float | None:
         return self._entities.value(entity_id)
 
+    def name(self, entity_id: str) -> str:
+        reading = self._entities.reading(entity_id)
+        return reading.name if reading and reading.name else entity_id
+
     @property
     def supply(self) -> float | None:
         return self.value(self.sensors.supply)

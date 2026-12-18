@@ -88,9 +88,11 @@ def test_each_fault_has_its_own_delay():
         "output_stuck",
         "reported_differs",
         "not_following",
+        "power_frozen",
     }
     assert keys(tracker.update(faults, 10 * 60)) == {
         "output_stuck",
+        "power_frozen",
         "reported_differs",
         "not_following",
         "output_unavailable",
