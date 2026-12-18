@@ -90,6 +90,8 @@ A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two
 
 Kompromiss sets a number entity, for example an Ohmigo Ohm on WiFi. It sets the entity after each plan and every 60 seconds, so the safety timer of the Ohmigo expires only if the values from Home Assistant stop.
 
+If the number entity does not show the value that Kompromiss sends for 10 minutes, an issue shows in Repairs. This happens when the device hangs: it keeps its old value, and the safety timer does not help because the device itself stopped. Restart the device to clear it.
+
 If you also choose an Active switch, such as the Relay of the Ohmigo, Kompromiss turns it on after each value it sends. The Ohmigo goes to Bypass, where the heat pump reads its own sensor, when it gets no Active command for 15 minutes. When you pause Kompromiss, or when you remove it, Kompromiss turns the relay off. When Home Assistant stops, the relay stays on, and the Ohmigo goes to Bypass by itself if Home Assistant is not back within 15 minutes.
 
 When Kompromiss has no plan, it sends the real outdoor temperature. It also sends the real outdoor temperature when you remove it. When Home Assistant stops or restarts, the heat pump keeps the last value from the plan, so the compressor does not jump during a restart.

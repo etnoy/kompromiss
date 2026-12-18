@@ -334,6 +334,8 @@
   "problem_output_unavailable_text": "{entity} is unavailable, so the heat pump does not get the plan. Check that the device has power and is connected to Home Assistant.",
   "problem_output_failed_title": "Kompromiss cannot set the heat pump's temperature",
   "problem_output_failed_text": "Could not set {entity}, so the heat pump does not get the plan. The error was: {error}",
+  "problem_output_stuck_title": "The device does not take the temperature Kompromiss sends",
+  "problem_output_stuck_text": "{entity} shows {value} but should show {expected}, so the heat pump does not get the plan. The device may have hung. Restart it, and update its firmware if there is a newer one.",
   "problem_reported_differs_title": "The heat pump reads the wrong outdoor temperature",
   "problem_reported_differs_text": "The heat pump reads {value} outside but should read {expected}, so it does not get the plan. Check the wiring between the device and the heat pump's outdoor sensor input.",
   "problem_not_following_title": "The heat pump is not getting the plan",

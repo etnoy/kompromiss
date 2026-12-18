@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Final
@@ -18,6 +19,8 @@ from .repositories import HeatPumpRepository
 _LOGGER: Final = logging.getLogger(__name__)
 
 REPEAT_INTERVAL: Final = timedelta(seconds=60)
+STUCK_AFTER: Final = 600.0
+STUCK_TOLERANCE: Final = 0.5
 
 
 def fit(number: NumberState, value: float) -> float:
@@ -45,6 +48,9 @@ class HeatPumpOutput:
         self.source: OutputSource | None = None
         self.sent: float | None = None
         self.error: str | None = None
+        self.shown: float | None = None
+        self.asked: float | None = None
+        self._stuck_since: float | None = None
         self.on_error_change: Callable[[], Awaitable[None]] | None = None
 
     @property
@@ -74,6 +80,12 @@ class HeatPumpOutput:
         self.source = None
         self.sent = None
         self.error = None
+        self.shown = None
+        self.asked = None
+        self._stuck_since = None
+
+    def stuck(self, now: float) -> bool:
+        return self._stuck_since is not None and now - self._stuck_since >= STUCK_AFTER
 
     def start(self) -> None:
         if self._unsub or not self._entity_id:
@@ -136,9 +148,12 @@ class HeatPumpOutput:
         number = self._device.read(entity_id)
         if number is None:
             self.error = "unavailable"
+            self.shown = None
+            self._stuck_since = None
             return None
 
         value = fit(number, self._wanted)
+        self._watch(number, value)
         step = number.step or 0.0
         unchanged = number.value is not None and abs(number.value - value) <= max(
             step / 2, 1e-6
@@ -154,6 +169,15 @@ class HeatPumpOutput:
         self.sent = value
         self.error = None
         return written
+
+    def _watch(self, number: NumberState, value: float) -> None:
+        self.shown = number.value
+        self.asked = value
+        tolerance = max(number.step or 0.0, STUCK_TOLERANCE)
+        if number.value is not None and abs(number.value - value) <= tolerance:
+            self._stuck_since = None
+        elif self._stuck_since is None:
+            self._stuck_since = time.time()
 
     async def _apply_switch(self, *, renew: bool) -> None:
         switch_id = self._switch_id

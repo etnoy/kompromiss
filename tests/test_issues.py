@@ -28,7 +28,13 @@ else:
 DEVICE = "number.ohmigo_temperature_set"
 ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 SWITCH = "switch.kompromiss_enabled"
-DELIVERY = ("output_unavailable", "output_failed", "reported_differs", "not_following")
+DELIVERY = (
+    "output_unavailable",
+    "output_failed",
+    "output_stuck",
+    "reported_differs",
+    "not_following",
+)
 
 
 def keys(issues: list[Issue]) -> set[str]:
@@ -78,8 +84,13 @@ def test_each_fault_has_its_own_delay():
     tracker = IssueTracker()
     faults = {key: {} for key in RULES}
 
-    assert keys(tracker.update(faults, 0)) == {"reported_differs", "not_following"}
+    assert keys(tracker.update(faults, 0)) == {
+        "output_stuck",
+        "reported_differs",
+        "not_following",
+    }
     assert keys(tracker.update(faults, 10 * 60)) == {
+        "output_stuck",
         "reported_differs",
         "not_following",
         "output_unavailable",
@@ -112,6 +123,11 @@ def test_status_reasons_become_issue_keys():
                 "error_reported_differs",
                 {"value": 12.04, "expected": None},
             ),
+            Report(
+                Status.ERROR,
+                "error_output_stuck",
+                {"entity": DEVICE, "value": 10.0, "expected": -1.23},
+            ),
             Report(Status.ERROR, "error_not_following"),
             Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
@@ -122,6 +138,7 @@ def test_status_reasons_become_issue_keys():
         "sensor_missing": {"entity": f"{OUTDOOR}, {INDOOR}"},
         "plan_failed": {"entity": "?", "error": "Solver failed"},
         "output_failed": {"entity": DEVICE, "error": "Service not found"},
+        "output_stuck": {"entity": DEVICE, "value": "10.0", "expected": "-1.2"},
         "reported_differs": {"value": "12.0", "expected": "?"},
         "not_following": {},
     }
@@ -179,6 +196,53 @@ async def test_an_unavailable_device_is_reported_after_ten_minutes(
     hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
     await hass.async_block_till_done()
     assert issue(hass, entry, "output_unavailable") is None
+
+
+@pytest.fixture
+async def hung(hass):
+    assert await async_setup_component(hass, "number", {})
+    calls: list[float] = []
+
+    async def set_value(call: ServiceCall) -> None:
+        calls.append(float(call.data["value"]))
+
+    hass.services.async_register("number", "set_value", set_value)
+    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
+    return calls
+
+
+async def test_a_device_that_ignores_the_plan_is_reported(hass, hung, freezer):
+    entry = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+    sent = hass.data[DOMAIN][entry.entry_id].output.sent
+    assert hung
+    assert abs(sent - 10.0) > 1
+
+    await wait(hass, freezer, 9)
+    assert issue(hass, entry, "output_stuck") is None
+
+    await wait(hass, freezer, 2)
+    found = issue(hass, entry, "output_stuck")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.ERROR
+    assert found.translation_placeholders == {
+        "entity": DEVICE,
+        "value": "10.0",
+        "expected": f"{sent:.1f}",
+    }
+    assert issue(hass, entry, "output_failed") is None
+
+    hass.states.async_set(DEVICE, str(sent), ATTRIBUTES)
+    await hass.async_block_till_done()
+    await wait(hass, freezer, 1)
+    assert issue(hass, entry, "output_stuck") is None
+
+
+async def test_a_device_that_follows_the_plan_is_not_reported(hass, device, freezer):
+    entry = await setup(hass, **{const.OUTPUT_ENTITY: DEVICE})
+
+    for _ in range(4):
+        await wait(hass, freezer, 5)
+        assert issue(hass, entry, "output_stuck") is None
 
 
 async def test_pausing_deletes_delivery_issues(hass, device, freezer):
