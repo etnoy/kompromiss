@@ -14913,6 +14913,12 @@ var en_default = {
   problem_prices_failed_title: "Kompromiss cannot fetch electricity prices",
   problem_prices_failed_text:
     "Could not fetch electricity prices. Kompromiss plans with the prices it already has and tries again every 5 minutes. When they run out, the plan aims for comfort alone. Check the price source under Settings. The error was: {error}",
+  problem_weather_failed_title: "The weather forecast is missing",
+  problem_weather_failed_text:
+    "Could not fetch a forecast from {entity}, so the plan assumes the outdoor temperature stays put. The error was: {error}",
+  problem_weather_stale_title: "The weather forecast has stopped updating",
+  problem_weather_stale_text:
+    "{entity} has given the same forecast for over 24 hours, so the plan follows an old forecast. Reload the weather integration or choose another weather entity under Settings.",
   problem_plan_failed_title: "Kompromiss cannot make a plan",
   problem_plan_failed_text:
     "The heat pump runs on its own heat curve until a plan works again. The error was: {error}",
@@ -15408,6 +15414,12 @@ var sv_default = {
   problem_prices_failed_title: "Kompromiss kan inte h\xE4mta elpriser",
   problem_prices_failed_text:
     "Kunde inte h\xE4mta elpriser. Kompromiss planerar med de priser den redan har och f\xF6rs\xF6ker igen var 5:e minut. N\xE4r de tar slut siktar planen bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar. Felet var: {error}",
+  problem_weather_failed_title: "V\xE4derprognosen saknas",
+  problem_weather_failed_text:
+    "Kunde inte h\xE4mta en prognos fr\xE5n {entity}, s\xE5 planen antar att utetemperaturen ligger kvar. Felet var: {error}",
+  problem_weather_stale_title: "V\xE4derprognosen uppdateras inte l\xE4ngre",
+  problem_weather_stale_text:
+    "{entity} har gett samma prognos i mer \xE4n 24 timmar, s\xE5 planen f\xF6ljer en gammal prognos. Ladda om v\xE4derintegrationen eller v\xE4lj en annan v\xE4derentitet under Inst\xE4llningar.",
   problem_plan_failed_title: "Kompromiss kan inte g\xF6ra en plan",
   problem_plan_failed_text:
     "V\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva tills en plan fungerar igen. Felet var: {error}",

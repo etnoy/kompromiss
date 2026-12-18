@@ -204,6 +204,14 @@
       "title": "Kompromiss kan inte hämta elpriser",
       "description": "Kunde inte hämta elpriser på mer än 30 minuter. Felet var: `{error}`\n\nKompromiss fortsätter att planera med de priser den redan har och försöker igen var 5:e minut. När de priserna tar slut siktar planen bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."
     },
+    "weather_failed": {
+      "title": "Kompromiss kan inte hämta väderprognosen",
+      "description": "Kunde inte hämta en prognos från {entity} på mer än 2 timmar, så planen antar att utetemperaturen ligger kvar där den är nu.\n\nFelet var: `{error}`\n\nKontrollera väderintegrationen i Home Assistant, eller välj en annan väderentitet i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när {entity} ger en prognos igen."
+    },
+    "weather_stale": {
+      "title": "Väderprognosen uppdateras inte längre",
+      "description": "{entity} har gett samma prognos i mer än 24 timmar. Dess integration hämtar troligen inga nya prognoser, så planen följer en prognos som är minst ett dygn gammal.\n\nPlanen utgår från den uppmätta utetemperaturen och följer den gamla prognosen efter de första timmarna. När prognosens sista timme har passerat antar planen att utetemperaturen ligger kvar där den är nu.\n\nLadda om väderintegrationen eller starta om Home Assistant, eller välj en annan väderentitet i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när {entity} ger en ny prognos."
+    },
     "plan_failed": {
       "title": "Kompromiss kan inte göra en plan",
       "description": "Kunde inte göra en plan på mer än 30 minuter, så värmepumpen går på sin egen värmekurva.\n\nFelet var: `{error}`\n\nHome Assistants logg har detaljerna. Kontrollera inställningarna i [Kompromiss-panelen](/kompromiss) och rapportera felet om det kvarstår."
