@@ -29,7 +29,7 @@ RULES: Final[dict[str, Rule]] = {
     "outdoor_sensor_silent": Rule(Severity.WARNING, 30 * 60),
     "indoor_sensor_silent": Rule(Severity.WARNING, 30 * 60),
     "power_frozen": Rule(Severity.WARNING, 0),
-    "prices_failed": Rule(Severity.WARNING, 2 * 60 * 60),
+    "prices_failed": Rule(Severity.WARNING, 30 * 60),
     "plan_failed": Rule(Severity.ERROR, 30 * 60),
 }
 
@@ -93,7 +93,7 @@ def _placeholders(key: str, problem: Report) -> dict[str, str]:
     if key == "power_frozen":
         watts = values.get("watts")
         placeholders["watts"] = f"{watts:.0f}" if isinstance(watts, float) else "?"
-    if key in ("output_failed", "plan_failed"):
+    if key in ("output_failed", "plan_failed", "prices_failed"):
         placeholders["error"] = problem.detail or "?"
     return placeholders
 
