@@ -171,6 +171,22 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                     {"entity": ", ".join(silent)},
                 )
             )
+    meter = controller.planning.meter
+    if meter.frozen(now):
+        instruments = controller.planning.instruments
+        found.append(
+            Report(
+                Status.ERROR,
+                "error_power_frozen",
+                {
+                    "entity": ", ".join(
+                        instruments.name(entity_id)
+                        for entity_id in instruments.sensors.power
+                    ),
+                    "watts": meter.value,
+                },
+            )
+        )
     found += [
         Report(Status.ERROR, "error_prices", {}, step["error"])
         for step in controller.readiness()

@@ -192,6 +192,10 @@
       "title": "A Kompromiss indoor sensor is not reporting",
       "description": "No temperature has come from {entity} for over 30 minutes. Kompromiss checks each indoor sensor against the lowest allowed temperature, so it cannot tell whether a room without a reading is too cold.\n\nThe plan follows the indoor sensors that do report. With none left, the heat pump runs on its own heat curve.\n\nCheck the sensor's battery and connection, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once it reports again."
     },
+    "power_frozen": {
+      "title": "The heat pump's power meter is stuck",
+      "description": "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating.\n\nUntil it works again, Kompromiss learns the wrong electricity use and the cost of heating is wrong. Check the meter and its integration, or restart the meter. This issue goes away once the meter shows a new value."
+    },
     "prices_failed": {
       "title": "Kompromiss cannot fetch electricity prices",
       "description": "Could not fetch electricity prices for over 2 hours, so the plan aims for comfort alone and does not move heat to cheaper hours.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."

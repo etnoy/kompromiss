@@ -192,6 +192,10 @@
       "title": "En innegivare för Kompromiss rapporterar inte",
       "description": "Ingen temperatur har kommit från {entity} på mer än 30 minuter. Kompromiss jämför varje innegivare med den lägsta tillåtna temperaturen, så det går inte att se om ett rum utan värde är för kallt.\n\nPlanen följer de innegivare som rapporterar. Finns ingen kvar går värmepumpen på sin egen värmekurva.\n\nKontrollera givarens batteri och anslutning, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när den rapporterar igen."
     },
+    "power_frozen": {
+      "title": "Värmepumpens elmätare har fastnat",
+      "description": "{entity} har visat {watts} W i mer än en timme medan värmepumpen gick, så mätaren har slutat uppdatera.\n\nTills den fungerar igen lär sig Kompromiss fel elförbrukning och kostnaden för värmen blir fel. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren visar ett nytt värde."
+    },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",
       "description": "Kunde inte hämta elpriser på mer än 2 timmar, så planen siktar bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."

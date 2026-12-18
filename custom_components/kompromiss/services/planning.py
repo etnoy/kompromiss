@@ -22,6 +22,7 @@ from ..regulator.mpc import MPCRegulator
 from .forecast import WeatherForecast
 from .indoor import Thermometers
 from .instruments import Instruments
+from .meter import MeterCheck
 from .price_feed import PriceFeed
 from .readiness import sensors_step, step
 from .reported import ReportedCheck
@@ -72,6 +73,7 @@ class PlanningService:
         self.prices = PriceFeed(sources.prices)
         self.weather = WeatherForecast(sources.weather)
         self.reported = ReportedCheck()
+        self.meter = MeterCheck()
         self.water = WaterMonitor()
         self.plan: Plan | None = None
         self.inputs: PlanInputs | None = None
@@ -149,6 +151,8 @@ class PlanningService:
     def _rewire(self, sensors: Sensors) -> None:
         curve = self.regulator.base_curve
         self.water.rewire(self.sensors, sensors, (curve.slope, curve.intercept))
+        if sensors.power != self.sensors.power:
+            self.meter.reset()
         if sensors.reported != self.reported.entity_id:
             self.reported.entity_id = sensors.reported
             self.reported.reset()
@@ -236,6 +240,15 @@ class PlanningService:
             self._clock(), self.instruments.value(self.reported.entity_id), expected
         )
         return (self.reported.status(self._clock()), self.reported.value) != before
+
+    def update_meter(self) -> None:
+        instruments = self.instruments
+        self.meter.update(
+            self._clock(),
+            instruments.power,
+            running=bool(instruments.compressor_reading or instruments.addon_stages),
+            water=instruments.water,
+        )
 
     def update_supply(self) -> bool:
         return self.water.news(self._observe_water(self._clock()))

@@ -28,6 +28,7 @@ RULES: Final[dict[str, Rule]] = {
     "sensor_missing": Rule(Severity.ERROR, 10 * 60),
     "outdoor_sensor_silent": Rule(Severity.WARNING, 30 * 60),
     "indoor_sensor_silent": Rule(Severity.WARNING, 30 * 60),
+    "power_frozen": Rule(Severity.WARNING, 0),
     "prices_failed": Rule(Severity.WARNING, 2 * 60 * 60),
     "plan_failed": Rule(Severity.ERROR, 30 * 60),
 }
@@ -44,6 +45,7 @@ _REASONS: Final[dict[str, str]] = {
     "error_indoor_sensors": "sensor_missing",
     "error_outdoor_silent": "outdoor_sensor_silent",
     "error_indoor_silent": "indoor_sensor_silent",
+    "error_power_frozen": "power_frozen",
     "error_prices": "prices_failed",
     "error_plan": "plan_failed",
 }
@@ -88,6 +90,9 @@ def _placeholders(key: str, problem: Report) -> dict[str, str]:
     if key in ("reported_differs", "output_stuck"):
         placeholders["value"] = _temperature(values.get("value"))
         placeholders["expected"] = _temperature(values.get("expected"))
+    if key == "power_frozen":
+        watts = values.get("watts")
+        placeholders["watts"] = f"{watts:.0f}" if isinstance(watts, float) else "?"
     if key in ("output_failed", "plan_failed"):
         placeholders["error"] = problem.detail or "?"
     return placeholders
