@@ -44,6 +44,8 @@ Kompromiss uses electricity prices to make the plan. [Requirements](../install/r
 
 If Kompromiss has prices for less than 8 hours, the plan keeps the target temperature and ignores prices. In the plan, heat at a high supply water temperature costs more. The reason is that the heat pump then makes less heat for each kWh.
 
+If the price source fails, for example when Tibber does not answer, Kompromiss keeps the prices it already has and tries again every 5 minutes. The panel shows the error at once, and after 30 minutes an issue shows in Repairs.
+
 ## Indoor sensors
 
 Kompromiss uses the median of one or more indoor sensors. With 3 or more sensors, one room cannot move the median. For example, a room with sun or a fire has no effect.

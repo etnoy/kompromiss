@@ -99,9 +99,8 @@ def test_each_fault_has_its_own_delay():
         "output_failed",
         "sensor_missing",
     }
-    assert "plan_failed" in keys(tracker.update(faults, 30 * 60))
-    assert "prices_failed" not in keys(tracker.update(faults, 2 * 60 * 60 - 1))
-    shown = tracker.update(faults, 2 * 60 * 60)
+    assert "prices_failed" not in keys(tracker.update(faults, 30 * 60 - 1))
+    shown = tracker.update(faults, 30 * 60)
     assert keys(shown) == set(RULES)
     severities = {issue.key: issue.severity for issue in shown}
     assert severities["prices_failed"] is Severity.WARNING
@@ -319,17 +318,17 @@ async def test_a_silent_indoor_sensor_is_reported_after_half_an_hour(hass, freez
     assert issue(hass, entry, "indoor_sensor_silent") is None
 
 
-async def test_missing_prices_are_reported_after_two_hours(hass, freezer):
+async def test_failing_prices_are_reported_after_half_an_hour(hass, freezer):
     entry = await setup(hass, **{const.ELECTRICITY_PRICE_ENABLED: True})
 
-    await wait(hass, freezer, 60)
-    await wait(hass, freezer, 59)
+    await wait(hass, freezer, 29)
     assert issue(hass, entry, "prices_failed") is None
 
     await wait(hass, freezer, 2)
     found = issue(hass, entry, "prices_failed")
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
+    assert found.translation_placeholders == {"error": "No price source is chosen."}
 
 
 async def test_unloading_deletes_the_issues(hass, device, freezer):

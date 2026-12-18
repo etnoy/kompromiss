@@ -14907,9 +14907,9 @@ var en_default = {
   problem_power_frozen_title: "The heat pump's power meter is stuck",
   problem_power_frozen_text:
     "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss learns the wrong electricity use. Check the meter and its integration, or restart the meter.",
-  problem_prices_failed_title: "Electricity prices are missing",
+  problem_prices_failed_title: "Kompromiss cannot fetch electricity prices",
   problem_prices_failed_text:
-    "Could not fetch electricity prices, so the plan aims for comfort alone. Check the price source under Settings.",
+    "Could not fetch electricity prices. Kompromiss plans with the prices it already has and tries again every 5 minutes. When they run out, the plan aims for comfort alone. Check the price source under Settings. The error was: {error}",
   problem_plan_failed_title: "Kompromiss cannot make a plan",
   problem_plan_failed_text:
     "The heat pump runs on its own heat curve until a plan works again. The error was: {error}",
@@ -15399,9 +15399,9 @@ var sv_default = {
   problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
   problem_power_frozen_text:
     "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen l\xE4r sig Kompromiss fel elf\xF6rbrukning. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
-  problem_prices_failed_title: "Elpriserna saknas",
+  problem_prices_failed_title: "Kompromiss kan inte h\xE4mta elpriser",
   problem_prices_failed_text:
-    "Kunde inte h\xE4mta elpriser, s\xE5 planen siktar bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar.",
+    "Kunde inte h\xE4mta elpriser. Kompromiss planerar med de priser den redan har och f\xF6rs\xF6ker igen var 5:e minut. N\xE4r de tar slut siktar planen bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar. Felet var: {error}",
   problem_plan_failed_title: "Kompromiss kan inte g\xF6ra en plan",
   problem_plan_failed_text:
     "V\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva tills en plan fungerar igen. Felet var: {error}",

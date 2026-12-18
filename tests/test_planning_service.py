@@ -20,6 +20,7 @@ from custom_components.kompromiss.services.planning import (
     PlanningService,
     kept_told,
 )
+from custom_components.kompromiss.services.price_feed import NO_PRICES
 from custom_components.kompromiss.services.reported import PERSIST, ReportedStatus
 from custom_components.kompromiss.services.sensors import Sensors
 from tests.helpers import FakeSources
@@ -266,6 +267,65 @@ async def test_prices_are_fetched_again_only_when_they_are_old():
     clock.now += const.ELECTRICITY_PRICE_UPDATE_INTERVAL
     await service.async_plan()
     assert prices.calls == 2
+
+
+async def test_a_failed_fetch_keeps_the_prices_and_tries_again_soon():
+    clock = Clock()
+    prices = FakePrices(PRICES)
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        prices,
+        clock=clock,
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+    await service.async_plan()
+    started = clock.now
+
+    prices.error = "Tibber did not answer"
+    clock.now += const.ELECTRICITY_PRICE_UPDATE_INTERVAL
+    failed = clock.now
+    await service.async_plan()
+    assert prices.calls == 2
+    assert service.plan.priced is True
+    assert service.prices.failing_since == failed
+    assert service.prices.error == "Tibber did not answer"
+    assert _steps(service)["prices"]["status"] == "done"
+
+    clock.now += const.ELECTRICITY_PRICE_RETRY_INTERVAL - 1
+    await service.async_plan()
+    assert prices.calls == 2
+
+    clock.now += 1
+    await service.async_plan()
+    assert prices.calls == 3
+    assert service.prices.failing_since == failed
+
+    prices.error = None
+    clock.now += const.ELECTRICITY_PRICE_RETRY_INTERVAL
+    await service.async_plan()
+    assert prices.calls == 4
+    assert service.prices.failing_since is None
+    assert service.prices.error is None
+    assert clock.now > started
+
+
+async def test_an_empty_answer_is_a_failure_that_keeps_the_prices():
+    clock = Clock()
+    prices = FakePrices(PRICES)
+    service = _service(
+        FakeEntities(outdoor=-2.0, indoor=20.5),
+        prices,
+        clock=clock,
+        **{const.ELECTRICITY_PRICE_ENABLED: True},
+    )
+    await service.async_plan()
+
+    prices.prices = []
+    clock.now += const.ELECTRICITY_PRICE_UPDATE_INTERVAL
+    await service.async_plan()
+    assert service.plan.priced is True
+    assert service.prices.failing_since == clock.now
+    assert service.prices.error == NO_PRICES
 
 
 def test_options_choose_which_entities_are_watched():

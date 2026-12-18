@@ -187,11 +187,9 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                 },
             )
         )
-    found += [
-        Report(Status.ERROR, "error_prices", {}, step["error"])
-        for step in controller.readiness()
-        if step["step"] == "prices" and step["status"] == "failed"
-    ]
+    prices = controller.planning.prices
+    if prices.enabled and prices.failing_since is not None:
+        found.append(Report(Status.ERROR, "error_prices", {}, prices.error))
     if controller.planning.enabled and controller.output.entity_id:
         found += _delivery_problems(controller, now)
     return found
