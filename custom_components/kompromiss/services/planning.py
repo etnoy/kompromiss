@@ -72,9 +72,9 @@ class PlanningService:
         self._clock = clock
         self.regulator = regulator or MPCRegulator(clock=clock)
         self.instruments = Instruments(sources.entities)
-        self.thermometers = Thermometers(sources.entities)
-        self.prices = PriceFeed(sources.prices)
         self.weather = WeatherForecast(sources.weather)
+        self.thermometers = Thermometers(sources.entities, self.weather.current)
+        self.prices = PriceFeed(sources.prices)
         self.reported = ReportedCheck()
         self.meter = MeterCheck()
         self.compressor_check = CompressorCheck()

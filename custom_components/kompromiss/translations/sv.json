@@ -212,6 +212,14 @@
       "title": "En givare på värmepumpen har fastnat",
       "description": "{entity} har visat exakt samma temperatur i flera timmar, fast andra givare visar att den borde ha ändrats. Givaren har troligen slutat uppdatera.\n\nTills den fungerar igen lär sig Kompromiss av en felaktig temperatur. Beroende på givare kan den inlärda värmekurvan, varmvattendetekteringen eller kontrollen av att värmepumpen följer planen bli fel. Kontrollera givaren och dess integration, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när givaren visar en ny temperatur."
     },
+    "outdoor_sensor_frozen": {
+      "title": "En utegivare för Kompromiss står still på en temperatur",
+      "description": "{entity} har visat samma temperatur i mer än 6 timmar, medan de andra utegivarna har ändrats med flera grader. Finns ingen annan utegivare jämför Kompromiss med väderprognosen. Givaren har troligen slutat mäta och behåller sitt senaste värde. Planen lämnar den utanför så länge andra utegivare rapporterar.\n\nStarta om givaren och kontrollera dess batteri och anslutning, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när dess temperatur ändras."
+    },
+    "indoor_sensor_frozen": {
+      "title": "En innegivare för Kompromiss står still på en temperatur",
+      "description": "{entity} har visat samma temperatur i mer än 24 timmar, medan de flesta andra innegivarna har ändrats med 1 °C eller mer. Givaren har troligen slutat mäta och behåller sitt senaste värde. Kompromiss lämnar den utanför planen och utanför jämförelsen med den lägsta tillåtna temperaturen.\n\nStarta om givaren och kontrollera dess batteri och anslutning, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när dess temperatur ändras."
+    },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",
       "description": "Kunde inte hämta elpriser på mer än 30 minuter. Felet var: `{error}`\n\nKompromiss fortsätter att planera med de priser den redan har och försöker igen var 5:e minut. När de priserna tar slut siktar planen bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."

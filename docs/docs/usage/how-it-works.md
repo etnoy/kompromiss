@@ -62,6 +62,8 @@ Kompromiss uses the median of one or more outdoor sensors, as for the indoor sen
 
 If an outdoor sensor sends no value for 30 minutes, an issue shows in Repairs. The plan continues with the outdoor sensors that send values.
 
+A sensor can also stop measuring and keep its last value without becoming unavailable. If an outdoor sensor shows exactly the same temperature for 6 hours while most of the other outdoor sensors move by 2 °C or more, an issue shows in Repairs, and the plan leaves that sensor out while other outdoor sensors send values. With only one outdoor sensor, Kompromiss compares it with the weather forecast instead, and the forecast must move by 3 °C. With one outdoor sensor and no weather entity, Kompromiss cannot tell, so it does not check. The issue goes away when the temperature of the sensor changes.
+
 ## Weather forecast
 
 With a weather entity, Kompromiss fetches its hourly forecast every 30 minutes and when the entity changes. The plan starts from the measured outdoor temperature and follows the forecast after the first few hours. Without a forecast, the plan assumes the outdoor temperature stays where it is now.
@@ -73,6 +75,8 @@ If Kompromiss cannot fetch a forecast for 2 hours, an issue shows in Repairs. If
 Kompromiss keeps each room above the lowest allowed temperature. If a room stays below this limit for 30 minutes, Kompromiss stops the reduction of heat. The reduction starts again when each room is 0.3 °C above the limit. During this time, `binary_sensor.kompromiss_room_below_lowest_allowed` is on. Its `rooms` attribute shows the rooms.
 
 If an indoor sensor sends no value for 30 minutes, an issue shows in Repairs.
+
+If an indoor sensor shows exactly the same temperature for 24 hours while most of the other indoor sensors move by 1 °C or more, an issue shows in Repairs. Kompromiss then leaves the sensor out of the median and out of the check against the lowest allowed temperature. Rooms change slowly and many sensors report in steps of 0.1 or 0.5 °C, so a room that is only steady does not cause the issue. With one indoor sensor, Kompromiss cannot tell and does not check. The issue goes away when the temperature of the sensor changes.
 
 ## Supply water and the heat curve
 
