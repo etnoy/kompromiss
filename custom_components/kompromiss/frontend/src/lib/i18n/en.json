@@ -336,6 +336,8 @@
   "problem_output_failed_text": "Could not set {entity}, so the heat pump does not get the plan. The error was: {error}",
   "problem_output_stuck_title": "The device does not take the temperature Kompromiss sends",
   "problem_output_stuck_text": "{entity} shows {value} but should show {expected}, so the heat pump does not get the plan. The device may have hung. Restart it, and update its firmware if there is a newer one.",
+  "problem_relay_stuck_title": "The Active switch stays off",
+  "problem_relay_stuck_text": "{entity} stays off although Kompromiss turns it on, so the heat pump reads its own outdoor sensor and does not get the plan. The device may have hung. Restart it, then turn the switch on in Home Assistant and check that it stays on.",
   "problem_reported_differs_title": "The heat pump reads the wrong outdoor temperature",
   "problem_reported_differs_text": "The heat pump reads {value} outside but should read {expected}, so it does not get the plan. Check the wiring between the device and the heat pump's outdoor sensor input.",
   "problem_not_following_title": "The heat pump is not getting the plan",

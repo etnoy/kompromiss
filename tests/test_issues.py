@@ -17,7 +17,7 @@ from custom_components.kompromiss.issues import (
     active,
     listed,
 )
-from custom_components.kompromiss.status import Report, Status
+from custom_components.kompromiss.status import Report, Status, report, summary
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):
@@ -28,10 +28,12 @@ else:
 DEVICE = "number.ohmigo_temperature_set"
 ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 SWITCH = "switch.kompromiss_enabled"
+RELAY = "switch.ohmigo_relay"
 DELIVERY = (
     "output_unavailable",
     "output_failed",
     "output_stuck",
+    "relay_stuck",
     "reported_differs",
     "not_following",
 )
@@ -86,6 +88,7 @@ def test_each_fault_has_its_own_delay():
 
     assert keys(tracker.update(faults, 0)) == {
         "output_stuck",
+        "relay_stuck",
         "reported_differs",
         "not_following",
         "power_frozen",
@@ -93,6 +96,7 @@ def test_each_fault_has_its_own_delay():
     assert keys(tracker.update(faults, 10 * 60)) == {
         "output_stuck",
         "power_frozen",
+        "relay_stuck",
         "reported_differs",
         "not_following",
         "output_unavailable",
@@ -129,6 +133,7 @@ def test_status_reasons_become_issue_keys():
                 "error_output_stuck",
                 {"entity": DEVICE, "value": 10.0, "expected": -1.23},
             ),
+            Report(Status.ERROR, "error_relay_stuck", {"entity": RELAY}),
             Report(Status.ERROR, "error_not_following"),
             Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
@@ -140,6 +145,7 @@ def test_status_reasons_become_issue_keys():
         "plan_failed": {"entity": "?", "error": "Solver failed"},
         "output_failed": {"entity": DEVICE, "error": "Service not found"},
         "output_stuck": {"entity": DEVICE, "value": "10.0", "expected": "-1.2"},
+        "relay_stuck": {"entity": RELAY},
         "reported_differs": {"value": "12.0", "expected": "?"},
         "not_following": {},
     }
@@ -244,6 +250,72 @@ async def test_a_device_that_follows_the_plan_is_not_reported(hass, device, free
     for _ in range(4):
         await wait(hass, freezer, 5)
         assert issue(hass, entry, "output_stuck") is None
+
+
+@pytest.fixture
+async def relay(hass):
+    assert await async_setup_component(hass, "switch", {})
+    follows = [True]
+
+    async def switch(call: ServiceCall) -> None:
+        if follows[0]:
+            hass.states.async_set(
+                call.data["entity_id"], "on" if call.service == "turn_on" else "off"
+            )
+
+    hass.services.async_register("switch", "turn_on", switch)
+    hass.services.async_register("switch", "turn_off", switch)
+    hass.states.async_set(RELAY, "off")
+    return follows
+
+
+async def test_a_relay_that_stays_off_is_reported(hass, device, relay, freezer):
+    relay[0] = False
+    entry = await setup(
+        hass, **{const.OUTPUT_ENTITY: DEVICE, const.OUTPUT_SWITCH: RELAY}
+    )
+    controller = hass.data[DOMAIN][entry.entry_id]
+
+    await wait(hass, freezer, 9)
+    assert issue(hass, entry, "relay_stuck") is None
+
+    await wait(hass, freezer, 2)
+    found = issue(hass, entry, "relay_stuck")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.ERROR
+    assert found.translation_placeholders == {"entity": RELAY}
+    assert issue(hass, entry, "output_failed") is None
+    described = report(controller)
+    assert described.reason == "error_relay_stuck"
+    assert summary(described, "en").startswith(f"{RELAY} stays off")
+
+    hass.states.async_set(RELAY, "on")
+    await hass.async_block_till_done()
+    assert issue(hass, entry, "relay_stuck") is None
+
+
+async def test_a_relay_that_follows_is_not_reported(hass, device, relay, freezer):
+    entry = await setup(
+        hass, **{const.OUTPUT_ENTITY: DEVICE, const.OUTPUT_SWITCH: RELAY}
+    )
+
+    for _ in range(4):
+        await wait(hass, freezer, 5)
+        assert issue(hass, entry, "relay_stuck") is None
+
+
+async def test_a_paused_relay_that_stays_off_is_not_reported(
+    hass, device, relay, freezer
+):
+    entry = await setup(
+        hass, **{const.OUTPUT_ENTITY: DEVICE, const.OUTPUT_SWITCH: RELAY}
+    )
+    await hass.data[DOMAIN][entry.entry_id].async_set_enabled(False)
+    assert hass.states.get(RELAY).state == "off"
+
+    for _ in range(4):
+        await wait(hass, freezer, 5)
+        assert issue(hass, entry, "relay_stuck") is None
 
 
 async def test_pausing_deletes_delivery_issues(hass, device, freezer):

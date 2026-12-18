@@ -12,7 +12,13 @@ from homeassistant.util import dt as dt_util
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.models import NumberState
-from custom_components.kompromiss.output import REPEAT_INTERVAL, OutputSource, fit
+from custom_components.kompromiss.output import (
+    REPEAT_INTERVAL,
+    STUCK_AFTER,
+    HeatPumpOutput,
+    OutputSource,
+    fit,
+)
 from custom_components.kompromiss.services.reported import (
     PERSIST,
     ReportedCheck,
@@ -375,3 +381,109 @@ async def test_choosing_another_relay_releases_the_old_one(hass, device, relay):
     assert relay[before:] == ["turn_off", "turn_on"]
     assert hass.states.get(RELAY).state == "off"
     assert hass.states.get(other).state == "on"
+
+
+class Relay:
+    def __init__(self, state: str) -> None:
+        self.state = state
+        self.value: float | None = 10.0
+        self.turned: list[bool] = []
+
+    def read(self, _entity_id: str) -> NumberState | None:
+        if self.value is None:
+            return None
+        return NumberState(value=self.value, minimum=-40.0, maximum=40.0, step=0.1)
+
+    async def async_set(self, _entity_id: str, value: float) -> None:
+        self.value = value
+
+    def switch_on(self, _entity_id: str) -> bool | None:
+        if self.state == STATE_UNAVAILABLE:
+            return None
+        return self.state == "on"
+
+    def switch_off(self, _entity_id: str) -> bool:
+        return self.state == "off"
+
+    async def async_switch(self, _entity_id: str, on: bool) -> None:
+        self.turned.append(on)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(time, "time", lambda: now[0])
+    return now
+
+
+def relay_output(hass, relay: Relay) -> HeatPumpOutput:
+    output = HeatPumpOutput(hass, relay)
+    output.set_entity(DEVICE)
+    output.set_switch(RELAY)
+    return output
+
+
+async def test_a_relay_that_stays_off_is_stuck_after_ten_minutes(hass, clock):
+    relay = Relay("off")
+    output = relay_output(hass, relay)
+
+    await output.async_send(1.0, OutputSource.PLAN)
+    clock[0] += STUCK_AFTER - 1
+    await output.async_send(1.5, OutputSource.PLAN)
+    assert not output.relay_stuck(clock[0])
+    assert relay.turned == [True, True]
+
+    clock[0] += 1
+    assert output.relay_stuck(clock[0])
+    assert output.error is None
+
+    relay.state = "on"
+    await output.async_send(1.5, OutputSource.PLAN)
+    assert not output.relay_stuck(clock[0])
+
+
+async def test_a_relay_that_turns_on_is_never_stuck(hass, clock):
+    relay = Relay("off")
+    output = relay_output(hass, relay)
+
+    await output.async_send(1.0, OutputSource.PLAN)
+    relay.state = "on"
+    for _ in range(20):
+        clock[0] += 60
+        await output.async_send(1.0, OutputSource.PLAN)
+        assert not output.relay_stuck(clock[0])
+
+
+@pytest.mark.parametrize("state", [STATE_UNAVAILABLE, "unknown"])
+async def test_a_relay_without_a_known_state_is_not_stuck(hass, clock, state):
+    output = relay_output(hass, Relay(state))
+
+    await output.async_send(1.0, OutputSource.PLAN)
+    clock[0] += 2 * STUCK_AFTER
+    await output.async_send(1.0, OutputSource.PLAN)
+
+    assert not output.relay_stuck(clock[0])
+
+
+async def test_a_relay_that_is_not_wanted_on_is_not_stuck(hass, clock):
+    relay = Relay("off")
+    output = relay_output(hass, relay)
+    await output.async_send(1.0, OutputSource.PLAN)
+
+    await output.async_send(-2.0, OutputSource.FALLBACK, active=False)
+    clock[0] += 2 * STUCK_AFTER
+    await output.async_send(-2.0, OutputSource.FALLBACK, active=False)
+    assert not output.relay_stuck(clock[0])
+
+    await output.async_send(1.0, OutputSource.PLAN)
+    await output.async_send(None, OutputSource.PLAN)
+    clock[0] += 2 * STUCK_AFTER
+    assert not output.relay_stuck(clock[0])
+
+    await output.async_send(1.0, OutputSource.PLAN)
+    relay.value = None
+    await output.async_send(1.0, OutputSource.PLAN)
+    clock[0] += 2 * STUCK_AFTER
+    await output.async_send(1.0, OutputSource.PLAN)
+    assert not output.relay_stuck(clock[0])
+    assert output.error == "unavailable"

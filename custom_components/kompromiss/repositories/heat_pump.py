@@ -3,7 +3,7 @@ from __future__ import annotations
 from math import isfinite
 
 import voluptuous as vol
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 
@@ -52,6 +52,10 @@ class HeatPumpRepository:
         if state is None or state.state == STATE_UNAVAILABLE:
             return None
         return state.state == STATE_ON
+
+    def switch_off(self, entity_id: str) -> bool:
+        state = self._hass.states.get(entity_id)
+        return state is not None and state.state == STATE_OFF
 
     async def async_switch(self, entity_id: str, on: bool) -> None:
         domain = entity_id.split(".", 1)[0]
