@@ -168,6 +168,10 @@
       "title": "Kompromiss kan inte ställa in värmepumpens temperatur",
       "description": "Kunde inte ställa in {entity} på mer än 10 minuter, så värmepumpen får inte planen.\n\nFelet var: `{error}`\n\nKontrollera enheten och dess integration i Home Assistant. Home Assistants logg har detaljerna. Det här ärendet försvinner när {entity} tar emot ett värde igen."
     },
+    "output_stuck": {
+      "title": "Enheten tar inte emot temperaturen som Kompromiss skickar",
+      "description": "{entity} har inte tagit emot temperaturen som Kompromiss skickar på mer än 10 minuter. Den visar {value} °C men borde visa {expected} °C, så värmepumpen får inte planen.\n\nEnheten kan ha hängt sig. Starta om den och uppdatera dess firmware om det finns en nyare. Det här ärendet försvinner när {entity} visar temperaturen som Kompromiss skickar."
+    },
     "reported_differs": {
       "title": "Värmepumpen läser fel utetemperatur",
       "description": "Värmepumpen läser {value} °C ute men borde läsa {expected} °C, så den får inte planen.\n\nKontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren. Det här ärendet försvinner när de två stämmer överens."

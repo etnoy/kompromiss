@@ -22,6 +22,7 @@ class Rule:
 RULES: Final[dict[str, Rule]] = {
     "output_unavailable": Rule(Severity.ERROR, 10 * 60),
     "output_failed": Rule(Severity.ERROR, 10 * 60),
+    "output_stuck": Rule(Severity.ERROR, 0),
     "reported_differs": Rule(Severity.ERROR, 0),
     "not_following": Rule(Severity.ERROR, 0),
     "sensor_missing": Rule(Severity.ERROR, 10 * 60),
@@ -34,6 +35,7 @@ RULES: Final[dict[str, Rule]] = {
 _REASONS: Final[dict[str, str]] = {
     "error_output_unavailable": "output_unavailable",
     "error_output_failed": "output_failed",
+    "error_output_stuck": "output_stuck",
     "error_reported_differs": "reported_differs",
     "error_not_following": "not_following",
     "error_outdoor_sensor": "sensor_missing",
@@ -80,14 +82,12 @@ def listed(problems: Iterable[Report]) -> list[dict[str, object]]:
 
 def _placeholders(key: str, problem: Report) -> dict[str, str]:
     values = problem.values
-    if key == "reported_differs":
-        return {
-            "value": _temperature(values.get("value")),
-            "expected": _temperature(values.get("expected")),
-        }
     placeholders = {}
     if "entity" in values:
         placeholders["entity"] = str(values["entity"] or "?")
+    if key in ("reported_differs", "output_stuck"):
+        placeholders["value"] = _temperature(values.get("value"))
+        placeholders["expected"] = _temperature(values.get("expected"))
     if key in ("output_failed", "plan_failed"):
         placeholders["error"] = problem.detail or "?"
     return placeholders

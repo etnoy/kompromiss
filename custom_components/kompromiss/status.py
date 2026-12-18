@@ -53,6 +53,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "error_plan": "Could not make a plan, so the heat pump runs on its own heat curve. The Home Assistant log has the details.",
         "error_output_unavailable": "{entity} is unavailable, so the heat pump does not get the plan.",
         "error_output_failed": "Could not set {entity}, so the heat pump does not get the plan.",
+        "error_output_stuck": "{entity} shows {value} but should show {expected}, so the heat pump does not get the plan. The device may have hung.",
         "error_reported_differs": "The heat pump reads {value} outside but should read {expected}. Check the wiring between the device and the heat pump.",
         "error_not_following": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. Check the device and its wiring.",
         "active_less": "Holding back heating by {offset}. The heat pump is told it is {sent} outside. It is really {actual}.",
@@ -82,6 +83,7 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
         "error_plan": "Kunde inte göra en plan, så värmepumpen går på sin egen värmekurva. Home Assistants logg har detaljerna.",
         "error_output_unavailable": "{entity} är inte tillgänglig, så värmepumpen får inte planen.",
         "error_output_failed": "Kunde inte ställa in {entity}, så värmepumpen får inte planen.",
+        "error_output_stuck": "{entity} visar {value} men borde visa {expected}, så värmepumpen får inte planen. Enheten kan ha hängt sig.",
         "error_reported_differs": "Värmepumpen läser {value} ute men borde läsa {expected}. Kontrollera kopplingen mellan enheten och värmepumpen.",
         "error_not_following": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Kontrollera enheten och kopplingen.",
         "active_less": "Håller igen värmen med {offset}. Värmepumpen får höra att det är {sent} ute. Egentligen är det {actual}.",
@@ -229,6 +231,18 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
                 "error_output_failed",
                 {"entity": output.entity_id},
                 output.error,
+            )
+        )
+    elif output.stuck(now):
+        found.append(
+            Report(
+                Status.ERROR,
+                "error_output_stuck",
+                {
+                    "entity": output.entity_id,
+                    "value": output.shown,
+                    "expected": output.asked,
+                },
             )
         )
 

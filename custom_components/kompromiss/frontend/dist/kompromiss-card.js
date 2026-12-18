@@ -398,6 +398,10 @@ var en_default = {
     "Kompromiss cannot set the heat pump's temperature",
   problem_output_failed_text:
     "Could not set {entity}, so the heat pump does not get the plan. The error was: {error}",
+  problem_output_stuck_title:
+    "The device does not take the temperature Kompromiss sends",
+  problem_output_stuck_text:
+    "{entity} shows {value} but should show {expected}, so the heat pump does not get the plan. The device may have hung. Restart it, and update its firmware if there is a newer one.",
   problem_reported_differs_title:
     "The heat pump reads the wrong outdoor temperature",
   problem_reported_differs_text:
@@ -884,6 +888,10 @@ var sv_default = {
     "Kompromiss kan inte st\xE4lla in v\xE4rmepumpens temperatur",
   problem_output_failed_text:
     "Kunde inte st\xE4lla in {entity}, s\xE5 v\xE4rmepumpen f\xE5r inte planen. Felet var: {error}",
+  problem_output_stuck_title:
+    "Enheten tar inte emot temperaturen som Kompromiss skickar",
+  problem_output_stuck_text:
+    "{entity} visar {value} men borde visa {expected}, s\xE5 v\xE4rmepumpen f\xE5r inte planen. Enheten kan ha h\xE4ngt sig. Starta om den och uppdatera dess firmware om det finns en nyare.",
   problem_reported_differs_title: "V\xE4rmepumpen l\xE4ser fel utetemperatur",
   problem_reported_differs_text:
     "V\xE4rmepumpen l\xE4ser {value} ute men borde l\xE4sa {expected}, s\xE5 den f\xE5r inte planen. Kontrollera kopplingen mellan enheten och v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren.",
