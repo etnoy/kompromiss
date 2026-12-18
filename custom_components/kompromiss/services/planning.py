@@ -19,6 +19,7 @@ from ..contracts import Sources
 from ..models import OutputCommand, OutputSource, Plan, PlanInputs, Readings
 from ..regulator.efficiency import Electricity
 from ..regulator.mpc import MPCRegulator
+from .compressor_check import CompressorCheck, Sample, levels
 from .forecast import WeatherForecast
 from .indoor import Thermometers
 from .instruments import Instruments
@@ -74,6 +75,7 @@ class PlanningService:
         self.weather = WeatherForecast(sources.weather)
         self.reported = ReportedCheck()
         self.meter = MeterCheck()
+        self.compressor_check = CompressorCheck()
         self.water = WaterMonitor()
         self.plan: Plan | None = None
         self.inputs: PlanInputs | None = None
@@ -153,6 +155,12 @@ class PlanningService:
         self.water.rewire(self.sensors, sensors, (curve.slope, curve.intercept))
         if sensors.power != self.sensors.power:
             self.meter.reset()
+        if (sensors.power, sensors.compressor, sensors.addon) != (
+            self.sensors.power,
+            self.sensors.compressor,
+            self.sensors.addon,
+        ):
+            self.compressor_check.reset()
         if sensors.reported != self.reported.entity_id:
             self.reported.entity_id = sensors.reported
             self.reported.reset()
@@ -242,12 +250,28 @@ class PlanningService:
         return (self.reported.status(self._clock()), self.reported.value) != before
 
     def update_meter(self) -> None:
+        now = self._clock()
         instruments = self.instruments
+        reading = instruments.compressor_reading
         self.meter.update(
-            self._clock(),
+            now,
             instruments.power,
-            running=bool(instruments.compressor_reading or instruments.addon_stages),
+            running=bool(reading or instruments.addon_stages),
             water=instruments.water,
+        )
+        house = self.regulator.house
+        heaters = bool(self.sensors.addon)
+        self.compressor_check.update(
+            now,
+            Sample(
+                reading=reading,
+                share=house.compressor.share_of(reading),
+                power=instruments.power,
+                addon=instruments.addon_stages,
+                heaters=heaters,
+            ),
+            levels(house.electricity, heaters),
+            frozen=self.meter.frozen(now),
         )
 
     def update_supply(self) -> bool:

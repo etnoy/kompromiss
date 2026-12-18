@@ -97,11 +97,15 @@ def test_each_fault_has_its_own_delay():
         "not_following",
         "power_frozen",
         "weather_stale",
+        "compressor_stuck_off",
+        "compressor_stuck_on",
     }
     assert keys(tracker.update(faults, 10 * 60)) == {
         "output_stuck",
         "power_frozen",
         "relay_stuck",
+        "compressor_stuck_off",
+        "compressor_stuck_on",
         "reported_differs",
         "not_following",
         "weather_stale",

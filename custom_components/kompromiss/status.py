@@ -189,6 +189,15 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                 },
             )
         )
+    if stuck := controller.planning.compressor_check.stuck():
+        instruments = controller.planning.instruments
+        found.append(
+            Report(
+                Status.ERROR,
+                f"error_compressor_stuck_{stuck}",
+                {"entity": instruments.name(instruments.sensors.compressor or "")},
+            )
+        )
     prices = controller.planning.prices
     if prices.enabled and prices.failing_since is not None:
         found.append(Report(Status.ERROR, "error_prices", {}, prices.error))

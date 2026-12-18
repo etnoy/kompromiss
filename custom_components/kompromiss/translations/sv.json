@@ -200,6 +200,14 @@
       "title": "Värmepumpens elmätare har fastnat",
       "description": "{entity} har visat {watts} W i mer än en timme medan värmepumpen gick, så mätaren har slutat uppdatera.\n\nTills den fungerar igen lär sig Kompromiss fel elförbrukning och kostnaden för värmen blir fel. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren visar ett nytt värde."
     },
+    "compressor_stuck_off": {
+      "title": "Värmepumpens kompressorgivare har fastnat i läget av",
+      "description": "Elmätaren har visat att kompressorn gått i sammanlagt mer än 2 timmar medan {entity} visat att den stått still, så givaren har troligen slutat uppdatera.\n\nTills den fungerar igen tror Kompromiss att ingen värme kom medan värmepumpen värmde. Kompromiss lämnar de timmarna utanför när den lär sig värmekurvan och värmepumpens el, och planerar för lite kompressortid.\n\nKontrollera givaren och dess integration, eller starta om integrationen. Det här ärendet försvinner när {entity} visar ett nytt värde."
+    },
+    "compressor_stuck_on": {
+      "title": "Värmepumpens kompressorgivare har fastnat i läget på",
+      "description": "Elmätaren har visat att värmepumpen stått stilla i sammanlagt mer än 2 timmar medan {entity} visat att kompressorn gått, så givaren har troligen slutat uppdatera.\n\nTills den fungerar igen räknar Kompromiss med värme som aldrig kom och planerar för mycket kompressortid.\n\nKontrollera givaren och dess integration, eller starta om integrationen. Det här ärendet försvinner när {entity} visar ett nytt värde."
+    },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",
       "description": "Kunde inte hämta elpriser på mer än 30 minuter. Felet var: `{error}`\n\nKompromiss fortsätter att planera med de priser den redan har och försöker igen var 5:e minut. När de priserna tar slut siktar planen bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."

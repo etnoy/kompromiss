@@ -474,3 +474,43 @@ def test_a_quarter_without_heater_switches_expects_the_learned_add_on():
     pump = expected_power(LEARNED, row, WATER, _identity)
 
     assert expected_power(knee, row, WATER, _identity) == pytest.approx(pump + 500.0)
+
+
+def _with_compressor(rows):
+    marked = []
+    for index, row in enumerate(rows):
+        stopped = index % 4 == 0
+        marked.append(
+            row
+            | {
+                "compressor": 0.0 if stopped else 1.0,
+                "power": 120.0 + index % 3 if stopped else row["power"],
+            }
+        )
+    return marked
+
+
+def test_the_compressor_sensor_teaches_standby_and_running_power():
+    rows = _with_compressor(_rows())
+    fitted = fit_electricity(rows, WATER, _identity)
+
+    assert fitted.standby == pytest.approx(121.0)
+    running = [row["power"] for row in rows if row["compressor"] == 1.0]
+    assert fitted.running == pytest.approx(float(np.median(running)))
+    assert Electricity.from_dict(fitted.as_dict()) == fitted
+
+
+def test_hot_water_and_the_add_on_do_not_count_as_standby_or_running():
+    rows = [
+        row | {"hot_water": 1.0} if row["compressor"] == 0.0 else row
+        for row in _with_compressor(_rows())
+    ]
+
+    assert fit_electricity(rows, WATER, _identity).standby is None
+
+
+def test_without_a_compressor_sensor_standby_is_not_known():
+    fitted = fit_electricity(_rows(), WATER, _identity)
+
+    assert fitted.standby is None
+    assert fitted.running is None
