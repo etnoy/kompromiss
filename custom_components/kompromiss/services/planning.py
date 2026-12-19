@@ -21,6 +21,7 @@ from ..regulator.efficiency import Electricity
 from ..regulator.mpc import MPCRegulator
 from .compressor_check import CompressorCheck, Sample, levels
 from .forecast import WeatherForecast
+from .held import PowerRunning
 from .indoor import Thermometers
 from .instruments import Instruments
 from .meter import MeterCheck
@@ -28,6 +29,7 @@ from .price_feed import PriceFeed
 from .readiness import sensors_step, step
 from .reported import ReportedCheck
 from .sensors import Sensors
+from .stuck import StuckSensors
 from .supply import SupplyReading, SupplyStatus
 from .water import WaterMonitor
 
@@ -76,6 +78,8 @@ class PlanningService:
         self.reported = ReportedCheck()
         self.meter = MeterCheck()
         self.compressor_check = CompressorCheck()
+        self.power_running = PowerRunning()
+        self.stuck = StuckSensors()
         self.water = WaterMonitor()
         self.plan: Plan | None = None
         self.inputs: PlanInputs | None = None
@@ -155,12 +159,14 @@ class PlanningService:
         self.water.rewire(self.sensors, sensors, (curve.slope, curve.intercept))
         if sensors.power != self.sensors.power:
             self.meter.reset()
+            self.power_running.reset()
         if (sensors.power, sensors.compressor, sensors.addon) != (
             self.sensors.power,
             self.sensors.compressor,
             self.sensors.addon,
         ):
             self.compressor_check.reset()
+        self.stuck.rewire(self.sensors, sensors)
         if sensors.reported != self.reported.entity_id:
             self.reported.entity_id = sensors.reported
             self.reported.reset()
@@ -249,18 +255,17 @@ class PlanningService:
         )
         return (self.reported.status(self._clock()), self.reported.value) != before
 
-    def update_meter(self) -> None:
+    def update_checks(self) -> None:
         now = self._clock()
         instruments = self.instruments
+        sensors = self.sensors
+        machine = self._machine_running()
         reading = instruments.compressor_reading
         self.meter.update(
-            now,
-            instruments.power,
-            running=bool(reading or instruments.addon_stages),
-            water=instruments.water,
+            now, instruments.power, running=bool(machine), water=instruments.water
         )
         house = self.regulator.house
-        heaters = bool(self.sensors.addon)
+        heaters = bool(sensors.addon)
         self.compressor_check.update(
             now,
             Sample(
@@ -273,6 +278,36 @@ class PlanningService:
             levels(house.electricity, heaters),
             frozen=self.meter.frozen(now),
         )
+        power = self.power_running.update(instruments.power)
+        running = machine if sensors.compressor or sensors.addon else power
+        self.stuck.update(
+            now,
+            instruments,
+            running=running,
+            indoor=self.readings.indoor,
+            expected=self._expected_setpoint(),
+        )
+
+    def _machine_running(self) -> bool | None:
+        readings = [
+            reading
+            for reading in (
+                self.instruments.compressor_reading,
+                self.instruments.addon_stages,
+            )
+            if reading is not None
+        ]
+        return any(reading > 0 for reading in readings) if readings else None
+
+    def _expected_setpoint(self) -> float | None:
+        curve = self.regulator.base_curve
+        if curve.source != "setpoint":
+            return None
+        if self.sensors.reported:
+            outdoor = self.instruments.value(self.sensors.reported)
+        else:
+            outdoor = self.told
+        return None if outdoor is None else float(curve(outdoor))
 
     def update_supply(self) -> bool:
         return self.water.news(self._observe_water(self._clock()))

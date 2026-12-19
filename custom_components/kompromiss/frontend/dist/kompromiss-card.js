@@ -429,6 +429,9 @@ var en_default = {
     "The heat pump's compressor sensor is stuck at running",
   problem_compressor_stuck_on_text:
     "The power meter has shown the heat pump idle for over 2 hours in all while {entity} said the compressor ran, so the sensor has most likely stopped updating. Until it works again, Kompromiss counts heat that never came and plans too much compressor time. Check the sensor and its integration, or restart the integration.",
+  problem_sensor_stuck_title: "A heat pump sensor is stuck",
+  problem_sensor_stuck_text:
+    "{entity} has shown the same temperature for hours, although other sensors show that it should have changed. Until it works again, Kompromiss learns from a wrong temperature. Check the sensor and its integration, or remove it under Settings.",
   problem_prices_failed_title: "Kompromiss cannot fetch electricity prices",
   problem_prices_failed_text:
     "Could not fetch electricity prices. Kompromiss plans with the prices it already has and tries again every 5 minutes. When they run out, the plan aims for comfort alone. Check the price source under Settings. The error was: {error}",
@@ -938,6 +941,9 @@ var sv_default = {
     "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get p\xE5",
   problem_compressor_stuck_on_text:
     "Elm\xE4taren har visat att v\xE4rmepumpen st\xE5tt stilla i sammanlagt mer \xE4n 2 timmar medan {entity} visat att kompressorn g\xE5tt, s\xE5 givaren har troligen slutat uppdatera. Tills den fungerar igen r\xE4knar Kompromiss med v\xE4rme som aldrig kom och planerar f\xF6r mycket kompressortid. Kontrollera givaren och dess integration, eller starta om integrationen.",
+  problem_sensor_stuck_title: "En givare p\xE5 v\xE4rmepumpen har fastnat",
+  problem_sensor_stuck_text:
+    "{entity} har visat samma temperatur i flera timmar, fast andra givare visar att den borde ha \xE4ndrats. Tills den fungerar igen l\xE4r sig Kompromiss av en felaktig temperatur. Kontrollera givaren och dess integration, eller ta bort den under Inst\xE4llningar.",
   problem_prices_failed_title: "Kompromiss kan inte h\xE4mta elpriser",
   problem_prices_failed_text:
     "Kunde inte h\xE4mta elpriser. Kompromiss planerar med de priser den redan har och f\xF6rs\xF6ker igen var 5:e minut. N\xE4r de tar slut siktar planen bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar. Felet var: {error}",

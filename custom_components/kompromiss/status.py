@@ -173,9 +173,10 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                     {"entity": ", ".join(silent)},
                 )
             )
-    meter = controller.planning.meter
+    planning = controller.planning
+    instruments = planning.instruments
+    meter = planning.meter
     if meter.frozen(now):
-        instruments = controller.planning.instruments
         found.append(
             Report(
                 Status.ERROR,
@@ -189,8 +190,7 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                 },
             )
         )
-    if stuck := controller.planning.compressor_check.stuck():
-        instruments = controller.planning.instruments
+    if stuck := planning.compressor_check.stuck():
         found.append(
             Report(
                 Status.ERROR,
@@ -198,6 +198,12 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                 {"entity": instruments.name(instruments.sensors.compressor or "")},
             )
         )
+    found += [
+        Report(
+            Status.ERROR, "error_sensor_stuck", {"entity": instruments.name(entity_id)}
+        )
+        for entity_id in planning.stuck.found(now, planning.sensors)
+    ]
     prices = controller.planning.prices
     if prices.enabled and prices.failing_since is not None:
         found.append(Report(Status.ERROR, "error_prices", {}, prices.error))

@@ -208,6 +208,10 @@
       "title": "Värmepumpens kompressorgivare har fastnat i läget på",
       "description": "Elmätaren har visat att värmepumpen stått stilla i sammanlagt mer än 2 timmar medan {entity} visat att kompressorn gått, så givaren har troligen slutat uppdatera.\n\nTills den fungerar igen räknar Kompromiss med värme som aldrig kom och planerar för mycket kompressortid.\n\nKontrollera givaren och dess integration, eller starta om integrationen. Det här ärendet försvinner när {entity} visar ett nytt värde."
     },
+    "sensor_stuck": {
+      "title": "En givare på värmepumpen har fastnat",
+      "description": "{entity} har visat exakt samma temperatur i flera timmar, fast andra givare visar att den borde ha ändrats. Givaren har troligen slutat uppdatera.\n\nTills den fungerar igen lär sig Kompromiss av en felaktig temperatur. Beroende på givare kan den inlärda värmekurvan, varmvattendetekteringen eller kontrollen av att värmepumpen följer planen bli fel. Kontrollera givaren och dess integration, eller ta bort den i [Kompromiss-panelen](/kompromiss). Det här ärendet försvinner när givaren visar en ny temperatur."
+    },
     "prices_failed": {
       "title": "Kompromiss kan inte hämta elpriser",
       "description": "Kunde inte hämta elpriser på mer än 30 minuter. Felet var: `{error}`\n\nKompromiss fortsätter att planera med de priser den redan har och försöker igen var 5:e minut. När de priserna tar slut siktar planen bara på komfort och flyttar inte värmen till billigare timmar.\n\nKontrollera priskällan i [Kompromiss-panelen](/kompromiss) och att dess integration fungerar. Det här ärendet försvinner när priserna är tillbaka."
