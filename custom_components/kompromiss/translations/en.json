@@ -172,6 +172,10 @@
       "title": "The device does not take the temperature Kompromiss sends",
       "description": "{entity} has not taken the temperature Kompromiss sends for over 10 minutes. It shows {value} °C but should show {expected} °C, so the heat pump does not get the plan.\n\nThe device may have hung. Restart it, and update its firmware if there is a newer one. This issue goes away once {entity} shows the temperature Kompromiss sends."
     },
+    "relay_stuck": {
+      "title": "The Active switch stays off",
+      "description": "{entity} has stayed off for over 10 minutes, although Kompromiss turns it on with every temperature it sends. While it is off, the heat pump reads its own outdoor sensor and runs on its own heat curve, so it does not get the plan.\n\nThe device may have hung or its relay may be stuck. Restart the device, then turn {entity} on in Home Assistant and check that it stays on. This issue goes away once {entity} is on."
+    },
     "reported_differs": {
       "title": "The heat pump reads the wrong outdoor temperature",
       "description": "The heat pump reads {value} °C outside but should read {expected} °C, so it does not get the plan.\n\nCheck the wiring between the device and the heat pump's outdoor sensor input. This issue goes away once the two agree."

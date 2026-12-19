@@ -17077,6 +17077,9 @@ var en_default = {
     "The device does not take the temperature Kompromiss sends",
   problem_output_stuck_text:
     "{entity} shows {value} but should show {expected}, so the heat pump does not get the plan. The device may have hung. Restart it, and update its firmware if there is a newer one.",
+  problem_relay_stuck_title: "The Active switch stays off",
+  problem_relay_stuck_text:
+    "{entity} stays off although Kompromiss turns it on, so the heat pump reads its own outdoor sensor and does not get the plan. The device may have hung. Restart it, then turn the switch on in Home Assistant and check that it stays on.",
   problem_reported_differs_title:
     "The heat pump reads the wrong outdoor temperature",
   problem_reported_differs_text:
@@ -17570,6 +17573,9 @@ var sv_default = {
     "Enheten tar inte emot temperaturen som Kompromiss skickar",
   problem_output_stuck_text:
     "{entity} visar {value} men borde visa {expected}, s\xE5 v\xE4rmepumpen f\xE5r inte planen. Enheten kan ha h\xE4ngt sig. Starta om den och uppdatera dess firmware om det finns en nyare.",
+  problem_relay_stuck_title: "Aktiv-brytaren f\xF6rblir av",
+  problem_relay_stuck_text:
+    "{entity} f\xF6rblir av fast Kompromiss sl\xE5r p\xE5 den, s\xE5 v\xE4rmepumpen l\xE4ser sin egen utegivare och f\xE5r inte planen. Enheten kan ha h\xE4ngt sig. Starta om den, sl\xE5 sedan p\xE5 brytaren i Home Assistant och kontrollera att den f\xF6rblir p\xE5.",
   problem_reported_differs_title: "V\xE4rmepumpen l\xE4ser fel utetemperatur",
   problem_reported_differs_text:
     "V\xE4rmepumpen l\xE4ser {value} ute men borde l\xE4sa {expected}, s\xE5 den f\xE5r inte planen. Kontrollera kopplingen mellan enheten och v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren.",

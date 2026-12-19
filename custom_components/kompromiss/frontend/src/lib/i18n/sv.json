@@ -336,6 +336,8 @@
   "problem_output_failed_text": "Kunde inte ställa in {entity}, så värmepumpen får inte planen. Felet var: {error}",
   "problem_output_stuck_title": "Enheten tar inte emot temperaturen som Kompromiss skickar",
   "problem_output_stuck_text": "{entity} visar {value} men borde visa {expected}, så värmepumpen får inte planen. Enheten kan ha hängt sig. Starta om den och uppdatera dess firmware om det finns en nyare.",
+  "problem_relay_stuck_title": "Aktiv-brytaren förblir av",
+  "problem_relay_stuck_text": "{entity} förblir av fast Kompromiss slår på den, så värmepumpen läser sin egen utegivare och får inte planen. Enheten kan ha hängt sig. Starta om den, slå sedan på brytaren i Home Assistant och kontrollera att den förblir på.",
   "problem_reported_differs_title": "Värmepumpen läser fel utetemperatur",
   "problem_reported_differs_text": "Värmepumpen läser {value} ute men borde läsa {expected}, så den får inte planen. Kontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren.",
   "problem_not_following_title": "Värmepumpen får inte planen",

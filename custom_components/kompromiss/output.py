@@ -51,6 +51,7 @@ class HeatPumpOutput:
         self.shown: float | None = None
         self.asked: float | None = None
         self._stuck_since: float | None = None
+        self._relay_off_since: float | None = None
         self.on_error_change: Callable[[], Awaitable[None]] | None = None
 
     @property
@@ -74,6 +75,7 @@ class HeatPumpOutput:
         self.stop()
         self._switch_id = entity_id
         self._switched = None
+        self._relay_off_since = None
 
     def forget(self) -> None:
         self._wanted = None
@@ -83,9 +85,16 @@ class HeatPumpOutput:
         self.shown = None
         self.asked = None
         self._stuck_since = None
+        self._relay_off_since = None
 
     def stuck(self, now: float) -> bool:
         return self._stuck_since is not None and now - self._stuck_since >= STUCK_AFTER
+
+    def relay_stuck(self, now: float) -> bool:
+        return (
+            self._relay_off_since is not None
+            and now - self._relay_off_since >= STUCK_AFTER
+        )
 
     def start(self) -> None:
         if self._unsub or not self._entity_id:
@@ -131,15 +140,18 @@ class HeatPumpOutput:
         await self._apply_and_report(repeat=True)
 
     async def _apply_and_report(self, *, repeat: bool = False) -> None:
-        before = self.error
+        before = (self.error, self._relay_off_since is None)
         await self._apply(repeat=repeat)
-        if self.error != before and self.on_error_change:
+        after = (self.error, self._relay_off_since is None)
+        if after != before and self.on_error_change:
             await self.on_error_change()
 
     async def _apply(self, *, repeat: bool = False) -> None:
         placed = await self._apply_number(repeat=repeat)
         if placed is not None or not self._active:
             await self._apply_switch(renew=bool(placed))
+        else:
+            self._relay_off_since = None
 
     async def _apply_number(self, *, repeat: bool) -> bool | None:
         entity_id = self._entity_id
@@ -179,10 +191,17 @@ class HeatPumpOutput:
         elif self._stuck_since is None:
             self._stuck_since = time.time()
 
+    def _watch_relay(self, switch_id: str) -> None:
+        if not self._active or not self._device.switch_off(switch_id):
+            self._relay_off_since = None
+        elif self._relay_off_since is None:
+            self._relay_off_since = time.time()
+
     async def _apply_switch(self, *, renew: bool) -> None:
         switch_id = self._switch_id
         if not switch_id or not self._entity_id:
             return
+        self._watch_relay(switch_id)
         if self._active:
             on = self._device.switch_on(switch_id)
             if on is None:

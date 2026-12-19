@@ -172,6 +172,10 @@
       "title": "Enheten tar inte emot temperaturen som Kompromiss skickar",
       "description": "{entity} har inte tagit emot temperaturen som Kompromiss skickar på mer än 10 minuter. Den visar {value} °C men borde visa {expected} °C, så värmepumpen får inte planen.\n\nEnheten kan ha hängt sig. Starta om den och uppdatera dess firmware om det finns en nyare. Det här ärendet försvinner när {entity} visar temperaturen som Kompromiss skickar."
     },
+    "relay_stuck": {
+      "title": "Aktiv-brytaren förblir av",
+      "description": "{entity} har varit av i mer än 10 minuter, fast Kompromiss slår på den med varje temperatur den skickar. Medan den är av läser värmepumpen sin egen utegivare och går på sin egen värmekurva, så den får inte planen.\n\nEnheten kan ha hängt sig eller reläet ha fastnat. Starta om enheten, slå sedan på {entity} i Home Assistant och kontrollera att den förblir på. Det här ärendet försvinner när {entity} är på."
+    },
     "reported_differs": {
       "title": "Värmepumpen läser fel utetemperatur",
       "description": "Värmepumpen läser {value} °C ute men borde läsa {expected} °C, så den får inte planen.\n\nKontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren. Det här ärendet försvinner när de två stämmer överens."
