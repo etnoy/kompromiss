@@ -192,6 +192,20 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
     prices = controller.planning.prices
     if prices.enabled and prices.failing_since is not None:
         found.append(Report(Status.ERROR, "error_prices", {}, prices.error))
+    weather = controller.planning.weather
+    if weather.error:
+        found.append(
+            Report(
+                Status.ERROR,
+                "error_weather",
+                {"entity": weather.entity_id},
+                weather.error,
+            )
+        )
+    elif weather.stale():
+        found.append(
+            Report(Status.ERROR, "error_weather_stale", {"entity": weather.entity_id})
+        )
     if controller.planning.enabled and controller.output.entity_id:
         found += _delivery_problems(controller, now)
     return found

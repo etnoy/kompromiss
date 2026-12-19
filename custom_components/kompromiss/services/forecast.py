@@ -13,6 +13,7 @@ from ..models import ForecastPoint
 _LOGGER: Final = logging.getLogger(__name__)
 
 FORECAST_BLEND_TIME: Final = 3 * 3600
+STALE_AFTER: Final = 24 * 3600
 
 
 class WeatherForecast:
@@ -21,7 +22,9 @@ class WeatherForecast:
         self.entity_id: str | None = None
         self.points: list[ForecastPoint] = []
         self.fetched_at: float | None = None
+        self.renewed_at: float | None = None
         self.error: str | None = None
+        self._latest: list[ForecastPoint] = []
 
     def set_entity(self, entity_id: str | None) -> bool:
         if entity_id == self.entity_id:
@@ -29,7 +32,9 @@ class WeatherForecast:
         self.entity_id = entity_id
         self.points = []
         self.fetched_at = None
+        self.renewed_at = None
         self.error = None
+        self._latest = []
         return True
 
     def invalidate(self) -> None:
@@ -44,7 +49,7 @@ class WeatherForecast:
         if self.entity_id is None:
             return
         try:
-            self.points = await self._repository.async_hourly(self.entity_id)
+            points = await self._repository.async_hourly(self.entity_id)
         except WeatherError as err:
             _LOGGER.warning(
                 "Could not get a forecast from %s, planning without it: %s",
@@ -55,8 +60,30 @@ class WeatherForecast:
             self.fetched_at = None
             self.error = str(err) or type(err).__name__
             return
+        if self._renewed(points):
+            self.renewed_at = now
+        self.points = self._latest = points
         self.fetched_at = now
         self.error = None
+
+    def _renewed(self, points: list[ForecastPoint]) -> bool:
+        if not self._latest:
+            return True
+        if points[-1].time > self._latest[-1].time:
+            return True
+        known = {point.time: point.temperature for point in self._latest}
+        return any(
+            known.get(point.time, point.temperature) != point.temperature
+            for point in points
+        )
+
+    def stale(self) -> bool:
+        return (
+            self.error is None
+            and self.fetched_at is not None
+            and self.renewed_at is not None
+            and self.fetched_at - self.renewed_at >= STALE_AFTER
+        )
 
     def at(self, moment: float) -> float | None:
         if not self.points or not (

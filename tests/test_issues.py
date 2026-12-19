@@ -2,10 +2,12 @@ from datetime import timedelta
 from importlib.util import find_spec
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import ServiceCall
+from homeassistant.components.weather import WeatherEntityFeature
+from homeassistant.const import ATTR_SUPPORTED_FEATURES, STATE_UNAVAILABLE
+from homeassistant.core import ServiceCall, SupportsResponse
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
@@ -29,6 +31,8 @@ DEVICE = "number.ohmigo_temperature_set"
 ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 SWITCH = "switch.kompromiss_enabled"
 RELAY = "switch.ohmigo_relay"
+WEATHER = "weather.home"
+HOUR = 3600
 DELIVERY = (
     "output_unavailable",
     "output_failed",
@@ -92,6 +96,7 @@ def test_each_fault_has_its_own_delay():
         "reported_differs",
         "not_following",
         "power_frozen",
+        "weather_stale",
     }
     assert keys(tracker.update(faults, 10 * 60)) == {
         "output_stuck",
@@ -99,15 +104,20 @@ def test_each_fault_has_its_own_delay():
         "relay_stuck",
         "reported_differs",
         "not_following",
+        "weather_stale",
         "output_unavailable",
         "output_failed",
         "sensor_missing",
     }
     assert "prices_failed" not in keys(tracker.update(faults, 30 * 60 - 1))
-    shown = tracker.update(faults, 30 * 60)
+    assert "prices_failed" in keys(tracker.update(faults, 30 * 60))
+    assert "weather_failed" not in keys(tracker.update(faults, 2 * 60 * 60 - 1))
+    shown = tracker.update(faults, 2 * 60 * 60)
     assert keys(shown) == set(RULES)
     severities = {issue.key: issue.severity for issue in shown}
     assert severities["prices_failed"] is Severity.WARNING
+    assert severities["weather_failed"] is Severity.WARNING
+    assert severities["weather_stale"] is Severity.WARNING
     assert severities["plan_failed"] is Severity.ERROR
 
 
@@ -135,6 +145,8 @@ def test_status_reasons_become_issue_keys():
             ),
             Report(Status.ERROR, "error_relay_stuck", {"entity": RELAY}),
             Report(Status.ERROR, "error_not_following"),
+            Report(Status.ERROR, "error_weather", {"entity": "weather.home"}, "down"),
+            Report(Status.ERROR, "error_weather_stale", {"entity": "weather.home"}),
             Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
         ]
@@ -148,6 +160,8 @@ def test_status_reasons_become_issue_keys():
         "relay_stuck": {"entity": RELAY},
         "reported_differs": {"value": "12.0", "expected": "?"},
         "not_following": {},
+        "weather_failed": {"entity": "weather.home", "error": "down"},
+        "weather_stale": {"entity": "weather.home"},
     }
 
 
@@ -401,6 +415,106 @@ async def test_failing_prices_are_reported_after_half_an_hour(hass, freezer):
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"error": "No price source is chosen."}
+
+
+class Provider:
+    def __init__(self, every: int) -> None:
+        self.every = every
+        self.failing = False
+        self.frozen: list[dict] | None = None
+
+    def forecast(self) -> list[dict]:
+        if self.failing:
+            raise ValueError("service down")
+        if self.frozen is not None:
+            return self.frozen
+        now = int(dt_util.utcnow().timestamp())
+        run = now - now % (self.every * HOUR)
+        return [
+            {
+                "datetime": dt_util.utc_from_timestamp(hour).isoformat(),
+                "temperature": (hour - run) / HOUR / 10 + run / HOUR % 7,
+            }
+            for hour in range(run, run + 48 * HOUR, HOUR)
+            if hour + HOUR > now
+        ]
+
+
+def weather_service(hass, every: int) -> Provider:
+    provider = Provider(every)
+
+    async def get_forecasts(call: ServiceCall) -> dict:
+        return {call.data["entity_id"]: {"forecast": provider.forecast()}}
+
+    hass.services.async_register(
+        "weather",
+        "get_forecasts",
+        get_forecasts,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.states.async_set(
+        WEATHER,
+        "cloudy",
+        {ATTR_SUPPORTED_FEATURES: WeatherEntityFeature.FORECAST_HOURLY},
+    )
+    return provider
+
+
+async def test_a_forecast_that_stops_updating_is_reported_after_a_day(hass, freezer):
+    provider = weather_service(hass, every=1)
+    provider.frozen = provider.forecast()
+    entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
+
+    for _ in range(47):
+        await wait(hass, freezer, 30)
+    assert issue(hass, entry, "weather_stale") is None
+
+    await wait(hass, freezer, 30)
+    found = issue(hass, entry, "weather_stale")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.WARNING
+    assert found.translation_placeholders == {"entity": WEATHER}
+    assert issue(hass, entry, "weather_failed") is None
+
+    provider.frozen = None
+    await wait(hass, freezer, 30)
+    assert issue(hass, entry, "weather_stale") is None
+
+
+async def test_a_forecast_from_a_slow_service_is_not_reported(hass, freezer):
+    weather_service(hass, every=6)
+    entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
+
+    for _ in range(2 * 36):
+        await wait(hass, freezer, 30)
+        assert issue(hass, entry, "weather_stale") is None
+        assert issue(hass, entry, "weather_failed") is None
+
+
+async def test_a_forecast_that_cannot_be_fetched_is_reported_after_two_hours(
+    hass, freezer
+):
+    provider = weather_service(hass, every=1)
+    provider.failing = True
+    entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
+
+    for _ in range(7):
+        await wait(hass, freezer, 15)
+    assert issue(hass, entry, "weather_failed") is None
+
+    await wait(hass, freezer, 15)
+    await wait(hass, freezer, 15)
+    found = issue(hass, entry, "weather_failed")
+    assert found is not None
+    assert found.severity is ir.IssueSeverity.WARNING
+    assert found.translation_placeholders == {
+        "entity": WEATHER,
+        "error": "service down",
+    }
+
+    provider.failing = False
+    await wait(hass, freezer, 15)
+    assert issue(hass, entry, "weather_failed") is None
 
 
 async def test_unloading_deletes_the_issues(hass, device, freezer):

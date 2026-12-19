@@ -13,6 +13,7 @@ from custom_components.kompromiss.models import ForecastPoint
 from custom_components.kompromiss.repositories import WeatherRepository
 from custom_components.kompromiss.services.forecast import (
     FORECAST_BLEND_TIME,
+    STALE_AFTER,
     WeatherForecast,
     outdoor_forecast,
 )
@@ -71,6 +72,86 @@ async def test_the_forecast_for_now_lies_between_its_hours():
     assert forecast.at(NOW + HOUR + 1) is None
 
 
+class _Source:
+    def __init__(self) -> None:
+        self.points: list[ForecastPoint] | WeatherError = []
+
+    async def async_hourly(self, _entity_id: str) -> list[ForecastPoint]:
+        if isinstance(self.points, WeatherError):
+            raise self.points
+        return list(self.points)
+
+
+def _watched() -> tuple[WeatherForecast, _Source]:
+    source = _Source()
+    forecast = WeatherForecast(source)
+    forecast.set_entity(WEATHER)
+    return forecast, source
+
+
+async def test_a_forecast_that_never_changes_is_stale_after_a_day():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+
+    for hour in range(25):
+        await forecast.async_refresh(NOW + hour * HOUR)
+        assert forecast.stale() is (hour * HOUR >= STALE_AFTER)
+    assert forecast.points
+
+
+async def test_dropping_the_hours_that_passed_is_no_new_forecast():
+    forecast, source = _watched()
+    first = _hourly(*range(48))
+
+    for hour in range(25):
+        source.points = first[hour:]
+        await forecast.async_refresh(NOW + hour * HOUR)
+    assert forecast.stale()
+
+
+async def test_a_new_hour_or_a_new_temperature_is_a_new_forecast():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW)
+
+    source.points = _hourly(*range(48), start=NOW + HOUR)
+    await forecast.async_refresh(NOW + 20 * HOUR)
+    assert forecast.renewed_at == NOW + 20 * HOUR
+
+    source.points = _hourly(*range(47), 0.0, start=NOW + HOUR)
+    await forecast.async_refresh(NOW + 40 * HOUR)
+    assert forecast.renewed_at == NOW + 40 * HOUR
+    assert not forecast.stale()
+
+
+async def test_a_forecast_that_was_not_fetched_again_is_not_stale():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW)
+
+    assert not forecast.stale()
+
+
+async def test_a_failed_fetch_keeps_the_age_of_the_forecast():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW)
+
+    source.points = WeatherError("service down")
+    await forecast.async_refresh(NOW + 20 * HOUR)
+    assert not forecast.stale()
+    assert forecast.error == "service down"
+
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW + STALE_AFTER)
+    assert forecast.renewed_at == NOW
+    assert forecast.stale()
+
+    forecast.set_entity("weather.other")
+    assert forecast.renewed_at is None
+    assert not forecast.stale()
+
+
 def _register_forecast(hass, forecast, calls=None):
     async def get_forecasts(call):
         if calls is not None:
@@ -119,6 +200,14 @@ async def test_forecast_is_read_in_celsius(hass):
     points = await WeatherRepository(hass).async_hourly(WEATHER)
 
     assert points == [ForecastPoint(NOW, 0.0), ForecastPoint(NOW + HOUR, -10.0)]
+
+
+async def test_an_empty_forecast_is_an_error(hass):
+    _weather_state(hass)
+    _register_forecast(hass, [])
+
+    with pytest.raises(WeatherError, match="no hourly forecast"):
+        await WeatherRepository(hass).async_hourly(WEATHER)
 
 
 async def test_an_entity_without_hourly_forecasts_is_refused(hass):

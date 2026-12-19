@@ -204,6 +204,14 @@
       "title": "Kompromiss cannot fetch electricity prices",
       "description": "Could not fetch electricity prices for over 30 minutes. The error was: `{error}`\n\nKompromiss keeps planning with the prices it already has and tries again every 5 minutes. When those prices run out, the plan aims for comfort alone and does not move heat to cheaper hours.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."
     },
+    "weather_failed": {
+      "title": "Kompromiss cannot fetch the weather forecast",
+      "description": "Could not fetch a forecast from {entity} for over 2 hours, so the plan assumes the outdoor temperature stays where it is now.\n\nThe error was: `{error}`\n\nCheck the weather integration in Home Assistant, or choose another weather entity in the [Kompromiss panel](/kompromiss). This issue goes away once {entity} gives a forecast again."
+    },
+    "weather_stale": {
+      "title": "The weather forecast has stopped updating",
+      "description": "{entity} has given the same forecast for over 24 hours. Its integration has probably stopped fetching new forecasts, so the plan follows a forecast that is at least a day old.\n\nThe plan starts from the measured outdoor temperature and follows the old forecast after the first few hours. Once the last hour of the forecast has passed, the plan assumes the outdoor temperature stays where it is now.\n\nReload the weather integration or restart Home Assistant, or choose another weather entity in the [Kompromiss panel](/kompromiss). This issue goes away once {entity} gives a new forecast."
+    },
     "plan_failed": {
       "title": "Kompromiss cannot make a plan",
       "description": "Could not make a plan for over 30 minutes, so the heat pump runs on its own heat curve.\n\nThe error was: `{error}`\n\nThe Home Assistant log has the details. Check the settings in the [Kompromiss panel](/kompromiss), and report the error if it stays."

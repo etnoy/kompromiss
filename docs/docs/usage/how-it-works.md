@@ -62,6 +62,12 @@ Kompromiss uses the median of one or more outdoor sensors, as for the indoor sen
 
 If an outdoor sensor sends no value for 30 minutes, an issue shows in Repairs. The plan continues with the outdoor sensors that send values.
 
+## Weather forecast
+
+With a weather entity, Kompromiss fetches its hourly forecast every 30 minutes and when the entity changes. The plan starts from the measured outdoor temperature and follows the forecast after the first few hours. Without a forecast, the plan assumes the outdoor temperature stays where it is now.
+
+If Kompromiss cannot fetch a forecast for 2 hours, an issue shows in Repairs. If the weather entity gives the same forecast for 24 hours, an issue also shows in Repairs, because its integration has probably stopped fetching new forecasts. Weather services publish new forecasts at least every few hours, so a forecast that does not change for a day is old. Reload the weather integration or restart Home Assistant to clear it.
+
 ## The lowest allowed temperature
 
 Kompromiss keeps each room above the lowest allowed temperature. If a room stays below this limit for 30 minutes, Kompromiss stops the reduction of heat. The reduction starts again when each room is 0.3 °C above the limit. During this time, `binary_sensor.kompromiss_room_below_lowest_allowed` is on. Its `rooms` attribute shows the rooms.

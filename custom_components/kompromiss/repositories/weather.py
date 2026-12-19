@@ -79,6 +79,8 @@ class WeatherRepository:
             if isfinite(celsius):
                 points.append(ForecastPoint(dt_util.as_utc(when).timestamp(), celsius))
 
+        if not points:
+            raise WeatherError(f"{entity_id} gave no hourly forecast")
         points.sort(key=lambda point: point.time)
         _LOGGER.debug("Fetched %d forecast points from %s", len(points), entity_id)
         return points
