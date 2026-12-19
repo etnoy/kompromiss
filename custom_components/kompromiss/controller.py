@@ -403,13 +403,14 @@ class TemperatureController:
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
         self.history.record_power(time.time(), self.planning.instruments.power)
-        self.planning.update_meter()
+        self.planning.update_checks()
 
     async def _handle_tank_change(
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
         changed = self.planning.update_tank()
         self.history.record_tank(time.time(), self.planning.instruments.tank)
+        self.planning.update_checks()
         if changed:
             await self._notify_subscribers()
 
@@ -425,7 +426,7 @@ class TemperatureController:
             self.planning.update_addon(),
             self.planning.instruments.addon_running,
         )
-        self.planning.update_meter()
+        self.planning.update_checks()
         await self._notify_subscribers()
 
     async def _handle_compressor_change(
@@ -436,12 +437,13 @@ class TemperatureController:
             if old is not None and new is not None and old.state == new.state:
                 return
         self.history.record_compressor(time.time(), self.planning.update_compressor())
-        self.planning.update_meter()
+        self.planning.update_checks()
         await self._notify_subscribers()
 
     async def _handle_reported_change(
         self, _event: Event[EventStateChangedData] | None = None
     ) -> None:
+        self.planning.update_checks()
         if self.planning.update_reported(self._expected_report()):
             await self._notify_subscribers()
 
@@ -519,7 +521,7 @@ class TemperatureController:
             now, instruments.addon_stages, instruments.addon_running
         )
         self.history.record_compressor(now, instruments.compressor_reading)
-        self.planning.update_meter()
+        self.planning.update_checks()
 
     async def _async_send(
         self, command: OutputCommand, *, hand_back: bool = False

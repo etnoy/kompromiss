@@ -352,6 +352,8 @@
   "problem_compressor_stuck_off_text": "Elmätaren har visat att kompressorn gått i sammanlagt mer än 2 timmar medan {entity} visat att den stått still, så givaren har troligen slutat uppdatera. Tills den fungerar igen tror Kompromiss att ingen värme kom medan värmepumpen värmde. Kompromiss lämnar de timmarna utanför när den lär sig värmekurvan och värmepumpens el, och planerar för lite kompressortid. Kontrollera givaren och dess integration, eller starta om integrationen.",
   "problem_compressor_stuck_on_title": "Värmepumpens kompressorgivare har fastnat i läget på",
   "problem_compressor_stuck_on_text": "Elmätaren har visat att värmepumpen stått stilla i sammanlagt mer än 2 timmar medan {entity} visat att kompressorn gått, så givaren har troligen slutat uppdatera. Tills den fungerar igen räknar Kompromiss med värme som aldrig kom och planerar för mycket kompressortid. Kontrollera givaren och dess integration, eller starta om integrationen.",
+  "problem_sensor_stuck_title": "En givare på värmepumpen har fastnat",
+  "problem_sensor_stuck_text": "{entity} har visat samma temperatur i flera timmar, fast andra givare visar att den borde ha ändrats. Tills den fungerar igen lär sig Kompromiss av en felaktig temperatur. Kontrollera givaren och dess integration, eller ta bort den under Inställningar.",
   "problem_prices_failed_title": "Kompromiss kan inte hämta elpriser",
   "problem_prices_failed_text": "Kunde inte hämta elpriser. Kompromiss planerar med de priser den redan har och försöker igen var 5:e minut. När de tar slut siktar planen bara på komfort. Kontrollera priskällan under Inställningar. Felet var: {error}",
   "problem_weather_failed_title": "Väderprognosen saknas",
