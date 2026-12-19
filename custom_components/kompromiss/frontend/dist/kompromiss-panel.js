@@ -17096,6 +17096,14 @@ var en_default = {
   problem_power_frozen_title: "The heat pump's power meter is stuck",
   problem_power_frozen_text:
     "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss learns the wrong electricity use. Check the meter and its integration, or restart the meter.",
+  problem_compressor_stuck_off_title:
+    "The heat pump's compressor sensor is stuck at stopped",
+  problem_compressor_stuck_off_text:
+    "The power meter has shown the compressor running for over 2 hours in all while {entity} said it was stopped, so the sensor has most likely stopped updating. Until it works again, Kompromiss thinks no heat came while the heat pump heated. It leaves those hours out when it learns the heat curve and the heat pump's electricity, and it plans too little compressor time. Check the sensor and its integration, or restart the integration.",
+  problem_compressor_stuck_on_title:
+    "The heat pump's compressor sensor is stuck at running",
+  problem_compressor_stuck_on_text:
+    "The power meter has shown the heat pump idle for over 2 hours in all while {entity} said the compressor ran, so the sensor has most likely stopped updating. Until it works again, Kompromiss counts heat that never came and plans too much compressor time. Check the sensor and its integration, or restart the integration.",
   problem_prices_failed_title: "Kompromiss cannot fetch electricity prices",
   problem_prices_failed_text:
     "Could not fetch electricity prices. Kompromiss plans with the prices it already has and tries again every 5 minutes. When they run out, the plan aims for comfort alone. Check the price source under Settings. The error was: {error}",
@@ -17597,6 +17605,14 @@ var sv_default = {
   problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
   problem_power_frozen_text:
     "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen l\xE4r sig Kompromiss fel elf\xF6rbrukning. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
+  problem_compressor_stuck_off_title:
+    "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get av",
+  problem_compressor_stuck_off_text:
+    "Elm\xE4taren har visat att kompressorn g\xE5tt i sammanlagt mer \xE4n 2 timmar medan {entity} visat att den st\xE5tt still, s\xE5 givaren har troligen slutat uppdatera. Tills den fungerar igen tror Kompromiss att ingen v\xE4rme kom medan v\xE4rmepumpen v\xE4rmde. Kompromiss l\xE4mnar de timmarna utanf\xF6r n\xE4r den l\xE4r sig v\xE4rmekurvan och v\xE4rmepumpens el, och planerar f\xF6r lite kompressortid. Kontrollera givaren och dess integration, eller starta om integrationen.",
+  problem_compressor_stuck_on_title:
+    "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get p\xE5",
+  problem_compressor_stuck_on_text:
+    "Elm\xE4taren har visat att v\xE4rmepumpen st\xE5tt stilla i sammanlagt mer \xE4n 2 timmar medan {entity} visat att kompressorn g\xE5tt, s\xE5 givaren har troligen slutat uppdatera. Tills den fungerar igen r\xE4knar Kompromiss med v\xE4rme som aldrig kom och planerar f\xF6r mycket kompressortid. Kontrollera givaren och dess integration, eller starta om integrationen.",
   problem_prices_failed_title: "Kompromiss kan inte h\xE4mta elpriser",
   problem_prices_failed_text:
     "Kunde inte h\xE4mta elpriser. Kompromiss planerar med de priser den redan har och f\xF6rs\xF6ker igen var 5:e minut. N\xE4r de tar slut siktar planen bara p\xE5 komfort. Kontrollera prisk\xE4llan under Inst\xE4llningar. Felet var: {error}",

@@ -7,7 +7,7 @@ from typing import Any, Final
 
 import numpy as np
 
-from .identify import stopped
+from .identify import compressor_scale, stopped
 
 COLD_SIDE: Final = 0.0
 REFERENCE_SUPPLY: Final = 35.0
@@ -41,6 +41,7 @@ LEVEL_ROWS: Final = 3
 KNEE_STEP: Final = 0.5
 KEPT_SHARE: Final = 0.5
 KNEE_GAIN: Final = 0.1
+FULL_SHARE: Final = 0.9
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,8 @@ class Electricity:
     addon_rate: float = 0.0
     addon_quarters: int = 0
     addon_kept: bool = False
+    standby: float | None = None
+    running: float | None = None
 
     def without_addon(self) -> Electricity:
         return replace(
@@ -119,6 +122,8 @@ class Electricity:
         if addon_source is not None and addon_source not in ADDON_SOURCES:
             raise ValueError(f"Unknown add-on source {addon_source}")
         addon_knee = values.get("addon_knee")
+        standby = values.get("standby")
+        running = values.get("running")
         return cls(
             supply=float(values["supply"]),
             outdoor=float(values["outdoor"]),
@@ -143,6 +148,8 @@ class Electricity:
             addon_rate=float(values.get("addon_rate") or 0.0),
             addon_quarters=int(values.get("addon_quarters", 0)),
             addon_kept=bool(values.get("addon_kept", False)),
+            standby=None if standby is None else float(standby),
+            running=None if running is None else float(running),
         )
 
 
@@ -295,6 +302,7 @@ def fit_electricity(
     electricity = _fit_heat_pump(rows, water, curve)
     if electricity.watts is None:
         return electricity
+    electricity = _compressor_power(electricity, rows)
     quarters = _quarters(rows, curve)
     if addon.heaters:
         return _addon_from_entities(electricity, quarters, water, addon)
@@ -377,6 +385,31 @@ def _shaped(
     if not _plausible(shape) or shape.residual > (1 - SHAPE_GAIN) * result.residual:
         return None
     return shape
+
+
+def _compressor_power(
+    electricity: Electricity, rows: Sequence[dict[str, Any]]
+) -> Electricity:
+    scale = compressor_scale(rows)
+    stopped_power: list[float] = []
+    running_power: list[float] = []
+    for row in rows:
+        reading, power = row.get("compressor"), row.get("power")
+        if reading is None or power is None or not math.isfinite(power):
+            continue
+        if row.get("hot_water") or row.get("addon"):
+            continue
+        if reading <= 0:
+            stopped_power.append(float(power))
+        elif reading >= FULL_SHARE * scale:
+            running_power.append(float(power))
+    if min(len(stopped_power), len(running_power)) < MINIMUM_HEATING_ROWS:
+        return electricity
+    return replace(
+        electricity,
+        standby=float(np.median(stopped_power)),
+        running=float(np.median(running_power)),
+    )
 
 
 @dataclass(frozen=True)
