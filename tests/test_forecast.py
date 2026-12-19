@@ -99,6 +99,17 @@ async def test_a_forecast_that_never_changes_is_stale_after_a_day():
     assert forecast.points
 
 
+async def test_a_stale_forecast_gives_no_current_temperature():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW)
+    assert forecast.current(NOW + HOUR) == forecast.at(NOW + HOUR)
+
+    await forecast.async_refresh(NOW + STALE_AFTER)
+    assert forecast.at(NOW + STALE_AFTER) is not None
+    assert forecast.current(NOW + STALE_AFTER) is None
+
+
 async def test_dropping_the_hours_that_passed_is_no_new_forecast():
     forecast, source = _watched()
     first = _hourly(*range(48))

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from statistics import median
 from typing import Any, Final
 
 from ..const import SENSOR_GRACE_PERIOD, SENSOR_NAME_LENGTH
 from ..contracts import EntityReader
 from ..models import Readings
+from .frozen import INDOOR_FROZEN, OUTDOOR_FROZEN, FrozenCheck
 
 OUTLIER_DISTANCE: Final = 1.5
 
@@ -84,8 +85,13 @@ class ColdRooms:
 
 
 class Thermometers:
-    def __init__(self, entities: EntityReader) -> None:
+    def __init__(
+        self,
+        entities: EntityReader,
+        weather: Callable[[float], float | None] | None = None,
+    ) -> None:
         self._entities = entities
+        self._weather = weather
         self.outdoor_ids: tuple[str, ...] = ()
         self.indoor_ids: tuple[str, ...] = ()
         self.names: dict[str, str] = {}
@@ -93,10 +99,16 @@ class Thermometers:
         self._values: dict[str, dict[str, float | None]] = {"outdoor": {}, "indoor": {}}
         self._held: dict[str, tuple[float, float]] = {}
         self._cold_rooms = ColdRooms()
+        self._frozen = {
+            "outdoor": FrozenCheck(OUTDOOR_FROZEN),
+            "indoor": FrozenCheck(INDOOR_FROZEN),
+        }
 
     def watch(self, outdoor: tuple[str, ...], indoor: tuple[str, ...]) -> None:
         if (outdoor, indoor) != (self.outdoor_ids, self.indoor_ids):
             self._held.clear()
+            for check in self._frozen.values():
+                check.reset()
         self.outdoor_ids, self.indoor_ids = outdoor, indoor
 
     def outdoor(self, now: float) -> float | None:
@@ -106,7 +118,7 @@ class Thermometers:
         before = self.readings
         outdoor = self.outdoor(now)
         indoor = self._read(now, "indoor", self.indoor_ids)
-        self._cold_rooms.update(now, self._values["indoor"], minimum)
+        self._cold_rooms.update(now, self._trusted("indoor"), minimum)
         self.readings = Readings(outdoor, indoor, self._cold_rooms.rooms)
         after = self.readings
         return (after.valid, after.cold_rooms) != (before.valid, before.cold_rooms)
@@ -114,7 +126,9 @@ class Thermometers:
     def _read(self, now: float, kind: str, ids: tuple[str, ...]) -> float | None:
         values = {entity_id: self._entities.value(entity_id) for entity_id in ids}
         self._values[kind] = values
-        combined = combine(values)
+        weather = self._weather(now) if self._weather and kind == "outdoor" else None
+        self._frozen[kind].update(now, values, weather)
+        combined = combine(self._trusted(kind))
         if combined is not None:
             self._held[kind] = (now, combined)
             return combined
@@ -122,6 +136,18 @@ class Thermometers:
         if held is not None and now - held[0] <= SENSOR_GRACE_PERIOD:
             return held[1]
         return None
+
+    def _trusted(self, kind: str) -> dict[str, float | None]:
+        values = self._values[kind]
+        frozen = self._frozen[kind].ids
+        trusted = {
+            entity_id: value
+            for entity_id, value in values.items()
+            if entity_id not in frozen
+        }
+        if combine(trusted) is None:
+            return values
+        return trusted
 
     def outdoor_sensors(self) -> list[dict[str, Any]]:
         return self._listing("outdoor", self.outdoor_ids, self.readings.outdoor)
@@ -159,6 +185,9 @@ class Thermometers:
             for entity_id in ids
             if self._entities.value(entity_id) is None
         ]
+
+    def frozen(self, kind: str) -> list[str]:
+        return [self.name(entity_id) for entity_id in self._frozen[kind].ids]
 
     def name(self, entity_id: str) -> str:
         return self._shown(entity_id) or entity_id

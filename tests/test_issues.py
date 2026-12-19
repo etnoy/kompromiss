@@ -100,6 +100,8 @@ def test_each_fault_has_its_own_delay():
         "compressor_stuck_off",
         "compressor_stuck_on",
         "sensor_stuck",
+        "outdoor_sensor_frozen",
+        "indoor_sensor_frozen",
     }
     assert keys(tracker.update(faults, 10 * 60)) == {
         "output_stuck",
@@ -111,6 +113,8 @@ def test_each_fault_has_its_own_delay():
         "reported_differs",
         "not_following",
         "weather_stale",
+        "outdoor_sensor_frozen",
+        "indoor_sensor_frozen",
         "output_unavailable",
         "output_failed",
         "sensor_missing",
@@ -153,6 +157,8 @@ def test_status_reasons_become_issue_keys():
             Report(Status.ERROR, "error_not_following"),
             Report(Status.ERROR, "error_weather", {"entity": "weather.home"}, "down"),
             Report(Status.ERROR, "error_weather_stale", {"entity": "weather.home"}),
+            Report(Status.ERROR, "error_indoor_frozen", {"entity": "Kitchen"}),
+            Report(Status.ERROR, "error_outdoor_frozen", {"entity": "Sunny wall"}),
             Report(Status.WAITING, "waiting_plan"),
             Report(Status.PAUSED, "paused"),
         ]
@@ -168,6 +174,8 @@ def test_status_reasons_become_issue_keys():
         "not_following": {},
         "weather_failed": {"entity": "weather.home", "error": "down"},
         "weather_stale": {"entity": "weather.home"},
+        "indoor_sensor_frozen": {"entity": "Kitchen"},
+        "outdoor_sensor_frozen": {"entity": "Sunny wall"},
     }
 
 

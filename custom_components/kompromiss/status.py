@@ -159,20 +159,21 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
         unready for unready in _unready(controller) if unready.status is Status.ERROR
     ]
     thermometers = controller.planning.thermometers
-    for place, silent in (
-        ("outdoor", thermometers.silent("outdoor")),
-        ("indoor", thermometers.silent("indoor")),
-    ):
-        if silent and not any(
-            report.reason.startswith(f"error_{place}_sensor") for report in found
+    for place in ("outdoor", "indoor"):
+        if any(report.reason.startswith(f"error_{place}_sensor") for report in found):
+            continue
+        for fault, names in (
+            ("silent", thermometers.silent(place)),
+            ("frozen", thermometers.frozen(place)),
         ):
-            found.append(
-                Report(
-                    Status.ERROR,
-                    f"error_{place}_silent",
-                    {"entity": ", ".join(silent)},
+            if names:
+                found.append(
+                    Report(
+                        Status.ERROR,
+                        f"error_{place}_{fault}",
+                        {"entity": ", ".join(names)},
+                    )
                 )
-            )
     planning = controller.planning
     instruments = planning.instruments
     meter = planning.meter

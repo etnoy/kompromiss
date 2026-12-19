@@ -212,6 +212,14 @@
       "title": "A heat pump sensor is stuck",
       "description": "{entity} has shown exactly the same temperature for hours, although other sensors show that it should have changed. The sensor has probably stopped updating.\n\nUntil it works again, Kompromiss learns from a wrong temperature. Depending on the sensor, the learned heat curve, the hot water detection or the check that the heat pump follows the plan can go wrong. Check the sensor and its integration, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once the sensor shows a new temperature."
     },
+    "outdoor_sensor_frozen": {
+      "title": "A Kompromiss outdoor sensor is stuck on one temperature",
+      "description": "{entity} has shown the same temperature for over 6 hours, while the other outdoor sensors moved by several degrees. With no other outdoor sensor, Kompromiss compares it with the weather forecast. The sensor has probably stopped measuring and keeps its last value. The plan leaves it out while other outdoor sensors report.\n\nRestart the sensor and check its battery and connection, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once its temperature changes."
+    },
+    "indoor_sensor_frozen": {
+      "title": "A Kompromiss indoor sensor is stuck on one temperature",
+      "description": "{entity} has shown the same temperature for over 24 hours, while most of the other indoor sensors moved by 1 °C or more. The sensor has probably stopped measuring and keeps its last value. Kompromiss leaves it out of the plan and out of the check against the lowest allowed temperature.\n\nRestart the sensor and check its battery and connection, or remove it in the [Kompromiss panel](/kompromiss). This issue goes away once its temperature changes."
+    },
     "prices_failed": {
       "title": "Kompromiss cannot fetch electricity prices",
       "description": "Could not fetch electricity prices for over 30 minutes. The error was: `{error}`\n\nKompromiss keeps planning with the prices it already has and tries again every 5 minutes. When those prices run out, the plan aims for comfort alone and does not move heat to cheaper hours.\n\nCheck the price source in the [Kompromiss panel](/kompromiss) and that its integration works. This issue goes away once prices are back."

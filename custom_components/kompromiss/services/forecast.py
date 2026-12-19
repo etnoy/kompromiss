@@ -98,6 +98,9 @@ class WeatherForecast:
             )
         )
 
+    def current(self, moment: float) -> float | None:
+        return None if self.stale() else self.at(moment)
+
     def status(self) -> dict[str, Any]:
         return {
             "entity_id": self.entity_id,
