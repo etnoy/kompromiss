@@ -41,12 +41,17 @@ class Instruments:
 
     @property
     def power(self) -> float | None:
-        if not self.sensors.power:
+        readings = list(self.power_readings.values())
+        if not readings or None in readings:
             return None
-        readings = [self._entities.watts(entity_id) for entity_id in self.sensors.power]
-        if any(reading is None for reading in readings):
-            return None
-        return float(sum(readings))
+        return float(sum(reading for reading in readings if reading is not None))
+
+    @property
+    def power_readings(self) -> dict[str, float | None]:
+        return {
+            entity_id: self._entities.watts(entity_id)
+            for entity_id in self.sensors.power
+        }
 
     @property
     def power_scales(self) -> dict[str, float]:

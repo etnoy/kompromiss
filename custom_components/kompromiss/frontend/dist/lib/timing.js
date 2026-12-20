@@ -114,5 +114,11 @@ export function quarterSlots(day) {
       slots[index] = { start, price, energy };
     }
   }
+  for (const [start, price] of day.stuck_quarters ?? []) {
+    const index = Math.round((start - day.start) / 900);
+    if (index >= 0 && index < count) {
+      slots[index] = { start, price, energy: null };
+    }
+  }
   return slots;
 }

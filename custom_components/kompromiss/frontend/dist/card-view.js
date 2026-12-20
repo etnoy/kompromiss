@@ -13640,6 +13640,7 @@ var SpendDay = Struct({
   high: Number4,
   stuck: optional2(Number4),
   quarters: NullOr(ArraySchema(Tuple([Number4, Number4, Number4]))),
+  stuck_quarters: optional2(NullOr(ArraySchema(Tuple([Number4, Number4])))),
 });
 var Spend = Struct({
   today: String5,
@@ -14911,6 +14912,9 @@ var en_default = {
   problem_power_frozen_title: "The heat pump's power meter is stuck",
   problem_power_frozen_text:
     "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss leaves those hours out of the cost of heating and out of what it learns about electricity use. Check the meter and its integration, or restart the meter.",
+  problem_power_missing_title: "The heat pump's power meter gives no reading",
+  problem_power_missing_text:
+    "{entity} has given no reading for over an hour while the heat pump ran. Until it works again, Kompromiss leaves those hours out of the cost of heating and out of what it learns about electricity use. Check the meter and its integration, or restart the meter.",
   problem_compressor_stuck_off_title:
     "The heat pump's compressor sensor is stuck at stopped",
   problem_compressor_stuck_off_text:
@@ -14990,13 +14994,14 @@ var en_default = {
   timing_column: "paid {paid}, day's average {average}, {saved}",
   timing_column_empty: "no measurements",
   timing_stuck_unknown:
-    "What heating cost is unknown, because the power meter was stuck.",
+    "What heating cost is unknown, because the power meter was stuck or gave no reading.",
   timing_stuck:
-    "The power meter kept showing the same value for {hours} hours while the heat pump ran. Those hours are left out of the cost and the comparison.",
+    "The power meter was stuck or gave no reading for {hours} hours while the heat pump ran. Those hours are left out of the cost and the comparison.",
   timing_column_stuck: "power meter stuck",
   timing_tip_stuck: "power meter stuck for {hours} h",
   timing_tip_price: "price",
   timing_tip_used: "used",
+  timing_tip_unknown: "not known, the power meter was stuck",
   timing_tip_paid: "paid",
   timing_tip_average: "day's average",
   timing_tip_less: "less than at the average",
@@ -15437,6 +15442,9 @@ var sv_default = {
   problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
   problem_power_frozen_text:
     "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen r\xE4knar Kompromiss inte med de timmarna i kostnaden f\xF6r v\xE4rmen eller i det den l\xE4r sig om elf\xF6rbrukningen. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
+  problem_power_missing_title: "V\xE4rmepumpens elm\xE4tare ger inget v\xE4rde",
+  problem_power_missing_text:
+    "{entity} har inte gett n\xE5got v\xE4rde p\xE5 mer \xE4n en timme medan v\xE4rmepumpen gick. Tills den fungerar igen r\xE4knar Kompromiss inte med de timmarna i kostnaden f\xF6r v\xE4rmen eller i det den l\xE4r sig om elf\xF6rbrukningen. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
   problem_compressor_stuck_off_title:
     "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get av",
   problem_compressor_stuck_off_text:
@@ -15516,13 +15524,14 @@ var sv_default = {
   timing_column: "betalt {paid}, dygnets medelpris {average}, {saved}",
   timing_column_empty: "inga m\xE4tningar",
   timing_stuck_unknown:
-    "Vad v\xE4rmen kostade g\xE5r inte att veta, eftersom elm\xE4taren hade fastnat.",
+    "Vad v\xE4rmen kostade g\xE5r inte att veta, eftersom elm\xE4taren hade fastnat eller inte gav n\xE5got v\xE4rde.",
   timing_stuck:
-    "Elm\xE4taren visade samma v\xE4rde i {hours} timmar medan v\xE4rmepumpen gick. De timmarna r\xE4knas inte med i kostnaden eller j\xE4mf\xF6relsen.",
+    "Elm\xE4taren hade fastnat eller gav inget v\xE4rde i {hours} timmar medan v\xE4rmepumpen gick. De timmarna r\xE4knas inte med i kostnaden eller j\xE4mf\xF6relsen.",
   timing_column_stuck: "elm\xE4taren hade fastnat",
   timing_tip_stuck: "elm\xE4taren fastnade i {hours} h",
   timing_tip_price: "pris",
   timing_tip_used: "anv\xE4nt",
+  timing_tip_unknown: "ok\xE4nt, elm\xE4taren hade fastnat",
   timing_tip_paid: "betalt",
   timing_tip_average: "dygnets medelpris",
   timing_tip_less: "mindre \xE4n till medelpriset",

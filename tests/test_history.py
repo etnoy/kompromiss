@@ -14,6 +14,7 @@ from custom_components.kompromiss.history import (
     history_store,
     measured_savings,
 )
+from custom_components.kompromiss.models import RecordedPower
 from tests.helpers import INDOOR, OUTDOOR, async_fire_time_changed, mock_entry
 
 START = 1_800_000_000.0
@@ -1031,3 +1032,166 @@ def test_a_wrong_day_settled_before_is_measured_again_without_the_stuck_hours():
     day = by_date(history.ledger.spend([], now + 40 * DAY, UTC))["2027-01-15"]
     assert day["hours"] == 0.0
     assert day["stuck"] == 24.0
+
+
+def silent_meter(history, first, quarters, compressor=1.0, price=2.0):
+    priced_quarter(history, first - BUCKET, price, 2400.0)
+    history.record_power(first, None)
+    for index in range(quarters):
+        start = first + index * BUCKET
+        history.record_compressor(start, compressor)
+        sample(history, start + 60, price=price)
+    after = first + quarters * BUCKET
+    priced_quarter(history, after, price, 1200.0)
+    priced_quarter(history, after + BUCKET, price, 1600.0)
+    return after + 2 * BUCKET
+
+
+def test_a_meter_without_a_reading_while_the_compressor_runs_is_left_out():
+    history = PlanHistory()
+    now = silent_meter(history, START, 2)
+
+    quarters, stuck = history.metering(now)
+
+    assert [start for start, _ in stuck] == [
+        START - BUCKET + index * BUCKET for index in range(4)
+    ]
+    assert [start for start, _, _ in quarters] == [START + 3 * BUCKET]
+
+
+def test_a_meter_without_a_reading_while_idle_is_only_unmeasured():
+    history = PlanHistory()
+    now = silent_meter(history, START, 2, compressor=0.0)
+
+    quarters, stuck = history.metering(now)
+
+    assert stuck == []
+    assert [start for start, _, _ in quarters] == [
+        START - BUCKET,
+        START + 2 * BUCKET,
+        START + 3 * BUCKET,
+    ]
+
+
+def test_quarters_before_the_meter_first_read_are_not_stuck():
+    history = PlanHistory()
+    for index in range(6):
+        history.record_compressor(START + index * BUCKET, 1.0)
+        sample(history, START + index * BUCKET + 60, price=2.0)
+    priced_quarter(history, START + 6 * BUCKET, 2.0, 1200.0)
+
+    assert history.metering(START + 8 * BUCKET)[1] == []
+
+
+def test_a_meter_that_still_gives_no_reading_is_stuck_once_it_is_set():
+    history = PlanHistory()
+    priced_quarter(history, START, 2.0, 1200.0)
+    history.record_power(START + BUCKET, None)
+    for index in range(1, 4):
+        history.record_compressor(START + index * BUCKET, 1.0)
+        sample(history, START + index * BUCKET + 60, price=2.0)
+    now = START + 4 * BUCKET + 60
+
+    assert history.metering(now)[1] == []
+
+    history.meter.use(("sensor.meter",), RecordedPower())
+    assert [start for start, _ in history.metering(now)[1]] == [
+        START + index * BUCKET for index in range(4)
+    ]
+
+
+def phase_history(history, quarters, level):
+    for index in range(quarters):
+        start = START + index * BUCKET
+        history.record_compressor(start, 1.0)
+        priced_quarter(history, start, 2.0, 1000.0 + 10.0 * index)
+    moving = {START + index * BUCKET: 600.0 + 10.0 * index for index in range(quarters)}
+    held = dict.fromkeys(moving, level)
+    return moving, held
+
+
+def test_one_stuck_phase_leaves_its_quarters_out():
+    history = PlanHistory()
+    moving, held = phase_history(history, 6, 412.5)
+    history.meter.use(
+        ("sensor.one", "sensor.two"),
+        RecordedPower(phases={"sensor.one": moving, "sensor.two": held}),
+    )
+
+    quarters, stuck = history.metering(START + 6 * BUCKET + 60)
+
+    assert [start for start, _ in stuck] == [
+        START + index * BUCKET for index in range(6)
+    ]
+    assert quarters == []
+
+
+def test_a_phase_at_zero_is_stuck_only_once_it_has_carried_the_heat_pump():
+    history = PlanHistory()
+    moving, held = phase_history(history, 6, 0.0)
+    phases = {"sensor.one": moving, "sensor.two": held}
+    history.meter.use(("sensor.one", "sensor.two"), RecordedPower(phases=phases))
+    now = START + 6 * BUCKET + 60
+
+    assert history.metering(now)[1] == []
+
+    phases["sensor.two"] = held | {START - 4 * BUCKET: 1500.0}
+    history.meter.use(("sensor.one", "sensor.two"), RecordedPower(phases=phases))
+    assert len(history.metering(now)[1]) == 6
+
+
+def test_one_phase_alone_is_not_checked_on_its_own():
+    history = PlanHistory()
+    _, held = phase_history(history, 6, 412.5)
+    history.meter.use(("sensor.one",), RecordedPower(phases={"sensor.one": held}))
+
+    assert history.metering(START + 6 * BUCKET + 60)[1] == []
+
+
+def test_a_restart_finds_how_long_the_meter_has_held_its_value():
+    history = PlanHistory()
+    now = stuck_meter(history, START, 8) - 2 * BUCKET
+
+    assert history.meter.held_since(None, 0.0, START + 7 * BUCKET + 60) == (
+        START,
+        True,
+    )
+    assert history.meter.held_since(None, 999.0, now) is None
+
+
+def test_a_restart_finds_how_long_the_meter_has_given_no_reading():
+    history = PlanHistory()
+    silent_meter(history, START, 6)
+
+    assert history.meter.held_since(None, None, START + 5 * BUCKET + 60) == (
+        START,
+        True,
+    )
+
+
+def test_a_restart_finds_a_phase_held_in_the_recorder_behind_its_lag():
+    history = PlanHistory()
+    moving, held = phase_history(history, 6, 412.5)
+    history.meter.use(
+        ("sensor.one", "sensor.two"),
+        RecordedPower(phases={"sensor.one": moving, "sensor.two": held}),
+    )
+
+    found = history.meter.held_since("sensor.two", 412.5, START + 7 * BUCKET + 60)
+
+    assert found == (START, True)
+    assert history.meter.loaded("sensor.two")
+    assert not history.meter.loaded("sensor.three")
+
+
+def test_the_day_lists_its_stuck_quarters_and_their_prices():
+    history = PlanHistory()
+    now = silent_meter(history, MIDNIGHT, 2, price=5.0)
+    quarters, stuck = history.metering(now)
+
+    day = by_date(history.ledger.spend(quarters, now, UTC, stuck=stuck))["2027-01-15"]
+
+    assert day["stuck_quarters"] == [
+        [round(MIDNIGHT) + index * BUCKET, 5.0] for index in range(3)
+    ]
+    assert day["high"] == 5.0

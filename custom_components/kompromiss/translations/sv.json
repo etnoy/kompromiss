@@ -200,6 +200,10 @@
       "title": "Värmepumpens elmätare har fastnat",
       "description": "{entity} har visat {watts} W i mer än en timme medan värmepumpen gick, så mätaren har slutat uppdatera.\n\nTills den fungerar igen räknar Kompromiss inte med de timmarna i kostnaden för värmen, besparingen eller det den lär sig om elförbrukningen. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren visar ett nytt värde."
     },
+    "power_missing": {
+      "title": "Värmepumpens elmätare ger inget värde",
+      "description": "{entity} har inte gett något värde på mer än en timme medan värmepumpen gick.\n\nTills den fungerar igen räknar Kompromiss inte med de timmarna i kostnaden för värmen, besparingen eller det den lär sig om elförbrukningen. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren ger ett värde igen."
+    },
     "compressor_stuck_off": {
       "title": "Värmepumpens kompressorgivare har fastnat i läget av",
       "description": "Elmätaren har visat att kompressorn gått i sammanlagt mer än 2 timmar medan {entity} visat att den stått still, så givaren har troligen slutat uppdatera.\n\nTills den fungerar igen tror Kompromiss att ingen värme kom medan värmepumpen värmde. Kompromiss lämnar de timmarna utanför när den lär sig värmekurvan och värmepumpens el, och planerar för lite kompressortid.\n\nKontrollera givaren och dess integration, eller starta om integrationen. Det här ärendet försvinner när {entity} visar ett nytt värde."

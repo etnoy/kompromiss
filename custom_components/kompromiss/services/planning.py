@@ -262,7 +262,10 @@ class PlanningService:
         machine = self._machine_running()
         reading = instruments.compressor_reading
         self.meter.update(
-            now, instruments.power, running=bool(machine), water=instruments.water
+            now,
+            instruments.power_readings,
+            running=bool(machine),
+            water=instruments.water,
         )
         house = self.regulator.house
         heaters = bool(sensors.addon)

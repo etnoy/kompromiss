@@ -176,21 +176,18 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
                 )
     planning = controller.planning
     instruments = planning.instruments
-    meter = planning.meter
-    if meter.frozen(now):
-        found.append(
-            Report(
-                Status.ERROR,
-                "error_power_frozen",
-                {
-                    "entity": ", ".join(
-                        instruments.name(entity_id)
-                        for entity_id in instruments.sensors.power
-                    ),
-                    "watts": meter.value,
-                },
+    for fault in planning.meter.faults(now):
+        names = ", ".join(instruments.name(entity_id) for entity_id in fault.entity_ids)
+        if fault.watts is None:
+            found.append(Report(Status.ERROR, "error_power_missing", {"entity": names}))
+        else:
+            found.append(
+                Report(
+                    Status.ERROR,
+                    "error_power_frozen",
+                    {"entity": names, "watts": fault.watts},
+                )
             )
-        )
     if stuck := planning.compressor_check.stuck():
         found.append(
             Report(

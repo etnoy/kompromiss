@@ -10657,6 +10657,12 @@ function quarterSlots(day) {
       slots[index2] = { start, price, energy: energy2 };
     }
   }
+  for (const [start, price] of day.stuck_quarters ?? []) {
+    const index2 = Math.round((start - day.start) / 900);
+    if (index2 >= 0 && index2 < count) {
+      slots[index2] = { start, price, energy: null };
+    }
+  }
   return slots;
 }
 
@@ -11107,12 +11113,15 @@ var root5 = from_html(`<span class="kmp-day-grid"><span> </span></span>`);
 var root_14 = from_html(`<span class="kmp-day-price"></span>`);
 var root_24 = from_html(`<span class="kmp-day-column"><!></span>`);
 var root_34 = from_html(`<span> </span>`);
-var root_43 = from_html(`<span class="kmp-day-energy"></span>`);
-var root_53 = from_html(`<span class="kmp-day-most"> </span>`);
-var root_63 = from_html(
-  `<div class="kmp-tooltip kmp-day-tip"><strong> </strong> <dl><dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd></dl></div>`,
+var root_43 = from_html(`<span class="kmp-day-energy" data-stuck=""></span>`);
+var root_53 = from_html(`<span class="kmp-day-energy"></span>`);
+var root_63 = from_html(`<span class="kmp-day-most"> </span>`);
+var root_73 = from_html(`<dt> </dt>`);
+var root_83 = from_html(`<dt> </dt> <dd> </dd>`, 1);
+var root_93 = from_html(
+  `<div class="kmp-tooltip kmp-day-tip"><strong> </strong> <dl><dt> </dt> <dd> </dd> <!></dl></div>`,
 );
-var root_73 = from_html(
+var root_103 = from_html(
   `<div class="kmp-day-scroll"><figure class="kmp-day"><figcaption class="kmp-day-caption"><span> </span> <span class="kmp-day-key" data-key="average"> </span></figcaption> <div class="kmp-day-plot" tabindex="0" role="slider"><div class="kmp-day-lane" data-lane="price"><!> <span class="kmp-day-average"></span> <!></div> <div class="kmp-day-axis" aria-hidden="true"></div> <div class="kmp-day-lane" data-lane="energy"><!> <!></div> <!></div> <p class="kmp-day-caption" data-lane="energy"> </p></figure></div>`,
 );
 function DayTimeline($$anchor, $$props) {
@@ -11160,14 +11169,16 @@ function DayTimeline($$anchor, $$props) {
     return get(unit) ? `${text2}\xA0${get(unit)}` : text2;
   }
   function energy2(value) {
-    return `${formatNumber(value, $$props.locale, 2)}\xA0kWh`;
+    return value === null
+      ? $$props.t("timing_tip_unknown")
+      : `${formatNumber(value, $$props.locale, 2)}\xA0kWh`;
   }
   function span(start) {
     return `${formatClock(start * 1e3, $$props.locale, $$props.hour12)}\u2013${formatClock((start + 900) * 1e3, $$props.locale, $$props.hour12)}`;
   }
   const readout = user_derived(() =>
     get(slot2)
-      ? `${span(get(slot2).start)}: ${price(get(slot2).price)}, ${energy2(get(slot2).energy)} ${$$props.t("timing_tip_used")}`
+      ? `${span(get(slot2).start)}: ${price(get(slot2).price)}, ${get(slot2).energy === null ? energy2(null) : `${energy2(get(slot2).energy)} ${$$props.t("timing_tip_used")}`}`
       : $$props.t("chart_hint"),
   );
   const tipLeft = user_derived(() => {
@@ -11231,7 +11242,7 @@ function DayTimeline($$anchor, $$props) {
     event2.preventDefault();
     set(active, next2, true);
   }
-  var div = root_73();
+  var div = root_103();
   var figure = child(div);
   let styles;
   var figcaption = child(figure);
@@ -11350,21 +11361,26 @@ function DayTimeline($$anchor, $$props) {
       {
         var consequent_1 = ($$anchor3) => {
           var span_9 = root_43();
+          append($$anchor3, span_9);
+        };
+        var consequent_2 = ($$anchor3) => {
+          var span_10 = root_53();
           let styles_4;
           template_effect(() => {
             set_attribute2(
-              span_9,
+              span_10,
               "data-price",
               get(item).price > $$props.average ? "dear" : "cheap",
             );
-            styles_4 = set_style(span_9, "", styles_4, {
+            styles_4 = set_style(span_10, "", styles_4, {
               "--height": get(item).energy / get(most),
             });
           });
-          append($$anchor3, span_9);
+          append($$anchor3, span_10);
         };
         if_block(node_4, ($$render) => {
-          if (get(item) && get(most) > 0) $$render(consequent_1);
+          if (get(item)?.energy === null) $$render(consequent_1);
+          else if (get(item) && get(most) > 0) $$render(consequent_2, 1);
         });
       }
       reset(span_8);
@@ -11380,21 +11396,21 @@ function DayTimeline($$anchor, $$props) {
   );
   var node_5 = sibling(node_3, 2);
   {
-    var consequent_2 = ($$anchor2) => {
-      var span_10 = root_53();
-      var text_5 = only_child(span_10, true);
+    var consequent_3 = ($$anchor2) => {
+      var span_11 = root_63();
+      var text_5 = only_child(span_11, true);
       template_effect(($0) => set_text(text_5, $0), [() => energy2(get(most))]);
-      append($$anchor2, span_10);
+      append($$anchor2, span_11);
     };
     if_block(node_5, ($$render) => {
-      if (get(most) > 0) $$render(consequent_2);
+      if (get(most) > 0) $$render(consequent_3);
     });
   }
   reset(div_4);
   var node_6 = sibling(div_4, 2);
   {
-    var consequent_3 = ($$anchor2) => {
-      var div_5 = root_63();
+    var consequent_5 = ($$anchor2) => {
+      var div_5 = root_93();
       let styles_5;
       var strong = child(div_5);
       var text_6 = only_child(strong, true);
@@ -11403,29 +11419,52 @@ function DayTimeline($$anchor, $$props) {
       var text_7 = only_child(dt, true);
       var dd = sibling(dt, 2);
       var text_8 = only_child(dd, true);
-      var dt_1 = sibling(dd, 2);
-      var text_9 = only_child(dt_1, true);
-      var dd_1 = sibling(dt_1, 2);
-      var text_10 = only_child(dd_1, true);
+      var node_7 = sibling(dd, 2);
+      {
+        var consequent_4 = ($$anchor3) => {
+          var dt_1 = root_73();
+          var text_9 = only_child(dt_1, true);
+          template_effect(($0) => set_text(text_9, $0), [() => energy2(null)]);
+          append($$anchor3, dt_1);
+        };
+        var alternate = ($$anchor3) => {
+          var fragment = root_83();
+          var dt_2 = first_child(fragment);
+          var text_10 = only_child(dt_2, true);
+          var dd_1 = sibling(dt_2, 2);
+          var text_11 = only_child(dd_1, true);
+          template_effect(
+            ($0, $1) => {
+              set_text(text_10, $0);
+              set_text(text_11, $1);
+            },
+            [
+              () => energy2(get(slot2).energy),
+              () => $$props.t("timing_tip_used"),
+            ],
+          );
+          append($$anchor3, fragment);
+        };
+        if_block(node_7, ($$render) => {
+          if (get(slot2).energy === null) $$render(consequent_4);
+          else $$render(alternate, -1);
+        });
+      }
       reset(dl);
       reset(div_5);
       template_effect(
-        ($0, $1, $2, $3, $4) => {
+        ($0, $1, $2) => {
           styles_5 = set_style(div_5, "", styles_5, {
             left: `${get(tipLeft) ?? ""}px`,
           });
           set_text(text_6, $0);
           set_text(text_7, $1);
           set_text(text_8, $2);
-          set_text(text_9, $3);
-          set_text(text_10, $4);
         },
         [
           () => span(get(slot2).start),
           () => price(get(slot2).price),
           () => $$props.t("timing_tip_price"),
-          () => energy2(get(slot2).energy),
-          () => $$props.t("timing_tip_used"),
         ],
       );
       bind_element_size(div_5, "offsetWidth", ($$value) =>
@@ -11434,12 +11473,12 @@ function DayTimeline($$anchor, $$props) {
       append($$anchor2, div_5);
     };
     if_block(node_6, ($$render) => {
-      if (get(slot2)) $$render(consequent_3);
+      if (get(slot2)) $$render(consequent_5);
     });
   }
   reset(div_1);
   var p = sibling(div_1, 2);
-  var text_11 = only_child(p, true);
+  var text_12 = only_child(p, true);
   reset(figure);
   reset(div);
   template_effect(
@@ -11456,7 +11495,7 @@ function DayTimeline($$anchor, $$props) {
       set_attribute2(div_1, "aria-valuenow", get(active) ?? 0);
       set_attribute2(div_1, "aria-valuetext", get(readout));
       set_attribute2(div_1, "data-active", get(active) === null ? void 0 : "");
-      set_text(text_11, $6);
+      set_text(text_12, $6);
     },
     [
       () => `${at(0) ?? ""}%`,
@@ -11848,13 +11887,13 @@ var root_45 = from_html(`<span class="kmp-cost-subtitle"> </span>`);
 var root_54 = from_html(`<button type="button"> </button>`);
 var root_64 = from_html(`<span class="kmp-value mark"> </span>`);
 var root_74 = from_html(`<p class="kmp-cost-note"> </p>`);
-var root_83 = from_html(
+var root_84 = from_html(
   `<dl class="kmp-cost-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div></dl>`,
 );
-var root_93 = from_html(
+var root_94 = from_html(
   `<section class="kmp-spend" aria-labelledby="kmp-spend-title"><h3 id="kmp-spend-title"> </h3> <!> <!></section>`,
 );
-var root_103 = from_html(`<!> <!>`, 1);
+var root_104 = from_html(`<!> <!>`, 1);
 var root_112 = from_html(
   `<div class="kmp-cost-bar"><div class="kmp-cost-step"><button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"></path></svg></button> <h2 id="kmp-cost-title" aria-live="polite"><span> </span> <!></h2> <button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"></path></svg></button></div> <div class="kmp-segmented" role="group"></div></div> <p class="kmp-cost-headline"></p> <!> <!> <!>`,
   1,
@@ -12269,7 +12308,7 @@ function CostView($$anchor, $$props) {
       var node_6 = sibling(node_5, 2);
       {
         var consequent_6 = ($$anchor3) => {
-          var dl = root_83();
+          var dl = root_84();
           var div_6 = child(dl);
           var dt = child(div_6);
           var text_12 = only_child(dt, true);
@@ -12369,7 +12408,7 @@ function CostView($$anchor, $$props) {
           append($$anchor3, fragment_4);
         };
         var alternate_1 = ($$anchor3) => {
-          var fragment_6 = root_103();
+          var fragment_6 = root_104();
           var node_9 = first_child(fragment_6);
           DayLadder(node_9, {
             get kind() {
@@ -12395,7 +12434,7 @@ function CostView($$anchor, $$props) {
           var node_10 = sibling(node_9, 2);
           {
             var consequent_11 = ($$anchor4) => {
-              var section_1 = root_93();
+              var section_1 = root_94();
               var h3 = child(section_1);
               var text_21 = only_child(h3, true);
               var node_11 = sibling(h3, 2);
@@ -12958,14 +12997,14 @@ var root_65 = from_svg(`<path opacity="0.25"></path>`);
 var root_75 = from_html(
   `<figure class="kmp-panel"><figcaption class="kmp-panel-head"><h3> </h3> <ul class="kmp-legend"><!> <li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key"></span> </li> <li><span class="kmp-key area"></span> </li> <li><span class="kmp-key area"></span> </li></ul></figcaption> <svg aria-hidden="true"><!><!><!><!><path fill="none" stroke="var(--kmp-outdoor)" stroke-width="2" stroke-linejoin="round"></path><path fill="none" stroke="var(--kmp-outdoor)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"></path><path fill="none" stroke="var(--kmp-sent)" stroke-width="2" stroke-linejoin="round"></path></svg></figure>`,
 );
-var root_84 = from_html(
+var root_85 = from_html(
   `<li><span class="kmp-key dashed"></span> </li> <li><span class="kmp-key miss"></span> </li>`,
   1,
 );
-var root_94 = from_svg(
+var root_95 = from_svg(
   `<line stroke="var(--kmp-ink-muted)" stroke-dasharray="1.5 3" stroke-width="1.5" stroke-linecap="round"></line>`,
 );
-var root_104 = from_html(`<li><span class="kmp-key dotted"></span> </li>`);
+var root_105 = from_html(`<li><span class="kmp-key dotted"></span> </li>`);
 var root_113 = from_html(`<li><span class="kmp-key dashed"></span> </li>`);
 var root_123 = from_html(
   `<ul class="kmp-legend"><!> <!> <!> <!> <li><span class="kmp-key"></span> </li></ul>`,
@@ -13822,7 +13861,7 @@ function ForecastChart($$anchor, $$props) {
   var node_11 = sibling(node_10, 2);
   {
     var consequent_4 = ($$anchor2) => {
-      var fragment_4 = root_84();
+      var fragment_4 = root_85();
       var li_6 = first_child(fragment_4);
       var span_6 = child(li_6);
       set_style(span_6, "", {}, { color: "var(--kmp-indoor)" });
@@ -13885,7 +13924,7 @@ function ForecastChart($$anchor, $$props) {
     () => [$$props.minimum, $$props.maximum],
     (edge) => edge,
     ($$anchor2, edge) => {
-      var line_4 = root_94();
+      var line_4 = root_95();
       set_attribute2(line_4, "x1", GUTTER);
       template_effect(
         ($0, $1) => {
@@ -13941,7 +13980,7 @@ function ForecastChart($$anchor, $$props) {
           var node_18 = sibling(node_17, 2);
           {
             var consequent_6 = ($$anchor4) => {
-              var li_13 = root_104();
+              var li_13 = root_105();
               var span_9 = child(li_13);
               set_style(span_9, "", {}, { color: "var(--kmp-return)" });
               var text_18 = sibling(span_9, 1, true);
@@ -15310,11 +15349,11 @@ var root_47 = from_html(`<span data-limit="minimum"> </span>`);
 var root_56 = from_html(`<span data-limit="maximum"> </span>`);
 var root_66 = from_html(`<p class="kmp-vote-limits"><!> <!></p>`);
 var root_76 = from_html(`<span class="kmp-vote-dot"></span>`);
-var root_85 = from_html(`<small> </small>`);
-var root_95 = from_html(
+var root_86 = from_html(`<small> </small>`);
+var root_96 = from_html(
   `<li><span class="kmp-vote-name"> </span> <span class="kmp-vote-track" aria-hidden="true"><!></span> <span class="kmp-vote-value"><!> <!></span></li>`,
 );
-var root_105 = from_html(
+var root_106 = from_html(
   `<section class="kmp-vote" aria-labelledby="kmp-vote-title"><h3 id="kmp-vote-title"> </h3> <!> <!> <div class="kmp-vote-plot"><span class="kmp-vote-guide" aria-hidden="true"><!> <!></span> <!> <ul></ul> <p class="kmp-vote-axis"><span class="kmp-value mark" data-series="indoor"> </span></p></div></section>`,
 );
 function IndoorVote($$anchor, $$props) {
@@ -15358,7 +15397,7 @@ function IndoorVote($$anchor, $$props) {
       ? $$props.t("vote_below")
       : null;
   }
-  var section = root_105();
+  var section = root_106();
   var h3 = child(section);
   var text_1 = only_child(h3, true);
   var node = sibling(h3, 2);
@@ -15506,7 +15545,7 @@ function IndoorVote($$anchor, $$props) {
     (reading2) => reading2.entity_id,
     ($$anchor2, reading2) => {
       const text2 = user_derived(() => note(get(reading2)));
-      var li = root_95();
+      var li = root_96();
       var span_5 = child(li);
       var text_6 = only_child(span_5, true);
       var span_6 = sibling(span_5, 2);
@@ -15545,7 +15584,7 @@ function IndoorVote($$anchor, $$props) {
       var node_9 = sibling(node_8, 2);
       {
         var consequent_9 = ($$anchor3) => {
-          var small = root_85();
+          var small = root_86();
           var text_8 = only_child(small, true);
           template_effect(() => set_text(text_8, get(text2)));
           append($$anchor3, small);
@@ -15678,11 +15717,11 @@ var root_77 = from_html(
   `<p id="kmp-learned-compressor" class="kmp-learned-label"> </p> <dl class="kmp-learned-times" aria-labelledby="kmp-learned-compressor"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <!></dl>`,
   1,
 );
-var root_86 = from_svg(
+var root_87 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_96 = from_html(`<p class="kmp-step-hint"> </p>`);
-var root_106 = from_html(
+var root_97 = from_html(`<p class="kmp-step-hint"> </p>`);
+var root_107 = from_html(
   `<span class="kmp-learning-meter" aria-hidden="true"><span></span></span>`,
 );
 var root_115 = from_html(
@@ -16157,7 +16196,7 @@ function LearnedModel($$anchor, $$props) {
           var node_9 = child(span_6);
           {
             var consequent_8 = ($$anchor4) => {
-              var svg = root_86();
+              var svg = root_87();
               append($$anchor4, svg);
             };
             if_block(node_9, ($$render) => {
@@ -16175,7 +16214,7 @@ function LearnedModel($$anchor, $$props) {
           var node_10 = sibling(p_4, 2);
           {
             var consequent_9 = ($$anchor4) => {
-              var p_5 = root_96();
+              var p_5 = root_97();
               var text_30 = only_child(p_5, true);
               template_effect(() => set_text(text_30, get(text2)));
               append($$anchor4, p_5);
@@ -16187,7 +16226,7 @@ function LearnedModel($$anchor, $$props) {
           var node_11 = sibling(node_10, 2);
           {
             var consequent_10 = ($$anchor4) => {
-              var span_9 = root_106();
+              var span_9 = root_107();
               var span_10 = child(span_9);
               let styles_1;
               reset(span_9);
@@ -17176,6 +17215,9 @@ var en_default = {
   problem_power_frozen_title: "The heat pump's power meter is stuck",
   problem_power_frozen_text:
     "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss leaves those hours out of the cost of heating and out of what it learns about electricity use. Check the meter and its integration, or restart the meter.",
+  problem_power_missing_title: "The heat pump's power meter gives no reading",
+  problem_power_missing_text:
+    "{entity} has given no reading for over an hour while the heat pump ran. Until it works again, Kompromiss leaves those hours out of the cost of heating and out of what it learns about electricity use. Check the meter and its integration, or restart the meter.",
   problem_compressor_stuck_off_title:
     "The heat pump's compressor sensor is stuck at stopped",
   problem_compressor_stuck_off_text:
@@ -17255,13 +17297,14 @@ var en_default = {
   timing_column: "paid {paid}, day's average {average}, {saved}",
   timing_column_empty: "no measurements",
   timing_stuck_unknown:
-    "What heating cost is unknown, because the power meter was stuck.",
+    "What heating cost is unknown, because the power meter was stuck or gave no reading.",
   timing_stuck:
-    "The power meter kept showing the same value for {hours} hours while the heat pump ran. Those hours are left out of the cost and the comparison.",
+    "The power meter was stuck or gave no reading for {hours} hours while the heat pump ran. Those hours are left out of the cost and the comparison.",
   timing_column_stuck: "power meter stuck",
   timing_tip_stuck: "power meter stuck for {hours} h",
   timing_tip_price: "price",
   timing_tip_used: "used",
+  timing_tip_unknown: "not known, the power meter was stuck",
   timing_tip_paid: "paid",
   timing_tip_average: "day's average",
   timing_tip_less: "less than at the average",
@@ -17702,6 +17745,9 @@ var sv_default = {
   problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
   problem_power_frozen_text:
     "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen r\xE4knar Kompromiss inte med de timmarna i kostnaden f\xF6r v\xE4rmen eller i det den l\xE4r sig om elf\xF6rbrukningen. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
+  problem_power_missing_title: "V\xE4rmepumpens elm\xE4tare ger inget v\xE4rde",
+  problem_power_missing_text:
+    "{entity} har inte gett n\xE5got v\xE4rde p\xE5 mer \xE4n en timme medan v\xE4rmepumpen gick. Tills den fungerar igen r\xE4knar Kompromiss inte med de timmarna i kostnaden f\xF6r v\xE4rmen eller i det den l\xE4r sig om elf\xF6rbrukningen. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
   problem_compressor_stuck_off_title:
     "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get av",
   problem_compressor_stuck_off_text:
@@ -17781,13 +17827,14 @@ var sv_default = {
   timing_column: "betalt {paid}, dygnets medelpris {average}, {saved}",
   timing_column_empty: "inga m\xE4tningar",
   timing_stuck_unknown:
-    "Vad v\xE4rmen kostade g\xE5r inte att veta, eftersom elm\xE4taren hade fastnat.",
+    "Vad v\xE4rmen kostade g\xE5r inte att veta, eftersom elm\xE4taren hade fastnat eller inte gav n\xE5got v\xE4rde.",
   timing_stuck:
-    "Elm\xE4taren visade samma v\xE4rde i {hours} timmar medan v\xE4rmepumpen gick. De timmarna r\xE4knas inte med i kostnaden eller j\xE4mf\xF6relsen.",
+    "Elm\xE4taren hade fastnat eller gav inget v\xE4rde i {hours} timmar medan v\xE4rmepumpen gick. De timmarna r\xE4knas inte med i kostnaden eller j\xE4mf\xF6relsen.",
   timing_column_stuck: "elm\xE4taren hade fastnat",
   timing_tip_stuck: "elm\xE4taren fastnade i {hours} h",
   timing_tip_price: "pris",
   timing_tip_used: "anv\xE4nt",
+  timing_tip_unknown: "ok\xE4nt, elm\xE4taren hade fastnat",
   timing_tip_paid: "betalt",
   timing_tip_average: "dygnets medelpris",
   timing_tip_less: "mindre \xE4n till medelpriset",
@@ -29063,9 +29110,9 @@ var root_79 = from_html(
   `<label> </label> <select><option> </option><!><!></select> <!> <small class="hint"> </small>`,
   1,
 );
-var root_87 = from_html(`<p class="hint"> </p>`);
-var root_97 = from_html(`<div><!></div>`);
-var root_107 = from_html(
+var root_88 = from_html(`<p class="hint"> </p>`);
+var root_98 = from_html(`<div><!></div>`);
+var root_108 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <!></div>`,
 );
 var root_1110 = from_html(`<span> </span>`);
@@ -29718,7 +29765,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_8);
     };
     var consequent_22 = ($$anchor2) => {
-      var div_9 = root_97();
+      var div_9 = root_98();
       let classes_9;
       var node_14 = child(div_9);
       {
@@ -29868,7 +29915,7 @@ function SettingField($$anchor, $$props) {
           () => (price()?.sources.length ?? 0) > 0 || String($$props.value),
         );
         var alternate = ($$anchor3) => {
-          var p = root_87();
+          var p = root_88();
           var text_19 = only_child(p, true);
           template_effect(
             ($0) => set_text(text_19, $0),
@@ -29892,7 +29939,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_9);
     };
     var consequent_27 = ($$anchor2) => {
-      var div_10 = root_107();
+      var div_10 = root_108();
       let classes_10;
       var label_4 = child(div_10);
       var text_20 = only_child(label_4, true);
@@ -30784,12 +30831,12 @@ var root_614 = from_html(`<p> </p>`);
 var root_710 = from_html(
   `<span class="kmp-value" data-series="outdoor"> </span>`,
 );
-var root_88 = from_html(
+var root_89 = from_html(
   `<span class="kmp-option-text"><span> </span></span> <!>`,
   1,
 );
-var root_98 = from_html(`<div class="kmp-choice"><!> <!></div>`);
-var root_108 = from_html(
+var root_99 = from_html(`<div class="kmp-choice"><!> <!></div>`);
+var root_109 = from_html(
   `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_1111 = from_html(`<p class="kmp-picker-empty"> </p>`);
@@ -31038,7 +31085,7 @@ function SetupView($$anchor, $$props) {
           const sensor = user_derived(() =>
             get(outdoor).length === 1 ? find(get(outdoor)[0]) : null,
           );
-          var div_1 = root_98();
+          var div_1 = root_99();
           var node_6 = child(div_1);
           {
             var consequent_5 = ($$anchor4) => {
@@ -31050,7 +31097,7 @@ function SetupView($$anchor, $$props) {
               );
             };
             var alternate = ($$anchor4) => {
-              var fragment_3 = root_88();
+              var fragment_3 = root_89();
               var span_4 = first_child(fragment_3);
               var span_5 = child(span_4);
               var text_7 = only_child(span_5, true);
@@ -31128,7 +31175,7 @@ function SetupView($$anchor, $$props) {
               const selected = user_derived(() =>
                 get(outdoor).includes(get(sensor).entity_id),
               );
-              var label = root_108();
+              var label = root_109();
               var input_1 = child(label);
               remove_input_defaults(input_1);
               var node_10 = sibling(input_1, 2);
@@ -31250,7 +31297,7 @@ function SetupView($$anchor, $$props) {
               const selected = user_derived(() =>
                 get(indoor).includes(get(sensor).entity_id),
               );
-              var label_1 = root_108();
+              var label_1 = root_109();
               var input_2 = child(label_1);
               remove_input_defaults(input_2);
               var node_16 = sibling(input_2, 2);
@@ -34939,6 +34986,17 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   }
 }
 
+.kmp-day-energy[data-stuck] {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, light-dark(var(--color-neutral-500, oklch(55.6% 0 0)), var(--color-neutral-400, oklch(70.8% 0 0))) 45%, transparent) 0 2px, transparent 2px 5px);
+  height: 100%;
+}
+
+@supports (color: color-mix(in lab, red, red)) {
+  .kmp-day-energy[data-stuck] {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-color-kumo-subtle) 45%, transparent) 0 2px, transparent 2px 5px);
+  }
+}
+
 .kmp-day-plot[data-active] .kmp-day-column:not([data-active]) > span {
   opacity: .6;
 }
@@ -35161,6 +35219,10 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
   .kmp-day-energy[data-price="dear"], .kmp-ladder-paid[data-price="dear"] {
     background: highlight;
+  }
+
+  .kmp-day-energy[data-stuck] {
+    background: repeating-linear-gradient(135deg, graytext 0 2px, #0000 2px 5px);
   }
 }
 
@@ -37611,6 +37673,7 @@ var SpendDay = Struct({
   high: Number5,
   stuck: optional2(Number5),
   quarters: NullOr(ArraySchema(Tuple([Number5, Number5, Number5]))),
+  stuck_quarters: optional2(NullOr(ArraySchema(Tuple([Number5, Number5])))),
 });
 var Spend = Struct({
   today: String5,
