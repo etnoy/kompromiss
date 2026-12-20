@@ -10605,6 +10605,7 @@ function totals(days) {
     cost,
     flat,
     hours: days.reduce((sum2, day) => sum2 + day.hours, 0),
+    stuck: days.reduce((sum2, day) => sum2 + (day.stuck ?? 0), 0),
     low: Math.min(...days.map((day) => day.low)),
     high: Math.max(...days.map((day) => day.high)),
     saved,
@@ -10669,10 +10670,11 @@ var root_23 = from_html(
 var root_33 = from_html(
   `<button type="button" class="kmp-ladder-day"><!></button>`,
 );
-var root_42 = from_html(
-  `<dl><dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd></dl>`,
+var root_42 = from_html(`<p> </p>`);
+var root_52 = from_html(
+  `<dl><dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd> <dt> </dt> <dd> </dd></dl> <!>`,
+  1,
 );
-var root_52 = from_html(`<p> </p>`);
 var root_62 = from_html(
   `<div class="kmp-tooltip kmp-ladder-tip"><strong> </strong> <!></div>`,
 );
@@ -10728,6 +10730,9 @@ function DayLadder($$anchor, $$props) {
     const text2 = formatNumber(value, $$props.locale, 2);
     return $$props.currency ? `${text2}\xA0${$$props.currency}` : text2;
   }
+  function hours(value) {
+    return formatNumber(value, $$props.locale, value < 10 ? 1 : 0);
+  }
   const columns = user_derived(() =>
     $$props.calendar.map((date) => {
       const day = get(byDate).get(date) ?? null;
@@ -10759,11 +10764,18 @@ function DayLadder($$anchor, $$props) {
     if (!column.sum) {
       return `${label(column.date)}: ${$$props.t("timing_column_empty")}`;
     }
+    if (column.sum.hours <= 0) {
+      return `${label(column.date)}: ${$$props.t("timing_column_stuck")}`;
+    }
+    const stuck =
+      column.sum.stuck > 0
+        ? `, ${$$props.t("timing_tip_stuck", { hours: hours(column.sum.stuck) })}`
+        : "";
     return `${label(column.date)}: ${$$props.t("timing_column", {
       paid: price(column.sum.paid),
       average: price(column.day?.mean ?? null),
       saved: `${money(Math.abs(column.sum.saved))} ${$$props.t(column.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less")}`,
-    })}`;
+    })}${stuck}`;
   }
   var figure = root_102();
   var figcaption = child(figure);
@@ -10886,7 +10898,7 @@ function DayLadder($$anchor, $$props) {
   );
   var node_4 = sibling(node_1, 2);
   {
-    var consequent_3 = ($$anchor2) => {
+    var consequent_5 = ($$anchor2) => {
       var div_3 = root_62();
       let styles_4;
       var strong = child(div_3);
@@ -10894,34 +10906,64 @@ function DayLadder($$anchor, $$props) {
       var node_5 = sibling(strong, 2);
       {
         var consequent_2 = ($$anchor3) => {
-          var dl = root_42();
+          var p = root_42();
+          var text_7 = only_child(p, true);
+          template_effect(
+            ($0) => set_text(text_7, $0),
+            [() => $$props.t("timing_column_stuck")],
+          );
+          append($$anchor3, p);
+        };
+        var consequent_4 = ($$anchor3) => {
+          var fragment_1 = root_52();
+          var dl = first_child(fragment_1);
           var dt = child(dl);
-          var text_7 = only_child(dt, true);
+          var text_8 = only_child(dt, true);
           var dd = sibling(dt, 2);
-          var text_8 = only_child(dd, true);
+          var text_9 = only_child(dd, true);
           var dt_1 = sibling(dd, 2);
-          var text_9 = only_child(dt_1, true);
+          var text_10 = only_child(dt_1, true);
           var dd_1 = sibling(dt_1, 2);
-          var text_10 = only_child(dd_1, true);
+          var text_11 = only_child(dd_1, true);
           var dt_2 = sibling(dd_1, 2);
-          var text_11 = only_child(dt_2, true);
+          var text_12 = only_child(dt_2, true);
           var dd_2 = sibling(dt_2, 2);
-          var text_12 = only_child(dd_2, true);
+          var text_13 = only_child(dd_2, true);
           var dt_3 = sibling(dd_2, 2);
-          var text_13 = only_child(dt_3);
+          var text_14 = only_child(dt_3);
           var dd_3 = sibling(dt_3, 2);
-          var text_14 = only_child(dd_3, true);
+          var text_15 = only_child(dd_3, true);
           reset(dl);
+          var node_6 = sibling(dl, 2);
+          {
+            var consequent_3 = ($$anchor4) => {
+              var p_1 = root_42();
+              var text_16 = only_child(p_1, true);
+              template_effect(
+                ($0) => set_text(text_16, $0),
+                [
+                  () =>
+                    $$props.t("timing_tip_stuck", {
+                      hours: hours(get(shown).sum.stuck),
+                    }),
+                ],
+              );
+              append($$anchor4, p_1);
+            };
+            if_block(node_6, ($$render) => {
+              if (get(shown).sum.stuck > 0) $$render(consequent_3);
+            });
+          }
           template_effect(
             ($0, $1, $2, $3, $4, $5, $6, $7) => {
-              set_text(text_7, $0);
-              set_text(text_8, $1);
-              set_text(text_9, $2);
-              set_text(text_10, $3);
-              set_text(text_11, $4);
-              set_text(text_12, $5);
-              set_text(text_13, `${$6 ?? ""}\xA0kWh`);
-              set_text(text_14, $7);
+              set_text(text_8, $0);
+              set_text(text_9, $1);
+              set_text(text_10, $2);
+              set_text(text_11, $3);
+              set_text(text_12, $4);
+              set_text(text_13, $5);
+              set_text(text_14, `${$6 ?? ""}\xA0kWh`);
+              set_text(text_15, $7);
             },
             [
               () => price(get(shown).sum.paid),
@@ -10939,19 +10981,21 @@ function DayLadder($$anchor, $$props) {
               () => $$props.t("timing_tip_used"),
             ],
           );
-          append($$anchor3, dl);
+          append($$anchor3, fragment_1);
         };
         var alternate = ($$anchor3) => {
-          var p = root_52();
-          var text_15 = only_child(p, true);
+          var p_2 = root_42();
+          var text_17 = only_child(p_2, true);
           template_effect(
-            ($0) => set_text(text_15, $0),
+            ($0) => set_text(text_17, $0),
             [() => $$props.t("timing_column_empty")],
           );
-          append($$anchor3, p);
+          append($$anchor3, p_2);
         };
         if_block(node_5, ($$render) => {
-          if (get(shown).sum) $$render(consequent_2);
+          if (get(shown).sum && get(shown).sum.hours <= 0)
+            $$render(consequent_2);
+          else if (get(shown).sum) $$render(consequent_4, 1);
           else $$render(alternate, -1);
         });
       }
@@ -10971,7 +11015,7 @@ function DayLadder($$anchor, $$props) {
       append($$anchor2, div_3);
     };
     if_block(node_4, ($$render) => {
-      if (get(shown)) $$render(consequent_3);
+      if (get(shown)) $$render(consequent_5);
     });
   }
   reset(div_2);
@@ -10983,42 +11027,46 @@ function DayLadder($$anchor, $$props) {
     (column) => column.date,
     ($$anchor2, column) => {
       var span_9 = root_92();
-      var node_6 = child(span_9);
+      var node_7 = child(span_9);
       {
-        var consequent_4 = ($$anchor3) => {
+        var consequent_6 = ($$anchor3) => {
           var span_10 = root_72();
-          var text_16 = only_child(span_10, true);
+          var text_18 = only_child(span_10, true);
           template_effect(
-            ($0) => set_text(text_16, $0),
+            ($0) => set_text(text_18, $0),
             [() => get(weekday2).format(utc(get(column).date))],
           );
           append($$anchor3, span_10);
         };
-        if_block(node_6, ($$render) => {
-          if ($$props.kind === "week") $$render(consequent_4);
+        if_block(node_7, ($$render) => {
+          if ($$props.kind === "week") $$render(consequent_6);
         });
       }
-      var span_11 = sibling(node_6, 2);
-      var text_17 = only_child(span_11, true);
-      var node_7 = sibling(span_11, 2);
+      var span_11 = sibling(node_7, 2);
+      var text_19 = only_child(span_11, true);
+      var node_8 = sibling(span_11, 2);
       {
-        var consequent_5 = ($$anchor3) => {
+        var consequent_7 = ($$anchor3) => {
           var span_12 = root_82();
-          var text_18 = only_child(span_12, true);
+          var text_20 = only_child(span_12, true);
           template_effect(
-            ($0) => set_text(text_18, $0),
+            ($0) => set_text(text_20, $0),
             [() => money(get(column).sum.saved)],
           );
           append($$anchor3, span_12);
         };
-        if_block(node_7, ($$render) => {
-          if ($$props.kind === "week" && get(column).sum)
-            $$render(consequent_5);
+        if_block(node_8, ($$render) => {
+          if (
+            $$props.kind === "week" &&
+            get(column).sum &&
+            get(column).sum.hours > 0
+          )
+            $$render(consequent_7);
         });
       }
       reset(span_9);
       template_effect(
-        ($0) => set_text(text_17, $0),
+        ($0) => set_text(text_19, $0),
         [() => Number(get(column).date.slice(8))],
       );
       append($$anchor2, span_9);
@@ -11801,14 +11849,17 @@ var root_54 = from_html(`<button type="button"> </button>`);
 var root_64 = from_html(`<span class="kmp-value mark"> </span>`);
 var root_74 = from_html(`<p class="kmp-cost-note"> </p>`);
 var root_83 = from_html(
+  `<dl class="kmp-cost-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div></dl>`,
+);
+var root_93 = from_html(
   `<section class="kmp-spend" aria-labelledby="kmp-spend-title"><h3 id="kmp-spend-title"> </h3> <!> <!></section>`,
 );
-var root_93 = from_html(`<!> <!>`, 1);
-var root_103 = from_html(
-  `<div class="kmp-cost-bar"><div class="kmp-cost-step"><button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"></path></svg></button> <h2 id="kmp-cost-title" aria-live="polite"><span> </span> <!></h2> <button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"></path></svg></button></div> <div class="kmp-segmented" role="group"></div></div> <p class="kmp-cost-headline"></p> <!> <dl class="kmp-cost-facts"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div></dl> <!>`,
+var root_103 = from_html(`<!> <!>`, 1);
+var root_112 = from_html(
+  `<div class="kmp-cost-bar"><div class="kmp-cost-step"><button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"></path></svg></button> <h2 id="kmp-cost-title" aria-live="polite"><span> </span> <!></h2> <button type="button" class="kmp-cost-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"></path></svg></button></div> <div class="kmp-segmented" role="group"></div></div> <p class="kmp-cost-headline"></p> <!> <!> <!>`,
   1,
 );
-var root_112 = from_html(
+var root_122 = from_html(
   `<section class="kmp-cost" aria-labelledby="kmp-cost-title"><!></section>`,
 );
 function CostView($$anchor, $$props) {
@@ -12004,6 +12055,9 @@ function CostView($$anchor, $$props) {
     if (!get(sum2) || !get(period)) {
       return [];
     }
+    if (get(sum2).hours <= 0 && get(sum2).stuck > 0) {
+      return [$$props.t("timing_stuck_unknown")];
+    }
     if (get(sum2).energy <= 0) {
       return [$$props.t("timing_none")];
     }
@@ -12013,23 +12067,33 @@ function CostView($$anchor, $$props) {
       .split(/(\{amount\})/)
       .filter((part) => part !== "");
   });
-  const note = user_derived(() => {
-    if (!get(period) || !get(sum2) || !partial(get(period), get(today))) {
-      return null;
+  function hours(value) {
+    return formatNumber(value, $$props.locale, value < 10 ? 1 : 0);
+  }
+  const notes = user_derived(() => {
+    if (!get(period) || !get(sum2)) {
+      return [];
     }
-    if (get(period).kind === "day") {
-      return $$props.t("timing_day_partial", {
-        hours: formatNumber(
-          get(sum2).hours,
-          $$props.locale,
-          get(sum2).hours < 10 ? 1 : 0,
-        ),
-      });
+    const found = [];
+    if (get(sum2).stuck > 0) {
+      found.push($$props.t("timing_stuck", { hours: hours(get(sum2).stuck) }));
     }
-    return $$props.t("timing_days_partial", {
-      days: get(period).days.length,
-      total: get(period).calendar.length,
-    });
+    if (!partial(get(period), get(today))) {
+      return found;
+    }
+    if (get(period).kind !== "day") {
+      found.push(
+        $$props.t("timing_days_partial", {
+          days: get(period).days.length,
+          total: get(period).calendar.length,
+        }),
+      );
+    } else if (get(sum2).hours > 0) {
+      found.push(
+        $$props.t("timing_day_partial", { hours: hours(get(sum2).hours) }),
+      );
+    }
+    return found;
   });
   const day = user_derived(() =>
     get(period)?.kind === "day" ? (get(period).days[0] ?? null) : null,
@@ -12050,7 +12114,7 @@ function CostView($$anchor, $$props) {
   const detail = user_derived(() =>
     get(detailed).length > 0 ? totals(get(detailed)) : null,
   );
-  var section = root_112();
+  var section = root_122();
   var node = child(section);
   {
     var consequent = ($$anchor2) => {
@@ -12114,8 +12178,8 @@ function CostView($$anchor, $$props) {
       );
       append($$anchor2, div_2);
     };
-    var alternate_3 = ($$anchor2) => {
-      var fragment_1 = root_103();
+    var alternate_2 = ($$anchor2) => {
+      var fragment_1 = root_112();
       var div_3 = first_child(fragment_1);
       var div_4 = child(div_3);
       var button = child(div_4);
@@ -12190,48 +12254,80 @@ function CostView($$anchor, $$props) {
       );
       reset(p_4);
       var node_5 = sibling(p_4, 2);
-      {
-        var consequent_6 = ($$anchor3) => {
+      each(
+        node_5,
+        16,
+        () => get(notes),
+        (note) => note,
+        ($$anchor3, note) => {
           var p_5 = root_74();
           var text_11 = only_child(p_5, true);
-          template_effect(() => set_text(text_11, get(note)));
+          template_effect(() => set_text(text_11, note));
           append($$anchor3, p_5);
+        },
+      );
+      var node_6 = sibling(node_5, 2);
+      {
+        var consequent_6 = ($$anchor3) => {
+          var dl = root_83();
+          var div_6 = child(dl);
+          var dt = child(div_6);
+          var text_12 = only_child(dt, true);
+          var dd = sibling(dt, 2);
+          var text_13 = only_child(dd);
+          reset(div_6);
+          var div_7 = sibling(div_6, 2);
+          var dt_1 = child(div_7);
+          var text_14 = only_child(dt_1, true);
+          var dd_1 = sibling(dt_1, 2);
+          var text_15 = only_child(dd_1, true);
+          reset(div_7);
+          var div_8 = sibling(div_7, 2);
+          var dt_2 = child(div_8);
+          var text_16 = only_child(dt_2, true);
+          var dd_2 = sibling(dt_2, 2);
+          var text_17 = only_child(dd_2, true);
+          reset(div_8);
+          var div_9 = sibling(div_8, 2);
+          var dt_3 = child(div_9);
+          var text_18 = only_child(dt_3, true);
+          var dd_3 = sibling(dt_3, 2);
+          var text_19 = only_child(dd_3, true);
+          reset(div_9);
+          reset(dl);
+          template_effect(
+            ($0, $1, $2, $3, $4, $5, $6, $7) => {
+              set_text(text_12, $0);
+              set_text(text_13, `${$1 ?? ""}\xA0kWh`);
+              set_text(text_14, $2);
+              set_text(text_15, $3);
+              set_text(text_16, $4);
+              set_text(text_17, $5);
+              set_text(text_18, $6);
+              set_text(text_19, $7);
+            },
+            [
+              () => $$props.t("timing_used"),
+              () => formatNumber(get(sum2).energy, $$props.locale, 1),
+              () => $$props.t("timing_cost"),
+              () => money(get(sum2).cost),
+              () => $$props.t("timing_paid"),
+              () => perKwh(get(sum2).paid),
+              () => $$props.t("timing_average"),
+              () => perKwh(get(sum2).average),
+            ],
+          );
+          append($$anchor3, dl);
         };
-        if_block(node_5, ($$render) => {
-          if (get(note)) $$render(consequent_6);
+        if_block(node_6, ($$render) => {
+          if (get(sum2).hours > 0) $$render(consequent_6);
         });
       }
-      var dl = sibling(node_5, 2);
-      var div_6 = child(dl);
-      var dt = child(div_6);
-      var text_12 = only_child(dt, true);
-      var dd = sibling(dt, 2);
-      var text_13 = only_child(dd);
-      reset(div_6);
-      var div_7 = sibling(div_6, 2);
-      var dt_1 = child(div_7);
-      var text_14 = only_child(dt_1, true);
-      var dd_1 = sibling(dt_1, 2);
-      var text_15 = only_child(dd_1, true);
-      reset(div_7);
-      var div_8 = sibling(div_7, 2);
-      var dt_2 = child(div_8);
-      var text_16 = only_child(dt_2, true);
-      var dd_2 = sibling(dt_2, 2);
-      var text_17 = only_child(dd_2, true);
-      reset(div_8);
-      var div_9 = sibling(div_8, 2);
-      var dt_3 = child(div_9);
-      var text_18 = only_child(dt_3, true);
-      var dd_3 = sibling(dt_3, 2);
-      var text_19 = only_child(dd_3, true);
-      reset(div_9);
-      reset(dl);
-      var node_6 = sibling(dl, 2);
+      var node_7 = sibling(node_6, 2);
       {
-        var consequent_8 = ($$anchor3) => {
+        var consequent_9 = ($$anchor3) => {
           var fragment_4 = comment();
-          var node_7 = first_child(fragment_4);
+          var node_8 = first_child(fragment_4);
           {
             var consequent_7 = ($$anchor4) => {
               DayTimeline($$anchor4, {
@@ -12255,7 +12351,7 @@ function CostView($$anchor, $$props) {
                 },
               });
             };
-            var alternate_1 = ($$anchor4) => {
+            var consequent_8 = ($$anchor4) => {
               var p_6 = root_74();
               var text_20 = only_child(p_6, true);
               template_effect(
@@ -12264,18 +12360,18 @@ function CostView($$anchor, $$props) {
               );
               append($$anchor4, p_6);
             };
-            if_block(node_7, ($$render) => {
+            if_block(node_8, ($$render) => {
               if (get(day).quarters && get(day).quarters.length > 0)
                 $$render(consequent_7);
-              else $$render(alternate_1, -1);
+              else if (!get(day).quarters) $$render(consequent_8, 1);
             });
           }
           append($$anchor3, fragment_4);
         };
-        var alternate_2 = ($$anchor3) => {
-          var fragment_6 = root_93();
-          var node_8 = first_child(fragment_6);
-          DayLadder(node_8, {
+        var alternate_1 = ($$anchor3) => {
+          var fragment_6 = root_103();
+          var node_9 = first_child(fragment_6);
+          DayLadder(node_9, {
             get kind() {
               return get(period).kind;
             },
@@ -12296,15 +12392,15 @@ function CostView($$anchor, $$props) {
             },
             onpick: openDay,
           });
-          var node_9 = sibling(node_8, 2);
+          var node_10 = sibling(node_9, 2);
           {
-            var consequent_10 = ($$anchor4) => {
-              var section_1 = root_83();
+            var consequent_11 = ($$anchor4) => {
+              var section_1 = root_93();
               var h3 = child(section_1);
               var text_21 = only_child(h3, true);
-              var node_10 = sibling(h3, 2);
+              var node_11 = sibling(h3, 2);
               {
-                var consequent_9 = ($$anchor5) => {
+                var consequent_10 = ($$anchor5) => {
                   var p_7 = root_74();
                   var text_22 = only_child(p_7, true);
                   template_effect(
@@ -12318,17 +12414,17 @@ function CostView($$anchor, $$props) {
                   );
                   append($$anchor5, p_7);
                 };
-                if_block(node_10, ($$render) => {
+                if_block(node_11, ($$render) => {
                   if (get(detailed).length < get(period).days.length)
-                    $$render(consequent_9);
+                    $$render(consequent_10);
                 });
               }
-              var node_11 = sibling(node_10, 2);
+              var node_12 = sibling(node_11, 2);
               {
                 let $0 = user_derived(() =>
                   direction(get(detail).saved, get(detail).flat),
                 );
-                PriceHistogram(node_11, {
+                PriceHistogram(node_12, {
                   get quarters() {
                     return get(histogram);
                   },
@@ -12359,25 +12455,25 @@ function CostView($$anchor, $$props) {
               );
               append($$anchor4, section_1);
             };
-            if_block(node_9, ($$render) => {
+            if_block(node_10, ($$render) => {
               if (
                 get(period) &&
                 get(detail) &&
                 get(detail).paid !== null &&
                 get(detail).average !== null
               )
-                $$render(consequent_10);
+                $$render(consequent_11);
             });
           }
           append($$anchor3, fragment_6);
         };
-        if_block(node_6, ($$render) => {
-          if (get(day)) $$render(consequent_8);
-          else $$render(alternate_2, -1);
+        if_block(node_7, ($$render) => {
+          if (get(day)) $$render(consequent_9);
+          else $$render(alternate_1, -1);
         });
       }
       template_effect(
-        ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) => {
+        ($0, $1, $2) => {
           set_attribute2(button, "aria-label", $0);
           button.disabled = get(index2) <= 0;
           set_text(text_6, get(title));
@@ -12385,27 +12481,11 @@ function CostView($$anchor, $$props) {
           button_1.disabled = get(index2) >= get(list).length - 1;
           set_attribute2(div_5, "aria-label", $2);
           set_attribute2(p_4, "data-direction", get(verdict));
-          set_text(text_12, $3);
-          set_text(text_13, `${$4 ?? ""}\xA0kWh`);
-          set_text(text_14, $5);
-          set_text(text_15, $6);
-          set_text(text_16, $7);
-          set_text(text_17, $8);
-          set_text(text_18, $9);
-          set_text(text_19, $10);
         },
         [
           () => $$props.t("timing_earlier"),
           () => $$props.t("timing_later"),
           () => $$props.t("timing_period"),
-          () => $$props.t("timing_used"),
-          () => formatNumber(get(sum2).energy, $$props.locale, 1),
-          () => $$props.t("timing_cost"),
-          () => money(get(sum2).cost),
-          () => $$props.t("timing_paid"),
-          () => perKwh(get(sum2).paid),
-          () => $$props.t("timing_average"),
-          () => perKwh(get(sum2).average),
         ],
       );
       delegated("click", button, () => step(-1));
@@ -12417,7 +12497,7 @@ function CostView($$anchor, $$props) {
       else if (get(failure) && !get(spend)) $$render(consequent_1, 1);
       else if (!get(spend)) $$render(consequent_2, 2);
       else if (!get(period) || !get(sum2)) $$render(consequent_3, 3);
-      else $$render(alternate_3, -1);
+      else $$render(alternate_2, -1);
     });
   }
   reset(section);
@@ -12887,7 +12967,7 @@ var root_94 = from_svg(
 );
 var root_104 = from_html(`<li><span class="kmp-key dotted"></span> </li>`);
 var root_113 = from_html(`<li><span class="kmp-key dashed"></span> </li>`);
-var root_122 = from_html(
+var root_123 = from_html(
   `<ul class="kmp-legend"><!> <!> <!> <!> <li><span class="kmp-key"></span> </li></ul>`,
 );
 var root_132 = from_html(
@@ -13834,7 +13914,7 @@ function ForecastChart($$anchor, $$props) {
       var node_16 = sibling(h3_2, 2);
       {
         var consequent_9 = ($$anchor3) => {
-          var ul_2 = root_122();
+          var ul_2 = root_123();
           var node_17 = child(ul_2);
           {
             var consequent_5 = ($$anchor4) => {
@@ -15608,7 +15688,7 @@ var root_106 = from_html(
 var root_115 = from_html(
   `<li><span class="kmp-marker" aria-hidden="true"><!></span> <div class="kmp-step"><p class="kmp-step-label"><span> </span> <span class="sr-only"> </span></p> <!> <!></div></li>`,
 );
-var root_123 = from_html(`<ol class="kmp-learning-steps"></ol>`);
+var root_124 = from_html(`<ol class="kmp-learning-steps"></ol>`);
 var root_133 = from_html(
   `<section class="kmp-learned" aria-labelledby="kmp-learned-title"><h3 id="kmp-learned-title"> </h3> <p id="kmp-learned-times" class="kmp-learned-label"> </p> <dl class="kmp-learned-times" aria-labelledby="kmp-learned-times"><div><dt> </dt> <dd> </dd></div> <div><dt> </dt> <dd> </dd></div></dl> <!> <!> <div class="kmp-learned-confidence" role="status"><p class="kmp-learned-score"><span class="kmp-learned-label"> </span> <strong> </strong></p> <span class="kmp-learning-meter" aria-hidden="true"><span></span></span></div> <!></section>`,
 );
@@ -16062,7 +16142,7 @@ function LearnedModel($$anchor, $$props) {
   var node_8 = sibling(div_10, 2);
   {
     var consequent_11 = ($$anchor2) => {
-      var ol = root_123();
+      var ol = root_124();
       each(
         ol,
         21,
@@ -17095,7 +17175,7 @@ var en_default = {
     "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
   problem_power_frozen_title: "The heat pump's power meter is stuck",
   problem_power_frozen_text:
-    "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss learns the wrong electricity use. Check the meter and its integration, or restart the meter.",
+    "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating. Until it works again, Kompromiss leaves those hours out of the cost of heating and out of what it learns about electricity use. Check the meter and its integration, or restart the meter.",
   problem_compressor_stuck_off_title:
     "The heat pump's compressor sensor is stuck at stopped",
   problem_compressor_stuck_off_text:
@@ -17174,6 +17254,12 @@ var en_default = {
   timing_legend_paid: "Paid",
   timing_column: "paid {paid}, day's average {average}, {saved}",
   timing_column_empty: "no measurements",
+  timing_stuck_unknown:
+    "What heating cost is unknown, because the power meter was stuck.",
+  timing_stuck:
+    "The power meter kept showing the same value for {hours} hours while the heat pump ran. Those hours are left out of the cost and the comparison.",
+  timing_column_stuck: "power meter stuck",
+  timing_tip_stuck: "power meter stuck for {hours} h",
   timing_tip_price: "price",
   timing_tip_used: "used",
   timing_tip_paid: "paid",
@@ -17615,7 +17701,7 @@ var sv_default = {
     "Ingen temperatur har kommit fr\xE5n {entity} p\xE5 ett tag. Planen f\xF6ljer de innegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inst\xE4llningar.",
   problem_power_frozen_title: "V\xE4rmepumpens elm\xE4tare har fastnat",
   problem_power_frozen_text:
-    "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen l\xE4r sig Kompromiss fel elf\xF6rbrukning. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
+    "{entity} har visat {watts} W i mer \xE4n en timme medan v\xE4rmepumpen gick, s\xE5 m\xE4taren har slutat uppdatera. Tills den fungerar igen r\xE4knar Kompromiss inte med de timmarna i kostnaden f\xF6r v\xE4rmen eller i det den l\xE4r sig om elf\xF6rbrukningen. Kontrollera m\xE4taren och dess integration, eller starta om m\xE4taren.",
   problem_compressor_stuck_off_title:
     "V\xE4rmepumpens kompressorgivare har fastnat i l\xE4get av",
   problem_compressor_stuck_off_text:
@@ -17694,6 +17780,12 @@ var sv_default = {
   timing_legend_paid: "Betalt",
   timing_column: "betalt {paid}, dygnets medelpris {average}, {saved}",
   timing_column_empty: "inga m\xE4tningar",
+  timing_stuck_unknown:
+    "Vad v\xE4rmen kostade g\xE5r inte att veta, eftersom elm\xE4taren hade fastnat.",
+  timing_stuck:
+    "Elm\xE4taren visade samma v\xE4rde i {hours} timmar medan v\xE4rmepumpen gick. De timmarna r\xE4knas inte med i kostnaden eller j\xE4mf\xF6relsen.",
+  timing_column_stuck: "elm\xE4taren hade fastnat",
+  timing_tip_stuck: "elm\xE4taren fastnade i {hours} h",
   timing_tip_price: "pris",
   timing_tip_used: "anv\xE4nt",
   timing_tip_paid: "betalt",
@@ -28957,7 +29049,7 @@ function hasHourlyForecast(state2) {
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingField.svelte
 var root19 = from_html(`<small class="hint"> </small>`);
-var root_124 = from_html(
+var root_125 = from_html(
   `<div><label class="kmp-toggle"><input class="switch" type="checkbox"/> <span> <!></span></label></div>`,
 );
 var root_218 = from_html(`<small class="error"> </small>`);
@@ -28977,7 +29069,7 @@ var root_107 = from_html(
   `<div><label> </label> <select><!><!><!></select> <!> <!></div>`,
 );
 var root_1110 = from_html(`<span> </span>`);
-var root_125 = from_html(
+var root_126 = from_html(
   `<div><label> </label> <div class="kmp-input"><input type="text" autocomplete="off" spellcheck="false"/> <!></div> <!> <small class="hint"> <!></small></div>`,
 );
 function SettingField($$anchor, $$props) {
@@ -29081,7 +29173,7 @@ function SettingField($$anchor, $$props) {
   var node = first_child(fragment);
   {
     var consequent_1 = ($$anchor2) => {
-      var div = root_124();
+      var div = root_125();
       let classes;
       var label_1 = child(div);
       var input = child(label_1);
@@ -29934,7 +30026,7 @@ function SettingField($$anchor, $$props) {
       append($$anchor2, div_10);
     };
     var alternate_1 = ($$anchor2) => {
-      var div_11 = root_125();
+      var div_11 = root_126();
       let classes_11;
       var label_5 = child(div_11);
       var text_26 = only_child(label_5, true);
@@ -30058,7 +30150,7 @@ delegate(["change", "input"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SettingsView.svelte
 var root20 = from_html(`<li><button type="button"> </button></li>`);
-var root_126 = from_html(`<p> </p>`);
+var root_127 = from_html(`<p> </p>`);
 var root_219 = from_html(
   `<section class="kmp-group"><header><h2> </h2> <!></header> <div class="kmp-fields"><!> <!> <!> <!></div></section>`,
 );
@@ -30342,7 +30434,7 @@ function SettingsView($$anchor, $$props) {
       var node_1 = sibling(h2, 2);
       {
         var consequent = ($$anchor3) => {
-          var p = root_126();
+          var p = root_127();
           var text_3 = only_child(p, true);
           template_effect(
             ($0) => set_text(text_3, $0),
@@ -30428,7 +30520,7 @@ function SettingsView($$anchor, $$props) {
           var node_4 = first_child(fragment_1);
           {
             var consequent_1 = ($$anchor4) => {
-              var p_1 = root_126();
+              var p_1 = root_127();
               let classes;
               var text_4 = only_child(p_1, true);
               template_effect(() => {
@@ -30608,7 +30700,7 @@ function SettingsView($$anchor, $$props) {
           append($$anchor3, fragment_4);
         };
         var consequent_6 = ($$anchor3) => {
-          var p_3 = root_126();
+          var p_3 = root_127();
           var text_8 = only_child(p_3, true);
           template_effect(
             ($0) => set_text(text_8, $0),
@@ -30659,7 +30751,7 @@ delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/components/SetupView.svelte
 var marker = ($$anchor, done3 = noop) => {
-  var span = root_127();
+  var span = root_128();
   var node = child(span);
   {
     var consequent = ($$anchor2) => {
@@ -30676,7 +30768,7 @@ var marker = ($$anchor, done3 = noop) => {
 var root21 = from_svg(
   `<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>`,
 );
-var root_127 = from_html(
+var root_128 = from_html(
   `<span class="kmp-marker" aria-hidden="true"><!></span>`,
 );
 var root_220 = from_html(
@@ -30701,7 +30793,7 @@ var root_108 = from_html(
   `<label class="kmp-option"><input type="checkbox"/> <!></label>`,
 );
 var root_1111 = from_html(`<p class="kmp-picker-empty"> </p>`);
-var root_128 = from_html(
+var root_129 = from_html(
   `<p class="kmp-step-hint"> </p> <!> <div class="kmp-picker"></div> <!> <div class="kmp-step-next"><!></div>`,
   1,
 );
@@ -31021,7 +31113,7 @@ function SetupView($$anchor, $$props) {
           append($$anchor3, div_1);
         };
         var alternate_1 = ($$anchor3) => {
-          var fragment_5 = root_128();
+          var fragment_5 = root_129();
           var p_2 = first_child(fragment_5);
           var text_10 = only_child(p_2, true);
           var node_9 = sibling(p_2, 2);
@@ -31318,7 +31410,7 @@ delegate(["change"]);
 
 // custom_components/kompromiss/frontend/src/App.svelte
 var root22 = from_html(`<div class="kmp-state"><p> </p> <!></div>`);
-var root_129 = from_html(`<div class="kmp-state"><p> </p></div>`);
+var root_130 = from_html(`<div class="kmp-state"><p> </p></div>`);
 var root_221 = from_html(`<div class="kmp-state"><!> <p> </p></div>`);
 var root_319 = from_html(`<button type="button"> </button>`);
 var root_417 = from_html(`<option> </option>`);
@@ -31432,7 +31524,7 @@ function App($$anchor, $$props) {
       }
     };
     var consequent_2 = ($$anchor2) => {
-      var div_3 = root_129();
+      var div_3 = root_130();
       var p_1 = child(div_3);
       var text_3 = only_child(p_1, true);
       reset(div_3);
@@ -37517,6 +37609,7 @@ var SpendDay = Struct({
   mean: Number5,
   low: Number5,
   high: Number5,
+  stuck: optional2(Number5),
   quarters: NullOr(ArraySchema(Tuple([Number5, Number5, Number5]))),
 });
 var Spend = Struct({

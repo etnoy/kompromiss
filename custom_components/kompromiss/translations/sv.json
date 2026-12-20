@@ -198,7 +198,7 @@
     },
     "power_frozen": {
       "title": "Värmepumpens elmätare har fastnat",
-      "description": "{entity} har visat {watts} W i mer än en timme medan värmepumpen gick, så mätaren har slutat uppdatera.\n\nTills den fungerar igen lär sig Kompromiss fel elförbrukning och kostnaden för värmen blir fel. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren visar ett nytt värde."
+      "description": "{entity} har visat {watts} W i mer än en timme medan värmepumpen gick, så mätaren har slutat uppdatera.\n\nTills den fungerar igen räknar Kompromiss inte med de timmarna i kostnaden för värmen, besparingen eller det den lär sig om elförbrukningen. Kontrollera mätaren och dess integration, eller starta om mätaren. Det här ärendet försvinner när mätaren visar ett nytt värde."
     },
     "compressor_stuck_off": {
       "title": "Värmepumpens kompressorgivare har fastnat i läget av",

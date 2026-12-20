@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .services.meter import FROZEN_AFTER, SUPPLY_RISE
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -53,6 +54,9 @@ _TIMED: Final = (_HOT_WATER, *_HELD)
 _VALUES: Final = (*_MEANS, _HOT_WATER, *_HELD)
 _STATUSES: Final = ("supply_status", "reported_status")
 _DAY_FIELDS: Final = ("energy", "cost", "flat_cost", "hours", "mean", "low", "high")
+_STUCK: Final = "stuck"
+_METER_STUCK: Final = "meter_stuck"
+_SAME_WATTS: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,7 +104,10 @@ class SpendLedger:
 
     def restore(self, days: Mapping[str, Mapping[str, float]]) -> None:
         self._days = {
-            str(day): {name: float(values[name]) for name in _DAY_FIELDS}
+            str(day): {
+                **{name: float(values[name]) for name in _DAY_FIELDS},
+                _STUCK: float(values.get(_STUCK, 0.0)),
+            }
             for day, values in days.items()
             if all(name in values for name in _DAY_FIELDS)
         }
@@ -109,18 +116,22 @@ class SpendLedger:
         return self._days
 
     def settle(
-        self, quarters: Sequence[tuple[int, float, float]], now: float, zone: tzinfo
+        self,
+        quarters: Sequence[tuple[int, float, float]],
+        now: float,
+        zone: tzinfo,
+        stuck: Sequence[tuple[int, float]] = (),
     ) -> None:
         current = _bucket(now)
         oldest = current - RETENTION
-        for day, held in _by_day(quarters, zone).items():
+        for day, (held, lost) in _days(quarters, stuck, zone).items():
             start = _midnight(day, zone)
             key = day.isoformat()
             if start < oldest or _midnight(day + timedelta(days=1), zone) > current:
                 continue
             if key in self._days and start < now - SPEND_HOURS * 3600:
                 continue
-            self._days[key] = day_spend(held)
+            self._days[key] = day_spend(held, lost)
         first = (
             datetime.fromtimestamp(now, zone).date() - timedelta(days=DAY_RETENTION)
         ).isoformat()
@@ -132,18 +143,19 @@ class SpendLedger:
         now: float,
         zone: tzinfo,
         detail: bool = True,
+        stuck: Sequence[tuple[int, float]] = (),
     ) -> dict[str, Any]:
         oldest = _bucket(now) - RETENTION
         today = datetime.fromtimestamp(now, zone).date()
         days: dict[str, dict[str, Any]] = {
             day: dict(values) for day, values in self._days.items()
         }
-        for day, held in _by_day(quarters, zone).items():
+        for day, (held, lost) in _days(quarters, stuck, zone).items():
             key = day.isoformat()
             if _midnight(day, zone) < oldest:
                 continue
             if key not in days or day == today:
-                days[key] = day_spend(held)
+                days[key] = day_spend(held, lost)
             if detail:
                 days[key]["quarters"] = [
                     [start, round(price, 4), round(used, 4)]
@@ -159,6 +171,7 @@ class SpendLedger:
                         _midnight(date.fromisoformat(day) + timedelta(days=1), zone)
                     ),
                     **{name: round(days[day][name], 4) for name in _DAY_FIELDS},
+                    _STUCK: round(days[day].get(_STUCK, 0.0), 4),
                     "quarters": days[day].get("quarters"),
                 }
                 for day in sorted(days)
@@ -389,6 +402,7 @@ class PlanHistory:
             self._hold(name, now)
         current = _bucket(now)
         start = _bucket(now - min(hours * 3600, RETENTION))
+        stuck = self._stuck_meter(current, recorded)
         rows = []
         while start <= current:
             end = min(start + BUCKET, now)
@@ -402,6 +416,9 @@ class PlanHistory:
                 if row[_POWER] is None and recorded and start in recorded:
                     row[_POWER] = recorded[start] * JOULES_PER_KWH / BUCKET
                 row[_PEAK] = peaks.get(start) if peaks else None
+                row[_METER_STUCK] = start in stuck
+                if row[_METER_STUCK]:
+                    row[_POWER] = row[_PEAK] = None
                 for name in _STATUSES:
                     row[name] = list(bucket.get(name) or []) or None
                 row["paused"] = bool(bucket.get("paused", False))
@@ -412,19 +429,26 @@ class PlanHistory:
             start += BUCKET
         return rows
 
-    def metered(
+    def metering(
         self,
         now: float,
         hours: float = SPEND_HOURS,
         recorded: Mapping[int, float] | None = None,
-    ) -> list[tuple[int, float, float]]:
-        self._hold(_POWER, now)
+    ) -> tuple[list[tuple[int, float, float]], list[tuple[int, float]]]:
+        for name in (_POWER, _COMPRESSOR, _ADDON, _SUPPLY):
+            self._hold(name, now)
         current = _bucket(now)
+        first = current - round(hours * 3600)
+        stuck = self._stuck_meter(current, recorded)
         quarters = []
-        for start in range(current - round(hours * 3600), current, BUCKET):
+        lost = []
+        for start in range(first, current, BUCKET):
             bucket = self._buckets.get(start, {})
             price = _mean(bucket.get("price"))
             if price is None:
+                continue
+            if start in stuck:
+                lost.append((start, price))
                 continue
             energy = recorded.get(start) if recorded else None
             if energy is None:
@@ -433,7 +457,52 @@ class PlanHistory:
                     energy = power[0] / JOULES_PER_KWH
             if energy is not None:
                 quarters.append((start, price, energy))
-        return quarters
+        return quarters, lost
+
+    def _watts(self, start: int, recorded: Mapping[int, float] | None) -> float | None:
+        watts = _mean(self._buckets.get(start, {}).get(_POWER))
+        if watts is None and recorded and start in recorded:
+            return recorded[start] * JOULES_PER_KWH / BUCKET
+        return watts
+
+    def _ran(self, run: Sequence[int]) -> bool:
+        coldest = math.inf
+        for start in run:
+            bucket = self._buckets.get(start, {})
+            if (_mean(bucket.get(_COMPRESSOR)) or 0.0) > 0:
+                return True
+            if (_mean(bucket.get(_ADDON)) or 0.0) > 0:
+                return True
+            supply = _mean(bucket.get(_SUPPLY))
+            if supply is not None:
+                coldest = min(coldest, supply)
+                if supply - coldest >= SUPPLY_RISE:
+                    return True
+        return False
+
+    def _stuck_meter(self, last: int, recorded: Mapping[int, float] | None) -> set[int]:
+        stuck: set[int] = set()
+        run: list[int] = []
+        level: float | None = None
+
+        def close() -> None:
+            if len(run) * BUCKET >= FROZEN_AFTER and self._ran(run):
+                stuck.update(range(run[0] - BUCKET, run[-1] + 2 * BUCKET, BUCKET))
+
+        for start in range(_bucket(last - RETENTION), last + BUCKET, BUCKET):
+            watts = self._watts(start, recorded)
+            if (
+                watts is not None
+                and level is not None
+                and math.isclose(watts, level, rel_tol=0.0, abs_tol=_SAME_WATTS)
+            ):
+                run.append(start)
+                continue
+            close()
+            run = [] if watts is None else [start]
+            level = watts
+        close()
+        return stuck
 
     def columns(
         self,
@@ -447,6 +516,7 @@ class PlanHistory:
             "start": rows[0]["start"] if rows else None,
             "step": BUCKET,
             "paused": [row["paused"] for row in rows],
+            _METER_STUCK: [row[_METER_STUCK] for row in rows],
             **{
                 name: [
                     None if row[name] is None else round(row[name], 3) for row in rows
@@ -480,18 +550,39 @@ def _by_day(
     return days
 
 
-def day_spend(quarters: Sequence[tuple[int, float, float]]) -> dict[str, float]:
-    prices = [price for _, price, _ in quarters]
-    energy = sum(used for _, _, used in quarters)
+def _days(
+    quarters: Sequence[tuple[int, float, float]],
+    stuck: Sequence[tuple[int, float]],
+    zone: tzinfo,
+) -> dict[date, tuple[list[tuple[int, float, float]], list[tuple[int, float]]]]:
+    days: dict[
+        date, tuple[list[tuple[int, float, float]], list[tuple[int, float]]]
+    ] = {}
+    for quarter in quarters:
+        day = datetime.fromtimestamp(quarter[0], zone).date()
+        days.setdefault(day, ([], []))[0].append(quarter)
+    for quarter in stuck:
+        day = datetime.fromtimestamp(quarter[0], zone).date()
+        days.setdefault(day, ([], []))[1].append(quarter)
+    return days
+
+
+def day_spend(
+    quarters: Sequence[tuple[int, float, float]],
+    stuck: Sequence[tuple[int, float]] = (),
+) -> dict[str, float]:
+    prices = [price for _, price, _ in quarters] or [price for _, price in stuck]
+    energy = float(sum(used for _, _, used in quarters))
     mean = sum(prices) / len(prices)
     return {
         "energy": energy,
-        "cost": sum(price * used for _, price, used in quarters),
+        "cost": float(sum(price * used for _, price, used in quarters)),
         "flat_cost": mean * energy,
         "hours": len(quarters) * BUCKET / 3600,
         "mean": mean,
         "low": min(prices),
         "high": max(prices),
+        _STUCK: len(stuck) * BUCKET / 3600,
     }
 
 

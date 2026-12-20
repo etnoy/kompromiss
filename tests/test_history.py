@@ -666,6 +666,10 @@ def quarters(*pairs, start=START):
     ]
 
 
+def metered(history, now, **values):
+    return history.metering(now, **values)[0]
+
+
 def priced_quarter(history, start, price, watts):
     history.record_power(start, watts)
     sample(history, start + 60, price=price)
@@ -677,7 +681,7 @@ def test_metered_quarters_pair_each_price_with_the_energy_used():
     priced_quarter(history, START + BUCKET, 0.5, 2400.0)
     history.record_power(START + 2 * BUCKET, 0.0)
 
-    quarters = history.metered(START + 2 * BUCKET + 300)
+    quarters = metered(history, START + 2 * BUCKET + 300)
 
     assert quarters == [
         (START, pytest.approx(2.0), pytest.approx(0.3)),
@@ -692,7 +696,7 @@ def test_metering_leaves_out_quarters_without_a_price_or_power_and_the_current_o
     priced_quarter(history, START + BUCKET, 1.0, 1200.0)
     sample(history, START + 2 * BUCKET + 60, price=3.0)
 
-    assert history.metered(START + 2 * BUCKET + 600) == [
+    assert metered(history, START + 2 * BUCKET + 600) == [
         (START + BUCKET, pytest.approx(1.0), pytest.approx(0.3))
     ]
 
@@ -706,7 +710,7 @@ def test_metering_looks_back_only_a_week():
     priced_quarter(history, START + 169 * HOUR, 2.0, 1000.0)
 
     now = START + 169 * HOUR + BUCKET
-    assert [price for _, price, _ in history.metered(now)] == [
+    assert [price for _, price, _ in metered(history, now)] == [
         pytest.approx(1.5),
         pytest.approx(2.0),
     ]
@@ -720,7 +724,7 @@ def test_metering_prefers_recorded_energy_and_fills_quarters_without_held_power(
     history.record_power(START + 3 * BUCKET, None)
 
     recorded = {START: 0.5, START + BUCKET: 0.25}
-    quarters = history.metered(START + 3 * BUCKET, recorded=recorded)
+    quarters = metered(history, START + 3 * BUCKET, recorded=recorded)
 
     assert quarters == [
         (START, pytest.approx(1.0), pytest.approx(0.5)),
@@ -830,7 +834,7 @@ def energy(first, count, used=(0.25, 0.75)):
 
 
 def month(history, now, recorded=None):
-    return history.metered(now, hours=RETENTION / HOUR, recorded=recorded)
+    return metered(history, now, hours=RETENTION / HOUR, recorded=recorded)
 
 
 def settle(history, now, recorded=None):
@@ -924,3 +928,106 @@ async def test_settled_days_survive_a_restart(hass):
     assert spend(restored, later) == spend(history, later)
     assert len(spend(restored, later)["days"]) == 1
     assert spend(restored, later)["days"][0]["energy"] == pytest.approx(48.0)
+
+
+def stuck_meter(history, first, quarters, watts=0.0, compressor=1.0, price=2.0):
+    history.record_power(first - BUCKET, 2400.0)
+    sample(history, first - BUCKET + 60, price=price)
+    history.record_power(first - 1, watts)
+    for index in range(quarters):
+        start = first + index * BUCKET
+        history.record_compressor(start, compressor)
+        sample(history, start + 60, price=price)
+    after = first + quarters * BUCKET
+    priced_quarter(history, after, price, 1200.0)
+    priced_quarter(history, after + BUCKET, price, 1600.0)
+    return after + 2 * BUCKET
+
+
+def test_a_meter_stuck_while_the_compressor_runs_is_left_out_of_the_cost():
+    history = PlanHistory()
+    now = stuck_meter(history, START, 8)
+
+    quarters, stuck = history.metering(now)
+
+    assert [start for start, _ in stuck] == [
+        START - BUCKET + index * BUCKET for index in range(10)
+    ]
+    assert [start for start, _, _ in quarters] == [START + 9 * BUCKET]
+
+
+def test_a_steady_meter_while_the_heat_pump_stands_still_counts():
+    history = PlanHistory()
+    now = stuck_meter(history, START, 8, watts=15.0, compressor=0.0)
+
+    quarters, stuck = history.metering(now)
+
+    assert stuck == []
+    assert len(quarters) == 11
+
+
+def test_a_meter_stuck_for_less_than_an_hour_counts():
+    history = PlanHistory()
+    now = stuck_meter(history, START, 3)
+
+    assert history.metering(now)[1] == []
+
+
+def test_supply_getting_warmer_shows_a_stuck_meter_without_a_compressor_sensor():
+    history = PlanHistory()
+    history.record_power(START - 1, 0.0)
+    for index in range(6):
+        start = START + index * BUCKET
+        history.record_supply(start, 25.0 + 2.0 * index)
+        sample(history, start + 60, price=1.0)
+    history.record_power(START + 6 * BUCKET, 900.0)
+
+    stuck = history.metering(START + 7 * BUCKET)[1]
+
+    assert [start for start, _ in stuck] == [
+        START + index * BUCKET for index in range(6)
+    ]
+
+
+def test_the_fit_and_the_charts_see_no_power_while_the_meter_is_stuck():
+    history = PlanHistory()
+    now = stuck_meter(history, START, 8)
+    peaks = {START + 2 * BUCKET: 0.0}
+
+    rows = history.rows(now, 4, peaks=peaks)
+    columns = history.columns(now, peaks=peaks)
+
+    stuck = [row for row in rows if row["meter_stuck"]]
+    assert len(stuck) == 10
+    assert all(row["power"] is None and row["peak"] is None for row in stuck)
+    assert rows[-1]["power"] == pytest.approx(1600.0)
+    assert sum(columns["meter_stuck"]) == 10
+
+
+def test_a_day_the_meter_was_stuck_says_so_and_counts_no_energy():
+    history = PlanHistory()
+    now = stuck_meter(history, MIDNIGHT, 96)
+
+    quarters, stuck = history.metering(now, hours=RETENTION / HOUR)
+    history.ledger.settle(quarters, now, UTC, stuck)
+    days = by_date(history.ledger.spend(quarters, now, UTC, stuck=stuck))
+
+    day = days["2027-01-15"]
+    assert day["hours"] == 0.0
+    assert day["stuck"] == 24.0
+    assert day["energy"] == 0.0
+    assert (day["low"], day["mean"], day["high"]) == (2.0, 2.0, 2.0)
+    assert days["2027-01-14"]["stuck"] == 0.25
+
+
+def test_a_wrong_day_settled_before_is_measured_again_without_the_stuck_hours():
+    history = PlanHistory()
+    now = stuck_meter(history, MIDNIGHT, 96)
+    quarters, stuck = history.metering(now, hours=RETENTION / HOUR)
+    history.ledger.settle(quarters + [(round(MIDNIGHT), 2.0, 0.0)], now, UTC)
+
+    history.ledger.settle(quarters, now, UTC, stuck)
+
+    day = by_date(history.ledger.spend([], now + 40 * DAY, UTC))["2027-01-15"]
+    assert day["hours"] == 0.0
+    assert day["stuck"] == 24.0

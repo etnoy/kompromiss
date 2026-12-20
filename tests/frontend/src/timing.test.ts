@@ -92,6 +92,24 @@ void test("a period is partial when days or hours are missing, but today is not"
   assert.equal(partial(today, "2026-12-14"), false);
 });
 
+void test("hours with a stuck power meter add up apart from the measured hours", () => {
+  const sum = totals([
+    day("2026-12-18", { hours: 1, stuck: 23 }),
+    day("2026-12-19", {
+      energy: 0,
+      cost: 0,
+      flat_cost: 0,
+      hours: 0,
+      stuck: 24,
+    }),
+    day("2026-12-17"),
+  ]);
+
+  assert.equal(sum.hours, 25);
+  assert.equal(sum.stuck, 47);
+  assert.equal(sum.energy, 20);
+});
+
 void test("each quarter hour lands in its slot of the day, and gaps stay empty", () => {
   const slots = quarterSlots(
     day("2026-12-14", {

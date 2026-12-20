@@ -255,6 +255,10 @@
       return [];
     }
 
+    if (sum.hours <= 0 && sum.stuck > 0) {
+      return [t("timing_stuck_unknown")];
+    }
+
     if (sum.energy <= 0) {
       return [t("timing_none")];
     }
@@ -266,21 +270,37 @@
       .filter((part) => part !== "");
   });
 
-  const note = $derived.by(() => {
-    if (!period || !sum || !partial(period, today)) {
-      return null;
+  function hours(value: number) {
+    return formatNumber(value, locale, value < 10 ? 1 : 0);
+  }
+
+  const notes = $derived.by(() => {
+    if (!period || !sum) {
+      return [];
     }
 
-    if (period.kind === "day") {
-      return t("timing_day_partial", {
-        hours: formatNumber(sum.hours, locale, sum.hours < 10 ? 1 : 0),
-      });
+    const found: Array<string> = [];
+
+    if (sum.stuck > 0) {
+      found.push(t("timing_stuck", { hours: hours(sum.stuck) }));
     }
 
-    return t("timing_days_partial", {
-      days: period.days.length,
-      total: period.calendar.length,
-    });
+    if (!partial(period, today)) {
+      return found;
+    }
+
+    if (period.kind !== "day") {
+      found.push(
+        t("timing_days_partial", {
+          days: period.days.length,
+          total: period.calendar.length,
+        }),
+      );
+    } else if (sum.hours > 0) {
+      found.push(t("timing_day_partial", { hours: hours(sum.hours) }));
+    }
+
+    return found;
   });
 
   const day = $derived(
@@ -375,28 +395,30 @@
         {/if}
       {/each}
     </p>
-    {#if note}
+    {#each notes as note (note)}
       <p class="kmp-cost-note">{note}</p>
-    {/if}
+    {/each}
 
-    <dl class="kmp-cost-facts">
-      <div>
-        <dt>{t("timing_used")}</dt>
-        <dd>{formatNumber(sum.energy, locale, 1)}&nbsp;kWh</dd>
-      </div>
-      <div>
-        <dt>{t("timing_cost")}</dt>
-        <dd>{money(sum.cost)}</dd>
-      </div>
-      <div>
-        <dt>{t("timing_paid")}</dt>
-        <dd>{perKwh(sum.paid)}</dd>
-      </div>
-      <div>
-        <dt>{t("timing_average")}</dt>
-        <dd>{perKwh(sum.average)}</dd>
-      </div>
-    </dl>
+    {#if sum.hours > 0}
+      <dl class="kmp-cost-facts">
+        <div>
+          <dt>{t("timing_used")}</dt>
+          <dd>{formatNumber(sum.energy, locale, 1)}&nbsp;kWh</dd>
+        </div>
+        <div>
+          <dt>{t("timing_cost")}</dt>
+          <dd>{money(sum.cost)}</dd>
+        </div>
+        <div>
+          <dt>{t("timing_paid")}</dt>
+          <dd>{perKwh(sum.paid)}</dd>
+        </div>
+        <div>
+          <dt>{t("timing_average")}</dt>
+          <dd>{perKwh(sum.average)}</dd>
+        </div>
+      </dl>
+    {/if}
 
     {#if day}
       {#if day.quarters && day.quarters.length > 0}
@@ -408,7 +430,7 @@
           {locale}
           {hour12}
         />
-      {:else}
+      {:else if !day.quarters}
         <p class="kmp-cost-note">{t("timing_quarters_gone")}</p>
       {/if}
     {:else}

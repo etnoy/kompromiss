@@ -62,6 +62,7 @@ export function totals(days) {
     cost,
     flat,
     hours: days.reduce((sum, day) => sum + day.hours, 0),
+    stuck: days.reduce((sum, day) => sum + (day.stuck ?? 0), 0),
     low: Math.min(...days.map((day) => day.low)),
     high: Math.max(...days.map((day) => day.high)),
     saved,
