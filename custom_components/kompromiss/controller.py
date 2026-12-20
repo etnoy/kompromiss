@@ -105,24 +105,26 @@ class TemperatureController:
         return self._recorded
 
     def metered(self, now: float) -> list[tuple[int, float, float]]:
-        return self.history.metered(now, recorded=self._recorded.energy)
+        return self.history.metering(now, recorded=self._recorded.energy)[0]
 
     @property
     def saving_statistic_id(self) -> str:
         return self._saving.statistic_id
 
     def spend(self, now: float, detail: bool = True) -> dict[str, Any]:
+        quarters, stuck = self._month(now, self._recorded.energy)
         return self.history.ledger.spend(
-            self._month(now, self._recorded.energy),
+            quarters,
             now,
             dt_util.get_default_time_zone(),
             detail=detail,
+            stuck=stuck,
         )
 
     def _month(
         self, now: float, recorded: Mapping[int, float]
-    ) -> list[tuple[int, float, float]]:
-        return self.history.metered(now, hours=RETENTION / 3600, recorded=recorded)
+    ) -> tuple[list[tuple[int, float, float]], list[tuple[int, float]]]:
+        return self.history.metering(now, hours=RETENTION / 3600, recorded=recorded)
 
     async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:
         entity_ids = list(self.planning.sensors.power)
@@ -135,8 +137,8 @@ class TemperatureController:
         first = not self._recorded.energy
         self._recorded = recorded
         zone = dt_util.get_default_time_zone()
-        month = self._month(now, recorded.energy)
-        self.history.ledger.settle(month, now, zone)
+        month, stuck = self._month(now, recorded.energy)
+        self.history.ledger.settle(month, now, zone, stuck)
         await self._async_write_saving(month, now, zone)
         assumed = self.planning.regulator.house.electricity.source == "assumed"
         if first and recorded.energy and assumed:

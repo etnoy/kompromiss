@@ -68,6 +68,10 @@
     return currency ? `${text}\u{A0}${currency}` : text;
   }
 
+  function hours(value: number) {
+    return formatNumber(value, locale, value < 10 ? 1 : 0);
+  }
+
   const columns = $derived(
     calendar.map((date) => {
       const day = byDate.get(date) ?? null;
@@ -107,13 +111,22 @@
       return `${label(column.date)}: ${t("timing_column_empty")}`;
     }
 
+    if (column.sum.hours <= 0) {
+      return `${label(column.date)}: ${t("timing_column_stuck")}`;
+    }
+
+    const stuck =
+      column.sum.stuck > 0
+        ? `, ${t("timing_tip_stuck", { hours: hours(column.sum.stuck) })}`
+        : "";
+
     return `${label(column.date)}: ${t("timing_column", {
       paid: price(column.sum.paid),
       average: price(column.day?.mean ?? null),
       saved: `${money(Math.abs(column.sum.saved))} ${t(
         column.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less",
       )}`,
-    })}`;
+    })}${stuck}`;
   }
 </script>
 
@@ -182,7 +195,9 @@
             bind:offsetWidth={tipWidth}
           >
             <strong>{label(shown.date)}</strong>
-            {#if shown.sum}
+            {#if shown.sum && shown.sum.hours <= 0}
+              <p>{t("timing_column_stuck")}</p>
+            {:else if shown.sum}
               <dl>
                 <dt>{price(shown.sum.paid)}</dt>
                 <dd>{t("timing_tip_paid")}</dd>
@@ -197,6 +212,11 @@
                 <dt>{formatNumber(shown.sum.energy, locale, 1)}&nbsp;kWh</dt>
                 <dd>{t("timing_tip_used")}</dd>
               </dl>
+              {#if shown.sum.stuck > 0}
+                <p>
+                  {t("timing_tip_stuck", { hours: hours(shown.sum.stuck) })}
+                </p>
+              {/if}
             {:else}
               <p>{t("timing_column_empty")}</p>
             {/if}
@@ -210,7 +230,7 @@
               <span>{weekday.format(utc(column.date))}</span>
             {/if}
             <span>{Number(column.date.slice(8))}</span>
-            {#if kind === "week" && column.sum}
+            {#if kind === "week" && column.sum && column.sum.hours > 0}
               <span class="kmp-ladder-saved">{money(column.sum.saved)}</span>
             {/if}
           </span>

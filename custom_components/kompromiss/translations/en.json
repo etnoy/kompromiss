@@ -198,7 +198,7 @@
     },
     "power_frozen": {
       "title": "The heat pump's power meter is stuck",
-      "description": "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating.\n\nUntil it works again, Kompromiss learns the wrong electricity use and the cost of heating is wrong. Check the meter and its integration, or restart the meter. This issue goes away once the meter shows a new value."
+      "description": "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating.\n\nUntil it works again, Kompromiss leaves those hours out of the cost of heating, the saving and what it learns about electricity use. Check the meter and its integration, or restart the meter. This issue goes away once the meter shows a new value."
     },
     "compressor_stuck_off": {
       "title": "The heat pump's compressor sensor is stuck at stopped",
