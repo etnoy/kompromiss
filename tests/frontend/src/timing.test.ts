@@ -127,3 +127,17 @@ void test("each quarter hour lands in its slot of the day, and gaps stay empty",
   assert.equal(slots[1], null);
   assert.equal(slots[2]?.energy, 0.4);
 });
+
+void test("a quarter the power meter was stuck in keeps its price and no energy", () => {
+  const slots = quarterSlots(
+    day("2026-12-14", {
+      start: 1000,
+      end: 1000 + 86_400,
+      quarters: [[1000, 1.5, 0.2]],
+      stuck_quarters: [[1000 + 900, 2.5]],
+    }),
+  );
+
+  assert.deepEqual(slots[1], { start: 1900, price: 2.5, energy: null });
+  assert.equal(slots[2], null);
+});

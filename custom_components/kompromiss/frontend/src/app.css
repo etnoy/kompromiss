@@ -1396,6 +1396,15 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: color-mix(in srgb, var(--kmp-dear) 85%, transparent);
 }
 
+.kmp-day-energy[data-stuck] {
+  height: 100%;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--text-color-kumo-subtle) 45%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
+
 .kmp-day-plot[data-active] .kmp-day-column:not([data-active]) > span {
   opacity: 0.6;
 }
@@ -1612,6 +1621,14 @@ nav button[aria-current="page"]:not(:disabled):hover,
   .kmp-day-energy[data-price="dear"],
   .kmp-ladder-paid[data-price="dear"] {
     background: Highlight;
+  }
+
+  .kmp-day-energy[data-stuck] {
+    background: repeating-linear-gradient(
+      135deg,
+      GrayText 0 2px,
+      transparent 2px 5px
+    );
   }
 }
 

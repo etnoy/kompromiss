@@ -200,6 +200,10 @@
       "title": "The heat pump's power meter is stuck",
       "description": "{entity} has shown {watts} W for over an hour while the heat pump ran, so the meter has stopped updating.\n\nUntil it works again, Kompromiss leaves those hours out of the cost of heating, the saving and what it learns about electricity use. Check the meter and its integration, or restart the meter. This issue goes away once the meter shows a new value."
     },
+    "power_missing": {
+      "title": "The heat pump's power meter gives no reading",
+      "description": "{entity} has given no reading for over an hour while the heat pump ran.\n\nUntil it works again, Kompromiss leaves those hours out of the cost of heating, the saving and what it learns about electricity use. Check the meter and its integration, or restart the meter. This issue goes away once the meter gives a reading again."
+    },
     "compressor_stuck_off": {
       "title": "The heat pump's compressor sensor is stuck at stopped",
       "description": "The power meter has shown the compressor running for over 2 hours in all while {entity} said it was stopped, so the sensor has most likely stopped updating.\n\nUntil it works again, Kompromiss thinks no heat came while the heat pump heated. It leaves those hours out when it learns the heat curve and the heat pump's electricity, and it plans too little compressor time.\n\nCheck the sensor and its integration, or restart the integration. This issue goes away once {entity} shows a new value."

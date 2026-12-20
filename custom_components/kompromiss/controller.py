@@ -88,6 +88,7 @@ class TemperatureController:
         self._recorded_inputs: PlanInputs | None = None
         self._options_applied = False
         self.history = history or PlanHistory()
+        self.planning.meter.record = self.history.meter
         self.learning = HouseLearning(
             self.history, self.planning, recorded=lambda: self._recorded
         )
@@ -136,6 +137,7 @@ class TemperatureController:
             return
         first = not self._recorded.energy
         self._recorded = recorded
+        self.history.meter.use(entity_ids, recorded)
         zone = dt_util.get_default_time_zone()
         month, stuck = self._month(now, recorded.energy)
         self.history.ledger.settle(month, now, zone, stuck)
@@ -339,6 +341,7 @@ class TemperatureController:
         if after.power != before.power:
             self.history.forget_power()
             self._recorded = RecordedPower()
+            self.history.meter.use(self.planning.sensors.power, self._recorded)
             self._read_recorded_power_soon()
         if after.tank != before.tank:
             self.history.forget_tank()

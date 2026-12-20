@@ -3,6 +3,7 @@ import pytest
 from custom_components.kompromiss.repositories.recorded_power import (
     quarter_energy,
     quarter_peak,
+    quarter_watts,
 )
 
 QUARTER = 900
@@ -97,3 +98,19 @@ def test_a_peak_counts_only_when_every_sensor_covers_the_whole_quarter():
 
     assert peaks == {START + QUARTER: pytest.approx(2000.0)}
     assert quarter_peak({}, []) == {}
+
+
+def test_each_phase_keeps_its_own_mean_watts_per_whole_quarter():
+    watts = quarter_watts(
+        {
+            "sensor.l1": rows(1.2, 1.2, 2.4, 0.3),
+            "sensor.l2": rows(0.0, 0.0, 0.0),
+        },
+        ["sensor.l1", "sensor.l2", "sensor.l3"],
+    )
+
+    assert watts == {
+        "sensor.l1": {START: pytest.approx(1600.0)},
+        "sensor.l2": {START: 0.0},
+        "sensor.l3": {},
+    }

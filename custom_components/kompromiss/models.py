@@ -64,6 +64,7 @@ class PowerSensor:
 class RecordedPower:
     energy: dict[int, float] = field(default_factory=dict)
     peak: dict[int, float] = field(default_factory=dict)
+    phases: dict[str, dict[int, float]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

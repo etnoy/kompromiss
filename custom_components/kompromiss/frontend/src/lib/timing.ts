@@ -176,7 +176,7 @@ export function partial(period: Period, today: string) {
 export interface Slot {
   start: number;
   price: number;
-  energy: number;
+  energy: number | null;
 }
 
 export function quarterSlots(day: SpendDay) {
@@ -188,6 +188,14 @@ export function quarterSlots(day: SpendDay) {
 
     if (index >= 0 && index < count) {
       slots[index] = { start, price, energy };
+    }
+  }
+
+  for (const [start, price] of day.stuck_quarters ?? []) {
+    const index = Math.round((start - day.start) / 900);
+
+    if (index >= 0 && index < count) {
+      slots[index] = { start, price, energy: null };
     }
   }
 

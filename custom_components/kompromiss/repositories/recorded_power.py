@@ -47,6 +47,26 @@ def quarter_energy(
     }
 
 
+def quarter_watts(
+    rows: Mapping[str, Sequence[Mapping[str, Any]]], entity_ids: Iterable[str]
+) -> dict[str, dict[int, float]]:
+    found: dict[str, dict[int, float]] = {}
+    for entity_id in entity_ids:
+        seen: dict[int, list[float]] = {}
+        for row in rows.get(entity_id, ()):
+            mean = row.get("mean")
+            start = row.get("start")
+            if mean is None or start is None or not math.isfinite(mean):
+                continue
+            seen.setdefault(int(start // QUARTER * QUARTER), []).append(float(mean))
+        found[entity_id] = {
+            quarter: sum(means) / ROWS_PER_QUARTER * WATTS_PER_KILOWATT
+            for quarter, means in seen.items()
+            if len(means) == ROWS_PER_QUARTER
+        }
+    return found
+
+
 def quarter_peak(
     rows: Mapping[str, Sequence[Mapping[str, Any]]], entity_ids: Iterable[str]
 ) -> dict[int, float]:
@@ -101,4 +121,5 @@ class RecordedPowerRepository:
         return RecordedPower(
             energy=quarter_energy(rows, entity_ids),
             peak=quarter_peak(rows, entity_ids),
+            phases=quarter_watts(rows, entity_ids),
         )

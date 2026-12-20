@@ -248,6 +248,9 @@ export const SpendDay = Schema.Struct({
   quarters: Schema.NullOr(
     Schema.Array(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number])),
   ),
+  stuck_quarters: Schema.optional(
+    Schema.NullOr(Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))),
+  ),
 });
 export const Spend = Schema.Struct({
   today: Schema.String,

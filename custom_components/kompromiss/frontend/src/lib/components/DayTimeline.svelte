@@ -61,8 +61,10 @@
     return unit ? `${text}\u{A0}${unit}` : text;
   }
 
-  function energy(value: number) {
-    return `${formatNumber(value, locale, 2)}\u{A0}kWh`;
+  function energy(value: number | null) {
+    return value === null
+      ? t("timing_tip_unknown")
+      : `${formatNumber(value, locale, 2)}\u{A0}kWh`;
   }
 
   function span(start: number) {
@@ -75,7 +77,7 @@
 
   const readout = $derived(
     slot
-      ? `${span(slot.start)}: ${price(slot.price)}, ${energy(slot.energy)} ${t("timing_tip_used")}`
+      ? `${span(slot.start)}: ${price(slot.price)}, ${slot.energy === null ? energy(null) : `${energy(slot.energy)} ${t("timing_tip_used")}`}`
       : t("chart_hint"),
   );
 
@@ -217,7 +219,9 @@
             class="kmp-day-column"
             data-active={index === active ? "" : undefined}
           >
-            {#if item && most > 0}
+            {#if item?.energy === null}
+              <span class="kmp-day-energy" data-stuck=""></span>
+            {:else if item && most > 0}
               <span
                 class="kmp-day-energy"
                 data-price={item.price > average ? "dear" : "cheap"}
@@ -240,8 +244,12 @@
           <dl>
             <dt>{price(slot.price)}</dt>
             <dd>{t("timing_tip_price")}</dd>
-            <dt>{energy(slot.energy)}</dt>
-            <dd>{t("timing_tip_used")}</dd>
+            {#if slot.energy === null}
+              <dt>{energy(null)}</dt>
+            {:else}
+              <dt>{energy(slot.energy)}</dt>
+              <dd>{t("timing_tip_used")}</dd>
+            {/if}
           </dl>
         </div>
       {/if}
