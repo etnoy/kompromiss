@@ -412,6 +412,10 @@ var en_default = {
   problem_not_following_title: "The heat pump is not getting the plan",
   problem_not_following_text:
     "The heat pump heats for the real outdoor temperature and runs on its own heat curve. Check that the device is connected to the heat pump's outdoor sensor input in place of the real sensor.",
+  problem_heating_stopped_title:
+    "The heat pump stops heating at the temperature Kompromiss sends",
+  problem_heating_stopped_text:
+    "The heat pump gave the house no heat for hours, starting when Kompromiss told it that it was {value} outside. It most likely switched to summer mode. Set the highest simulated temperature under Settings a few degrees below the heat pump's summer mode limit, or a few degrees below {value} if you cannot find it.",
   problem_sensor_missing_title: "A temperature sensor is missing",
   problem_sensor_missing_text:
     "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve. Choose another sensor under Settings.",
@@ -942,6 +946,10 @@ var sv_default = {
   problem_not_following_title: "V\xE4rmepumpen f\xE5r inte planen",
   problem_not_following_text:
     "V\xE4rmepumpen v\xE4rmer f\xF6r den verkliga utetemperaturen och g\xE5r p\xE5 sin egen v\xE4rmekurva. Kontrollera att enheten sitter p\xE5 v\xE4rmepumpens ing\xE5ng f\xF6r utegivaren i st\xE4llet f\xF6r den riktiga givaren.",
+  problem_heating_stopped_title:
+    "V\xE4rmepumpen slutar v\xE4rma vid temperaturen som Kompromiss skickar",
+  problem_heating_stopped_text:
+    "V\xE4rmepumpen gav huset ingen v\xE4rme p\xE5 flera timmar, med b\xF6rjan n\xE4r Kompromiss sa till den att det var {value} ute. Den gick troligen \xF6ver i sommarl\xE4ge. S\xE4tt h\xF6gsta simulerade temperatur under Inst\xE4llningar n\xE5gra grader under v\xE4rmepumpens gr\xE4ns f\xF6r sommarl\xE4ge, eller n\xE5gra grader under {value} om du inte hittar den.",
   problem_sensor_missing_title: "En temperaturgivare saknas",
   problem_sensor_missing_text:
     "{entity} finns inte, s\xE5 Kompromiss kan inte planera och v\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva. V\xE4lj en annan givare under Inst\xE4llningar.",

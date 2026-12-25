@@ -15,6 +15,7 @@ from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .models import RecordedPower
 from .regulator.efficiency import Addon, fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
+from .regulator.stops import Stop, find_stops, without_stops
 from .regulator.weights import DEFAULT_MARGIN
 from .services.planning import PlanningService
 
@@ -31,6 +32,7 @@ RECENT_MINIMUM_COUNT: Final = 48
 CAP_RISE_PER_HOUR: Final = 1.0 / RECENT_HOURS
 FIT_CONFIDENCE_SHARE: Final = {"high": 1.0, "medium": 0.5}
 PROBE_WINDOW_HOURS: Final = 48
+SENT_STEP: Final = 0.05
 MARGIN_MINIMUM_COUNT: Final = 48
 
 
@@ -121,6 +123,7 @@ class HouseLearning:
         self._started: float | None = None
         self.result: dict[str, Any] | None = None
         self._cap: tuple[float, float] | None = None
+        self._stops: list[Stop] = []
         self.confidence: dict[str, Any] = {
             "confidence": 0.0,
             "probe": False,
@@ -132,6 +135,9 @@ class HouseLearning:
     def update_confidence(self, now: float | None = None) -> dict[str, Any]:
         now = time.time() if now is None else now
         rows = self._history.rows(now, CONFIDENCE_WINDOW_HOURS)
+        self._stops = find_stops(
+            self._planning.sensors.water_rows(rows), self._planning.regulator.base_curve
+        )
         judged = accuracy(rows)
         swing = offset_swing(rows[-int(PROBE_WINDOW_HOURS * 4) :])
         regulator = self._planning.regulator
@@ -166,6 +172,11 @@ class HouseLearning:
         regulator.set_confidence(confidence, probe)
         regulator.set_margin(margin)
         return self.confidence
+
+    def stopped_at(self) -> float | None:
+        highest = self._planning.regulator.settings.highest_simulated_temperature
+        told = min((stop.told for stop in self._stops if stop.told_mild), default=None)
+        return None if told is None or told > highest + SENT_STEP else told
 
     def next_fit_at(self, now: float | None = None) -> float | None:
         if self._started is None:
@@ -250,6 +261,7 @@ class HouseLearning:
         regulator = self._planning.regulator
         water = regulator.house.parameters.water
         curve = regulator.curve
+        rows = without_stops(rows, find_stops(rows, regulator.base_curve))
         addon = Addon(
             heaters=len(self._planning.sensors.addon),
             detect=self._planning.addon_detection,

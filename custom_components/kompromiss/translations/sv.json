@@ -184,6 +184,10 @@
       "title": "Värmepumpen får inte planen",
       "description": "Värmepumpen värmer för den verkliga utetemperaturen, så den får inte planen. Den går på sin egen värmekurva.\n\nKontrollera att enheten är kopplad till värmepumpens ingång för utegivaren i stället för den riktiga givaren. Det här ärendet försvinner när framledningsvattnet följer planen."
     },
+    "heating_stopped": {
+      "title": "Värmepumpen slutar värma vid temperaturen som Kompromiss skickar",
+      "description": "Värmepumpen gav huset ingen värme på flera timmar, med början när Kompromiss sa till den att det var {value} °C ute. Värmepumpen gick troligen över i sommarläge, där den bara gör varmvatten.\n\nLeta upp gränsen för sommarläge i värmepumpens inställningar och sätt högsta simulerade temperatur i [Kompromiss-panelen](/kompromiss) några grader under den. Hittar du inte gränsen, sätt den några grader under {value} °C. Det här ärendet försvinner när högsta simulerade temperatur är under {value} °C, eller efter 7 dagar utan nytt stopp."
+    },
     "sensor_missing": {
       "title": "En temperaturgivare för Kompromiss saknas",
       "description": "{entity} finns inte, så Kompromiss kan inte planera och värmepumpen går på sin egen värmekurva.\n\nVälj en annan givare i [Kompromiss-panelen](/kompromiss), eller återställ integrationen som gav den."

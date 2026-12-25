@@ -36,7 +36,10 @@ _COLUMNS = (
     "outdoor",
     "told",
     "supply",
+    "return",
     "setpoint",
+    "power",
+    "hot_water",
     "addon",
     "compressor",
 )

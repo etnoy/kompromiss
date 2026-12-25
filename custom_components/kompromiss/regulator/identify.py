@@ -16,6 +16,7 @@ from .house import (
     prior_penalty,
 )
 from .kalman import NOISE, FilterNoise, augmented, balanced_emitter
+from .stops import find_stops, without_stops
 
 STEP_HOURS: Final = 0.25
 BURN_IN: Final = 8
@@ -501,6 +502,10 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
     budget: int = SEARCH_BUDGET,
 ) -> dict[str, Any]:
     curve = fit_supply_curve(rows, settings_curve)
+    stops = find_stops(rows, curve)
+    if stops:
+        rows = without_stops(rows, stops)
+        curve = fit_supply_curve(rows, settings_curve)
     data = series(rows, curve)
     readings = int(np.sum(~np.isnan(data.indoor) & ~np.isnan(data.outdoor)))
     hours = readings * STEP_HOURS
@@ -509,6 +514,7 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         "status": "ok",
         "hours": hours,
         "offset_swing": swing,
+        "stopped_hours": sum(stop.end - stop.first for stop in stops) * STEP_HOURS,
         "supply_curve": curve.as_dict(),
     }
     if hours < MINIMUM_HOURS:

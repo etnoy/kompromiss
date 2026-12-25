@@ -342,6 +342,8 @@
   "problem_reported_differs_text": "Värmepumpen läser {value} ute men borde läsa {expected}, så den får inte planen. Kontrollera kopplingen mellan enheten och värmepumpens ingång för utegivaren.",
   "problem_not_following_title": "Värmepumpen får inte planen",
   "problem_not_following_text": "Värmepumpen värmer för den verkliga utetemperaturen och går på sin egen värmekurva. Kontrollera att enheten sitter på värmepumpens ingång för utegivaren i stället för den riktiga givaren.",
+  "problem_heating_stopped_title": "Värmepumpen slutar värma vid temperaturen som Kompromiss skickar",
+  "problem_heating_stopped_text": "Värmepumpen gav huset ingen värme på flera timmar, med början när Kompromiss sa till den att det var {value} ute. Den gick troligen över i sommarläge. Sätt högsta simulerade temperatur under Inställningar några grader under värmepumpens gräns för sommarläge, eller några grader under {value} om du inte hittar den.",
   "problem_sensor_missing_title": "En temperaturgivare saknas",
   "problem_sensor_missing_text": "{entity} finns inte, så Kompromiss kan inte planera och värmepumpen går på sin egen värmekurva. Välj en annan givare under Inställningar.",
   "problem_indoor_sensor_silent_title": "En innegivare rapporterar inte",

@@ -184,6 +184,10 @@
       "title": "The heat pump is not getting the plan",
       "description": "The heat pump heats for the real outdoor temperature, so it is not getting the plan. It runs on its own heat curve.\n\nCheck that the device is connected to the heat pump's outdoor sensor input in place of the real sensor. This issue goes away once the supply water follows the plan."
     },
+    "heating_stopped": {
+      "title": "The heat pump stops heating at the temperature Kompromiss sends",
+      "description": "The heat pump gave the house no heat for hours, starting when Kompromiss told it that it was {value} °C outside. The heat pump most likely switched to summer mode, where it only makes hot water.\n\nFind the summer mode limit in the heat pump's settings, and set the highest simulated temperature in the [Kompromiss panel](/kompromiss) a few degrees below it. If you cannot find the limit, set it a few degrees below {value} °C. This issue goes away once the highest simulated temperature is below {value} °C, or after 7 days without another stop."
+    },
     "sensor_missing": {
       "title": "A Kompromiss temperature sensor is missing",
       "description": "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve.\n\nChoose another sensor in the [Kompromiss panel](/kompromiss), or bring back the integration that provided it."
