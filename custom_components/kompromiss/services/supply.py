@@ -14,6 +14,9 @@ SETTLE = 1800.0
 PERSIST = 900.0
 TREND = 1800.0
 TREND_MIN = 0.5
+FADE = 4 * 3600.0
+JUDGE_AFTER = 6 * 3600.0
+REAL_SHARE = 0.25
 HOT_WATER_MARGIN = 8.0
 FIT_ROWS = 8
 FIT_SPAN = 3.0
@@ -106,6 +109,32 @@ class _Lag:
         self._input = value
 
 
+class _Evidence:
+    def __init__(self) -> None:
+        self.seconds = 0.0
+        self._weight = 0.0
+        self._error = 0.0
+        self._gap_squared = 0.0
+        self._gap_error = 0.0
+
+    def add(self, dt: float, gap: float, error: float) -> None:
+        kept = math.exp(-dt / FADE)
+        added = 1 - kept
+        self.seconds += dt
+        self._weight = kept * self._weight + added
+        self._error = kept * self._error + added * error
+        self._gap_squared = kept * self._gap_squared + added * gap**2
+        self._gap_error = kept * self._gap_error + added * gap * error
+
+    def on_real(self, tolerance: float) -> bool:
+        return (
+            self.seconds >= JUDGE_AFTER
+            and self._gap_squared >= tolerance**2 * self._weight
+            and abs(self._error) <= tolerance * self._weight
+            and self._gap_error < REAL_SHARE * self._gap_squared
+        )
+
+
 @dataclass(frozen=True)
 class SupplyReading:
     measured: float | None
@@ -139,6 +168,7 @@ class SupplyMonitor:
         self._expected = _Lag()
         self._computed = _Lag()
         self._expected_real = _Lag()
+        self._evidence = _Evidence()
         self._from_setpoint = False
         self._since: float | None = None
         self._last: float | None = None
@@ -179,6 +209,7 @@ class SupplyMonitor:
                 self._expected_real,
             ):
                 lag.advance(dt, self._lag)
+            self._weigh(dt)
             if dt > 0 and self.latest is not None:
                 self._covered += dt
                 if self._latest_hot:
@@ -216,6 +247,15 @@ class SupplyMonitor:
             self._candidate = verdict
             self._candidate_since = now
         self._promote(now)
+
+    def _weigh(self, dt: float) -> None:
+        measured, computed, real = (
+            self.measured,
+            self._computed.value,
+            self.expected_real,
+        )
+        if dt > 0 and None not in (measured, computed, real):
+            self._evidence.add(dt, computed - real, measured - real)
 
     def _hold_setpoint(self, now: float, setpoint: float | None) -> None:
         if self._setpoint is not None:
@@ -295,6 +335,8 @@ class SupplyMonitor:
         measured = self.measured
         if measured is None or (self.expected is None and self.expected_real is None):
             return None
+        if not self._from_setpoint and self._evidence.on_real(self._tolerance):
+            return SupplyStatus.REAL_OUTDOOR
         if (
             self.expected is not None
             and abs(measured - self.expected) <= self._tolerance
@@ -304,11 +346,5 @@ class SupplyMonitor:
             )
         if self._catching_up(now):
             return SupplyStatus.CATCHING_UP
-        if (
-            not self._from_setpoint
-            and self.expected_real is not None
-            and abs(measured - self.expected_real) <= self._tolerance
-        ):
-            return SupplyStatus.REAL_OUTDOOR
         reference = self.expected if self.expected is not None else self.expected_real
         return SupplyStatus.WARMER if measured > reference else SupplyStatus.COLDER
