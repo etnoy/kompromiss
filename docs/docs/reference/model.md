@@ -111,9 +111,9 @@ $$
 
 $Q$ is 10 times larger when Kompromiss does not trust the supply temperature, for example while the hot water tank gets warmer. While the heat pump makes hot water, the emitter gets no water: $k_w = 0$ for that part of the step. In the plan, Kompromiss learns the share of time that goes to hot water and makes $k_w$ smaller to match.
 
-With add-on heater switches, $n$ is the mean number of stages that are on during the step. Each stage raises the supply by $g$ degrees, so the filter uses $T_s + g\,n$ as the supply. The fit finds $g$ between 0 and 15 °C with a golden-section search on the likelihood, with the fitted rates held. It keeps $g$ when the history has at least 3 hours with the add-on on, the likelihood improves by at least 2, and the forecast at 6 hours is no worse. The forecast search then runs again with $g$ held. Otherwise $g = 0$. The plan uses $n = 0$.
+With add-on heater switches, $n$ is the mean number of stages that are on during the step. Each stage raises the supply by $g$ degrees, so the filter uses $T_s + g\,n$ as the supply. The fit finds $g$ between 0 and 15 °C with a golden-section search on the likelihood, with the fitted rates held. It keeps $g$ when the history has at least 3 hours with the add-on on, the likelihood improves by at least 2, and the forecast at 6 hours is no worse. The second search for the rates (see below) then runs again with $g$ held. Otherwise $g = 0$. The plan uses $n = 0$.
 
-With a compressor sensor, $c$ is the share of the step that the compressor ran, between 0 and 1. An on/off sensor gives the share of time it was on. A speed in Hz or rpm is divided by the highest quarter-hour mean in the month, and a percentage is divided by 100. The heat the supply gives the emitter, $k_w\,(T_\text{supply} - T_\text{emitter})$, is multiplied by $1 - w(1 - c)$. With $w = 1$, a stopped compressor gives no heat. With $w = 0$, the compressor is ignored. The fit finds $w$ between 0 and 1 with a golden-section search on the likelihood, with the fitted rates and $g$ held. It needs the history to hold at least 3 hours of the compressor stopped, counted as the sum of $1 - c$ outside hot water, and the likelihood to improve by at least 2. The forecast search then runs again with $w$ held, and Kompromiss keeps $w$ when the forecast at 6 hours is no worse. Otherwise $w = 0$. The plan uses the mean of $c$ over the last day.
+With a compressor sensor, $c$ is the share of the step that the compressor ran, between 0 and 1. An on/off sensor gives the share of time it was on. A speed in Hz or rpm is divided by the highest quarter-hour mean in the month, and a percentage is divided by 100. The heat the supply gives the emitter, $k_w\,(T_\text{supply} - T_\text{emitter})$, is multiplied by $1 - w(1 - c)$. With $w = 1$, a stopped compressor gives no heat. With $w = 0$, the compressor is ignored. The fit finds $w$ between 0 and 1 with a golden-section search on the likelihood, with the fitted rates and $g$ held. It needs the history to hold at least 3 hours of the compressor stopped, counted as the sum of $1 - c$ outside hot water, and the likelihood to improve by at least 2. The second search then runs again with $w$ held, and Kompromiss keeps $w$ when the score is no worse. Otherwise $w = 0$. The plan uses the mean of $c$ over the last day.
 
 ## The daily pattern
 
@@ -153,16 +153,28 @@ The sum skips the first 8 steps after each start of the filter.
 
 A Nelder–Mead search finds the rates in log-rate space. The search starts from each typical house, and from the rates that are in use.
 
-The best one-step likelihood does not always give the best forecast hours ahead. For example, on a floor-heated house the history often cannot tell a slow slab from a fast slab. Thus a second Nelder–Mead search starts from the result of the likelihood search or from the typical house, whichever forecasts better, and minimizes the mean absolute error of the replayed forecasts at 3 and 6 hours. This search accepts only rates whose likelihood is at least as good as the likelihood of the typical house.
+The best one-step likelihood does not always give the best forecast hours ahead. For example, on a floor-heated house the history often cannot tell a slow slab from a fast slab. The smallest forecast error is not a safe choice either. The plan sends more heat just when the room gets colder, so the room stays almost level while the heat changes. A replayed forecast uses the heat that the plan sent later. Thus rates where heat hardly affects the room can forecast better than the correct rates.
 
-Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. The typical house that gives the better forecast of the indoor temperature 6 hours ahead tells if the house has radiators or floor heating. It compares the forecasts at 6 hours of these rates on the same history:
+Kompromiss therefore gives each set of rates one score. The lowest score is the best:
+
+$$
+L(\theta) = \frac{H}{6} \cdot \frac{1}{2N} \sum_k \left( \frac{\nu_k^2}{S_k} + \ln S_k \right)
++ \frac{H}{24} \cdot \frac{\ln e_3 + \ln e_6}{2}
+- \ln\left( \frac{1}{2} \sum_{j} \exp\left( -\frac{\lVert \ln\theta - \ln\theta_j \rVert^2}{2 \cdot 0.7^2} \right) \right)
+$$
+
+$N$ is the number of readings in the sum, $H = N / 4$ is their hours, and $e_3$ and $e_6$ are the mean absolute errors of the replayed forecasts at 3 and 6 hours, at least 0.01 °C. Quarter hours that follow each other are not independent, because the same weather and habits affect them. The score counts the one-step likelihood as 1 independent reading for each 6 hours, and the forecasts as 1 for each day. The prior always counts. Thus rates far from both typical houses must explain the history clearly better.
+
+A second Nelder–Mead search starts from the rates with the lowest score and minimizes the score.
+
+Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. The typical house that gives the better forecast of the indoor temperature 6 hours ahead tells if the house has radiators or floor heating. It compares the scores of these rates on the same history:
 
 - the result of the likelihood search
 - the rates that are in use
 - that typical house
-- the result of the forecast search
+- the result of the second search
 
-The plan uses the rates with the smallest error. If the typical house has the smallest error, the plan goes back to the typical house. Before the first fit, it uses the typical house with radiators.
+The plan uses the rates with the lowest score, but only rates whose forecast at 6 hours is no worse than the forecast of the typical house. If the typical house has the lowest score, the plan goes back to the typical house. Before the first fit, it uses the typical house with radiators.
 
 ## How Kompromiss solves the plan
 
