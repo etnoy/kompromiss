@@ -3,10 +3,14 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import replace
+from datetime import UTC, tzinfo
 from typing import Any, Final
+
+import numpy as np
 
 from ..models import PlanInputs
 from .compressor import Compressor
+from .daily import DailyPattern
 from .efficiency import Electricity
 from .hot_water import HotWater
 from .house import HEATING, HouseModel, HouseParameters, prior
@@ -37,6 +41,7 @@ class LearnedHouse:
         self.power_sensors: tuple[str, ...] | None = None
         self.addon_heaters: tuple[str, ...] | None = None
         self.compressor = Compressor()
+        self.zone: tzinfo = UTC
         self.clear()
 
     def clear(self) -> None:
@@ -49,6 +54,7 @@ class LearnedHouse:
         self.addon_gain = 0.0
         self.compressor.forget()
         self.hot_water = HotWater()
+        self.daily = DailyPattern()
         self.filter = HouseFilter()
         self.filtered_at: float | None = None
         self.held_outdoor: float | None = None
@@ -65,6 +71,20 @@ class LearnedHouse:
         return HouseModel(
             replace(expected, water=expected.water * self.compressor.planned)
         )
+
+    def daily_ahead(self, now: float, step: float, count: int) -> np.ndarray | None:
+        if not self.daily.used:
+            return None
+        return self.daily.over(now, step, count, self.zone)
+
+    def _use_daily(self, found: dict[str, Any] | None) -> None:
+        pattern = DailyPattern.from_saved((found or {}).get("coefficients"))
+        if pattern != self.daily and self.filtered_at is not None:
+            self.filter.shift_disturbance(
+                self.daily.at(self.filtered_at, self.zone)
+                - pattern.at(self.filtered_at, self.zone)
+            )
+        self.daily = pattern
 
     def base_curve(self, settings: MPCSettings) -> SupplyCurve:
         return self.fitted_curve or settings.curve
@@ -110,11 +130,13 @@ class LearnedHouse:
             self.fitted = None
             self.addon_gain = self._fitted_addon_gain(result) if chose_prior else 0.0
             self.compressor.apply(result.get("compressor"), chose_prior)
+            self._use_daily(result.get("daily") if chose_prior else None)
         elif result.get("confidence") != "low":
             accepted = True
             self.fitted = HouseParameters.from_dict(result["parameters"])
             self.addon_gain = self._fitted_addon_gain(result)
             self.compressor.apply(result.get("compressor"), True)
+            self._use_daily(result.get("daily"))
         changed = self.parameters != before
         if changed:
             self.filter.loosen()
@@ -139,6 +161,7 @@ class LearnedHouse:
         gap = None if self.filtered_at is None else now - self.filtered_at
         if not self.filter.started or gap is None or not 0 <= gap <= FILTER_RESTART:
             self.filter.start(model, inputs.indoor, supply, inputs.outdoor)
+            self.filter.shift_disturbance(-self.daily.at(now, self.zone))
         else:
             hours = gap / 3600
             stopped = delivery.compressor is not None and delivery.compressor <= 0
@@ -169,6 +192,7 @@ class LearnedHouse:
                     running=self.compressor.factor(
                         self.compressor.share_of(delivery.compressor)
                     ),
+                    daily=self.daily.at(now - gap / 2, self.zone),
                 ),
             )
             self.filter.update(inputs.indoor)
@@ -204,6 +228,7 @@ class LearnedHouse:
             "hot_water": self.hot_water.describe(),
             "addon": {"gain": self.addon_gain},
             "compressor": self.compressor.describe(),
+            "daily": self.daily.describe(),
             "filter": {
                 "room": self.filter.room,
                 "emitter": self.filter.emitter,
@@ -235,6 +260,7 @@ class LearnedHouse:
             "compressor_sensor": self.compressor.sensor,
             "compressor": self.compressor.saved(),
             "hot_water": self.hot_water.saved(),
+            "daily": list(self.daily.coefficients),
             "filter": self.filter.saved(),
             "filtered_at": self.filtered_at,
             "fit": self.fit,
@@ -268,6 +294,7 @@ class LearnedHouse:
         self.addon_gain = _addon_gain(saved.get("addon_gain"))
         self.compressor.restore(saved.get("compressor_sensor"), saved.get("compressor"))
         self.hot_water.restore(saved.get("hot_water"))
+        self.daily = DailyPattern.from_saved(saved.get("daily"))
         if saved.get("filter"):
             self.filter.restore(saved["filter"])
             self.filtered_at = saved.get("filtered_at")

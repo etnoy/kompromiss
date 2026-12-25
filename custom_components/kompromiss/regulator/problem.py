@@ -147,6 +147,7 @@ class Problem:
     ramp_start: tuple[float, float]
     now: float
     prices: np.ndarray | None = None
+    daily: np.ndarray | None = None
     forecast_used: bool = False
 
     @property
@@ -156,6 +157,12 @@ class Problem:
     @property
     def sends_real(self) -> np.ndarray:
         return self.real > self.bounds.highest
+
+    @property
+    def disturbances(self) -> float | np.ndarray:
+        if self.daily is None:
+            return self.disturbance
+        return self.disturbance + self.daily
 
     def reference_heat(self, outdoor: float) -> float:
         return reference_heat(self.house, self.settings.target_temperature, outdoor)
@@ -220,7 +227,7 @@ class Problem:
         return Comfort(
             initial_state=self.initial_state,
             outdoor=self.outdoor,
-            disturbance=self.disturbance,
+            disturbance=self.disturbances,
             sends_real=sends_real.astype(float),
             real_supply=np.array([float(self.curve(value)) for value in real]),
             previous_simulated=previous_simulated,

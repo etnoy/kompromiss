@@ -56,6 +56,7 @@ class Heating:
     hot_water: float = 0.0
     addon: float = 0.0
     running: float = 1.0
+    daily: float = 0.0
 
     @property
     def boost(self) -> float:
@@ -105,6 +106,12 @@ class HouseFilter:
         self.mean[EMITTER] = emitter
         self.mean[DISTURBANCE_STATE] = disturbance
 
+    def shift_disturbance(self, change: float) -> None:
+        if self.mean is None:
+            return
+        self.mean = self.mean.copy()
+        self.mean[DISTURBANCE_STATE] += change
+
     def loosen(self) -> None:
         if self.covariance is None:
             return
@@ -130,6 +137,9 @@ class HouseFilter:
         effective = emitter + running * max(supply - emitter, 0.0) + boost
         self.mean = transition @ self.mean + inputs @ np.array(
             [effective, heating.outdoor]
+        )
+        self.mean[:DISTURBANCE_STATE] += (
+            transition[:DISTURBANCE_STATE, DISTURBANCE_STATE] * heating.daily
         )
         self.covariance = (
             transition @ self.covariance @ transition.T

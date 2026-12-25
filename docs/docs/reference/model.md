@@ -115,6 +115,26 @@ With add-on heater switches, $n$ is the mean number of stages that are on during
 
 With a compressor sensor, $c$ is the share of the step that the compressor ran, between 0 and 1. An on/off sensor gives the share of time it was on. A speed in Hz or rpm is divided by the highest quarter-hour mean in the month, and a percentage is divided by 100. The heat the supply gives the emitter, $k_w\,(T_\text{supply} - T_\text{emitter})$, is multiplied by $1 - w(1 - c)$. With $w = 1$, a stopped compressor gives no heat. With $w = 0$, the compressor is ignored. The fit finds $w$ between 0 and 1 with a golden-section search on the likelihood, with the fitted rates and $g$ held. It needs the history to hold at least 3 hours of the compressor stopped, counted as the sum of $1 - c$ outside hot water, and the likelihood to improve by at least 2. The forecast search then runs again with $w$ held, and Kompromiss keeps $w$ when the forecast at 6 hours is no worse. Otherwise $w = 0$. The plan uses the mean of $c$ over the last day.
 
+## The daily pattern
+
+A part of the disturbance can come back each day. Kompromiss splits the disturbance in 2 parts, $d + p(h)$. The filter estimates $d$ as before. The daily pattern $p$ is a function of the local time of day $h$, in hours, so it follows the clock when daylight saving time starts or ends:
+
+$$
+p(h) = \sum_{n=1}^{3} \left( a_n \cos\frac{2\pi n h}{24} + b_n \sin\frac{2\pi n h}{24} \right)
+$$
+
+The mean of $p$ over a day is 0. The filter adds $b_d\,p(h)$ to each prediction, and the plan uses $d + p(h)$ for each step.
+
+After each fit of the rates, Kompromiss holds the rates and finds the 6 coefficients from the innovations with least squares:
+
+- Each innovation has the weight $1/S_k$, and a prior with a standard deviation of 0.3 K/h holds the coefficients near 0.
+- The heat pump also follows the time of day. If the rates are wrong, a part of its heat looks like a daily pattern. Thus the least squares also has a term for a change of $k_w$, with a standard deviation of 100 %. The term takes the part that follows the supply water, and Kompromiss then drops it. If the heat pump does exactly the same each day, the data cannot tell the 2 parts apart. The prior then decides, and some of the heat can stay in the pattern.
+- Kompromiss does the calculation again without each day in turn. Each wave becomes smaller by the variance that this shows, divided by its squared size. A wave that changes from day to day becomes 0.
+
+Kompromiss then forecasts each day with a pattern from the other days. The hours after the day that its forecasts reach are also left out. The pattern is used only if the mean absolute error is better at both 3 and 6 hours, and the mean improvement per day is larger than its standard error. At least 5 days are necessary. If not, $p = 0$. When the pattern is used, the skill of the fit is the skill on the days that were left out.
+
+At the end of the plan, Kompromiss calculates the temperatures that the house settles at from $d$ alone. They are for the time after the plan, and the mean of the pattern over a day is 0. The value of the pattern at the last step would act as if it continued for days.
+
 ## How Kompromiss fits the model
 
 Kompromiss fits the 4 rates of the model with maximum a posteriori estimation. The objective has 2 parts:

@@ -467,6 +467,7 @@ class TemperatureController:
         await self._plan_now()
 
     async def _regulate(self) -> None:
+        self.planning.regulator.house.zone = dt_util.get_default_time_zone()
         solved_before = self.planning.solved_at
         await self._async_send(await self.planning.async_plan())
         self.planning.update_reported(self._expected_report())
