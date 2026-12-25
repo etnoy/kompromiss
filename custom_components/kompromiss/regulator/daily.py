@@ -23,6 +23,7 @@ from .identify import (
     whiteness,
 )
 from .kalman import NOISE
+from .stops import find_stops, without_stops
 
 HARMONICS: Final = 3
 COEFFICIENTS: Final = 2 * HARMONICS
@@ -252,7 +253,8 @@ def with_daily(  # pylint: disable=too-many-locals
     ends = _row_ends(rows, zone)
     if ends is None:
         return result | {"daily": daily | {"reason": "times"}}
-    data = series(rows, SupplyCurve.from_dict(result["supply_curve"]))
+    curve = SupplyCurve.from_dict(result["supply_curve"])
+    data = series(without_stops(rows, find_stops(rows, curve)), curve)
     parameters = HouseParameters.from_dict(result["parameters"])
     model, known = HouseModel(parameters), _known(result)
     shape = waves(ends)

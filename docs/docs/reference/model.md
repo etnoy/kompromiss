@@ -125,7 +125,7 @@ $$
 
 The mean of $p$ over a day is 0. The filter adds $b_d\,p(h)$ to each prediction, and the plan uses $d + p(h)$ for each step.
 
-After each fit of the rates, Kompromiss holds the rates and finds the 6 coefficients from the innovations with least squares:
+After each fit of the rates, Kompromiss holds the rates, leaves out the long stops of the heat pump, and finds the 6 coefficients from the innovations with least squares:
 
 - Each innovation has the weight $1/S_k$, and a prior with a standard deviation of 0.3 K/h holds the coefficients near 0.
 - The heat pump also follows the time of day. If the rates are wrong, a part of its heat looks like a daily pattern. Thus the least squares also has a term for a change of $k_w$, with a standard deviation of 100 %. The term takes the part that follows the supply water, and Kompromiss then drops it. If the heat pump does exactly the same each day, the data cannot tell the 2 parts apart. The prior then decides, and some of the heat can stay in the pattern.

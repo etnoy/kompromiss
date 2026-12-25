@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from custom_components.kompromiss.models import PlanInputs
+from custom_components.kompromiss.regulator import daily
 from custom_components.kompromiss.regulator.daily import (
     COEFFICIENTS,
     DailyPattern,
@@ -123,8 +124,24 @@ def test_a_daily_rhythm_in_the_heat_is_not_taken_for_a_pattern(rhythm):
 
     result = with_daily(_fit(rows, weak), rows, UTC)
 
-    assert np.abs(_searched(result)).max() < 0.03
+    assert np.abs(_searched(result)).max() < 0.015
     assert result["daily"]["heat_effect"] > 1.3
+
+
+def test_hours_with_the_heat_pump_stopped_are_left_out(monkeypatch):
+    rows = [row | {"power": 1000.0} for row in _history(DailyPattern(), days=7)]
+    for day in range(7):
+        for index in range(day * 96 + 80, day * 96 + 96):
+            rows[index] |= {"power": 20.0, "supply": 22.0}
+            rows[index]["indoor"] -= 0.05 * (index - day * 96 - 79)
+    curve = SupplyCurve(-0.7, 35.0, "measured")
+    fit = _fit(rows) | {"supply_curve": curve.as_dict()}
+
+    without = with_daily(fit, rows, UTC)
+    monkeypatch.setattr(daily, "find_stops", lambda *_: [])
+    included = with_daily(fit, rows, UTC)
+
+    assert np.abs(_searched(without)).max() < 0.25 * np.abs(_searched(included)).max()
 
 
 def test_a_few_days_are_not_enough():
