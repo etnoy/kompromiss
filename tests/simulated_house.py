@@ -108,6 +108,37 @@ class SimulatedHouse:  # pylint: disable=too-many-instance-attributes
         )
 
 
+@dataclass
+class LivedInHouse(SimulatedHouse):
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        rng = np.random.default_rng(self.seed + 50)
+        kept = math.exp(-0.25 / 2.3)
+        self._gusts = [0.0]
+        for _ in range(96 * 14):
+            shock = math.sqrt(1 - kept**2) * rng.normal(0.0, 0.1)
+            self._gusts.append(kept * self._gusts[-1] + shock)
+        self._phases = rng.uniform(0, 24, 2)
+
+    def disturbance(self) -> float:
+        day, half_day = (self.hours - phase for phase in self._phases)
+        habits = math.sin(2 * math.pi * day / 24) + math.sin(
+            4 * math.pi * half_day / 24
+        )
+        return self._gusts[int(self.hours * 4)] + 0.06 * habits
+
+    def reading(self) -> float:
+        return round((self.room + self._rng.normal(0.0, 0.03)) * 20) / 20
+
+
+def held_at(target: float, strength: float):
+    def told_at(house: SimulatedHouse) -> float:
+        wanted = strength * (house.room - target)
+        return house.outdoor() + min(max(wanted, -10.0), 10.0)
+
+    return told_at
+
+
 def run(
     house: SimulatedHouse,
     told_at,

@@ -8,6 +8,7 @@ from custom_components.kompromiss.regulator.house import (
 )
 from custom_components.kompromiss.regulator.identify import (
     SupplyCurve,
+    _judge,
     better_than_prior,
     fit_supply_curve,
     identify,
@@ -15,13 +16,48 @@ from custom_components.kompromiss.regulator.identify import (
     series,
     skill,
 )
-from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
-from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
+from custom_components.kompromiss.regulator.kalman import NOISE, Heating, HouseFilter
+from tests.simulated_house import (
+    HeatPump,
+    LivedInHouse,
+    SimulatedHouse,
+    held_at,
+    run,
+    stepped,
+)
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
 FLOOR = HouseParameters(
     water=0.06, emitter_room=0.15, room_emitter=0.45, room_outdoor=0.06
 )
+
+RADIATORS = HouseParameters(
+    water=2.5, emitter_room=1.0, room_emitter=0.05, room_outdoor=0.04
+)
+HEAVY = HouseParameters(
+    water=2.0, emitter_room=0.9, room_emitter=0.02, room_outdoor=0.015
+)
+SLAB = HouseParameters(
+    water=0.012, emitter_room=0.03, room_emitter=0.3, room_outdoor=0.02
+)
+HARDLY_HEATED = HouseParameters(
+    water=0.003, emitter_room=0.05, room_emitter=2.4, room_outdoor=0.14
+)
+
+
+def _response(parameters, hours=6.0, warmer=10.0):
+    return warmer * HouseModel(parameters).discretize(hours)[1][0, 0]
+
+
+def _balanced_pump(parameters):
+    gain = HouseModel(parameters).supply_gain()
+    return HeatPump(slope=-(1 - gain) / gain, intercept=21.5 / gain)
+
+
+def _controlled(parameters, strength, days=7):
+    house = LivedInHouse(parameters, pump=_balanced_pump(parameters), seed=4, room=21.5)
+    house.settle(house.outdoor(), 72)
+    return run(house, held_at(21.5, strength), days * 96)
 
 
 def _history(parameters, days=4.0, amplitude=4.0, pump=None, **options):
@@ -144,10 +180,7 @@ def test_the_fit_tells_floor_heating_from_radiators(floor_fit):
 
 
 def test_a_house_with_radiators_is_learned_as_one():
-    radiators = HouseParameters(
-        water=2.5, emitter_room=1.0, room_emitter=0.05, room_outdoor=0.04
-    )
-    rows = _history(radiators, days=3.0)
+    rows = _history(RADIATORS, days=3.0)
 
     result = identify(rows, SETTINGS, budget=120)
 
@@ -186,6 +219,46 @@ def test_rates_in_use_that_forecast_worse_than_the_prior_are_not_kept():
     assert result["chosen"] != "start"
     assert result["parameters"] != fast.as_dict()
     assert better_than_prior(result)
+
+
+@pytest.mark.parametrize(
+    ("parameters", "strength"),
+    [(RADIATORS, 8.0), (HEAVY, 8.0), (FLOOR, 8.0)],
+    ids=["radiators", "heavy", "floor"],
+)
+def test_control_that_answers_every_change_does_not_hide_the_heat(parameters, strength):
+    rows = _controlled(parameters, strength)
+
+    result = identify(rows, SETTINGS, start=HARDLY_HEATED, budget=200)
+
+    fitted = HouseParameters.from_dict(result["parameters"])
+    truth = _response(parameters)
+    assert truth / 2 < _response(fitted) < truth * 2
+    assert better_than_prior(result)
+
+
+def test_forecasts_alone_would_take_a_house_that_heat_hardly_reaches():
+    data = series(_controlled(HEAVY, 20.0), SETTINGS)
+    weak, true = (
+        _judge(parameters, data, NOISE) for parameters in (HARDLY_HEATED, HEAVY)
+    )
+
+    assert weak.six_hours < true.six_hours
+    assert true.score < weak.score
+
+
+def test_a_slow_slab_can_still_be_learned():
+    house = SimulatedHouse(
+        SLAB, pump=HeatPump(slope=-1.0, intercept=26.5), sun=0.05, outdoor_mean=0.0
+    )
+    house.settle(0.0, 300)
+    rows = run(house, stepped(8.0, 12.0), 14 * 96)
+
+    result = identify(rows, SETTINGS, budget=200)
+
+    fitted = HouseParameters.from_dict(result["parameters"])
+    assert _response(fitted) < 0.5 * _response(prior("floor"))
+    assert _response(fitted) == pytest.approx(_response(SLAB), rel=0.5)
 
 
 def test_with_no_variation_the_fit_is_not_confident():

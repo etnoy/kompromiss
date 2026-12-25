@@ -427,7 +427,7 @@ def test_the_fit_forecasts_from_the_fewest_sensors_and_better_from_all_of_them()
     assert not bare["compressor"]["used"]
     assert full["supply_curve"]["source"] == "setpoint"
     assert full["addon"]["used"]
-    assert full["addon"]["gain"] == pytest.approx(pump.addon_boost, abs=1.5)
+    assert full["addon"]["gain"] == pytest.approx(pump.addon_boost, rel=0.5)
     assert full["compressor"]["used"]
     assert bare["skill"][-1]["skill"] > 0.3
     assert full["skill"][-1]["mean_abs"] < bare["skill"][-1]["mean_abs"]
