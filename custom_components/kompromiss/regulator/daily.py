@@ -8,7 +8,7 @@ from typing import Any, Final
 
 import numpy as np
 
-from .house import HouseModel, HouseParameters
+from .house import EMITTER, HouseModel, HouseParameters
 from .identify import (
     BURN_IN,
     LEADS,
@@ -39,6 +39,7 @@ DAY_FORECASTS: Final = 24
 RECENT_DAYS: Final = 3
 JUDGED_LEADS: Final = (3, 6)
 STANDARD_ERRORS: Final = 1.0
+SMALLEST: Final = 1e-12
 
 
 def waves(hours: np.ndarray) -> np.ndarray:
@@ -89,12 +90,76 @@ class DailyPattern:
 class _Evidence:
     information: np.ndarray
     score: np.ndarray
+    sent_information: np.ndarray
+    sent_score: np.ndarray
+    heat_per_degree: np.ndarray
     day: np.ndarray
 
     def without(self, first: int, last: int) -> _Evidence:
         parts = np.arange(len(self.day))
         kept = (parts < first) | (parts > last)
-        return _Evidence(self.information[kept], self.score[kept], self.day[kept])
+        return _Evidence(
+            self.information[kept],
+            self.score[kept],
+            self.sent_information[kept],
+            self.sent_score[kept],
+            self.heat_per_degree,
+            self.day[kept],
+        )
+
+    def heat_waves(self) -> np.ndarray:
+        found, *_ = np.linalg.lstsq(
+            self.sent_information.sum(axis=0), self.sent_score.sum(axis=0)
+        )
+        return self.heat_per_degree * _sizes(found[1:])
+
+
+@dataclass(frozen=True, eq=False)
+class _Estimate:
+    pattern: np.ndarray
+    heat_effect: float
+    sizes: np.ndarray
+    doubts: np.ndarray
+    heat: np.ndarray
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "heat_effect": self.heat_effect,
+            "waves": [
+                {
+                    "hours": 24 / order,
+                    "size": float(size),
+                    "doubt": float(doubt),
+                    "heat": float(heat),
+                }
+                for order, size, doubt, heat in zip(
+                    range(1, HARMONICS + 1),
+                    self.sizes,
+                    self.doubts,
+                    self.heat,
+                    strict=True,
+                )
+            ],
+        }
+
+
+def _sizes(coefficients: np.ndarray) -> np.ndarray:
+    return np.hypot(coefficients[:HARMONICS], coefficients[HARMONICS:])
+
+
+def _summed(
+    design: np.ndarray,
+    weighted: np.ndarray,
+    values: np.ndarray,
+    part: np.ndarray,
+    parts: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    width = design.shape[1]
+    information = np.zeros((parts, width, width))
+    np.add.at(information, part, design[:, :, None] * weighted[:, None, :])
+    score = np.zeros((parts, width))
+    np.add.at(score, part, weighted * values[:, None])
+    return information, score
 
 
 def _evidence(  # pylint: disable=too-many-locals
@@ -120,13 +185,29 @@ def _evidence(  # pylint: disable=too-many-locals
     rows = np.flatnonzero(usable)
     part = rows // PART_ROWS
     parts = math.ceil(data.length / PART_ROWS)
-    width = design.shape[1]
     weighted = design[rows] / plain.variances[rows, None]
-    information = np.zeros((parts, width, width))
-    np.add.at(information, part, design[rows, :, None] * weighted[:, None, :])
-    score = np.zeros((parts, width))
-    np.add.at(score, part, weighted * plain.innovations[rows, None])
-    return _Evidence(information, score, np.arange(parts) // DAY_PARTS)
+    found = _summed(design[rows], weighted, plain.innovations[rows], part, parts)
+    sent = _sent(data, plain, known)[rows]
+    waved = np.column_stack([np.ones(len(rows)), shape[rows]])
+    return _Evidence(
+        *found,
+        *_summed(waved, waved, sent, part, parts),
+        _heat_per_degree(parameters),
+        np.arange(parts) // DAY_PARTS,
+    )
+
+
+def _sent(data: Series, run: FilterRun, known: Inputs) -> np.ndarray:
+    emitter = run.states[:, EMITTER]
+    factor, boost = data.factors(known)
+    warmer = factor * np.maximum(data.supply - emitter, 0.0) + boost
+    return emitter + np.where(data.hot_water, 0.0, warmer)
+
+
+def _heat_per_degree(parameters: HouseParameters) -> np.ndarray:
+    turning = 2j * np.pi * np.arange(1, HARMONICS + 1) / 24
+    slowness = np.abs(turning + parameters.water + parameters.emitter_room)
+    return parameters.room_emitter * parameters.water / slowness
 
 
 def _settled(data: Series, run: FilterRun) -> np.ndarray:
@@ -138,13 +219,13 @@ def _settled(data: Series, run: FilterRun) -> np.ndarray:
     return np.isfinite(run.innovations) & (since > BURN_IN)
 
 
-def _estimate(evidence: _Evidence) -> tuple[np.ndarray, float]:
+def _estimate(evidence: _Evidence) -> _Estimate:
     spread = np.append(np.full(COEFFICIENTS, COEFFICIENT_SPREAD), HEAT_SPREAD)
     held = np.diag(1 / spread**2)
     information = evidence.information.sum(axis=0)
     score = evidence.score.sum(axis=0)
     found = np.linalg.solve(information + held, score)
-    pattern, heat = found[:COEFFICIENTS].copy(), float(found[COEFFICIENTS])
+    pattern = found[:COEFFICIENTS]
     left_out = []
     for day in np.unique(evidence.day):
         of_day = evidence.day == day
@@ -157,15 +238,21 @@ def _estimate(evidence: _Evidence) -> tuple[np.ndarray, float]:
             )[:COEFFICIENTS]
         )
     days = len(left_out)
-    if days < 2:
-        return np.zeros(COEFFICIENTS), heat
-    variance = (days - 1) * np.var(left_out, axis=0)
-    for order in range(HARMONICS):
-        pair = [order, order + HARMONICS]
-        size = float(np.sum(pattern[pair] ** 2))
-        doubt = float(np.sum(variance[pair]))
-        pattern[pair] *= max(1 - doubt / size, 0.0) if size > 0 else 0.0
-    return pattern, heat
+    sizes, heat = _sizes(pattern), evidence.heat_waves()
+    doubts = (
+        _sizes(np.sqrt((days - 1) * np.var(left_out, axis=0)))
+        if days > 1
+        else np.full(HARMONICS, math.inf)
+    )
+    mistaken = doubts**2 + (HEAT_SPREAD * heat) ** 2
+    kept = np.maximum(1 - mistaken / np.maximum(sizes**2, SMALLEST), 0.0)
+    return _Estimate(
+        pattern * np.tile(kept, 2),
+        1.0 + float(found[COEFFICIENTS]),
+        sizes,
+        doubts,
+        heat,
+    )
 
 
 Errors = dict[int, tuple[np.ndarray, np.ndarray]]
@@ -184,8 +271,8 @@ def _left_out_days(
         if np.isnan(plain.states[rows, 0]).all():
             continue
         first = start // PART_ROWS
-        pattern, _ = _estimate(evidence.without(first, first + DAY_PARTS))
-        shaped = replace(data, daily=shape @ pattern)
+        found = _estimate(evidence.without(first, first + DAY_PARTS))
+        shaped = replace(data, daily=shape @ found.pattern)
         with_pattern = run_filter(model, shaped, NOISE, known)
         yield (
             _errors_from(model, data, plain, rows, known),
@@ -263,23 +350,24 @@ def with_daily(  # pylint: disable=too-many-locals
     model, known = HouseModel(parameters), _known(result)
     shape = waves(ends)
     evidence = _evidence(parameters, data, known, shape)
-    pattern, heat = _estimate(evidence)
-    searched = DailyPattern(tuple(float(value) for value in pattern))
+    found = _estimate(evidence)
+    searched = DailyPattern(tuple(float(value) for value in found.pattern))
     left_out = list(_left_out_days(model, data, known, shape, evidence))
     judged = [_judge_lead(lead, left_out) for lead in LEADS]
     days = min(entry["days"] for entry in judged)
     daily |= {
         "days": days,
-        "heat_effect": 1.0 + heat,
+        **found.describe(),
         "searched_by_hour": searched.describe()["by_hour"],
         "left_out": judged,
     }
     if days < MINIMUM_DAYS:
         return result | {"daily": daily | {"reason": "days"}}
-    earned = all(entry["better"] for entry in judged if entry["lead"] in JUDGED_LEADS)
-    if not earned or not searched.used:
+    if not searched.used:
+        return result | {"daily": daily | {"reason": "unclear"}}
+    if not all(entry["better"] for entry in judged if entry["lead"] in JUDGED_LEADS):
         return result | {"daily": daily | {"reason": "no_better"}}
-    run = run_filter(model, replace(data, daily=shape @ pattern), NOISE, known)
+    run = run_filter(model, replace(data, daily=shape @ found.pattern), NOISE, known)
     last = run.states[~np.isnan(run.states[:, 0])][-1]
     return result | {
         "daily": daily | {"used": True, "coefficients": list(searched.coefficients)},

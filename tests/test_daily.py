@@ -48,18 +48,21 @@ class PatternedHouse(SimulatedHouse):
         return float(pattern.at_hours(np.array([self.hours % 24]))[0])
 
 
-def _history(pattern, days=10, seed=1, rhythm=0.0, later=None):
+def _history(  # pylint: disable=too-many-arguments
+    pattern, days=10, seed=1, *, rhythm=0.0, later=None, follows=1.0, varies=3.0
+):
     house = PatternedHouse(HOUSE, pump=HeatPump(response=60.0), seed=seed)
     house.pattern = pattern
     house.later = pattern if later is None else later
     house.settle(1.0, 24)
     house.hours = 0.0
     rng = np.random.default_rng(seed)
-    steps = rng.choice([-3.0, 0.0, 3.0], size=days * 4 + 1)
+    steps = rng.choice([-varies, 0.0, varies], size=days * 4 + 1)
 
     def told_at(at):
         daily = rhythm * math.cos(2 * math.pi * (at.hours - 15) / 24)
-        return 1.0 + 6 * (at.room - 21.0) + steps[int(at.hours // 6)] + daily
+        asked = follows * (at.room - 21.0) + steps[int(at.hours // 6)]
+        return 1.0 + asked + daily
 
     rows = run(house, told_at, days * 96)
     return [
@@ -117,7 +120,7 @@ def test_a_house_without_a_pattern_keeps_its_fit(seed):
     result = with_daily(before, rows, UTC)
 
     assert np.abs(_searched(result)).max() < 0.015
-    assert result["daily"]["reason"] == "no_better"
+    assert result["daily"]["reason"] in ("no_better", "unclear")
     assert {key: result[key] for key in before} == before
 
 
@@ -130,6 +133,29 @@ def test_a_daily_rhythm_in_the_heat_is_not_taken_for_a_pattern(rhythm):
 
     assert np.abs(_searched(result)).max() < 0.015
     assert result["daily"]["heat_effect"] > 1.3
+
+
+@pytest.mark.parametrize("wrong", [0.7, 1.4])
+def test_the_rhythm_of_the_control_is_not_learned(wrong):
+    rows = _history(DailyPattern(), rhythm=8.0, follows=0.0, varies=0.5)
+    slip = {"room_emitter": HOUSE.room_emitter * wrong}
+    close = HouseParameters.from_dict(HOUSE.as_dict() | slip)
+
+    result = with_daily(_fit(rows, close), rows, UTC)
+
+    assert not result["daily"]["used"]
+    assert result["daily"]["reason"] == "unclear"
+    assert _searched(result).tolist() == [0.0] * 24
+    slowest = result["daily"]["waves"][0]
+    assert slowest["doubt"] < slowest["size"] < slowest["heat"]
+
+
+def test_a_pattern_the_heat_already_cancels_is_unclear():
+    rows = _history(COOL_NIGHTS, follows=8.0)
+
+    result = with_daily(_fit(rows), rows, UTC)
+
+    assert result["daily"]["reason"] == "unclear"
 
 
 def test_hours_with_the_heat_pump_stopped_are_left_out(monkeypatch):

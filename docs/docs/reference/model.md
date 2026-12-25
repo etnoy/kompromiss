@@ -128,8 +128,17 @@ The mean of $p$ over a day is 0. The filter adds $b_d\,p(h)$ to each prediction,
 After each fit of the rates, Kompromiss holds the rates, leaves out the long stops of the heat pump, and finds the 6 coefficients from the innovations with least squares:
 
 - Each innovation has the weight $1/S_k$, and a prior with a standard deviation of 0.3 K/h holds the coefficients near 0.
-- The heat pump also follows the time of day. If the rates are wrong, a part of its heat looks like a daily pattern. Thus the least squares also has a term for a change of $k_w$, with a standard deviation of 100 %. The term takes the part that follows the supply water, and Kompromiss then drops it. If the heat pump does exactly the same each day, the data cannot tell the 2 parts apart. The prior then decides, and some of the heat can stay in the pattern.
-- Kompromiss does the calculation again without each day in turn. Each wave becomes smaller by the variance that this shows, divided by its squared size. A wave that changes from day to day becomes 0.
+- The heat pump also follows the time of day. If the rates are wrong, a part of its heat looks like a daily pattern. Thus the least squares also has a term for a change of $k_w$, with a standard deviation of 100 %. The term takes the part that follows the supply water, and Kompromiss then drops it.
+- Kompromiss does the calculation again without each day in turn. The change in the wave gives its doubt $s_n$.
+- If the heat pump does the same each day, for example when it follows the prices, the data cannot fully tell its heat from a daily pattern. Thus Kompromiss also calculates the daily waves in the heat that was sent. A wave with the size $H_n$ °C in the water changes the temperature in the house by $E_n$ K/h:
+
+$$
+E_n = \frac{k_{re}\,k_w}{\left| i\frac{2\pi n}{24} + k_w + k_{er} \right|}\,H_n
+$$
+
+- Kompromiss multiplies each wave of the pattern, with the size $A_n$, by $\max\left(0,\ 1 - (s_n^2 + E_n^2)/A_n^2\right)$. The term $E_n$ is an error of 100 % in the effect of the heat, the same as the standard deviation above. Thus a wave that changes from day to day becomes 0, and so does a wave that is no larger than the wave in the heat.
+
+This rule has a cost. When the heat pump has a strong daily rhythm, a real daily pattern also becomes smaller or 0. The heat can have such a rhythm because of the prices or because it already follows the pattern.
 
 Kompromiss then forecasts each day with a pattern from the other days. The hours after the day that its forecasts reach are also left out. The pattern is used only if the mean absolute error is better at both 3 and 6 hours, and the mean improvement per day is larger than its standard error. At least 5 days are necessary. The pattern must also be better, on average, on the last 3 days. Thus Kompromiss drops a pattern that has changed. If not, $p = 0$. When the pattern is used, the skill of the fit is the skill on the days that were left out.
 
