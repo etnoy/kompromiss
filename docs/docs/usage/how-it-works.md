@@ -24,7 +24,11 @@ Each quarter of the slider adds a comparable part of the saving. In a simulation
 
 Kompromiss learns the house from its history. You do not enter thermal data. You also do not tell Kompromiss if the house has radiators or floor heating. Every 6 hours, Kompromiss fits the model again to a maximum of 1 month of history. It compares a typical house with radiators and a typical house with floor heating, and the one with the better forecast of the indoor temperature tells the type of heating. It uses the new model only if its forecast is better than the forecast of that typical house. If the model in use forecasts worse than the typical house, Kompromiss goes back to the typical house. A good forecast is not sufficient on its own. The plan heats more when the room gets colder, and this can make it look as if the heat hardly affects the room. Thus Kompromiss uses a model that is far from both typical houses only if the history clearly supports it. Until the first fit, after approximately 1 day of history, Kompromiss uses the typical house with radiators.
 
-Kompromiss also uses a Kalman filter on the indoor temperatures. The filter finds temperature changes that the model does not explain, for example from the sun, from persons or from an open window. Kompromiss keeps the data that it learned after a restart. To delete this data, use "Forget and start over" in Settings, House model.
+Kompromiss also uses a Kalman filter on the indoor temperatures. The filter finds temperature changes that the model does not explain, for example from the sun, from persons or from an open window.
+
+A house can also gain and lose heat in the same way each day, for example when persons cook in the evening or when the house goes quiet at night. Every 6 hours, Kompromiss looks for such a daily pattern in the history. It uses the pattern only if the pattern makes the forecasts better on days that were not used to find it. This needs at least 5 days of history. The plan then heats before the hours when the house usually gets colder. If there is no clear pattern, the plan works as before. The plan can use the pattern well only if the model knows how strongly the heat pump warms the house.
+
+Kompromiss keeps the data that it learned after a restart. To delete this data, use "Forget and start over" in Settings, House model.
 
 [The house model](../reference/model.md) gives the details of the model and how Kompromiss fits it.
 

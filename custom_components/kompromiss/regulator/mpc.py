@@ -113,6 +113,7 @@ class MPCRegulator:
             real=real,
             ramp_start=self._ramp_start(inputs, now, bounds),
             now=now,
+            daily=self.house.daily_ahead(now, settings.time_step, steps),
             prices=step_prices(settings, inputs.prices, steps) if priced else None,
             forecast_used=forecast is not None,
         )

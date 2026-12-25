@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from custom_components.kompromiss import learning as learning_module
@@ -267,6 +269,27 @@ async def test_too_little_history_is_not_fitted(hass, monkeypatch):
     assert result["status"] == "not_enough_data"
     assert planning.applied == []
     assert learning.result is result
+
+
+async def test_each_fit_looks_for_the_daily_pattern_in_local_time(hass, monkeypatch):
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    monkeypatch.setattr(
+        learning_module, "identify", lambda *_args, **_options: {"status": "ok"}
+    )
+    monkeypatch.setattr(
+        learning_module,
+        "with_daily",
+        lambda result, rows, zone: result | {"daily": (len(rows), zone)},
+    )
+    planning = FakePlanning()
+    planning.regulator.house.zone = ZoneInfo("Europe/Stockholm")
+    learning = HouseLearning(_steady_history(12), planning)
+
+    result = await learning.async_refresh(hass)
+
+    assert result["daily"][0] > 0
+    assert result["daily"][1] == ZoneInfo("Europe/Stockholm")
+    assert planning.applied == [result]
 
 
 async def test_with_a_meter_the_electricity_is_fitted_too(hass, monkeypatch):

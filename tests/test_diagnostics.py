@@ -79,6 +79,7 @@ async def test_a_loaded_entry_has_its_plan_history_and_settings(hass):
     assert panel["solved_at_iso"]
 
     learning = result["learning"]
+    assert learning["daily"] == {"used": False, "by_hour": [0.0] * 24}
     assert learning["fitted"] is False
     assert learning["model"]["fast_hours"] > 0
     assert learning["authority"] == pytest.approx(6.0)

@@ -36,7 +36,7 @@ class PlannerSettings:
 class Comfort:
     initial_state: np.ndarray
     outdoor: np.ndarray
-    disturbance: float
+    disturbance: float | np.ndarray
     sends_real: np.ndarray
     real_supply: np.ndarray
     previous_simulated: float

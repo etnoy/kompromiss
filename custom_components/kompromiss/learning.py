@@ -13,6 +13,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .models import RecordedPower
+from .regulator.daily import with_daily
 from .regulator.efficiency import Addon, fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.stops import Stop, find_stops, without_stops
@@ -216,9 +217,10 @@ class HouseLearning:
             regulator = self._planning.regulator
             start = regulator.house.fitted
             curve = regulator.settings.curve
+            zone = regulator.house.zone
             try:
                 result = await hass.async_add_executor_job(
-                    lambda: identify(rows, curve, start=start)
+                    lambda: with_daily(identify(rows, curve, start=start), rows, zone)
                 )
             except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
                 _LOGGER.warning("Could not fit the house to its history: %s", err)

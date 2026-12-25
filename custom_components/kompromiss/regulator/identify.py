@@ -184,6 +184,7 @@ class Series:
     offset: np.ndarray
     addon: np.ndarray
     compressor: np.ndarray
+    daily: np.ndarray
 
     @property
     def length(self) -> int:
@@ -235,7 +236,16 @@ def series(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> Series:
         restart[index] = usable and not usable_before
         usable_before = usable
     return Series(
-        indoor, outdoor, supply, trusted, hot_water, restart, offset, addon, compressor
+        indoor,
+        outdoor,
+        supply,
+        trusted,
+        hot_water,
+        restart,
+        offset,
+        addon,
+        compressor,
+        np.zeros(count),
     )
 
 
@@ -278,6 +288,7 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
     hot_water = data.hot_water.tolist()
     restart = data.restart.tolist()
     factor, boost = (values.tolist() for values in data.factors(known))
+    daily = data.daily.tolist()
     count = data.length
     innovations = [math.nan] * count
     variances = [math.nan] * count
@@ -313,9 +324,10 @@ def run_filter(  # pylint: disable=too-many-locals,too-many-statements
                 m1 + factor[previous] * max(supply[previous] - m1, 0.0)
             ) + boost[previous]
             drive = outdoor[previous]
+            warming = m2 + daily[previous]
             m0, m1 = (
-                t00 * m0 + t01 * m1 + t02 * m2 + i00 * effective + i01 * drive,
-                t10 * m0 + t11 * m1 + t12 * m2 + i10 * effective + i11 * drive,
+                t00 * m0 + t01 * m1 + t02 * warming + i00 * effective + i01 * drive,
+                t10 * m0 + t11 * m1 + t12 * warming + i10 * effective + i11 * drive,
             )
             a00 = t00 * p00 + t01 * p01 + t02 * p02
             a01 = t00 * p01 + t01 * p11 + t02 * p12
@@ -389,6 +401,11 @@ def forecast_errors(  # pylint: disable=too-many-arguments,too-many-positional-a
             data.hot_water[at, None],
             states @ idle_transition.T + drive @ idle_inputs.T,
             states @ transition.T + drive @ inputs.T,
+        )
+        states[:, :2] += np.where(
+            data.hot_water[at, None],
+            np.outer(data.daily[at], idle_transition[:2, 2]),
+            np.outer(data.daily[at], transition[:2, 2]),
         )
     targets = data.indoor[origins + steps]
     starts = data.indoor[origins]
