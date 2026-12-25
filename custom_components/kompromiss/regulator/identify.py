@@ -32,6 +32,9 @@ CURVE_SPAN: Final = 3.0
 SEARCH_BUDGET: Final = 400
 REFINE_LEADS: Final = (3, 6)
 REFINE_STEP: Final = 0.3
+READING_EVIDENCE_HOURS: Final = 6.0
+FORECAST_EVIDENCE_HOURS: Final = 24.0
+SMALLEST_ERROR: Final = 0.01
 ADDON_MINIMUM_HOURS: Final = 3.0
 ADDON_HIGHEST_GAIN: Final = 15.0
 ADDON_SEARCH_STEPS: Final = 16
@@ -555,20 +558,15 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
         name: typical[heating] if name == "prior" else _judge(parameters, data, noise)
         for name, parameters in candidates.items()
     }
-    limit = judged["prior"].run.cost
-    origin = min(
-        (name for name in ("search", "prior") if judged[name].run.cost <= limit),
-        key=lambda name: judged[name].score,
-    )
-    refined, used = _refine(
-        candidates[origin], data, noise, limit, max(budget // 3, 20)
-    )
+    origin = min(judged, key=lambda name: judged[name].score)
+    refined, used = _refine(candidates[origin], data, noise, max(budget // 3, 20))
     evaluations += used
     candidates["refined"] = refined
     judged["refined"] = _judge(refined, data, noise)
+    highest = judged["prior"].six_hours
     chosen = min(
-        (name for name in judged if judged[name].run.cost <= limit),
-        key=lambda name: judged[name].six_hours,
+        (name for name in judged if judged[name].six_hours <= highest),
+        key=lambda name: judged[name].score,
     )
     fitted = candidates[chosen]
     fitted_model, fitted_run, fitted_skill = (
@@ -595,14 +593,12 @@ def identify(  # pylint: disable=too-many-locals,too-many-arguments
             break
         rates, found = fitted, _judge(fitted, data, noise, trial)
         if chosen != "prior":
-            again, used = _refine(
-                fitted, data, noise, found.run.cost, max(budget // 3, 20), trial
-            )
+            again, used = _refine(fitted, data, noise, max(budget // 3, 20), trial)
             evaluations += used
             rejudged = _judge(again, data, noise, trial)
-            if rejudged.six_hours < found.six_hours:
+            if rejudged.score < found.score:
                 rates, found = again, rejudged
-        if trial.compressor_weight == 0 or found.six_hours <= held.six_hours:
+        if trial.compressor_weight == 0 or found.score <= held.score:
             known, fitted, held = trial, rates, found
             break
     if with_compressor is not None:
@@ -667,9 +663,19 @@ class Judged:
         errors = [
             entry["mean_abs"] for entry in self.skill if entry["lead"] in REFINE_LEADS
         ]
-        if any(error is None for error in errors):
-            return math.inf
-        return float(sum(errors))
+        return _score(self.model.parameters, self.run, errors)
+
+
+def _score(
+    parameters: HouseParameters, run: FilterRun, errors: Sequence[float | None]
+) -> float:
+    known = [max(error, SMALLEST_ERROR) for error in errors if error is not None]
+    if run.counted == 0 or len(known) < len(errors):
+        return math.inf
+    hours = run.counted * STEP_HOURS
+    surprise = run.cost / run.counted * hours / READING_EVIDENCE_HOURS
+    forecast = float(np.mean(np.log(known))) * hours / FORECAST_EVIDENCE_HOURS
+    return surprise + forecast + prior_penalty(np.log(parameters.as_array()))
 
 
 def _judge(
@@ -784,28 +790,23 @@ def fit_compressor(
     return result, judged
 
 
-def _refine(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+def _refine(
     start: HouseParameters,
     data: Series,
     noise: FilterNoise,
-    limit: float,
     budget: int,
     known: Inputs = Inputs(),
 ) -> tuple[HouseParameters, int]:
-    def error(log_rates: np.ndarray) -> float:
+    def score(log_rates: np.ndarray) -> float:
         model = HouseModel(HouseParameters.from_array(np.exp(log_rates)))
         run = run_filter(model, data, noise, known)
-        if run.counted == 0 or run.cost > limit:
-            return math.inf
-        total = 0.0
+        means: list[float | None] = []
         for lead in REFINE_LEADS:
             errors, _ = forecast_errors(model, data, run, lead, known)
-            if len(errors) == 0:
-                return math.inf
-            total += float(np.mean(np.abs(errors)))
-        return total
+            means.append(float(np.mean(np.abs(errors))) if len(errors) else None)
+        return _score(model.parameters, run, means)
 
-    best, _, used = _nelder_mead(error, np.log(start.as_array()), REFINE_STEP, budget)
+    best, _, used = _nelder_mead(score, np.log(start.as_array()), REFINE_STEP, budget)
     return HouseParameters.from_array(np.exp(best)), used
 
 
