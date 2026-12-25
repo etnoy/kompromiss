@@ -294,7 +294,8 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
         )
 
     reported = controller.planning.reported
-    if reported.status(now) is ReportedStatus.DIFFERS:
+    reading = reported.status(now)
+    if reading is ReportedStatus.DIFFERS:
         found.append(
             Report(
                 Status.ERROR,
@@ -302,7 +303,10 @@ def _delivery_problems(controller: TemperatureController, now: float) -> list[Re
                 {"value": reported.value, "expected": reported.expected},
             )
         )
-    if controller.planning.water.supply_status(now) is SupplyStatus.REAL_OUTDOOR:
+    elif (
+        reading is not ReportedStatus.MATCHING
+        and controller.planning.water.supply_status(now) is SupplyStatus.REAL_OUTDOOR
+    ):
         found.append(Report(Status.ERROR, "error_not_following"))
     return found
 

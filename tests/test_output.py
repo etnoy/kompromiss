@@ -24,6 +24,8 @@ from custom_components.kompromiss.services.reported import (
     ReportedCheck,
     ReportedStatus,
 )
+from custom_components.kompromiss.services.supply import SupplyReading, heat_curve
+from custom_components.kompromiss.status import problems
 from tests.helpers import INDOOR, OUTDOOR, end_sensor_cooldown, mock_entry
 
 if find_spec("pytest_homeassistant"):
@@ -487,3 +489,47 @@ async def test_a_relay_that_is_not_wanted_on_is_not_stuck(hass, clock):
     await output.async_send(1.0, OutputSource.PLAN)
     assert not output.relay_stuck(clock[0])
     assert output.error == "unavailable"
+
+
+def _run_for_a_day(controller, told, swing=8.0):
+    supply = controller.planning.water.supply
+    slope, intercept = supply.curve
+    now = time.time()
+    for minute in range(24 * 60):
+        now += 60.0
+        reads = {"sent": 8.0, "real": -2.0}[told]
+        wave = swing if minute % 60 < 30 else -swing
+        supply.update(
+            now,
+            SupplyReading(heat_curve(slope, intercept, reads) + wave, 8.0, -2.0),
+        )
+    return [problem.reason for problem in problems(controller, now)]
+
+
+@pytest.mark.parametrize(
+    ("told", "reported", "expected"),
+    [
+        ("sent", None, []),
+        ("sent", "matching", []),
+        ("real", None, ["error_not_following"]),
+        ("real", STATE_UNAVAILABLE, ["error_not_following"]),
+        ("real", "matching", []),
+        ("real", "-20.0", ["error_reported_differs"]),
+    ],
+)
+@pytest.mark.usefixtures("device")
+async def test_a_cycling_heat_pump_is_judged_by_its_reading_first(
+    hass, told, reported, expected
+):
+    hass.states.async_set("sensor.supply", "38.0")
+    options = {const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply"}
+    if reported is not None:
+        hass.states.async_set(REPORTED, "30.0")
+        options[const.REPORTED_TEMPERATURE_SENSOR] = REPORTED
+    _, controller = await setup(hass, **options)
+    if reported is not None:
+        value = str(controller.output.sent) if reported == "matching" else reported
+        hass.states.async_set(REPORTED, value)
+        await hass.async_block_till_done()
+
+    assert _run_for_a_day(controller, told) == expected

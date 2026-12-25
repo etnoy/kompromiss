@@ -116,7 +116,9 @@ If the Active switch stays off for 10 minutes while Kompromiss turns it on, an i
 
 When Kompromiss has no plan, it sends the real outdoor temperature. It also sends the real outdoor temperature when you remove it. When Home Assistant stops or restarts, the heat pump keeps the last value from the plan, so the compressor does not jump during a restart.
 
-Kompromiss can also read the outdoor temperature that the heat pump reports. It gives a warning if this temperature is more than 1 °C from the simulated temperature for 10 minutes.
+Kompromiss can also read the outdoor temperature that the heat pump reports. It gives a warning if this temperature is more than 1 °C from the simulated temperature for 10 minutes. If the two agree, the heat pump gets the plan, and Kompromiss does not check the supply water for this.
+
+Without this reading, Kompromiss uses the supply water to find a heat pump that does not get the plan. A heat pump that starts and stops makes the supply water swing past many temperatures, so Kompromiss looks at the last hours together and not at one moment. It gives a warning when the supply water has followed the heat curve at the real outdoor temperature and not at the simulated one. This takes 6 to 8 hours after a start, and the two temperatures must be far enough apart to give supply water that differs by at least 3 °C. If the heat curve that Kompromiss uses is a few degrees wrong, it can take a day or more. With a heating setpoint sensor, Kompromiss compares the setpoint instead, which takes less than an hour.
 
 ## When Kompromiss makes a plan
 

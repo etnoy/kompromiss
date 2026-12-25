@@ -102,6 +102,7 @@ GUIDE: Final[dict[str, Any]] = {
         "If learning.fit.confidence stays low, the history lacks variation in told (offset_swing). Price planning gives it naturally; otherwise probing does.",
         "Low confidence with good fit skill means the plans' own forecasts have not caught up yet: confidence looks at a week of them.",
         "Where reported differs from told by more than 1 °C, or reported_status says differs, the heat pump did not get what was sent, so those hours mislead the fit: fix the output device first.",
+        "supply_status real_outdoor means that over the last hours (fading with a 4 hour time constant, judged after 6 hours) the supply followed the curve at the real outdoor temperature rather than at told, or that the setpoint sits there now. It raises the not_following problem only when no reported sensor tells: where reported_status is matching the plan does arrive, and the heat pump is held at a limit or its curve differs.",
         "A panel.computation_ms in the thousands means the horizon is long for the hardware; fewer or longer steps help.",
     ],
 }

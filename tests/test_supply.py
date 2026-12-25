@@ -1,6 +1,8 @@
 import pytest
 
 from custom_components.kompromiss.services.supply import (
+    JUDGE_AFTER,
+    PERSIST,
     SETTLE,
     SupplyMonitor,
     SupplyReading,
@@ -32,6 +34,27 @@ def _watch(  # pylint: disable=too-many-arguments
 
 
 START = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
+LONG = 24 * 60
+
+
+def _cycling(around, period, swing):
+    return lambda now: around + (swing if now % period < period / 2 else -swing)
+
+
+def _verdicts(supply_for, sent=SENT, minutes=LONG):
+    monitor = SupplyMonitor()
+    monitor.curve = (SLOPE, INTERCEPT)
+    verdicts = []
+    for minute in range(minutes + 1):
+        now = minute * 60.0
+        monitor.update(now, SupplyReading(supply_for(now), sent, OUTDOOR))
+        verdicts.append(monitor.status(now, configured=True))
+    return verdicts
+
+
+CYCLES = pytest.mark.parametrize(
+    ("period", "swing"), [(1800.0, 6.0), (3600.0, 8.0), (7200.0, 11.0)]
+)
 
 
 def test_following_the_sent_temperature():
@@ -42,9 +65,58 @@ def test_following_the_sent_temperature():
 
 
 def test_following_the_real_outdoor_temperature_means_not_connected():
-    monitor, now = _watch(lambda _now: heat_curve(SLOPE, INTERCEPT, OUTDOOR))
+    verdicts = _verdicts(lambda _now: START)
 
-    assert monitor.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+    first = verdicts.index(SupplyStatus.REAL_OUTDOOR)
+    assert first * 60.0 == pytest.approx(JUDGE_AFTER + PERSIST, abs=300)
+    assert set(verdicts[first:]) == {SupplyStatus.REAL_OUTDOOR}
+
+
+@CYCLES
+@pytest.mark.parametrize("sent", [SENT, -15.0])
+def test_cycling_around_the_sent_temperature_is_never_the_real_outdoor(
+    period, swing, sent
+):
+    around = heat_curve(SLOPE, INTERCEPT, sent)
+
+    verdicts = _verdicts(_cycling(around, period, swing), sent)
+
+    assert SupplyStatus.REAL_OUTDOOR not in verdicts
+
+
+@CYCLES
+@pytest.mark.parametrize("sent", [SENT, -15.0])
+def test_cycling_around_the_real_outdoor_temperature_means_not_connected(
+    period, swing, sent
+):
+    verdicts = _verdicts(_cycling(START, period, swing), sent)
+
+    first = verdicts.index(SupplyStatus.REAL_OUTDOOR)
+    assert JUDGE_AFTER <= first * 60.0 <= 8 * 3600
+    assert set(verdicts[first:]) == {SupplyStatus.REAL_OUTDOOR}
+
+
+def test_a_device_that_comes_loose_is_noticed():
+    following = heat_curve(SLOPE, INTERCEPT, SENT)
+    loose = 12 * 3600.0
+    before, after = _cycling(following, 3600.0, 8.0), _cycling(START, 3600.0, 8.0)
+
+    verdicts = _verdicts(lambda now: (before if now < loose else after)(now))
+
+    first = verdicts.index(SupplyStatus.REAL_OUTDOOR)
+    assert loose < first * 60.0 <= loose + 8 * 3600
+
+
+def test_a_sent_temperature_close_to_the_real_one_proves_nothing():
+    verdicts = _verdicts(lambda _now: START, sent=OUTDOOR + 3.0)
+
+    assert SupplyStatus.REAL_OUTDOOR not in verdicts
+
+
+def test_a_pause_does_not_count_against_the_heat_pump():
+    verdicts = _verdicts(_cycling(START, 3600.0, 8.0), sent=OUTDOOR)
+
+    assert SupplyStatus.REAL_OUTDOOR not in verdicts
 
 
 def test_slow_water_moving_towards_the_sent_temperature_is_catching_up():
@@ -63,7 +135,7 @@ def test_movement_the_real_outdoor_temperature_explains_is_not_catching_up():
         outdoor_for=outdoor,
     )
 
-    assert monitor.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
+    assert monitor.status(now, configured=True) is SupplyStatus.WARMER
 
 
 def test_water_that_stops_short_is_no_longer_catching_up():
@@ -329,9 +401,12 @@ def test_a_setpoint_tells_a_heat_pump_at_its_limit_from_one_not_connected():
     sent = OUTDOOR - 5.0
     supply = heat_curve(SLOPE, INTERCEPT, OUTDOOR)
 
-    unknown, now = _watch(lambda _now: supply, sent=sent)
+    unknown, now = _watch(lambda _now: supply, minutes=LONG, sent=sent)
     known, _ = _watch(
-        lambda _now: supply, sent=sent, setpoint=heat_curve(SLOPE, INTERCEPT, sent)
+        lambda _now: supply,
+        minutes=LONG,
+        sent=sent,
+        setpoint=heat_curve(SLOPE, INTERCEPT, sent),
     )
 
     assert unknown.status(now, configured=True) is SupplyStatus.REAL_OUTDOOR
