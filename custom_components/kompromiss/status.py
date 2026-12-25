@@ -221,6 +221,11 @@ def problems(controller: TemperatureController, now: float) -> list[Report]:
         )
     if controller.planning.enabled and controller.output.entity_id:
         found += _delivery_problems(controller, now)
+        stopped_at = controller.learning.stopped_at()
+        if stopped_at is not None:
+            found.append(
+                Report(Status.ERROR, "error_heating_stopped", {"value": stopped_at})
+            )
     return found
 
 
