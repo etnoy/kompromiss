@@ -36,18 +36,22 @@ MONDAY = datetime(2026, 1, 5, tzinfo=UTC)
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 COOL_NIGHTS = DailyPattern((-0.08, 0.0, 0.0, 0.0, 0.0, 0.0))
 HOURS = np.arange(24.0)
+CHANGES_AT = 9 * 24
 
 
 class PatternedHouse(SimulatedHouse):
     pattern = DailyPattern()
+    later = DailyPattern()
 
     def disturbance(self) -> float:
-        return float(self.pattern.at_hours(np.array([self.hours % 24]))[0])
+        pattern = self.pattern if self.hours < CHANGES_AT else self.later
+        return float(pattern.at_hours(np.array([self.hours % 24]))[0])
 
 
-def _history(pattern, days=10, seed=1, rhythm=0.0):
+def _history(pattern, days=10, seed=1, rhythm=0.0, later=None):
     house = PatternedHouse(HOUSE, pump=HeatPump(response=60.0), seed=seed)
     house.pattern = pattern
+    house.later = pattern if later is None else later
     house.settle(1.0, 24)
     house.hours = 0.0
     rng = np.random.default_rng(seed)
@@ -142,6 +146,18 @@ def test_hours_with_the_heat_pump_stopped_are_left_out(monkeypatch):
     included = with_daily(fit, rows, UTC)
 
     assert np.abs(_searched(without)).max() < 0.25 * np.abs(_searched(included)).max()
+
+
+def test_a_pattern_that_has_changed_is_dropped():
+    warm_nights = DailyPattern(tuple(-value for value in COOL_NIGHTS.coefficients))
+    rows = _history(COOL_NIGHTS, days=12, later=warm_nights)
+
+    changed = with_daily(_fit(rows), rows, UTC)
+    before = with_daily(_fit(rows[: 9 * 96]), rows[: 9 * 96], UTC)
+
+    assert before["daily"]["used"]
+    assert not changed["daily"]["used"]
+    assert changed["daily"]["left_out"][2]["recent_gain"] < 0
 
 
 def test_a_few_days_are_not_enough():

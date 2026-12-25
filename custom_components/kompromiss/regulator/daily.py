@@ -36,6 +36,7 @@ PART_ROWS: Final = 24
 DAY_PARTS: Final = DAY_ROWS // PART_ROWS
 MINIMUM_DAYS: Final = 5
 DAY_FORECASTS: Final = 24
+RECENT_DAYS: Final = 3
 JUDGED_LEADS: Final = (3, 6)
 STANDARD_ERRORS: Final = 1.0
 
@@ -215,7 +216,7 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
         else math.inf
     )
     mean_abs, without = float(np.mean(np.abs(shaped))), float(np.mean(np.abs(plain)))
-    gain = float(np.mean(gains))
+    gain, recent = float(np.mean(gains)), float(np.mean(gains[-RECENT_DAYS:]))
     return {
         "lead": lead,
         "count": len(plain),
@@ -226,7 +227,10 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
         "bias": float(np.mean(shaped)),
         "gain": gain,
         "gain_doubt": doubt if math.isfinite(doubt) else None,
-        "better": mean_abs < without and gain > STANDARD_ERRORS * doubt,
+        "recent_gain": recent,
+        "better": (
+            mean_abs < without and gain > STANDARD_ERRORS * doubt and recent > 0
+        ),
     }
 
 
