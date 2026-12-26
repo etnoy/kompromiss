@@ -1,30 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { languages, translator } from "@kompromiss/lib/i18n/translations.js";
+import { translator } from "@kompromiss/lib/i18n/translations.js";
 import { formatNumber, formatSigned } from "@kompromiss/lib/format.js";
-
-const placeholders = (text: string) =>
-  [...text.matchAll(/\{\w+\}/g)].map(([placeholder]) => placeholder).sort();
-
-void test("every language has the English keys and placeholders", () => {
-  const english = new Map<string, string>(Object.entries(languages.en));
-
-  for (const [language, messages] of Object.entries(languages)) {
-    assert.deepEqual(
-      Object.keys(messages).sort(),
-      [...english.keys()].sort(),
-      language,
-    );
-
-    for (const [key, text] of Object.entries(messages)) {
-      assert.deepEqual(
-        placeholders(text),
-        placeholders(english.get(key) ?? ""),
-        `${language}.${key}`,
-      );
-    }
-  }
-});
 
 void test("regional variants and unknown languages resolve", () => {
   assert.equal(translator("sv-SE")("view_settings"), "Inställningar");

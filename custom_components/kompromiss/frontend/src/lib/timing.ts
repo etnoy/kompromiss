@@ -153,16 +153,6 @@ export function periods(
   });
 }
 
-export function periodAt(
-  list: ReadonlyArray<Period>,
-  kind: PeriodKind,
-  iso: string,
-) {
-  const key = periodKey(kind, iso);
-
-  return list.findIndex((period) => period.key === key);
-}
-
 export function partial(period: Period, today: string) {
   return period.kind === "day"
     ? period.first !== today && period.totals.hours < FULL_DAY_HOURS

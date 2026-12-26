@@ -122,11 +122,7 @@ export function priceBins(
   for (const candidate of niceSteps(step / 1000)) {
     const bins = Math.ceil(range / candidate);
 
-    if (
-      candidate > step * (1 + 1e-9) ||
-      !isMultiple(step, candidate) ||
-      bins > MAX_BINS
-    ) {
+    if (!isMultiple(step, candidate) || bins > MAX_BINS) {
       continue;
     }
 

@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   isoWeek,
   partial,
-  periodAt,
   periodBounds,
   periods,
   quarterSlots,
@@ -64,8 +63,6 @@ void test("days are grouped into the weeks and months they fall in", () => {
       ["2026-12", 31],
     ],
   );
-  assert.equal(periodAt(months, "month", "2026-12-24"), 1);
-  assert.equal(periodAt(weeks, "week", "2026-12-08"), -1);
 });
 
 void test("a period's saving is each day's average cost less what was paid", () => {

@@ -5,8 +5,6 @@ export type MessageKey = keyof typeof en;
 
 export type Messages = Record<MessageKey, string>;
 
-export const languages = { en, sv } satisfies Record<string, Partial<Messages>>;
-
 function messagesFor(language: string | undefined): Partial<Messages> {
   return language?.split("-", 1)[0] === "sv" ? sv : en;
 }

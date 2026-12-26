@@ -3,13 +3,7 @@
   import type { Readable } from "svelte/store";
   import OutdoorGap from "./OutdoorGap.svelte";
   import PlanStrip from "./PlanStrip.svelte";
-  import {
-    direction,
-    followOverview,
-    recent,
-    series,
-    upcoming,
-  } from "../card.js";
+  import { direction, followOverview, overlapping, series } from "../card.js";
   import type { CardHass, Overview, PlanPoint } from "../card.js";
   import { priceSegments } from "../chart.js";
   import {
@@ -149,50 +143,49 @@
     return () => clearInterval(timer);
   });
 
+  const since = $derived(now - historyHours * 3_600_000);
+  const until = $derived(now + hours * 3_600_000);
+
   const plan = $derived(overview?.plan ?? []);
 
   const offsetPlan = $derived(
-    upcoming(
+    overlapping(
       series(plan, (step) => step.offset ?? null),
       now,
-      hours,
+      until,
     ),
   );
 
   const history = $derived(overview?.history ?? []);
 
   const pastOffset = $derived(
-    recent(
+    overlapping(
       series(history, (step) => step.offset ?? null),
+      since,
       now,
-      historyHours,
     ),
   );
 
   const pastIndoor = $derived(
-    recent(
+    overlapping(
       series(history, (step) => step.indoor),
+      since,
       now,
-      historyHours,
     ),
   );
 
   const pastForecast = $derived(
-    recent(
+    overlapping(
       series(history, (step) => step.predicted),
+      since,
       now,
-      historyHours,
     ),
   );
 
   const prices = $derived.by(() => {
     const points: Array<PlanPoint> = [];
 
-    for (const segment of priceSegments(
-      overview?.prices ?? [],
-      now - historyHours * 3_600_000,
-      now + hours * 3_600_000,
-    )) {
+    for (const segment of priceSegments(overview?.prices ?? [], since, until)) {
       if (segment.value !== null) {
         points.push({ ...segment, value: segment.value });
       }

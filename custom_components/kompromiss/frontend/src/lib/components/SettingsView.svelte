@@ -34,8 +34,6 @@
     SettingDefinition,
     SettingValue,
     OnOffEntity,
-    CompressorSensor,
-    PowerSensor,
     Snapshot,
     TemperatureSensor,
   } from "../types.js";
@@ -64,51 +62,39 @@
 
   let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
-  let powerSensors = $state<ReadonlyArray<PowerSensor> | null>(null);
+  let powerSensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
   let addonHeaters = $state<ReadonlyArray<OnOffEntity> | null>(null);
 
-  let compressorSensors = $state<ReadonlyArray<CompressorSensor> | null>(null);
+  let compressorSensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
   let loadError = $state<string | null>(null);
 
   let picker = $state(false);
 
-  function notLoaded(error: Error | string) {
-    loadError = error instanceof Error ? error.message : error;
+  function load<A>(reply: Promise<A>, show: (found: A) => void) {
+    void reply.then(show).catch((error: Error | string) => {
+      loadError = error instanceof Error ? error.message : error;
+    });
   }
 
-  onMount(async () => {
+  onMount(() => {
     void loadEntityPicker().then((loaded) => {
       picker = loaded;
     });
 
-    void session
-      .powerSensors()
-      .then((found) => {
-        powerSensors = found;
-      })
-      .catch(notLoaded);
-
-    void session
-      .addonHeaters()
-      .then((found) => {
-        addonHeaters = found;
-      })
-      .catch(notLoaded);
-
-    void session
-      .compressorSensors()
-      .then((found) => {
-        compressorSensors = found;
-      })
-      .catch(notLoaded);
-
-    try {
-      sensors = await session.temperatureSensors();
-    } catch (error) {
-      notLoaded(error instanceof Error ? error : String(error));
-    }
+    load(session.powerSensors(), (found) => {
+      powerSensors = found;
+    });
+    load(session.addonHeaters(), (found) => {
+      addonHeaters = found;
+    });
+    load(session.compressorSensors(), (found) => {
+      compressorSensors = found;
+    });
+    load(session.temperatureSensors(), (found) => {
+      sensors = found;
+    });
   });
 
   function draftNumber(key: string) {

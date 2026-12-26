@@ -59,10 +59,10 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         _ws_history,
         _ws_spend,
         _ws_save_settings,
-        _ws_temperature_sensors,
-        _ws_power_sensors,
-        _ws_addon_heaters,
-        _ws_compressor_sensors,
+        _entity_list("temperature_sensors", EntityRepository.temperature_sensors),
+        _entity_list("power_sensors", EntityRepository.power_sensors),
+        _entity_list("addon_heaters", EntityRepository.on_off_entities),
+        _entity_list("compressor_sensors", EntityRepository.compressor_sensors),
         _ws_save_sensors,
         _ws_clear_learned,
     ):
@@ -549,52 +549,16 @@ async def _ws_save_settings(
     )
 
 
-@websocket_api.websocket_command(
-    {vol.Required("type"): "kompromiss/temperature_sensors"}
-)
-@websocket_api.require_admin
-@callback
-def _ws_temperature_sensors(
-    hass: HomeAssistant, connection, msg: dict[str, Any]
-) -> None:
-    connection.send_result(
-        msg["id"],
-        [asdict(sensor) for sensor in EntityRepository(hass).temperature_sensors()],
-    )
+def _entity_list(name: str, find: Callable[[EntityRepository], list[Any]]):
+    @websocket_api.websocket_command({vol.Required("type"): f"kompromiss/{name}"})
+    @websocket_api.require_admin
+    @callback
+    def send(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+        connection.send_result(
+            msg["id"], [asdict(found) for found in find(EntityRepository(hass))]
+        )
 
-
-@websocket_api.websocket_command({vol.Required("type"): "kompromiss/power_sensors"})
-@websocket_api.require_admin
-@callback
-def _ws_power_sensors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    connection.send_result(
-        msg["id"],
-        [asdict(sensor) for sensor in EntityRepository(hass).power_sensors()],
-    )
-
-
-@websocket_api.websocket_command({vol.Required("type"): "kompromiss/addon_heaters"})
-@websocket_api.require_admin
-@callback
-def _ws_addon_heaters(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    connection.send_result(
-        msg["id"],
-        [asdict(heater) for heater in EntityRepository(hass).on_off_entities()],
-    )
-
-
-@websocket_api.websocket_command(
-    {vol.Required("type"): "kompromiss/compressor_sensors"}
-)
-@websocket_api.require_admin
-@callback
-def _ws_compressor_sensors(
-    hass: HomeAssistant, connection, msg: dict[str, Any]
-) -> None:
-    connection.send_result(
-        msg["id"],
-        [asdict(found) for found in EntityRepository(hass).compressor_sensors()],
-    )
+    return send
 
 
 @websocket_api.websocket_command(

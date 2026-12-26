@@ -8,7 +8,6 @@ var en_default = {
   view_settings: "Settings",
   entry: "Heat pump",
   loading: "Loading",
-  connection_lost: "Lost the connection to Home Assistant. Reconnecting.",
   load_failed: "Could not load Kompromiss: {error}",
   panel_updated: "Kompromiss was updated. Reload to use the new version.",
   panel_reload: "Reload page",
@@ -130,7 +129,6 @@ var en_default = {
   series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  now: "Now",
   price_off: "Price planning is off.",
   price_missing: "No prices yet.",
   table_show: "Show as table",
@@ -538,7 +536,6 @@ var sv_default = {
   view_settings: "Inst\xE4llningar",
   entry: "V\xE4rmepump",
   loading: "Laddar",
-  connection_lost: "Tappade anslutningen till Home Assistant. Ansluter igen.",
   load_failed: "Kunde inte ladda Kompromiss: {error}",
   panel_updated:
     "Kompromiss har uppdaterats. Ladda om f\xF6r att anv\xE4nda den nya versionen.",
@@ -663,7 +660,6 @@ var sv_default = {
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  now: "Nu",
   price_off: "Planering efter elpris \xE4r avst\xE4ngd.",
   price_missing: "Inga priser \xE4n.",
   table_show: "Visa som tabell",
@@ -1100,9 +1096,6 @@ var KompromissCard = class extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-  }
-  static getStubConfig() {
-    return {};
   }
   setConfig(config) {
     const hours = config.hours ?? DEFAULT_HOURS;

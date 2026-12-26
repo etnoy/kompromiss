@@ -17,8 +17,6 @@ export const SettingKind = Schema.Literals([
   "slider",
 ]);
 
-export type SettingKind = typeof SettingKind.Type;
-
 export const SettingGroup = Schema.Literals([
   "sensors",
   "output",
@@ -55,8 +53,6 @@ export const PriceSource = Schema.Struct({
   currency: NullableString,
 });
 
-export type PriceSource = typeof PriceSource.Type;
-
 export const SettingDefinition = Schema.Struct({
   key: Schema.String,
   group: SettingGroup,
@@ -78,8 +74,6 @@ export const PlanStep = Schema.Struct({
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
   outdoor: Schema.optional(NullableNumber),
-  // The radiators' or the floor slab's temperature, as the filter estimates
-  // it. Absent from older versions.
   emitter: Schema.optional(NullableNumber),
   supply: Schema.optional(NullableNumber),
   power: Schema.optional(NullableNumber),
@@ -89,15 +83,13 @@ export type PlanStep = typeof PlanStep.Type;
 
 export const PricePoint = Schema.Struct({
   start: Schema.String,
-  end: NullableString,
+  end: Schema.String,
   price: Schema.Number,
 });
 
 export type PricePoint = typeof PricePoint.Type;
 
 export const ReadinessStatus = Schema.Literals(["done", "waiting", "failed"]);
-
-export type ReadinessStatus = typeof ReadinessStatus.Type;
 
 export const ReadinessStep = Schema.Struct({
   step: Schema.Literals(["outdoor_sensor", "indoor_sensor", "prices", "plan"]),
@@ -129,75 +121,29 @@ export const Supply = Schema.Struct({
   expected: NullableNumber,
   expected_real: NullableNumber,
   setpoint_entity_id: Schema.optional(NullableString),
-  setpoint: Schema.optional(NullableNumber),
   return_entity_id: Schema.optional(NullableString),
-  return: Schema.optional(NullableNumber),
   input: Schema.optional(Schema.NullOr(Schema.Literals(["supply", "return"]))),
 });
 
-export type Supply = typeof Supply.Type;
-
-export const Reported = Schema.Struct({
-  entity_id: NullableString,
-  status: Schema.Literals([
-    "no_sensor",
-    "unavailable",
-    "waiting",
-    "matching",
-    "differs",
-  ]),
-  value: NullableNumber,
-  expected: NullableNumber,
-});
-
-export type Reported = typeof Reported.Type;
-
-export const Accuracy = Schema.Struct({
-  lead: Schema.Number,
-  count: Schema.Number,
-  bias: NullableNumber,
-  mean_abs: NullableNumber,
-  // The mean error of assuming the reading `lead` hours earlier holds, and
-  // one minus the ratio of the two. Older backends leave them out.
-  no_change_mean_abs: Schema.optional(NullableNumber),
-  skill: Schema.optional(NullableNumber),
-});
-
-export type Accuracy = typeof Accuracy.Type;
-
 export const HouseDescription = Schema.Struct({
-  supply_gain: Schema.Number,
   fast_hours: Schema.Number,
   slow_hours: Schema.Number,
 });
 
-export type HouseDescription = typeof HouseDescription.Type;
-
 export const Fit = Schema.Struct({
   status: Schema.String,
-  fitted_at: Schema.optional(NullableNumber),
-  hours: Schema.optional(Schema.Number),
   confidence: Schema.optional(Schema.String),
-  model: Schema.optional(HouseDescription),
-  skill: Schema.optional(Schema.Array(Accuracy)),
-  prior_skill: Schema.optional(Schema.Array(Accuracy)),
   addon: Schema.optional(
     Schema.Struct({
       hours: Schema.Number,
-      gain: Schema.Number,
-      used: Schema.Boolean,
     }),
   ),
   compressor: Schema.optional(
     Schema.Struct({
       hours: Schema.Number,
-      weight: Schema.Number,
-      used: Schema.Boolean,
     }),
   ),
 });
-
-export type Fit = typeof Fit.Type;
 
 export const LearningProgress = Schema.Struct({
   history_hours: Schema.Number,
@@ -214,14 +160,6 @@ export const LearningProgress = Schema.Struct({
 export type LearningProgress = typeof LearningProgress.Type;
 
 export const Electricity = Schema.Struct({
-  supply: Schema.Number,
-  outdoor: Schema.Number,
-  constant: Schema.Number,
-  watts: NullableNumber,
-  base: NullableNumber,
-  source: Schema.Literals(["assumed", "scaled", "measured"]),
-  count: Schema.Number,
-  residual: NullableNumber,
   addon_source: Schema.optional(
     Schema.NullOr(Schema.Literals(["entity", "power"])),
   ),
@@ -232,38 +170,22 @@ export const Electricity = Schema.Struct({
   addon_kept: Schema.optional(Schema.Boolean),
 });
 
-export type Electricity = typeof Electricity.Type;
-
 export const Learning = Schema.Struct({
   fitted: Schema.Boolean,
-  heating: Schema.optional(
-    Schema.NullOr(Schema.Literals(["radiators", "floor"])),
-  ),
   model: HouseDescription,
-  supply_curve: Schema.Struct({
-    slope: Schema.Number,
-    intercept: Schema.Number,
-    source: Schema.Literals(["measured", "setpoint", "settings"]),
-  }),
   electricity: Schema.optional(Electricity),
   addon: Schema.optional(Schema.Struct({ gain: Schema.Number })),
   compressor: Schema.optional(
     Schema.Struct({
       weight: Schema.Number,
       share: NullableNumber,
-      planned: Schema.Number,
     }),
   ),
   confidence: Schema.Number,
   authority: NullableNumber,
   price_share: Schema.Number,
   probing: Schema.Boolean,
-  filter: Schema.Struct({
-    emitter: NullableNumber,
-    disturbance: Schema.Number,
-  }),
   fit: Schema.NullOr(Fit),
-  accuracy: Schema.NullOr(Schema.Array(Accuracy)),
   progress: LearningProgress,
 });
 
@@ -273,32 +195,14 @@ export const IndoorSensor = Schema.Struct({
   entity_id: Schema.String,
   name: NullableString,
   value: NullableNumber,
-  // Stayed below the lowest allowed long enough that the plan holds back no
-  // heat. Older backends leave it out.
   too_cold: Schema.optional(Schema.Boolean),
 });
-
-export type IndoorSensor = typeof IndoorSensor.Type;
 
 export const OutdoorSensor = Schema.Struct({
   entity_id: Schema.String,
   name: NullableString,
   value: NullableNumber,
 });
-
-export type OutdoorSensor = typeof OutdoorSensor.Type;
-
-export const MeasuredSavings = Schema.Struct({
-  hours: Schema.Number,
-  energy: Schema.Number,
-  cost: Schema.Number,
-  average_price: Schema.Number,
-  flat_cost: Schema.Number,
-  saved: Schema.Number,
-  share: NullableNumber,
-});
-
-export type MeasuredSavings = typeof MeasuredSavings.Type;
 
 export const SpendDay = Schema.Struct({
   date: Schema.String,
@@ -331,17 +235,11 @@ export type Spend = typeof Spend.Type;
 
 export const Problem = Schema.Struct({
   key: Schema.String,
-  severity: Schema.String,
   values: Schema.Record(Schema.String, Schema.String),
 });
 
-export type Problem = typeof Problem.Type;
-
 export const Snapshot = Schema.Struct({
-  panel_version: Schema.optional(NullableString),
   entry_id: Schema.String,
-  title: Schema.String,
-  // False while paused with the Enabled switch. Older backends leave it out.
   enabled: Schema.optional(Schema.Boolean),
   solved_at: NullableNumber,
   next_plan_at: NullableNumber,
@@ -359,18 +257,13 @@ export const Snapshot = Schema.Struct({
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
     offset: NullableNumber,
-    heat: NullableNumber,
   }),
   plan: Schema.Array(PlanStep),
   supply: Supply,
-  reported: Reported,
   learning: Learning,
-  measured_savings: Schema.optional(Schema.NullOr(MeasuredSavings)),
-  energy: Schema.optional(NullableNumber),
   power: Schema.optional(
     Schema.Struct({
       entity_ids: Schema.Array(Schema.String),
-      watts: NullableNumber,
       scales: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
     }),
   ),
@@ -390,20 +283,15 @@ export const Snapshot = Schema.Struct({
   compressor: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
-        entity_id: Schema.String,
-        name: NullableString,
         state: NullableString,
         unit: NullableString,
         reading: NullableNumber,
-        share: NullableNumber,
       }),
     ),
   ),
   tank: Schema.optional(
     Schema.Struct({
       entity_id: NullableString,
-      temperature: NullableNumber,
-      heating: Schema.NullOr(Schema.Boolean),
     }),
   ),
   readiness: Schema.Array(ReadinessStep),
@@ -446,9 +334,6 @@ export const HistoryRow = Schema.Struct({
   return: Schema.optional(NullableNumber),
   power: Schema.optional(NullableNumber),
   tank: Schema.optional(NullableNumber),
-  addon: Schema.optional(NullableNumber),
-  compressor: Schema.optional(NullableNumber),
-  hot_water: Schema.optional(NullableNumber),
   supply_expected: Schema.optional(NullableNumber),
   power_expected: Schema.optional(NullableNumber),
   predicted: Schema.Record(Schema.String, NullableNumber),
@@ -464,9 +349,7 @@ export const RecordedStates = Schema.Record(
 export type RecordedStates = typeof RecordedStates.Type;
 
 export const History = Schema.Struct({
-  leads: Schema.Array(Schema.Number),
   rows: Schema.Array(HistoryRow),
-  accuracy: Schema.Array(Accuracy),
 });
 
 export type History = typeof History.Type;
@@ -499,10 +382,6 @@ export const TemperatureSensor = Schema.Struct({
 
 export type TemperatureSensor = typeof TemperatureSensor.Type;
 
-export const PowerSensor = TemperatureSensor;
-
-export type PowerSensor = typeof PowerSensor.Type;
-
 export const OnOffEntity = Schema.Struct({
   entity_id: Schema.String,
   name: Schema.String,
@@ -511,10 +390,6 @@ export const OnOffEntity = Schema.Struct({
 });
 
 export type OnOffEntity = typeof OnOffEntity.Type;
-
-export const CompressorSensor = TemperatureSensor;
-
-export type CompressorSensor = typeof CompressorSensor.Type;
 
 export const SaveSensorsResult = Schema.Union([
   Schema.Struct({ saved: Schema.Literal(true) }),

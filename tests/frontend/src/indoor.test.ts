@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { median } from "@kompromiss/lib/chart.js";
 import {
   joinSensors,
   outlier,
-  median,
   nearMinimum,
   scale,
   splitSensors,

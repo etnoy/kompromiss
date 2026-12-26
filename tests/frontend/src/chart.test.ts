@@ -115,8 +115,8 @@ void test("prices are clipped to the plan window", () => {
 
   const prices = [
     { start: at(0), end: at(15), price: 1 },
-    { start: at(15), end: null, price: 2 },
-    { start: at(30), end: null, price: 3 },
+    { start: at(15), end: at(30), price: 2 },
+    { start: at(30), end: at(45), price: 3 },
   ];
 
   const clipped = priceSegments(prices, 10 * 60 * 1000, 40 * 60 * 1000);
@@ -130,25 +130,6 @@ void test("prices are clipped to the plan window", () => {
     ],
   );
   assert.equal(segmentAt(clipped, 20 * 60 * 1000)?.value, 2);
-});
-
-void test("a price without an end lasts as long as the prices are apart", () => {
-  const hour = 60 * 60 * 1000;
-
-  const prices = [
-    { start: at(0), end: null, price: 1 },
-    { start: at(60), end: null, price: 2 },
-    { start: at(120), end: null, price: 3 },
-  ];
-
-  assert.deepEqual(
-    priceSegments(prices, 0, 4 * hour).map((item) => [item.start, item.end]),
-    [
-      [0, hour],
-      [hour, 2 * hour],
-      [2 * hour, 3 * hour],
-    ],
-  );
 });
 
 function ticksFrom(minute: number) {
@@ -267,96 +248,41 @@ void test("the timeline puts history before the plan and clips it at now", () =>
   assert.equal(sooner?.predicted, 20.5);
 });
 
-void test("past steps carry the measured supply and what the heat curve gave", () => {
+void test("past steps carry each measured and expected value on its own", () => {
   const steps = timeline(
     [
-      { ...pastRow(0, 15, 20), supply: 36.5, supply_expected: 35 },
-      pastRow(15, 30, 20),
-    ],
-    [{ ...planStep(30, 45), supply: 34 }],
-    3,
-    1,
-  );
-
-  assert.deepEqual(
-    steps.map((step) => [step.supply_measured, step.supply]),
-    [
-      [36.5, 35],
-      [null, null],
-      [null, 34],
-    ],
-  );
-});
-
-void test("past steps carry the heat pump's reported setpoint", () => {
-  const steps = timeline(
-    [
-      { ...pastRow(0, 15, 20), supply: 36.5, setpoint: 39.6 },
-      { ...pastRow(15, 30, 20), supply: 36.5 },
-    ],
-    [planStep(30, 45)],
-    3,
-    1,
-  );
-
-  assert.deepEqual(
-    steps.map((step) => step.supply_setpoint),
-    [39.6, null, null],
-  );
-});
-
-void test("past steps carry the return water apart from the supply", () => {
-  const steps = timeline(
-    [
-      { ...pastRow(0, 15, 20), supply: 36.5, return: 32.1 },
+      {
+        ...pastRow(0, 15, 20),
+        supply: 36.5,
+        supply_expected: 35,
+        setpoint: 39.6,
+        return: 32.1,
+        power: 1800,
+        power_expected: 1650,
+        tank: 48.5,
+      },
       { ...pastRow(15, 30, 20), return: 31.8 },
     ],
-    [planStep(30, 45)],
+    [{ ...planStep(30, 45), supply: 34, power: 900 }],
     3,
     1,
   );
 
   assert.deepEqual(
-    steps.map((step) => [step.supply_measured, step.supply_return]),
+    steps.map((step) => [
+      step.supply_measured,
+      step.supply,
+      step.supply_setpoint,
+      step.supply_return,
+      step.power_measured,
+      step.power_expected,
+      step.tank,
+      step.power ?? null,
+    ]),
     [
-      [36.5, 32.1],
-      [null, 31.8],
-      [null, null],
-    ],
-  );
-});
-
-void test("past steps carry the measured power and the tank", () => {
-  const steps = timeline(
-    [{ ...pastRow(0, 15, 20), power: 1800, tank: 48.5 }, pastRow(15, 30, 20)],
-    [{ ...planStep(30, 45), power: 900 }],
-    3,
-    1,
-  );
-
-  assert.deepEqual(
-    steps.map((step) => [step.power_measured, step.tank, step.power ?? null]),
-    [
-      [1800, 48.5, null],
-      [null, null, null],
-      [null, null, 900],
-    ],
-  );
-});
-
-void test("past steps carry what the learned model expected them to draw", () => {
-  const steps = timeline(
-    [{ ...pastRow(0, 15, 20), power: 1800, power_expected: 1650 }],
-    [{ ...planStep(15, 30), power: 900 }],
-    3,
-    1,
-  );
-
-  assert.deepEqual(
-    steps.map((step) => [step.power_expected, step.power ?? null]),
-    [
-      [1650, null],
-      [null, 900],
+      [36.5, 35, 39.6, 32.1, 1800, 1650, 48.5, null],
+      [null, null, null, 31.8, null, null, null, null],
+      [null, 34, null, null, null, null, null, 900],
     ],
   );
 });

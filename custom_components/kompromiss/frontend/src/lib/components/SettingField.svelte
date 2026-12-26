@@ -9,9 +9,7 @@
   import { reading } from "../setup.js";
   import { hasHourlyForecast } from "../weather.js";
   import type {
-    CompressorSensor,
     OnOffEntity,
-    PowerSensor,
     SettingDefinition,
     Snapshot,
     TemperatureSensor,
@@ -41,9 +39,9 @@
     t: Translate;
     locale: string;
     sensors?: ReadonlyArray<TemperatureSensor> | null;
-    powerSensors?: ReadonlyArray<PowerSensor> | null;
+    powerSensors?: ReadonlyArray<TemperatureSensor> | null;
     addonHeaters?: ReadonlyArray<OnOffEntity> | null;
-    compressorSensors?: ReadonlyArray<CompressorSensor> | null;
+    compressorSensors?: ReadonlyArray<TemperatureSensor> | null;
     hass?: unknown;
     price?: Snapshot["price"] | null;
     names?: Readonly<Record<string, string>>;
