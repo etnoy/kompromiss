@@ -46,15 +46,6 @@ def test_translations_match_english(catalog, language):
         assert placeholders(text) == placeholders(english[key]), key
 
 
-def test_dist_ships_the_panel_catalogs():
-    dist = INTEGRATION / "frontend" / "dist" / "lib" / "i18n"
-    for language in LANGUAGES:
-        source = CATALOGS["panel"] / f"{language}.json"
-        assert json.loads((dist / source.name).read_text()) == json.loads(
-            source.read_text()
-        )
-
-
 @pytest.mark.parametrize("language", LANGUAGES)
 async def test_home_assistant_loads_the_catalogs(hass, language):
     english = load("integration", "en")

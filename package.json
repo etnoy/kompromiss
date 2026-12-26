@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build-frontend.ts",
     "build:check": "node scripts/build-frontend.ts --check",
-    "build:tests": "node scripts/build-frontend.ts --tests-only",
+    "build:tests": "rm -rf tests/frontend/generated && esbuild tests/frontend/src/*.test.ts --bundle --platform=node --format=esm --outdir=tests/frontend/generated",
     "lint": "eslint \"custom_components/kompromiss/frontend/src/**/*.{ts,svelte}\" \"tests/frontend/**/*.ts\" \"scripts/*.{ts,mjs}\" --max-warnings 0 && pnpm run lint:anti-slop",
     "lint:anti-slop": "oxlint -c oxlint.config.ts custom_components/kompromiss/frontend/src tests/frontend/src scripts",
     "lint:fix": "oxlint --fix -c oxlint.config.ts custom_components/kompromiss/frontend/src tests/frontend/src scripts && eslint \"custom_components/kompromiss/frontend/src/**/*.{ts,svelte}\" \"tests/frontend/**/*.ts\" \"scripts/*.{ts,mjs}\" --fix --max-warnings 0 && pnpm run build",
