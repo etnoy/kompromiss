@@ -43,16 +43,7 @@ class EntityReading:
 
 
 @dataclass(frozen=True)
-class TemperatureSensor:
-    entity_id: str
-    name: str
-    state: str
-    unit: str | None
-    area: str | None
-
-
-@dataclass(frozen=True)
-class PowerSensor:
+class ListedSensor:
     entity_id: str
     name: str
     state: str
@@ -65,15 +56,6 @@ class RecordedPower:
     energy: dict[int, float] = field(default_factory=dict)
     peak: dict[int, float] = field(default_factory=dict)
     phases: dict[str, dict[int, float]] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class CompressorSensor:
-    entity_id: str
-    name: str
-    state: str
-    unit: str | None
-    area: str | None
 
 
 @dataclass(frozen=True)
@@ -169,9 +151,7 @@ class Plan:
             return None
         return sum(self.power) * self.step / 3600 / 1000
 
-    def periods(self, values: tuple[float, ...] | None) -> list[dict[str, Any]] | None:
-        if values is None:
-            return None
+    def periods(self, values: tuple[float, ...]) -> list[dict[str, Any]]:
         return [
             {
                 "start_time": _iso(self.start + index * self.step),
