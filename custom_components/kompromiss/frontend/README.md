@@ -47,8 +47,8 @@ who are not admins. It is read-only and holds nothing the integration's
 entities do not already show, so everyone who can see a dashboard can see the
 card.
 
-`pnpm run build` compiles `src` into `dist`. Svelte components are bundled into
-`kompromiss-panel.js` and `card-view.js`; the other TypeScript modules and the
-JSON catalogs are emitted next to them. `pnpm run build:check` fails when `dist` is stale.
+`pnpm run build` bundles `src` into `kompromiss-panel.js`, `kompromiss-card.js`
+and `card-view.js` in `dist`. `pnpm run build:check` fails when `dist` is stale.
+`pnpm run typecheck` checks the types, which the build does not.
 
-Tests in `tests/frontend/src` run against the compiled modules with `node --test`.
+Tests in `tests/frontend/src` are bundled with the sources and run with `node --test`.

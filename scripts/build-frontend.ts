@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { readFile, readdir, writeFile, mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -98,147 +97,59 @@ const bundles = new Map<string, Array<string>>([
 ]);
 
 const check = process.argv.includes("--check");
-const testsOnly = process.argv.includes("--tests-only");
-
-if (check && testsOnly) {
-  throw new Error("Use either --check or --tests-only");
-}
-
-execFileSync(
-  process.execPath,
-  [
-    resolve(root, "node_modules/typescript/bin/tsc"),
-    "--project",
-    resolve(root, "tsconfig.json"),
-  ],
-  { cwd: root, stdio: "inherit" },
-);
-
-execFileSync(
-  process.execPath,
-  [
-    resolve(root, "node_modules/svelte-check/bin/svelte-check"),
-    "--tsconfig",
-    resolve(root, "tsconfig.json"),
-    "--fail-on-warnings",
-  ],
-  { cwd: root, stdio: "inherit" },
-);
-
+const frontend = "custom_components/kompromiss/frontend";
+const dist = resolve(root, frontend, "dist");
 const stale: Array<string> = [];
 
-for (const directory of [
-  "custom_components/kompromiss/frontend/src",
-  "tests/frontend/src",
-]) {
-  const tests = directory === "tests/frontend/src";
+if (check) {
+  const expected = new Set(
+    [...bundles.keys()].map((name) => name.replace(/\.ts$/, ".js")),
+  );
 
-  if ((check && tests) || (testsOnly && !tests)) {
-    continue;
+  for (const entry of await readdir(dist).catch(() => [])) {
+    if (!expected.has(entry)) {
+      stale.push(`Unexpected asset: ${frontend}/dist/${entry}`);
+    }
   }
+} else {
+  await rm(dist, { recursive: true, force: true });
+  await mkdir(dist, { recursive: true });
+}
 
-  const destination = tests
-    ? "tests/frontend/generated"
-    : "custom_components/kompromiss/frontend/dist";
+for (const [name, external] of bundles) {
+  const relative = `${frontend}/dist/${name.replace(/\.ts$/, ".js")}`;
 
-  const filenames = await readdir(resolve(root, directory), {
-    recursive: true,
+  const bundle = await build({
+    entryPoints: [resolve(root, frontend, "src", name)],
+    bundle: true,
+    format: "esm",
+    target: "es2023",
+    write: false,
+    legalComments: "inline",
+    conditions: ["svelte", "browser"],
+    external,
+    loader: { ".css": "text" },
+    plugins: [sveltePlugin],
   });
 
-  const sources = filenames
-    .filter(
-      (name) =>
-        (name.endsWith(".ts") && !name.endsWith(".d.ts")) ||
-        name.endsWith(".json"),
-    )
-    .sort();
+  const banner = `// Generated from ${frontend}/src/${name} by pnpm run build. Do not edit.\n`;
+  const options = await resolveConfig(resolve(root, relative));
+
+  const content = await format(banner + bundle.outputFiles[0].text, {
+    ...options,
+    filepath: relative,
+  });
 
   if (check) {
-    const expected = new Set(
-      sources.map((name) => name.replace(/\.ts$/, ".js")),
+    const current = await readFile(resolve(root, relative), "utf8").catch(
+      () => "",
     );
 
-    for (const name of sources) {
-      for (
-        let parent = dirname(name);
-        parent !== ".";
-        parent = dirname(parent)
-      ) {
-        expected.add(parent);
-      }
-    }
-
-    const existing = await readdir(resolve(root, destination), {
-      recursive: true,
-    }).catch(() => []);
-
-    for (const entry of existing) {
-      if (!expected.has(entry)) {
-        stale.push(`Unexpected asset: ${destination}/${entry}`);
-      }
+    if (current !== content) {
+      stale.push(relative);
     }
   } else {
-    await rm(resolve(root, destination), { recursive: true, force: true });
-  }
-
-  for (const name of sources) {
-    const source = `${directory}/${name.replace(/\.ts$/, ".js")}`;
-    const relative = `${destination}/${name.replace(/\.ts$/, ".js")}`;
-
-    let emitted = await readFile(
-      name.endsWith(".json")
-        ? resolve(root, directory, name)
-        : resolve(root, "build/typescript", source),
-      "utf8",
-    );
-
-    if (!tests && bundles.has(name)) {
-      const bundle = await build({
-        entryPoints: [resolve(root, directory, name)],
-        bundle: true,
-        format: "esm",
-        target: "es2023",
-        write: false,
-        legalComments: "inline",
-        conditions: ["svelte", "browser"],
-        external: bundles.get(name),
-        loader: { ".css": "text" },
-        plugins: [sveltePlugin],
-      });
-
-      emitted = bundle.outputFiles[0].text;
-    }
-
-    if (tests) {
-      emitted = emitted.replaceAll(
-        '"@kompromiss/',
-        '"../../../custom_components/kompromiss/frontend/dist/',
-      );
-    }
-
-    const banner = name.endsWith(".json")
-      ? ""
-      : `// Generated from ${directory}/${name} by pnpm run build. Do not edit.\n`;
-
-    const options = await resolveConfig(resolve(root, relative));
-
-    const content = await format(banner + emitted, {
-      ...options,
-      filepath: relative,
-    });
-
-    if (check) {
-      const current = await readFile(resolve(root, relative), "utf8").catch(
-        () => "",
-      );
-
-      if (current !== content) {
-        stale.push(relative);
-      }
-    } else {
-      await mkdir(dirname(resolve(root, relative)), { recursive: true });
-      await writeFile(resolve(root, relative), content);
-    }
+    await writeFile(resolve(root, relative), content);
   }
 }
 
@@ -248,12 +159,8 @@ if (stale.length > 0) {
   );
 }
 
-let message = "Built frontend and test JavaScript from strict TypeScript.";
-
-if (check) {
-  message = "Committed frontend assets match their TypeScript sources.";
-} else if (testsOnly) {
-  message = "Built test JavaScript without changing committed frontend assets.";
-}
-
-console.log(message);
+console.log(
+  check
+    ? "Committed frontend assets match their TypeScript sources."
+    : "Built the frontend bundles.",
+);
