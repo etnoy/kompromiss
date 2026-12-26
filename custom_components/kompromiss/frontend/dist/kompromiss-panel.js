@@ -16069,13 +16069,13 @@ function LearnedModel($$anchor, $$props) {
           var dd_6 = sibling(dt_6, 2);
           each(
             dd_6,
-            20,
+            21,
             () => get(addonPower),
-            (line) => line,
+            index,
             ($$anchor4, line) => {
               var span_2 = root_48();
               var text_18 = only_child(span_2, true);
-              template_effect(() => set_text(text_18, line));
+              template_effect(() => set_text(text_18, get(line)));
               append($$anchor4, span_2);
             },
           );
