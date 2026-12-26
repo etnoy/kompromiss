@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_call:
   workflow_dispatch:
   merge_group:
 
@@ -24,12 +23,10 @@ jobs:
       matrix:
         # ha-matrix:start
         include:
-          - format: 1
-            policy:
+          - policy:
               window: 12
               python_floor: 3.13.2
               python_latest: 3.14.10
-              python_next: "3.15"
               uv: 0.13.13
               security_overrides:
                 anyio: 4.14.2
@@ -156,21 +153,11 @@ jobs:
                 python: 3.14.10
                 constraints_sha256: f11d7dd88fdcdcec189913b57e43f28675b81cca7a65c44b49294b78bf7c3aa8
                 python_min: 3.14.2
-              - id: python-floor
-                role: python-floor
-                homeassistant: 2026.12.0
-                plugin: pytest-homeassistant
-                plugin_version: 2026.12.0
-                frontend: "20261125.4"
-                python: 3.14.2
-                constraints_sha256: f11d7dd88fdcdcec189913b57e43f28675b81cca7a65c44b49294b78bf7c3aa8
-                python_min: 3.14.2
         # ha-matrix:end
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       ha: ${{ steps.matrix.outputs.ha }}
-      python-floor: ${{ steps.matrix.outputs.python-floor }}
       ha-os: ${{ steps.matrix.outputs.ha-os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,12 +171,12 @@ jobs:
           uv run --no-sync python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from scripts.ha_matrix import github_matrix
-          for kind in ("ha", "python-floor", "ha-os"):
+          for kind in ("ha", "ha-os"):
               print(kind + "=" + json.dumps(github_matrix(kind)))
           PY
 
   python:
-    name: Python (HA ${{ matrix.homeassistant }})
+    name: Python ${{ matrix.python }} (HA ${{ matrix.homeassistant }})
     needs: matrix
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -204,10 +191,10 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - name: Install locked newest HA
-        if: matrix.role == 'newest'
+        if: matrix.requirements == ''
         run: uv sync --locked
       - name: Install hashed HA lane
-        if: matrix.role != 'newest'
+        if: matrix.requirements != ''
         env:
           REQUIREMENTS: ${{ matrix.requirements }}
         run: |
@@ -243,31 +230,6 @@ jobs:
         run: .venv/bin/python scripts/check_release.py
       - if: matrix.role == 'newest'
         run: .venv/bin/python scripts/ha_matrix.py check
-
-  python-floor:
-    name: Python floor (${{ matrix.python }})
-    needs: matrix
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      matrix: ${{ fromJSON(needs.matrix.outputs.python-floor) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: ${{ matrix.uv }}
-          python-version: ${{ matrix.python }}
-          enable-cache: true
-      - run: uv sync --locked
-      - run: uv pip check
-      - run: .venv/bin/pytest --junitxml=test-results/python-floor.xml
-      - if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: python-results-floor
-          path: test-results/python-floor.xml
-          if-no-files-found: ignore
-          retention-days: 7
 
   ha-os:
     name: HA OS (${{ matrix.machine }}, HA ${{ matrix.homeassistant }})
@@ -362,7 +324,6 @@ jobs:
       [
         matrix,
         python,
-        python-floor,
         ha-os,
         frontend,
         hassfest,
