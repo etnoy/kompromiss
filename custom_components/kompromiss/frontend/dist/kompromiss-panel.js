@@ -31949,7 +31949,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     --color-kumo-interact: light-dark(var(--color-neutral-300, oklch(87% 0 0)), var(--color-neutral-700, oklch(37.1% 0 0)));
     --color-kumo-fill: light-dark(var(--color-neutral-200, oklch(92.2% 0 0)), var(--color-neutral-800, oklch(26.9% 0 0)));
     --color-kumo-brand: light-dark(oklch(57.72% .2324 260), oklch(51.948% .2324 260));
-    --color-kumo-brand-hover: light-dark(var(--color-blue-700, oklch(48.8% .243 264.376)), var(--color-blue-700, oklch(48.8% .243 264.376)));
     --color-kumo-line: light-dark(oklch(14.5% 0 0 / .1), var(--color-kumo-neutral-750, oklch(32% 0 0)));
     --color-kumo-hairline: light-dark(var(--color-kumo-neutral-150, oklch(93.5% 0 0)), var(--color-neutral-800, oklch(26.9% 0 0)));
     --color-kumo-focus: light-dark(var(--color-kumo-neutral-950, oklch(15% 0 0)), var(--color-kumo-neutral-150, oklch(93.5% 0 0)));
@@ -32122,6 +32121,10 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
         color: color-mix(in oklab, currentcolor 50%, transparent);
       }
     }
+  }
+
+  textarea {
+    resize: vertical;
   }
 
   ::-webkit-search-decoration {
@@ -32387,33 +32390,17 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     background: var(--color-kumo-tint);
   }
 
-  button.primary {
-    background: var(--color-kumo-brand);
-    color: var(--text-primary-color, #fff);
-    box-shadow: 0 0 0 1px light-dark(#0462e5, #0053cc);
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    button.primary {
-      box-shadow: 0 0 0 1px color-mix(in oklch, var(--color-kumo-brand), black 10%);
-    }
-  }
-
-  button.primary:not(:disabled):hover {
-    background: var(--color-kumo-brand-hover);
-  }
-
   button:disabled {
     opacity: .5;
     cursor: not-allowed;
   }
 
-  :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible {
+  :is(button, input, select, summary, a, [tabindex]):focus-visible {
     outline: 2px solid var(--color-kumo-focus);
     outline-offset: 2px;
   }
 
-  input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea {
+  input:not([type="checkbox"]), select {
     background: var(--color-kumo-control);
     min-width: 0;
     max-width: 100%;
@@ -32429,48 +32416,28 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     padding-right: .5rem;
   }
 
-  textarea {
-    resize: vertical;
-  }
-
-  input::placeholder, textarea::placeholder {
+  input::placeholder {
     color: var(--text-color-kumo-subtle);
     opacity: .8;
   }
 
-  input[type="checkbox"], input[type="radio"] {
+  input[type="checkbox"] {
     appearance: none;
     background: var(--color-kumo-control);
     width: 1rem;
     height: 1rem;
     box-shadow: inset 0 0 0 1px var(--color-kumo-interact, var(--color-kumo-line));
     cursor: pointer;
+    border-radius: .25rem;
     flex: none;
     place-content: center;
     margin: 0;
     display: inline-grid;
   }
 
-  input[type="checkbox"] {
-    border-radius: .25rem;
-  }
-
-  input[type="radio"] {
-    border-radius: 999px;
-  }
-
   input[type="checkbox"]:checked {
     background: var(--color-kumo-brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
     box-shadow: none;
-  }
-
-  input[type="radio"]:checked {
-    box-shadow: inset 0 0 0 5px var(--color-kumo-brand);
-  }
-
-  input[type="checkbox"]:disabled, input[type="radio"]:disabled {
-    opacity: .5;
-    cursor: not-allowed;
   }
 
   input[type="checkbox"].switch {
@@ -32520,7 +32487,7 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     color: var(--text-color-kumo-danger);
   }
 
-  input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  input[aria-invalid="true"], select[aria-invalid="true"] {
     box-shadow: 0 0 0 1px var(--color-kumo-danger);
   }
 }
@@ -33840,13 +33807,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   margin: 0;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   line-height: 1.35;
-}
-
-.kmp-hero p + p {
-  color: var(--text-color-kumo-subtle);
-  letter-spacing: 0;
-  margin-top: .5rem;
-  font-size: 1.0625rem;
 }
 
 .kmp-value {
@@ -35403,13 +35363,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-key.none {
   border-top-color: #0000;
-}
-
-.kmp-key.block {
-  background: currentColor;
-  border: 0;
-  border-radius: 2px;
-  height: .625rem;
 }
 
 .kmp-panel svg {

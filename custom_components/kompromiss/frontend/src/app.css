@@ -176,30 +176,18 @@
     background: var(--color-kumo-tint);
   }
 
-  button.primary {
-    background: var(--color-kumo-brand);
-    color: var(--text-primary-color, #fff);
-    box-shadow: 0 0 0 1px
-      color-mix(in oklch, var(--color-kumo-brand), black 10%);
-  }
-
-  button.primary:not(:disabled):hover {
-    background: var(--color-kumo-brand-hover);
-  }
-
   button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
 
-  :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible {
+  :is(button, input, select, summary, a, [tabindex]):focus-visible {
     outline: 2px solid var(--color-kumo-focus);
     outline-offset: 2px;
   }
 
-  input:not([type="checkbox"], [type="radio"], [type="file"]),
-  select,
-  textarea {
+  input:not([type="checkbox"]),
+  select {
     min-height: 2.25rem;
     min-width: 0;
     max-width: 100%;
@@ -215,18 +203,12 @@
     padding-right: 0.5rem;
   }
 
-  textarea {
-    resize: vertical;
-  }
-
-  input::placeholder,
-  textarea::placeholder {
+  input::placeholder {
     color: var(--text-color-kumo-subtle);
     opacity: 0.8;
   }
 
-  input[type="checkbox"],
-  input[type="radio"] {
+  input[type="checkbox"] {
     appearance: none;
     flex: 0 0 auto;
     display: inline-grid;
@@ -244,25 +226,11 @@
     border-radius: 0.25rem;
   }
 
-  input[type="radio"] {
-    border-radius: 999px;
-  }
-
   input[type="checkbox"]:checked {
     background: var(--color-kumo-brand)
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
       center / 100% no-repeat;
     box-shadow: none;
-  }
-
-  input[type="radio"]:checked {
-    box-shadow: inset 0 0 0 5px var(--color-kumo-brand);
-  }
-
-  input[type="checkbox"]:disabled,
-  input[type="radio"]:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   input[type="checkbox"].switch {
@@ -314,8 +282,7 @@
   }
 
   input[aria-invalid="true"],
-  select[aria-invalid="true"],
-  textarea[aria-invalid="true"] {
+  select[aria-invalid="true"] {
     box-shadow: 0 0 0 1px var(--color-kumo-danger);
   }
 }
@@ -504,13 +471,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   line-height: 1.35;
   letter-spacing: -0.01em;
   overflow-wrap: normal;
-}
-
-.kmp-hero p + p {
-  margin-top: 0.5rem;
-  color: var(--text-color-kumo-subtle);
-  font-size: 1.0625rem;
-  letter-spacing: 0;
 }
 
 .kmp-value {
@@ -1988,13 +1948,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-key.none {
   border-top-color: transparent;
-}
-
-.kmp-key.block {
-  height: 0.625rem;
-  border: 0;
-  border-radius: 2px;
-  background: currentColor;
 }
 
 .kmp-panel svg {
