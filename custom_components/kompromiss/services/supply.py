@@ -44,14 +44,6 @@ def heat_curve(slope: float, intercept: float, outdoor: float) -> float:
     return intercept + slope * outdoor
 
 
-def coldest_for_supply(
-    slope: float, intercept: float, maximum_supply: float
-) -> float | None:
-    if slope >= 0:
-        return None
-    return (maximum_supply - intercept) / slope
-
-
 def fit_heat_curve(rows: list[dict[str, Any]]) -> dict[str, Any]:
     points = [
         (float(row["told"]), float(row["setpoint"]))

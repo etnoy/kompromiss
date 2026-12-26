@@ -16,11 +16,12 @@ from .api.settings import SETTINGS, current_settings
 from .api.websocket_api import history, learning, snapshot
 from .controller import TemperatureController
 from .history import RETENTION, accuracy
+from .regulator.identify import SupplyCurve
 from .repositories.recorded_states import RecordedStatesRepository
 from .repositories.recorder import recorder_keep_days
 from .services.indoor import entity_ids
 from .services.sensors import power_sensor_ids
-from .services.supply import coldest_for_supply, fit_heat_curve
+from .services.supply import fit_heat_curve
 from .status import problems, report, summary
 
 _MAX_ATTRIBUTE_ITEMS: Final = 24
@@ -136,16 +137,18 @@ def _settings(options: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _derived(settings: dict[str, Any]) -> dict[str, Any]:
-    supply_limit = coldest_for_supply(
+    curve = SupplyCurve(
         float(settings[const.HEAT_CURVE_SLOPE]),
         float(settings[const.HEAT_CURVE_INTERCEPT]),
-        float(settings[const.MAXIMUM_SUPPLY_TEMPERATURE]),
+        "settings",
     )
     return {
         "plan_length_hours": int(settings[const.PREDICTION_HORIZON])
         * float(settings[const.TIME_STEP])
         / 3600,
-        "coldest_for_supply": supply_limit,
+        "coldest_for_supply": curve.told_for(
+            float(settings[const.MAXIMUM_SUPPLY_TEMPERATURE])
+        ),
     }
 
 
