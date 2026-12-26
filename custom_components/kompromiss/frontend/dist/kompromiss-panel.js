@@ -15923,9 +15923,8 @@ function LearnedModel($$anchor, $$props) {
         $$props.compressor.state === "on" ? "state_on" : "state_off",
       );
     }
-    const number3 = Number($$props.compressor.state);
     const shown = formatNumber(
-      Number.isFinite(number3) ? number3 : 0,
+      Number($$props.compressor.state),
       $$props.locale,
     );
     return $$props.compressor.unit

@@ -109,8 +109,7 @@
       return t(compressor.state === "on" ? "state_on" : "state_off");
     }
 
-    const number = Number(compressor.state);
-    const shown = formatNumber(Number.isFinite(number) ? number : 0, locale);
+    const shown = formatNumber(Number(compressor.state), locale);
 
     return compressor.unit ? `${shown}\u{A0}${compressor.unit}` : shown;
   });
