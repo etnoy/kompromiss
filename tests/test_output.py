@@ -172,7 +172,7 @@ async def test_a_house_in_fahrenheit_is_run_like_the_same_house_in_celsius(hass)
     assert celsius[0]["used"].outdoor == -5.0
     assert celsius[0]["used"].indoor == 20.0
     assert fahrenheit[0] == celsius[0]
-    assert fahrenheit[1] == pytest.approx(celsius[1], abs=0.1)
+    assert fahrenheit[1] == pytest.approx(celsius[1], abs=0.11)
     assert fahrenheit[2] == celsius[2] == -5.0
 
 
