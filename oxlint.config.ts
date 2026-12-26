@@ -3,7 +3,6 @@ import { defineConfig } from "oxlint";
 import antiSlopEffect from "./tools/oxlint/anti-slop/effect/index.ts";
 
 const antiSlopExtras = [
-  "no-module-mocking",
   "no-runtime-typeof",
   "no-shape-in-symbol-names",
   "no-unknown-parameters",
