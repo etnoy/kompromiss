@@ -24,18 +24,10 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind == "power_sensors":
-            return vol.All(
-                str,
-                _sensor_list,
-                vol.Any("", vol.Match(r"^sensor\.[a-z0-9_]+(,sensor\.[a-z0-9_]+)*$")),
-            )
-        if self.kind == "addon_heaters":
-            return vol.All(
-                str,
-                _sensor_list,
-                vol.Any("", vol.Match(rf"^{_ON_OFF}(,{_ON_OFF})*$")),
-            )
+        if self.kind in ("power_sensors", "addon_heaters"):
+            return vol.All(str, _sensor_list)
+        if self.kind in ("sensor", "compressor_sensor"):
+            return vol.All(str, vol.Strip)
         if self.kind in _CHOICES:
             return vol.All(str, vol.Strip, vol.Any("", vol.Match(_CHOICES[self.kind])))
         coerce = int if self.kind == "integer" else float
@@ -44,16 +36,11 @@ class Setting:
         )
 
 
-_ON_OFF = r"(binary_sensor|switch|input_boolean)\.[a-z0-9_]+"
-
-
 def _sensor_list(value: str) -> str:
     return ",".join(power_sensor_ids(value))
 
 
 _CHOICES: dict[str, str] = {
-    "sensor": r"^sensor\.[a-z0-9_]+$",
-    "compressor_sensor": r"^(sensor|binary_sensor|switch|input_boolean)\.[a-z0-9_]+$",
     "output": r"^(number|input_number)\.[a-z0-9_]+$",
     "switch": r"^(switch|input_boolean)\.[a-z0-9_]+$",
     "weather": r"^weather\.[a-z0-9_]+$",
