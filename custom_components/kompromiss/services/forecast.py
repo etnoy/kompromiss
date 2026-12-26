@@ -50,8 +50,6 @@ class WeatherForecast:
         )
 
     async def async_refresh(self, now: float) -> None:
-        if self.entity_id is None:
-            return
         self._refetch = False
         try:
             points = await self._repository.async_hourly(self.entity_id)
@@ -84,9 +82,7 @@ class WeatherForecast:
 
     def stale(self) -> bool:
         return (
-            self.error is None
-            and self.fetched_at is not None
-            and self.renewed_at is not None
+            self.fetched_at is not None
             and self.fetched_at - self.renewed_at >= STALE_AFTER
         )
 
