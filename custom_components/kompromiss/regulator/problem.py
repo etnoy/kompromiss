@@ -18,7 +18,7 @@ from .house import EMITTER, ROOM, HouseModel, HouseParameters
 from .identify import SupplyCurve
 from .planner import Comfort, Pricing, plan
 from .settings import MPCSettings
-from .weights import MEAN_SHARE, Trust, price_weight
+from .weights import Trust, price_weight
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -201,16 +201,15 @@ class Problem:
     def price_credit(
         self, mean_price: float, efficiency: np.ndarray, heat: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray]:
-        credit = MEAN_SHARE * mean_price
         if self.electricity.source == "assumed":
-            return np.full(len(efficiency), credit), np.zeros(len(efficiency))
+            return np.full(len(efficiency), mean_price), np.zeros(len(efficiency))
         total = float(np.sum(heat))
         typical = (
             float(np.sum(heat * efficiency)) / total
             if total > 0
             else float(np.mean(efficiency))
         )
-        return np.zeros(len(efficiency)), np.full(len(efficiency), credit * typical)
+        return np.zeros(len(efficiency)), np.full(len(efficiency), mean_price * typical)
 
     def comfort(self) -> Comfort:
         real, sends_real = self.real, self.sends_real
