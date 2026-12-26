@@ -275,7 +275,12 @@ async def test_admin_commands_refuse_other_users(
 async def test_overview_is_open_to_users_who_are_not_admins(
     hass, hass_ws_client, hass_read_only_access_token
 ):
-    entry = await setup(hass, indoor="18.0", minimum_indoor_temperature=17.5)
+    entry = await setup(
+        hass,
+        indoor="18.0",
+        minimum_indoor_temperature=17.5,
+        learning_gate=False,
+    )
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     await client.send_json({"id": 1, "type": "kompromiss/subscribe", "entry_id": "x"})
