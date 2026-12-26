@@ -71,14 +71,13 @@ void test("days are grouped into the weeks and months they fall in", () => {
 void test("a period's saving is each day's average cost less what was paid", () => {
   const sum = totals([
     day("2026-12-13", { energy: 10, cost: 8, flat_cost: 10 }),
-    day("2026-12-14", { energy: 30, cost: 33, flat_cost: 30, low: 0.2 }),
+    day("2026-12-14", { energy: 30, cost: 33, flat_cost: 30 }),
   ]);
 
   assert.equal(sum.saved, -1);
   assert.equal(sum.share, -1 / 40);
   assert.equal(sum.paid, 41 / 40);
   assert.equal(sum.average, 1);
-  assert.equal(sum.low, 0.2);
 });
 
 void test("a day without energy has no share and no prices", () => {

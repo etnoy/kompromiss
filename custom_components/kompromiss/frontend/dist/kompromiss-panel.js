@@ -10609,8 +10609,6 @@ function totals(days) {
     flat,
     hours: days.reduce((sum2, day) => sum2 + day.hours, 0),
     stuck: days.reduce((sum2, day) => sum2 + (day.stuck ?? 0), 0),
-    low: Math.min(...days.map((day) => day.low)),
-    high: Math.max(...days.map((day) => day.high)),
     saved,
     share: flat > 0 ? saved / flat : null,
     paid: energy2 > 0 ? cost / energy2 : null,

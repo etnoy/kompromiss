@@ -14,8 +14,6 @@ export interface Totals {
   flat: number;
   hours: number;
   stuck: number;
-  low: number;
-  high: number;
   saved: number;
   share: number | null;
   paid: number | null;
@@ -115,8 +113,6 @@ export function totals(days: ReadonlyArray<SpendDay>): Totals {
     flat,
     hours: days.reduce((sum, day) => sum + day.hours, 0),
     stuck: days.reduce((sum, day) => sum + (day.stuck ?? 0), 0),
-    low: Math.min(...days.map((day) => day.low)),
-    high: Math.max(...days.map((day) => day.high)),
     saved,
     share: flat > 0 ? saved / flat : null,
     paid: energy > 0 ? cost / energy : null,
