@@ -439,6 +439,29 @@ async def test_a_paused_relay_turned_on_by_hand_is_left_alone(hass, device, rela
     assert relay[before:] == []
 
 
+async def test_a_relay_offline_during_the_pause_is_turned_off_when_it_is_back(
+    hass, device, relay
+):
+    _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    before = len(relay)
+    hass.states.async_set(RELAY, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    await controller.async_set_enabled(False)
+    await repeat_due(hass)
+    assert relay[before:] == []
+    assert controller.output.error == f"{RELAY} is unavailable"
+
+    hass.states.async_set(RELAY, "on")
+    await hass.async_block_till_done()
+    assert relay[before:] == ["turn_off"]
+    assert controller.output.error is None
+
+    hass.states.async_set(RELAY, "on")
+    await repeat_due(hass)
+    assert relay[before:] == ["turn_off"]
+
+
 async def test_a_stop_leaves_the_relay_on(hass, device, relay):
     _, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
     before = len(relay)

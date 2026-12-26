@@ -202,15 +202,14 @@ class HeatPumpOutput:
         if not switch_id or not self._entity_id:
             return
         self._watch_relay(switch_id)
-        if self._active:
-            on = self._device.switch_on(switch_id)
-            if on is None:
-                self.error = f"{switch_id} is unavailable"
-                return
-            if on and not renew:
-                self._switched = True
-                return
-        elif self._switched is False:
+        if not self._active and self._switched is False:
+            return
+        on = self._device.switch_on(switch_id)
+        if on is None:
+            self.error = f"{switch_id} is unavailable"
+            return
+        if self._active and on and not renew:
+            self._switched = True
             return
         self._switched = self._active
         try:
