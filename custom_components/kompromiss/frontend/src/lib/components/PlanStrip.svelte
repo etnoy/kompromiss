@@ -7,8 +7,8 @@
   let {
     offsets,
     prices,
-    past = [],
-    pastHours = 0,
+    past,
+    pastHours,
     now,
     hours,
     t,
@@ -17,8 +17,8 @@
   }: {
     offsets: Array<PlanPoint>;
     prices: Array<PlanPoint>;
-    past?: Array<PlanPoint>;
-    pastHours?: number;
+    past: Array<PlanPoint>;
+    pastHours: number;
     now: number;
     hours: number;
     t: Translate;
@@ -53,12 +53,11 @@
   const nowAt = $derived(x(now));
 
   const steps = $derived([
-    ...past
-      .filter((point) => point.start < now)
-      .map((point) => ({ ...point, end: Math.min(point.end, now) })),
-    ...offsets
-      .filter((point) => point.end > now)
-      .map((point) => ({ ...point, start: Math.max(point.start, now) })),
+    ...past.map((point) => ({ ...point, end: Math.min(point.end, now) })),
+    ...offsets.map((point) => ({
+      ...point,
+      start: Math.max(point.start, now),
+    })),
   ]);
 
   const reach = $derived(

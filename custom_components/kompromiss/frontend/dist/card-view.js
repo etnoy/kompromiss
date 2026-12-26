@@ -15905,8 +15905,6 @@ var root_6 = from_html(
 function PlanStrip($$anchor, $$props) {
   const uid2 = props_id();
   push($$props, true);
-  let past = prop($$props, "past", 19, () => []),
-    pastHours = prop($$props, "pastHours", 3, 0);
   const OFFSET_TOP = 2;
   const OFFSET_BOTTOM = 30;
   const PRICE_TOP = 38;
@@ -15921,8 +15919,8 @@ function PlanStrip($$anchor, $$props) {
     ),
   );
   const begin = user_derived(() =>
-    past().length > 0 && pastHours() > 0
-      ? $$props.now - pastHours() * 36e5
+    $$props.past.length > 0 && $$props.pastHours > 0
+      ? $$props.now - $$props.pastHours * 36e5
       : $$props.now,
   );
   function x(time) {
@@ -15934,15 +15932,14 @@ function PlanStrip($$anchor, $$props) {
   }
   const nowAt = user_derived(() => x($$props.now));
   const steps = user_derived(() => [
-    ...past()
-      .filter((point) => point.start < $$props.now)
-      .map((point) => ({ ...point, end: Math.min(point.end, $$props.now) })),
-    ...$$props.offsets
-      .filter((point) => point.end > $$props.now)
-      .map((point) => ({
-        ...point,
-        start: Math.max(point.start, $$props.now),
-      })),
+    ...$$props.past.map((point) => ({
+      ...point,
+      end: Math.min(point.end, $$props.now),
+    })),
+    ...$$props.offsets.map((point) => ({
+      ...point,
+      start: Math.max(point.start, $$props.now),
+    })),
   ]);
   const reach = user_derived(
     () =>
@@ -16089,7 +16086,7 @@ function PlanStrip($$anchor, $$props) {
       ),
       get(begin) === $$props.now
         ? ""
-        : $$props.t("card_chart_past", { past: pastHours() }),
+        : $$props.t("card_chart_past", { past: $$props.pastHours }),
     ]
       .join(" ")
       .trim(),
