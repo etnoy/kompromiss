@@ -39,7 +39,6 @@ export interface SessionState {
 }
 
 export class InvalidReply extends Data.TaggedError("InvalidReply")<{
-  readonly command: string;
   readonly message: string;
 }> {}
 
@@ -61,7 +60,6 @@ function decodeReply<A>(schema: Schema.Codec<A, unknown>, command: string) {
     Effect.mapError(
       (error) =>
         new InvalidReply({
-          command,
           message: `Unexpected reply to ${command}: ${error.message}`,
         }),
     ),

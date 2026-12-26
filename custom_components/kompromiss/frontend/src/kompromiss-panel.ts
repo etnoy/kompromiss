@@ -51,10 +51,6 @@ export class KompromissPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    if (this.component) {
-      return;
-    }
-
     registerStyleProperties();
 
     const style = document.createElement("style");

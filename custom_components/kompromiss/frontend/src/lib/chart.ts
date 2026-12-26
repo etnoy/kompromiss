@@ -118,18 +118,17 @@ export function recordedSegments(
   points: ReadonlyArray<RecordedPoint>,
   from: number,
   until: number,
-  width = MINUTE,
 ): Array<Segment> {
   const result: Array<Segment> = [];
   let index = 0;
 
   for (
-    let slot = Math.floor(from / width) * width;
+    let slot = Math.floor(from / MINUTE) * MINUTE;
     slot < until;
-    slot += width
+    slot += MINUTE
   ) {
     const start = Math.max(slot, from);
-    const end = Math.min(slot + width, until);
+    const end = Math.min(slot + MINUTE, until);
 
     while (index + 1 < points.length && points[index + 1].time <= start) {
       index++;
@@ -174,7 +173,6 @@ export function recordedSegments(
 
 export function withoutHandBack(
   points: ReadonlyArray<RecordedPoint>,
-  within = 5 * MINUTE,
 ): Array<RecordedPoint> {
   return points.map((point, index) => {
     const next = points[index + 1];
@@ -182,7 +180,7 @@ export function withoutHandBack(
     return point.value !== null &&
       next !== undefined &&
       next.value === null &&
-      next.time - point.time <= within
+      next.time - point.time <= 5 * MINUTE
       ? { ...point, value: null }
       : point;
   });
@@ -561,7 +559,6 @@ export function stepAt(
 }
 
 export function hourTicks(start: number, end: number, every: number) {
-  const hour = 60 * 60 * 1000;
   const ticks: Array<number> = [];
   const local = new Date(start);
 
@@ -570,9 +567,9 @@ export function hourTicks(start: number, end: number, every: number) {
     local.getSeconds() * 1000 +
     local.getMilliseconds();
 
-  const first = past === 0 ? start : start - past + hour;
+  const first = past === 0 ? start : start - past + HOUR;
 
-  for (let tick = first; tick <= end; tick += hour) {
+  for (let tick = first; tick <= end; tick += HOUR) {
     if (new Date(tick).getHours() % every === 0) {
       ticks.push(tick);
     }

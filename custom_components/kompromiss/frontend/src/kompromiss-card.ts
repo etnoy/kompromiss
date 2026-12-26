@@ -47,10 +47,6 @@ export class KompromissCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
   }
 
-  static getStubConfig() {
-    return {};
-  }
-
   setConfig(config: CardConfig) {
     const hours = config.hours ?? DEFAULT_HOURS;
 

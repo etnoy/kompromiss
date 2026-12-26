@@ -29,7 +29,7 @@ src/
     connection.ts        Websocket subscriptions, their errors and retries
     format.ts            Number and time formatting
     ha-components.ts     Loads Home Assistant's own entity picker
-    indoor.ts            Median, outliers and scale for the indoor sensors
+    indoor.ts            Vote, outliers and scale for the indoor sensors
     learning.ts          Learning steps and the hours left of them
     readiness.ts         Startup checklist and its messages
     session.ts           Websocket subscription and settings saves (Effect)

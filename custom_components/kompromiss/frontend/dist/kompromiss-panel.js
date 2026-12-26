@@ -10476,11 +10476,7 @@ function priceBins(quarters, count = SPEND_BINS, ticks = SPEND_TICKS) {
   let miss = Infinity;
   for (const candidate of niceSteps(step / 1e3)) {
     const bins2 = Math.ceil(range2 / candidate);
-    if (
-      candidate > step * (1 + 1e-9) ||
-      !isMultiple(step, candidate) ||
-      bins2 > MAX_BINS
-    ) {
+    if (!isMultiple(step, candidate) || bins2 > MAX_BINS) {
       continue;
     }
     const distance = Math.abs(Math.log(bins2 / target));
@@ -12619,16 +12615,16 @@ function recordedPoints(states) {
     };
   });
 }
-function recordedSegments(points, from, until, width = MINUTE) {
+function recordedSegments(points, from, until) {
   const result2 = [];
   let index2 = 0;
   for (
-    let slot2 = Math.floor(from / width) * width;
+    let slot2 = Math.floor(from / MINUTE) * MINUTE;
     slot2 < until;
-    slot2 += width
+    slot2 += MINUTE
   ) {
     const start = Math.max(slot2, from);
-    const end = Math.min(slot2 + width, until);
+    const end = Math.min(slot2 + MINUTE, until);
     while (index2 + 1 < points.length && points[index2 + 1].time <= start) {
       index2++;
     }
@@ -12661,13 +12657,13 @@ function recordedSegments(points, from, until, width = MINUTE) {
   }
   return result2;
 }
-function withoutHandBack(points, within = 5 * MINUTE) {
+function withoutHandBack(points) {
   return points.map((point, index2) => {
     const next2 = points[index2 + 1];
     return point.value !== null &&
       next2 !== void 0 &&
       next2.value === null &&
-      next2.time - point.time <= within
+      next2.time - point.time <= 5 * MINUTE
       ? { ...point, value: null }
       : point;
   });
@@ -12924,15 +12920,14 @@ function stepAt(steps, time) {
   );
 }
 function hourTicks(start, end, every) {
-  const hour = 60 * 60 * 1e3;
   const ticks = [];
   const local = new Date(start);
   const past =
     local.getMinutes() * 6e4 +
     local.getSeconds() * 1e3 +
     local.getMilliseconds();
-  const first = past === 0 ? start : start - past + hour;
-  for (let tick2 = first; tick2 <= end; tick2 += hour) {
+  const first = past === 0 ? start : start - past + HOUR;
+  for (let tick2 = first; tick2 <= end; tick2 += HOUR) {
     if (new Date(tick2).getHours() % every === 0) {
       ticks.push(tick2);
     }
@@ -15284,19 +15279,9 @@ function ForecastTable($$anchor, $$props) {
 // custom_components/kompromiss/frontend/src/lib/indoor.ts
 var NEAR_MINIMUM = 1;
 var COLD_ROOM_RECOVERY = 0.3;
-function median2(values) {
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  const half = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? (sorted[half] ?? null)
-    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
-}
 function vote(sensors) {
   return {
-    middle: median2(sensors.flatMap((sensor) => sensor.value ?? [])),
+    middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
     readings: sensors,
   };
 }
@@ -16811,7 +16796,6 @@ var en_default = {
   view_settings: "Settings",
   entry: "Heat pump",
   loading: "Loading",
-  connection_lost: "Lost the connection to Home Assistant. Reconnecting.",
   load_failed: "Could not load Kompromiss: {error}",
   panel_updated: "Kompromiss was updated. Reload to use the new version.",
   panel_reload: "Reload page",
@@ -16933,7 +16917,6 @@ var en_default = {
   series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  now: "Now",
   price_off: "Price planning is off.",
   price_missing: "No prices yet.",
   table_show: "Show as table",
@@ -17341,7 +17324,6 @@ var sv_default = {
   view_settings: "Inst\xE4llningar",
   entry: "V\xE4rmepump",
   loading: "Laddar",
-  connection_lost: "Tappade anslutningen till Home Assistant. Ansluter igen.",
   load_failed: "Kunde inte ladda Kompromiss: {error}",
   panel_updated:
     "Kompromiss har uppdaterats. Ladda om f\xF6r att anv\xE4nda den nya versionen.",
@@ -17466,7 +17448,6 @@ var sv_default = {
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  now: "Nu",
   price_off: "Planering efter elpris \xE4r avst\xE4ngd.",
   price_missing: "Inga priser \xE4n.",
   table_show: "Visa som tabell",
@@ -32672,10 +32653,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     position: relative;
   }
 
-  .static {
-    position: static;
-  }
-
   .inset-0 {
     inset: 0;
   }
@@ -37962,7 +37939,6 @@ function decodeReply(schema, command) {
     mapError2(
       (error) =>
         new InvalidReply({
-          command,
           message: `Unexpected reply to ${command}: ${error.message}`,
         }),
     ),
@@ -38337,9 +38313,6 @@ var KompromissPanel = class extends HTMLElement {
     }
   }
   connectedCallback() {
-    if (this.component) {
-      return;
-    }
     registerStyleProperties();
     const style = document.createElement("style");
     style.textContent = app_default;
