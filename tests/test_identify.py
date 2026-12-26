@@ -246,6 +246,17 @@ def test_a_house_with_radiators_is_learned_as_one():
     assert fitted.time_constants()[0] < 1.0
 
 
+def test_without_forecasts_to_compare_the_nearest_heating_is_chosen():
+    rows = _history(FLOOR)
+    for row in rows[22::22]:
+        row["told"] = None
+
+    result = identify(rows, SETTINGS, budget=150)
+
+    assert result["heating_skill"] == {"radiators": None, "floor": None}
+    assert result["heating"] == "floor"
+
+
 def test_the_fit_forecasts_better_than_the_prior_and_than_no_change(floor_fit):
     six_hours = floor_fit["skill"][-1]
 
