@@ -59,7 +59,50 @@ void test("out of range and malformed values are rejected", () => {
   assert.deepEqual(parseField(target, ""), Result.fail("required"));
   assert.deepEqual(parseField(target, "warm"), Result.fail("not_a_number"));
   assert.deepEqual(parseField(target, "40"), Result.fail("too_high"));
+  assert.deepEqual(parseField(target, "4"), Result.fail("too_low"));
+  assert.deepEqual(parseField(target, "5"), Result.succeed(5));
+  assert.deepEqual(parseField(target, "30"), Result.succeed(30));
   assert.deepEqual(parseField(horizon, "1.5"), Result.fail("whole_number"));
+});
+
+void test("a switch keeps its value, and only a flipped one is sent", () => {
+  const on = definition({ key: "learning_gate", kind: "boolean" });
+  const off = definition({ key: "use_prices", kind: "boolean" });
+  const saved = { learning_gate: true, use_prices: false };
+  const draft = toDraft(saved, [on, off]);
+
+  assert.deepEqual(draft, saved);
+  assert.deepEqual(reviewDraft(draft, saved, [on, off]).changes, {});
+  assert.deepEqual(
+    reviewDraft({ ...draft, learning_gate: false }, saved, [on, off]).changes,
+    { learning_gate: false },
+  );
+  assert.deepEqual(
+    reviewDraft({ ...draft, use_prices: true }, saved, [on, off]).changes,
+    { use_prices: true },
+  );
+});
+
+void test("fields that hold an entity or a choice are text, and may be empty", () => {
+  const kinds = [
+    "text",
+    "price_source",
+    "output",
+    "switch",
+    "weather",
+    "addon_heaters",
+  ] as const;
+
+  for (const kind of kinds) {
+    const field = definition({ kind });
+
+    assert.deepEqual(
+      parseField(field, " switch.relay "),
+      Result.succeed("switch.relay"),
+      kind,
+    );
+    assert.deepEqual(parseField(field, ""), Result.succeed(""), kind);
+  }
 });
 
 void test("only changed fields are sent", () => {
@@ -97,6 +140,24 @@ void test("the highest allowed temperature cannot be below the target", () => {
       maximum_indoor_temperature: 20.5,
     }),
     { maximum_indoor_temperature: "maximum_below_target" },
+  );
+  assert.deepEqual(
+    crossFieldErrors({
+      target_temperature: 21,
+      minimum_indoor_temperature: 21,
+      maximum_indoor_temperature: 21,
+    }),
+    {},
+  );
+});
+
+void test("the lowest temperature to send must be below the highest", () => {
+  assert.deepEqual(
+    crossFieldErrors({
+      lowest_simulated_temperature: 10,
+      highest_simulated_temperature: 10,
+    }),
+    { lowest_simulated_temperature: "lowest_above_highest" },
   );
 });
 
@@ -184,7 +245,11 @@ void test("several outdoor sensors are kept apart from the indoor ones", () => {
 void test("changing one sensor saves both, apart from the options", () => {
   const saved = withSensors(
     { target_temperature: 21 },
-    { outdoor: ["sensor.outdoor"], indoor: ["sensor.hall"] },
+    {
+      outdoor: ["sensor.outdoor"],
+      indoor: ["sensor.hall"],
+      names: { "sensor.hall": "Hall" },
+    },
   );
 
   assert.deepEqual(
@@ -199,7 +264,7 @@ void test("changing one sensor saves both, apart from the options", () => {
       sensors: {
         outdoor: ["sensor.outdoor"],
         indoor: ["sensor.hall", "sensor.bedroom"],
-        names: {},
+        names: { "sensor.hall": "Hall" },
       },
       options: { target_temperature: 21.5 },
     },

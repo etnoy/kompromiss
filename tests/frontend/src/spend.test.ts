@@ -67,7 +67,7 @@ void test("ticks fall on bin edges and thin out when there is little room", () =
     { price: 3.7, energy: 1 },
   ];
 
-  const wide = priceBins(quarters, 40, 10);
+  const wide = priceBins(quarters, 17, 10);
   const narrow = priceBins(quarters, 40, 3);
 
   assert.ok(wide && narrow);
@@ -105,6 +105,9 @@ void test("a saving under half a percent counts as the same cost", () => {
   assert.equal(direction(0.12, 1.1), "less");
   assert.equal(direction(-0.75, 1.25), "more");
   assert.equal(direction(0.004, 1), "same");
+  assert.equal(direction(0.006, 1), "less");
+  assert.equal(direction(0.04, 10), "same");
+  assert.equal(direction(0.0001, -1), "same");
   assert.equal(direction(0, 0), "same");
   assert.equal(direction(0.2, -0.1), "less");
 });

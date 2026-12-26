@@ -58,6 +58,14 @@ void test("a waiting sensor explains what it reports", () => {
   );
 
   assert.deepEqual(
+    explain(
+      step("indoor_sensor", "waiting", { ...sensor, state: "unknown" }),
+      "",
+    ),
+    [{ key: "sensor_unknown" }],
+  );
+
+  assert.deepEqual(
     explain(step("indoor_sensor", "waiting", { ...sensor, state: "warm" }), ""),
     [{ key: "sensor_not_numeric", values: { state: "warm" } }],
   );
@@ -66,6 +74,23 @@ void test("a waiting sensor explains what it reports", () => {
     explain(step("indoor_sensor", "failed", { ...sensor, name: null }), ""),
     [{ key: "sensor_missing" }],
   );
+
+  assert.deepEqual(explain(step("outdoor_sensor", "failed"), ""), [
+    { key: "sensor_missing" },
+  ]);
+});
+
+void test("a plan that failed says why, and one on its way does not", () => {
+  assert.deepEqual(
+    explain(step("plan", "failed", { error: "No solution" }), ""),
+    [
+      { key: "plan_failed", values: { error: "No solution" } },
+      { key: "plan_failed_hint" },
+    ],
+  );
+  assert.deepEqual(explain(step("plan", "waiting"), ""), [
+    { key: "plan_waiting" },
+  ]);
 });
 
 void test("missing prices say whether the source failed or sent nothing", () => {
@@ -77,6 +102,10 @@ void test("missing prices say whether the source failed or sent nothing", () => 
   assert.deepEqual(explain(step("prices", "failed"), "Tibber"), [
     { key: "prices_empty", values: { source: "Tibber" } },
     { key: "retry_on_change" },
+  ]);
+
+  assert.deepEqual(explain(step("prices", "waiting"), "Tibber"), [
+    { key: "prices_waiting" },
   ]);
 });
 
