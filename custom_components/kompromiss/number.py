@@ -16,7 +16,7 @@ from .const import (
     DEFAULT_TARGET_TEMPERATURE,
     DOMAIN,
 )
-from .device import ensure_device, entry_unique_id
+from .device import EntryEntity
 
 
 @dataclass
@@ -59,32 +59,21 @@ NUMBER_ENTITIES = [
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ):
-    device = ensure_device(hass, config_entry)
-
-    numbers = [
-        KompromissNumber(config_entry, device.id, config) for config in NUMBER_ENTITIES
-    ]
-    async_add_entities(numbers)
+    async_add_entities(
+        [KompromissNumber(config_entry, config) for config in NUMBER_ENTITIES]
+    )
 
 
-class KompromissNumber(NumberEntity):
-    _attr_has_entity_name = True
-
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        config: NumberConfig,
-    ):
-        self._config_entry = config_entry
-        self._device_id = device_id
+class KompromissNumber(NumberEntity, EntryEntity):
+    def __init__(self, config_entry: ConfigEntry, config: NumberConfig):
+        self._unique_key = config.unique_id
+        super().__init__(config_entry)
         self._config = config
-
-        self._attr_unique_id = entry_unique_id(config_entry.entry_id, config.unique_id)
+        self._attr_translation_key = config.translation_key
         limits = SETTINGS_BY_KEY[config.storage_key]
         self._attr_native_min_value = limits.minimum
         self._attr_native_max_value = limits.maximum
@@ -92,10 +81,6 @@ class KompromissNumber(NumberEntity):
         self._attr_mode = config.mode
         if config.unit_of_measurement:
             self._attr_native_unit_of_measurement = config.unit_of_measurement
-
-    @property
-    def device_info(self):
-        return {"identifiers": {(DOMAIN, self._config_entry.entry_id)}}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -132,11 +117,3 @@ class KompromissNumber(NumberEntity):
             self._config_entry, options=new_options
         )
         self.async_write_ha_state()
-
-    @property
-    def translation_key(self) -> str:
-        return self._config.translation_key
-
-    @property
-    def suggested_object_id(self) -> str:
-        return self._config.translation_key

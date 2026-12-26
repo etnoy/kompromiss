@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -37,8 +36,6 @@ from .const import (
     TIME_STEP,
 )
 from .repositories import PriceRepository
-
-_LOGGER: Final = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -82,14 +79,8 @@ class ConfigFlowHandler(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry):
         return KompromissOptionsFlowHandler()
 
-    def is_matching(self, other_flow) -> bool:
-        return True
-
 
 class KompromissOptionsFlowHandler(OptionsFlow):
-    def __init__(self) -> None:
-        self._conf_app_id: str | None = None
-
     def _save(self, user_input: dict[str, Any]) -> ConfigFlowResult:
         return self.async_create_entry(data={**self.config_entry.options, **user_input})
 

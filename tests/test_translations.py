@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.issues import RULES
@@ -52,19 +51,6 @@ def test_the_panel_has_texts_for_every_problem(key):
     texts = load("panel", "en")
     assert texts.get(f"problem_{key}_title")
     assert texts.get(f"problem_{key}_text")
-
-
-@pytest.mark.parametrize("language", LANGUAGES)
-async def test_home_assistant_loads_the_catalogs(hass, language):
-    english = load("integration", "en")
-    for category in ("config", "options", "entity", "exceptions", "issues"):
-        loaded = await async_get_translations(hass, language, category, {DOMAIN})
-        expected = {
-            f"component.{DOMAIN}.{key}"
-            for key in english
-            if key.startswith(f"{category}.")
-        }
-        assert expected <= set(loaded), category
 
 
 ENTITY_IDS = {

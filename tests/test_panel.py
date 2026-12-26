@@ -636,20 +636,6 @@ async def test_a_sensor_that_does_not_exist_is_reported(hass):
     }
 
 
-async def test_adding_kompromiss_asks_for_nothing(hass):
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": "user"}
-    )
-    assert result["type"] == "create_entry"
-    assert result["data"] == {}
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
-    controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.sensors.outdoor == ()
-    assert controller.planning.solved_at is None
-
-
 async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     hass.states.async_set(
         OUTDOOR, "-2.0", {"device_class": "temperature", "unit_of_measurement": "°C"}

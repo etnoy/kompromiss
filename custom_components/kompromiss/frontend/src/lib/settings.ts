@@ -184,7 +184,6 @@ export function parseField(
 
   if (
     [
-      "text",
       "sensor",
       "compressor_sensor",
       "price_source",

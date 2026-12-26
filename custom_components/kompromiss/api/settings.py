@@ -24,8 +24,6 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind == "text":
-            return vol.All(str, vol.Strip, vol.Length(max=16))
         if self.kind == "power_sensors":
             return vol.All(
                 str,
@@ -110,84 +108,24 @@ SETTINGS: tuple[Setting, ...] = (
         "boolean",
         const.DEFAULT_ELECTRICITY_PRICE_ENABLED,
     ),
-    Setting(
-        const.ELECTRICITY_PRICE_SOURCE,
-        "price",
-        "price_source",
-        const.DEFAULT_ELECTRICITY_PRICE_SOURCE,
-    ),
-    Setting(
-        const.OUTPUT_ENTITY,
-        "output",
-        "output",
-        const.DEFAULT_OUTPUT_ENTITY,
-    ),
-    Setting(
-        const.OUTPUT_SWITCH,
-        "output",
-        "switch",
-        const.DEFAULT_OUTPUT_SWITCH,
-    ),
-    Setting(
-        const.REPORTED_TEMPERATURE_SENSOR,
-        "output",
-        "sensor",
-        const.DEFAULT_REPORTED_TEMPERATURE_SENSOR,
-    ),
-    Setting(
-        const.WEATHER_ENTITY,
-        "weather",
-        "weather",
-        const.DEFAULT_WEATHER_ENTITY,
-    ),
-    Setting(
-        const.SUPPLY_TEMPERATURE_SENSOR,
-        "heat_pump",
-        "sensor",
-        const.DEFAULT_SUPPLY_TEMPERATURE_SENSOR,
-    ),
-    Setting(
-        const.RETURN_TEMPERATURE_SENSOR,
-        "heat_pump",
-        "sensor",
-        const.DEFAULT_RETURN_TEMPERATURE_SENSOR,
-    ),
-    Setting(
-        const.HOT_WATER_TANK_SENSOR,
-        "heat_pump",
-        "sensor",
-        const.DEFAULT_HOT_WATER_TANK_SENSOR,
-    ),
-    Setting(
-        const.POWER_SENSORS,
-        "heat_pump",
-        "power_sensors",
-        const.DEFAULT_POWER_SENSORS,
-    ),
-    Setting(
-        const.ADDON_HEATERS,
-        "heat_pump",
-        "addon_heaters",
-        const.DEFAULT_ADDON_HEATERS,
-    ),
+    Setting(const.ELECTRICITY_PRICE_SOURCE, "price", "price_source", ""),
+    Setting(const.OUTPUT_ENTITY, "output", "output", ""),
+    Setting(const.OUTPUT_SWITCH, "output", "switch", ""),
+    Setting(const.REPORTED_TEMPERATURE_SENSOR, "output", "sensor", ""),
+    Setting(const.WEATHER_ENTITY, "weather", "weather", ""),
+    Setting(const.SUPPLY_TEMPERATURE_SENSOR, "heat_pump", "sensor", ""),
+    Setting(const.RETURN_TEMPERATURE_SENSOR, "heat_pump", "sensor", ""),
+    Setting(const.HOT_WATER_TANK_SENSOR, "heat_pump", "sensor", ""),
+    Setting(const.POWER_SENSORS, "heat_pump", "power_sensors", ""),
+    Setting(const.ADDON_HEATERS, "heat_pump", "addon_heaters", ""),
     Setting(
         const.ADDON_DETECTION,
         "heat_pump",
         "boolean",
         const.DEFAULT_ADDON_DETECTION,
     ),
-    Setting(
-        const.COMPRESSOR_SENSOR,
-        "heat_pump",
-        "compressor_sensor",
-        const.DEFAULT_COMPRESSOR_SENSOR,
-    ),
-    Setting(
-        const.HEATING_SETPOINT_SENSOR,
-        "heat_pump",
-        "sensor",
-        const.DEFAULT_HEATING_SETPOINT_SENSOR,
-    ),
+    Setting(const.COMPRESSOR_SENSOR, "heat_pump", "compressor_sensor", ""),
+    Setting(const.HEATING_SETPOINT_SENSOR, "heat_pump", "sensor", ""),
     Setting(
         const.HEAT_CURVE_SLOPE,
         "heat_pump",

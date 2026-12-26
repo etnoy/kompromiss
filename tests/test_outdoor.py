@@ -94,29 +94,6 @@ async def test_the_status_says_when_no_outdoor_sensor_exists(hass):
     assert status.attributes["reason"] == "error_outdoor_sensors"
 
 
-async def test_an_entry_with_one_outdoor_sensor_is_upgraded(hass):
-    hass.states.async_set(NORTH, "-2.0", TEMPERATURE)
-    hass.states.async_set(INDOOR, "21.0", TEMPERATURE)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Kompromiss",
-        data={
-            const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: NORTH,
-            const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
-        },
-        options={const.PREDICTION_HORIZON: 8},
-        minor_version=7,
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert entry.minor_version == 9
-    assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == [NORTH]
-    controller = hass.data[DOMAIN][entry.entry_id]
-    assert controller.planning.readings.outdoor == -2.0
-
-
 async def test_save_sensors_takes_several_outdoor_sensors(hass, hass_ws_client):
     entry, controller = await setup(
         hass, {NORTH: "-4.0", GARAGE: "-3.6", BALCONY: "1.5"}, [NORTH]

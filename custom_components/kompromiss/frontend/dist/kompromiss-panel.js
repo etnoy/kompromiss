@@ -28204,7 +28204,6 @@ function parseField(definition, raw) {
   const text2 = String(raw).trim();
   if (
     [
-      "text",
       "sensor",
       "compressor_sensor",
       "price_source",
@@ -30185,9 +30184,7 @@ function SettingField($$anchor, $$props) {
         },
         [
           () =>
-            ["text", "output", "switch", "weather"].includes(
-              $$props.definition.kind,
-            )
+            ["output", "switch", "weather"].includes($$props.definition.kind)
               ? "text"
               : "decimal",
           () => String($$props.value),
@@ -37553,7 +37550,6 @@ var SettingKind = Literals([
   "number",
   "integer",
   "boolean",
-  "text",
   "sensor",
   "sensors",
   "names",

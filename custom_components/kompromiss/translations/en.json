@@ -98,9 +98,6 @@
       "temperature_offset": {
         "name": "Temperature Offset"
       },
-      "electricity_price": {
-        "name": "Electricity Price"
-      },
       "projected_indoor_temperature": {
         "name": "Projected Indoor Temperature"
       },

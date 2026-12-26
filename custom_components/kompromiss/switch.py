@@ -11,7 +11,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
 from .controller import TemperatureController
-from .device import EntryEntity, ensure_device
+from .device import EntryEntity
 
 
 async def async_setup_entry(
@@ -19,7 +19,6 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    ensure_device(hass, config_entry)
     controller = hass.data[DOMAIN][config_entry.entry_id]
     async_add_entities([EnabledSwitch(config_entry, controller)])
 
