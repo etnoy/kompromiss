@@ -28036,7 +28036,6 @@ function ForecastView($$anchor, $$props) {
           ),
           measured: formatTemperature(get(supply).measured, $$props.locale),
           expected: formatTemperature(get(supply).expected, $$props.locale),
-          real: formatTemperature(get(supply).expected_real, $$props.locale),
         })
       : null;
   });

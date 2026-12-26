@@ -174,7 +174,6 @@
           water: t(supply.input === "return" ? "water_return" : "water_supply"),
           measured: formatTemperature(supply.measured, locale),
           expected: formatTemperature(supply.expected, locale),
-          real: formatTemperature(supply.expected_real, locale),
         })
       : null;
   });
