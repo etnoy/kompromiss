@@ -7,11 +7,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.error import OutputError
-from custom_components.kompromiss.models import (
-    EntityReading,
-    ListedSensor,
-    NumberState,
-)
+from custom_components.kompromiss.models import EntityReading, ListedSensor, NumberState
 from custom_components.kompromiss.repositories import (
     EntityRepository,
     HeatPumpRepository,

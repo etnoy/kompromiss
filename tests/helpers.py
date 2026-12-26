@@ -22,6 +22,8 @@ else:
 
 OUTDOOR = "sensor.outdoor"
 INDOOR = "sensor.indoor"
+DEVICE = "number.ohmigo_temperature_set"
+ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 
 
 @dataclass
@@ -59,6 +61,8 @@ async def next_plan(hass) -> None:
 
 
 __all__ = [
+    "ATTRIBUTES",
+    "DEVICE",
     "INDOOR",
     "OUTDOOR",
     "MockConfigEntry",
