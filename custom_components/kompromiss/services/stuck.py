@@ -84,10 +84,7 @@ class SetpointCheck:
     def __init__(self) -> None:
         self.held = Held()
         self._seen: deque[tuple[float, float]] = deque()
-        self._followed = False
-        self._seconds = {1: 0.0, -1: 0.0}
-        self._side = 0
-        self._at: float | None = None
+        self._restart()
 
     def reset(self) -> None:
         self._seen.clear()
@@ -98,7 +95,7 @@ class SetpointCheck:
         self._followed = False
         self._seconds = {1: 0.0, -1: 0.0}
         self._side = 0
-        self._at = None
+        self._at: float | None = None
 
     def update(
         self, now: float, value: float | None, *, expected: float | None
