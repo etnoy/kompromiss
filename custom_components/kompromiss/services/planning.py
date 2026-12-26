@@ -270,7 +270,6 @@ class PlanningService:
             water=instruments.water,
         )
         house = self.regulator.house
-        heaters = bool(sensors.addon)
         self.compressor_check.update(
             now,
             Sample(
@@ -278,9 +277,9 @@ class PlanningService:
                 share=house.compressor.share_of(reading),
                 power=instruments.power,
                 addon=instruments.addon_stages,
-                heaters=heaters,
+                heaters=bool(sensors.addon),
             ),
-            levels(house.electricity, heaters),
+            levels(house.electricity),
             frozen=self.meter.frozen(now),
         )
         power = self.power_running.update(instruments.power)

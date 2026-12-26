@@ -168,13 +168,13 @@ def test_an_unavailable_sensor_starts_over():
 
 
 def test_the_powers_must_stand_apart_before_they_are_used():
-    assert levels(LEARNED, heaters=True) == KNOWN
-    assert levels(replace(LEARNED, addon_levels=(6000.0, 3000.0)), False) == replace(
+    assert levels(LEARNED) == KNOWN
+    assert levels(replace(LEARNED, addon_levels=(6000.0, 3000.0))) == replace(
         KNOWN, addon=3000.0
     )
-    assert levels(replace(LEARNED, watts=None), True) is None
-    assert levels(replace(LEARNED, standby=None), True) is None
-    assert levels(replace(LEARNED, running=200.0), True) is None
+    assert levels(replace(LEARNED, watts=None)) is None
+    assert levels(replace(LEARNED, standby=None)) is None
+    assert levels(replace(LEARNED, running=200.0)) is None
 
 
 async def setup(hass, monkeypatch):
