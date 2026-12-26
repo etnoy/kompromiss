@@ -32431,7 +32431,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     border-radius: .25rem;
     flex: none;
     place-content: center;
-    margin: 0;
     display: inline-grid;
   }
 
@@ -32477,10 +32476,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   summary {
     cursor: pointer;
     font-weight: 500;
-  }
-
-  [hidden] {
-    display: none !important;
   }
 
   .error, [aria-invalid="true"] {
@@ -33693,7 +33688,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   color: inherit;
   cursor: pointer;
   background: none;
-  border: 0;
   border-radius: 50%;
   flex: none;
   justify-content: center;
@@ -33804,7 +33798,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
   overflow-wrap: normal;
-  margin: 0;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   line-height: 1.35;
 }
@@ -33889,7 +33882,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-problems p {
-  margin: 0;
   font-size: .875rem;
   line-height: 1.45;
 }
@@ -33908,7 +33900,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-checklist h2 {
   color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
-  margin: 0;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   font-weight: 400;
   line-height: 1.35;
@@ -33916,8 +33907,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-checklist ol {
   margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .kmp-checklist ol > li {
@@ -33948,7 +33937,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-marker {
-  box-sizing: border-box;
   border: 2px solid var(--kmp-axis);
   background: var(--color-kumo-canvas);
   width: 1.5rem;
@@ -33995,17 +33983,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 [data-phase="pending"] .kmp-marker {
   border-color: var(--kmp-grid);
-}
-
-.kmp-setup fieldset {
-  border: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.kmp-setup legend {
-  padding: 0;
 }
 
 .kmp-setup .kmp-step .kmp-step-hint {
@@ -34092,7 +34069,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-picker-empty {
   color: var(--text-color-kumo-subtle);
-  margin: 0;
   padding: .875rem;
 }
 
@@ -34108,10 +34084,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   gap: .75rem 1rem;
   margin: 2rem 0 0 2.5rem;
   display: flex;
-}
-
-.kmp-setup-actions p {
-  margin: 0;
 }
 
 @keyframes kmp-waiting {
@@ -34200,7 +34172,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   --kmp-spend-axis: 2.75rem;
   font-variant-numeric: tabular-nums;
   min-width: 36rem;
-  margin: 0;
   padding: 0 0 .25rem;
   position: relative;
 }
@@ -34234,7 +34205,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: .75rem;
   line-height: var(--kmp-spend-label);
   white-space: nowrap;
-  margin: 0;
   position: relative;
 }
 
@@ -34435,7 +34405,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-strong);
   text-align: center;
   flex-direction: column;
-  margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.3;
@@ -34476,7 +34445,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   max-width: 44rem;
   color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
-  margin: 0;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   line-height: 1.35;
 }
@@ -34533,7 +34501,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-cost-empty p {
-  margin: 0;
   font-size: 1.0625rem;
   line-height: 1.5;
 }
@@ -34548,7 +34515,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   min-width: 36rem;
   padding: 0 0 .25rem var(--kmp-gutter);
   font-variant-numeric: tabular-nums;
-  margin: 0;
 }
 
 .kmp-day-caption {
@@ -35099,9 +35065,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-vote ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   position: relative;
 }
 
@@ -35138,7 +35101,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-vote-dot {
   top: 50%;
   left: var(--at);
-  box-sizing: border-box;
   background: var(--text-color-kumo-strong);
   border-radius: 50%;
   width: .875rem;
@@ -35310,10 +35272,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-subtle);
   flex-wrap: wrap;
   gap: .125rem .875rem;
-  margin: 0;
-  padding: 0;
   font-size: .75rem;
-  list-style: none;
   display: flex;
 }
 
@@ -35366,7 +35325,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-panel svg {
-  display: block;
   overflow: visible;
 }
 
@@ -35403,7 +35361,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-tooltip dl {
   grid-template-columns: auto 1fr;
   gap: .25rem .75rem;
-  margin: 0;
   display: grid;
 }
 
@@ -35417,7 +35374,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-subtle);
   align-items: center;
   gap: .375rem;
-  margin: 0;
   display: flex;
 }
 
@@ -35440,7 +35396,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-table table {
-  border-collapse: collapse;
   width: 100%;
   font-size: .8125rem;
 }
@@ -35477,9 +35432,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   top: calc(var(--header-height, 56px) + 1.5rem);
   flex-direction: column;
   gap: .125rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   position: sticky;
 }
@@ -35563,9 +35515,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   background: var(--color-kumo-base);
   border-radius: .5rem;
   max-width: 36rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .kmp-indoor-list li {
@@ -35678,8 +35627,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   box-shadow: none;
   cursor: pointer;
   background: none;
-  border: 0;
-  margin: 0;
   padding: 0;
 }
 
@@ -35780,7 +35727,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-learned p {
   color: var(--text-color-kumo-subtle);
-  margin: 0;
 }
 
 .kmp-learned .kmp-learned-label {
@@ -35812,7 +35758,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-strong);
   font-variant-numeric: tabular-nums;
   text-align: end;
-  margin: 0;
   font-weight: 500;
 }
 
@@ -35859,16 +35804,9 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   display: flex;
 }
 
-.kmp-forget p.error {
-  color: var(--text-color-kumo-danger);
-  margin: 0;
-}
-
 .kmp-learning-steps {
   width: 100%;
   margin: .5rem 0 .75rem;
-  padding: 0;
-  list-style: none;
 }
 
 .kmp-learning-steps li {
@@ -35966,7 +35904,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-savebar p {
-  margin: 0;
   font-weight: 500;
 }
 
@@ -36022,7 +35959,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-confirm {
-  box-sizing: border-box;
   border: 1px solid var(--color-kumo-line);
   background: var(--color-kumo-base);
   inline-size: min(26rem, 100vw - 2rem);
@@ -36045,7 +35981,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-confirm p {
   color: var(--text-color-kumo-subtle);
-  margin: 0;
   font-size: .875rem;
   line-height: 1.45;
 }
