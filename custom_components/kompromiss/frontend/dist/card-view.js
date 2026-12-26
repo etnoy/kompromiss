@@ -15883,6 +15883,52 @@ function timeWeightedMean(items) {
   }
   return duration > 0 ? total / duration : null;
 }
+function stepPath(items, x, y) {
+  let path = "";
+  let previousEnd;
+  for (const item of items) {
+    if (item.value === null) {
+      previousEnd = void 0;
+      continue;
+    }
+    const left = x(item.start).toFixed(1);
+    const right = x(item.end).toFixed(1);
+    const top = y(item.value).toFixed(1);
+    path +=
+      previousEnd === item.start
+        ? `V${top}H${right}`
+        : `M${left},${top}H${right}`;
+    previousEnd = item.end;
+  }
+  return path;
+}
+function stepArea(items, x, y, baseline) {
+  const base = y(baseline).toFixed(1);
+  let path = "";
+  let previousEnd;
+  for (const item of items) {
+    if (item.value === null) {
+      if (previousEnd !== void 0) {
+        path += `V${base}Z`;
+      }
+      previousEnd = void 0;
+      continue;
+    }
+    const left = x(item.start).toFixed(1);
+    const right = x(item.end).toFixed(1);
+    const top = y(item.value).toFixed(1);
+    if (previousEnd === item.start) {
+      path += `V${top}H${right}`;
+    } else {
+      if (previousEnd !== void 0) {
+        path += `V${base}Z`;
+      }
+      path += `M${left},${base}V${top}H${right}`;
+    }
+    previousEnd = item.end;
+  }
+  return previousEnd === void 0 ? path : `${path}V${base}Z`;
+}
 
 // custom_components/kompromiss/frontend/src/lib/components/PlanStrip.svelte
 var root2 = from_svg(`<clipPath><rect x="0" width="100"></rect></clipPath>`);
@@ -15949,29 +15995,10 @@ function PlanStrip($$anchor, $$props) {
   function offsetY(value) {
     return zero2 - (value / get(reach)) * (zero2 - OFFSET_TOP);
   }
-  function trace2(points, level, base) {
-    let line = "";
-    let area = "";
-    let previous;
-    for (const point of points) {
-      const left = x(point.start);
-      const right = x(point.end);
-      const top = level(point.value);
-      if (previous === point.start) {
-        line += `V${top}H${right}`;
-        area += `V${top}H${right}`;
-      } else {
-        if (area) {
-          area += `V${base}Z`;
-        }
-        line += `M${left} ${top}H${right}`;
-        area += `M${left} ${base}V${top}H${right}`;
-      }
-      previous = point.end;
-    }
-    return { line, area: area ? `${area}V${base}Z` : "" };
-  }
-  const offsetTrace = user_derived(() => trace2(get(steps), offsetY, zero2));
+  const offsetTrace = user_derived(() => ({
+    line: stepPath(get(steps), x, offsetY),
+    area: stepArea(get(steps), x, offsetY, 0),
+  }));
   const priceShown = user_derived(() =>
     $$props.prices
       .filter((point) => point.end > get(begin) && point.start < get(end))
@@ -15992,11 +16019,14 @@ function PlanStrip($$anchor, $$props) {
   const averageY = user_derived(() =>
     get(average) === null ? null : get(priceLevel)(get(average)),
   );
-  const priceTrace = user_derived(() => {
-    return get(averageY) === null
+  const priceTrace = user_derived(() =>
+    get(average) === null
       ? null
-      : trace2(get(priceShown), get(priceLevel), get(averageY));
-  });
+      : {
+          line: stepPath(get(priceShown), x, get(priceLevel)),
+          area: stepArea(get(priceShown), x, get(priceLevel), get(average)),
+        },
+  );
   const hasPrices = user_derived(() => get(priceTrace) !== null);
   const height = user_derived(
     () => (get(hasPrices) ? PRICE_BOTTOM : OFFSET_BOTTOM) + 2,
@@ -16119,13 +16149,13 @@ function PlanStrip($$anchor, $$props) {
     var consequent = ($$anchor2) => {
       var fragment = root_12();
       var rect_1 = first_child(fragment);
-      var line_1 = sibling(rect_1);
+      var line = sibling(rect_1);
       template_effect(() => {
         set_attribute2(rect_1, "width", get(nowAt));
         set_attribute2(rect_1, "height", get(height));
-        set_attribute2(line_1, "x1", get(nowAt));
-        set_attribute2(line_1, "x2", get(nowAt));
-        set_attribute2(line_1, "y2", get(height));
+        set_attribute2(line, "x1", get(nowAt));
+        set_attribute2(line, "x2", get(nowAt));
+        set_attribute2(line, "y2", get(height));
       });
       append($$anchor2, fragment);
     };
@@ -16133,10 +16163,10 @@ function PlanStrip($$anchor, $$props) {
       if (get(begin) !== $$props.now) $$render(consequent);
     });
   }
-  var line_2 = sibling(node);
-  set_attribute2(line_2, "y1", zero2);
-  set_attribute2(line_2, "y2", zero2);
-  var node_1 = sibling(line_2);
+  var line_1 = sibling(node);
+  set_attribute2(line_1, "y1", zero2);
+  set_attribute2(line_1, "y2", zero2);
+  var node_1 = sibling(line_1);
   each(
     node_1,
     17,
@@ -16180,10 +16210,10 @@ function PlanStrip($$anchor, $$props) {
           append($$anchor3, g_1);
         },
       );
-      var line_3 = sibling(node_3);
+      var line_2 = sibling(node_3);
       template_effect(() => {
-        set_attribute2(line_3, "y1", get(averageY));
-        set_attribute2(line_3, "y2", get(averageY));
+        set_attribute2(line_2, "y1", get(averageY));
+        set_attribute2(line_2, "y2", get(averageY));
       });
       append($$anchor2, fragment_1);
     };
