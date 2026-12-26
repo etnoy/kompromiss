@@ -128,7 +128,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             outdoor=tuple(outdoor),
             indoor=tuple(indoor),
             names=tuple(names.items()),
-        ),
+        ).with_options(config_entry.options),
         history,
     )
 

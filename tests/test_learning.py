@@ -374,6 +374,60 @@ async def test_the_electricity_fit_is_told_of_the_heaters_and_the_search(
     assert asked == [(0, True), (2, False)]
 
 
+class Swap:
+    def __init__(self, monkeypatch, sensors, during):
+        self.planning = FakePlanning()
+        self.planning.sensors = Sensors(power=("sensor.old_meter",))
+        self.recorded = RecordedPower(energy={int(START): 3.0})
+        self.learning = HouseLearning(
+            _steady_history(12), self.planning, recorded=lambda: self.recorded
+        )
+        self.fitted = []
+        self._sensors = sensors
+        monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+        for name in ("identify", "fit_electricity"):
+            monkeypatch.setattr(learning_module, name, self._step(name, name == during))
+
+    def _step(self, name, swaps):
+        def step(rows, *_args, **_options):
+            if name == "fit_electricity":
+                self.fitted.append(max(row["power"] or 0.0 for row in rows))
+            if swaps and self.recorded.energy:
+                self.planning.sensors = self._sensors
+                self.recorded = RecordedPower()
+            if name == "identify":
+                return {"status": "failed"}
+            return Electricity(source="measured", watts=self.fitted[-1])
+
+        return step
+
+
+@pytest.mark.parametrize(
+    ("during", "fitted"),
+    [("identify", [0.0]), ("fit_electricity", [12000.0, 0.0])],
+)
+async def test_a_meter_changed_during_a_fit_is_fitted_on_its_own_power(
+    hass, monkeypatch, during, fitted
+):
+    swap = Swap(monkeypatch, Sensors(power=("sensor.new_meter",)), during)
+
+    await swap.learning.async_refresh(hass)
+
+    assert swap.fitted == fitted
+    assert [found.watts for found in swap.planning.electricity] == [0.0]
+
+
+@pytest.mark.parametrize("during", ["identify", "fit_electricity"])
+async def test_a_meter_removed_during_a_fit_leaves_no_electricity(
+    hass, monkeypatch, during
+):
+    swap = Swap(monkeypatch, Sensors(), during)
+
+    await swap.learning.async_refresh(hass)
+
+    assert swap.planning.electricity == []
+
+
 async def test_without_a_meter_no_electricity_is_fitted(hass, monkeypatch):
     monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
     planning = FakePlanning()

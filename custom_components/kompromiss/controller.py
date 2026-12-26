@@ -86,7 +86,6 @@ class TemperatureController:
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
         self._next_plan_at: float | None = None
         self._recorded_inputs: PlanInputs | None = None
-        self._options_applied = False
         self.history = history or PlanHistory()
         self.planning.meter.record = self.history.meter
         self.learning = HouseLearning(
@@ -330,9 +329,6 @@ class TemperatureController:
         return self.planning.sensors.addon, self.planning.addon_detection
 
     def _forget_replaced(self, before: Sensors) -> None:
-        if not self._options_applied:
-            self._options_applied = True
-            return
         after = self.planning.sensors
         if after.supply != before.supply:
             self.history.forget_supply()

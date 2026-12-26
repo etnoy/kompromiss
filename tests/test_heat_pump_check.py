@@ -430,6 +430,55 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
     assert refits == [{0: 0.5}]
 
 
+async def test_the_first_settings_ever_saved_read_the_recorded_power_at_once(
+    hass, monkeypatch
+):
+    entry = mock_entry()
+    entry.add_to_hass(hass)
+    hass.states.async_set(OUTDOOR, "-2.0", {"device_class": "temperature"})
+    hass.states.async_set(INDOOR, "20.5", {"device_class": "temperature"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    monkeypatch.setattr(controller, "_recorded_power", _Recorder({0: 0.5}))
+
+    await change(hass, entry, **{const.POWER_SENSORS: PHASE_A})
+
+    assert controller.recorded_power.energy == {0: 0.5}
+    assert controller.history.meter.meters == (PHASE_A,)
+
+
+async def test_a_restart_with_the_same_sensors_forgets_nothing(hass, freezer):
+    options = SETPOINT_OPTIONS | {
+        const.POWER_SENSORS: PHASE_A,
+        const.HOT_WATER_TANK_SENSOR: TANK,
+    }
+    hass.states.async_set(SETPOINT, "40.0", {"device_class": "temperature"})
+    hass.states.async_set(TANK, "48.0", {"device_class": "temperature"})
+    hass.states.async_set(PHASE_A, "900", {"unit_of_measurement": "W"})
+    entry = await setup(hass, **options)
+    freezer.tick(timedelta(minutes=20))
+    history(hass.data[const.DOMAIN][entry.entry_id], 1.0)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    for sensor in (SUPPLY, SETPOINT, TANK, PHASE_A):
+        hass.states.async_set(sensor, "unavailable")
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    rows = history(hass.data[const.DOMAIN][entry.entry_id], 1.0)["rows"]
+    kept = {
+        name: [row[name] for row in rows if row[name] is not None]
+        for name in ("supply", "setpoint", "tank", "power")
+    }
+    assert {name: values[0] for name, values in kept.items()} == {
+        "supply": pytest.approx(38.0),
+        "setpoint": pytest.approx(40.0),
+        "tank": pytest.approx(48.0),
+        "power": pytest.approx(900.0),
+    }
+
+
 async def test_the_hot_water_tank_is_chosen_in_settings(hass, hass_ws_client):
     entry = await setup(hass)
     hass.states.async_set(TANK, "48.0", {"device_class": "temperature"})
