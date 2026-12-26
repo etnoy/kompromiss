@@ -2,9 +2,8 @@
   import { Banner } from "kumo-svelte/components/banner";
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
-  import IndoorVote from "./IndoorVote.svelte";
   import LearnedModel from "./LearnedModel.svelte";
-  import OutdoorVote from "./OutdoorVote.svelte";
+  import SensorVote from "./SensorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
@@ -352,7 +351,8 @@
   </ForecastChart>
 
   {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
-    <IndoorVote
+    <SensorVote
+      place="indoor"
       readings={snapshot.indoor_sensors}
       middle={now.indoor}
       minimum={Number.isFinite(minimum) ? minimum : null}
@@ -363,7 +363,8 @@
   {/if}
 
   {#if snapshot.outdoor_sensors.length > 1 && now.outdoor !== null}
-    <OutdoorVote
+    <SensorVote
+      place="outdoor"
       readings={snapshot.outdoor_sensors}
       middle={now.outdoor}
       forecast={snapshot.weather.now ?? null}

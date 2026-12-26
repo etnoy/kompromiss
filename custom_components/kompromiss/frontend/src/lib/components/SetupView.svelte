@@ -2,8 +2,7 @@
   import { onMount } from "svelte";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
-  import IndoorVote from "./IndoorVote.svelte";
-  import OutdoorVote from "./OutdoorVote.svelte";
+  import SensorVote from "./SensorVote.svelte";
   import { formatNumber, formatTemperature } from "../format.js";
   import { isMessageKey } from "../i18n/translations.js";
   import type { Translate } from "../i18n/translations.js";
@@ -246,7 +245,8 @@
               </div>
 
               {#if outdoor.length > 1 && outdoorPreview.middle !== null}
-                <OutdoorVote
+                <SensorVote
+                  place="outdoor"
                   readings={outdoorPreview.readings}
                   middle={outdoorPreview.middle}
                   {t}
@@ -299,7 +299,8 @@
               </div>
 
               {#if indoor.length > 1 && preview.middle !== null}
-                <IndoorVote
+                <SensorVote
+                  place="indoor"
                   readings={preview.readings}
                   middle={preview.middle}
                   {t}
