@@ -86,14 +86,9 @@ class WaterMonitor:
         return True
 
     def take(self, now: float) -> Delivery:
-        interval = self.supply.take_interval()
-        seen = (
-            None
-            if interval.hot_water is None
-            else Share(interval.hot_water, interval.covered)
-        )
+        interval = self.supply.take_interval(now)
         tank = self.tank.take_share(now) if self._has_tank else None
-        hot_water = _larger(seen, tank)
+        hot_water = _larger(interval.hot_water, tank)
         return Delivery(
             supply=interval.supply,
             setpoint=None if self.status is SupplyStatus.COLDER else interval.setpoint,
