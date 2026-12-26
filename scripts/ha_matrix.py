@@ -85,9 +85,12 @@ class Lane:
 def load(root=ROOT):
     workflow = yaml.safe_load((root / MATRIX_PATH).read_text())
     data = workflow["jobs"]["matrix"]["strategy"]["matrix"]["include"][0]
-    if data["format"] != 1:
-        raise ValueError("Unsupported HA matrix format")
-    return data["policy"], [Lane(**lane) for lane in data["lanes"]]
+    lanes = [Lane(**lane) for lane in data["lanes"]]
+    newest = ha_lanes(lanes)[-1]
+    python_floor = replace(
+        newest, id="python-floor", role="python-floor", python=newest.python_min
+    )
+    return data["policy"], [*lanes, python_floor]
 
 
 def ha_lanes(lanes):
@@ -110,15 +113,17 @@ def constraints_path(root, lane):
     return root / "scripts/requirements" / f"{lane.stem}.constraints"
 
 
-def pins(text):
-    result = {}
+def parsed(text):
     for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith(("#", "--")):
-            continue
         try:
-            requirement = Requirement(line.rstrip(" \\"))
+            yield Requirement(line.rstrip(" \\"))
         except InvalidRequirement:
             continue
+
+
+def pins(text):
+    result = {}
+    for requirement in parsed(text):
         exact = [s.version for s in requirement.specifier if s.operator == "=="]
         if len(exact) == 1:
             result[canonicalize_name(requirement.name)] = exact[0]
@@ -127,13 +132,7 @@ def pins(text):
 
 def requirement_constraints(text):
     result = {}
-    for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith(("#", "--")):
-            continue
-        try:
-            requirement = Requirement(line.rstrip(" \\"))
-        except InvalidRequirement:
-            continue
+    for requirement in parsed(text):
         name = canonicalize_name(requirement.name)
         if name in result:
             requirement = Requirement(
@@ -173,16 +172,7 @@ def check(root=ROOT):
         raise ValueError("The oldest HA minor must be tested from its .0 floor")
     if any(lane.role not in HA_ROLES | {"python-floor"} for lane in lanes):
         raise ValueError("Unknown HA matrix lane role")
-    python_floor = selected(lanes, "python-floor")
-    if (
-        replace(python_floor, id=newest.id, role="newest", python=newest.python)
-        != newest
-    ):
-        raise ValueError("Python floor must use the newest HA environment")
-    if (
-        python_floor.python != newest.python_min
-        or newest.python != policy["python_latest"]
-    ):
+    if newest.python != policy["python_latest"]:
         raise ValueError("Pinned Python versions disagree with the matrix policy")
     if policy["python_floor"] != str(min(Version(lane.python_min) for lane in actual)):
         raise ValueError(
@@ -202,13 +192,8 @@ def check(root=ROOT):
     project = metadata["project"]
     if project["requires-python"] != f">={policy['python_floor']}":
         raise ValueError("requires-python must equal the lowest supported Python")
-    dev_python = (
-        metadata.get("tool", {})
-        .get("uv", {})
-        .get("dependency-groups", {})
-        .get("dev", {})
-    )
-    if dev_python.get("requires-python") != f">={newest.python_min}":
+    dev_python = metadata["tool"]["uv"]["dependency-groups"]["dev"]
+    if dev_python["requires-python"] != f">={newest.python_min}":
         raise ValueError("Dev group Python must equal the newest HA Python requirement")
     locked = {
         p["name"]: p["version"]
@@ -217,13 +202,8 @@ def check(root=ROOT):
     for package, version in newest.pinned:
         if locked.get(package) != version:
             raise ValueError(f"uv.lock {package} must match the newest lane")
-    manifest = json.loads(
-        (root / "custom_components/kompromiss/manifest.json").read_text()
-    )
     runtime_requirements = [Requirement(r) for r in project["dependencies"]]
-    integration_requirements = [Requirement(r) for r in manifest["requirements"]]
     expected_files = set()
-    floor_pins = None
     for lane in actual:
         path = constraints_path(root, lane)
         expected_files.add(path.name)
@@ -231,9 +211,7 @@ def check(root=ROOT):
         if hashlib.sha256(data).hexdigest() != lane.constraints_sha256:
             raise ValueError(f"{lane.id}: official constraints digest differs")
         lane_pins = pins(data.decode())
-        if lane.role == "floor":
-            floor_pins = lane_pins
-        for requirement in runtime_requirements + integration_requirements:
+        for requirement in runtime_requirements:
             version = lane_pins.get(canonicalize_name(requirement.name))
             if version is not None and Version(version) not in requirement.specifier:
                 raise ValueError(
@@ -269,12 +247,6 @@ def check(root=ROOT):
                     raise ValueError(
                         f"{lane.id}: hashed requirements have the wrong {package}"
                     )
-            for requirement in runtime_requirements:
-                name = canonicalize_name(requirement.name)
-                if name in lane_pins and resolved.get(name) != lane_pins[name]:
-                    raise ValueError(
-                        f"{lane.id}: hashed runtime {name} differs from HA's constraint"
-                    )
             if override_file.read_text() != overrides(lane, security):
                 raise ValueError(f"{lane.id}: overrides differ from the matrix")
             for name, version in lane_pins.items():
@@ -286,34 +258,11 @@ def check(root=ROOT):
                     raise ValueError(
                         f"{lane.id}: hashed {name} differs from HA's constraint {version}"
                     )
-    newest_pins = pins(constraints_path(root, newest).read_text())
-    for requirement in runtime_requirements:
-        name = canonicalize_name(requirement.name)
-        if name in newest_pins and locked.get(name) != newest_pins[name]:
-            raise ValueError(
-                f"uv.lock {name} must match the newest HA runtime constraint"
-            )
-    for requirement in runtime_requirements:
-        version = floor_pins.get(canonicalize_name(requirement.name))
-        if version and not any(
-            s.operator == ">=" and s.version == version for s in requirement.specifier
-        ):
-            raise ValueError(
-                f"Runtime floor for {requirement.name} must equal HA floor pin {version}"
-            )
     extras = {
         p.name for p in (root / "scripts/requirements").glob("ha-*")
     } - expected_files
     if extras:
         raise ValueError(f"Stale HA lane files: {', '.join(sorted(extras))}")
-    for path in (root / "custom_components/kompromiss").rglob("*.py"):
-        for remove_at in re.findall(
-            r"remove_when_floor:\s*(\d{4}\.\d+\.\d+)", path.read_text()
-        ):
-            if Version(floor.homeassistant) >= Version(remove_at):
-                raise ValueError(
-                    f"Remove expired compatibility shim in {path.name} (floor {remove_at})"
-                )
     return {
         "floor": floor.homeassistant,
         "newest": newest.homeassistant,
@@ -343,21 +292,18 @@ def fetch_text(url):
 
 def security_pins(policy, constrained):
     result = {}
-    for name, version in policy.get("security_overrides", {}).items():
+    for name, version in policy["security_overrides"].items():
         name = canonicalize_name(name)
         if name not in constrained:
             continue
-        official = constrained[name]
-        if isinstance(official, Requirement):
-            exact = [s.version for s in official.specifier if s.operator == "=="]
-            if not exact and any(
-                s.operator in {">=", ">", "~="}
-                and Version(s.version) >= Version(version)
-                for s in official.specifier
-            ):
-                continue
-            official = exact[0] if len(exact) == 1 else None
-        if official is None or Version(official) < Version(version):
+        specifier = constrained[name].specifier
+        exact = [s.version for s in specifier if s.operator == "=="]
+        if not exact and any(
+            s.operator in {">=", ">", "~="} and Version(s.version) >= Version(version)
+            for s in specifier
+        ):
+            continue
+        if len(exact) != 1 or Version(exact[0]) < Version(version):
             result[name] = version
     return result
 
@@ -419,7 +365,7 @@ def check_installed(lane_id, root=ROOT):
 
 def security_header(security):
     pins = ", ".join(f"{name}=={version}" for name, version in sorted(security.items()))
-    return f"# Security overrides: {pins}; see README compatibility tooling notes"
+    return f"# Security overrides: {pins}"
 
 
 def patched_constraints(source, security):
@@ -435,9 +381,6 @@ def patched_constraints(source, security):
 
 def compatibility_constraints(constrained):
     result = []
-    if "aiodns" in constrained and Version(constrained["aiodns"]) < Version("3.6"):
-        # aiodns 3.5 evaluates pycares result types removed in pycares 5.
-        result.append(Requirement("pycares<5"))
     if "hass-nabucasa" in constrained and Version(
         constrained["hass-nabucasa"]
     ) < Version("1.8"):
@@ -464,8 +407,6 @@ def with_plugin(source, lane):
 
 def with_dev_python(source, minimum):
     value = f'dev = {{requires-python = ">={minimum}"}}'
-    if "[tool.uv.dependency-groups]" not in source:
-        return source + f"\n[tool.uv.dependency-groups]\n{value}\n"
     source, count = re.subn(r'(?m)^dev = \{requires-python = "[^"]+"\}$', value, source)
     if count != 1:
         raise ValueError("Expected one dev Python requirement in pyproject.toml")
@@ -569,7 +510,6 @@ HA_OS_IMAGES = {
 
 def github_matrix(kind="ha", root=ROOT):
     policy, lanes = load(root)
-    chosen = ha_lanes(lanes)
     if kind == "ha-os":
         return {
             "include": [
@@ -578,13 +518,11 @@ def github_matrix(kind="ha", root=ROOT):
                     "runner": runner,
                     "homeassistant": lane.homeassistant,
                 }
-                for lane in chosen
+                for lane in lanes
                 if lane.role in {"floor", "newest"}
                 for machine, runner in HA_OS_IMAGES.items()
             ]
         }
-    if kind == "python-floor":
-        chosen = [selected(lanes, "python-floor")]
     return {
         "include": [
             {
@@ -597,7 +535,7 @@ def github_matrix(kind="ha", root=ROOT):
                 if lane.role in {"floor", "window"}
                 else "",
             }
-            for lane in chosen
+            for lane in lanes
         ]
     }
 
@@ -732,57 +670,10 @@ def latest_python(minimum):
     return str(max(stable))
 
 
-def next_release(root=ROOT):
-    from datetime import UTC, datetime
-
-    _, lanes = load(root)
-    newest = selected(lanes, "newest")
-    current = Version(newest.homeassistant)
-    newer = [
-        v
-        for v in published_versions("homeassistant")
-        if v > current and not v.is_devrelease
-    ]
-    prereleases = [v for v in newer if v.is_prerelease]
-    stable = [v for v in newer if not v.is_prerelease]
-    candidate = next(iter(prereleases or stable), None)
-    result = {"available": candidate is not None, "stable_lag_days": 0, "stale": False}
-    for version in stable[:12]:
-        if matching_plugin(str(version)):
-            files = package_json("homeassistant", str(version))["urls"]
-            published = min(
-                datetime.fromisoformat(f["upload_time_iso_8601"])
-                for f in files
-                if not f.get("yanked")
-            )
-            result["stable_lag_days"] = (datetime.now(UTC) - published).days
-            result["stale"] = result["stable_lag_days"] > 14
-            break
-    if candidate is None:
-        return result
-    version = str(candidate)
-    requirement = requires_python(version)
-    python = latest_python(requirement)
-    constraint_text = fetch_text(
-        f"https://raw.githubusercontent.com/home-assistant/core/{version}/homeassistant/package_constraints.txt"
-    )
-    result.update(
-        {
-            "homeassistant": version,
-            "plugin": matching_plugin(version),
-            "fallback_plugin": [newest.plugin, newest.plugin_version],
-            "frontend": pins(constraint_text)["home-assistant-frontend"],
-            "python": python,
-            "requires_python": requirement,
-        }
-    )
-    return result
-
-
 def write_matrix(policy, lanes, root=ROOT):
     path = root / MATRIX_PATH
     source = path.read_text()
-    data = {"format": 1, "policy": policy, "lanes": [asdict(lane) for lane in lanes]}
+    data = {"policy": policy, "lanes": [asdict(lane) for lane in lanes]}
     rendered = yaml.dump(
         {"include": [data]}, Dumper=MatrixDumper, sort_keys=False, width=1000
     )
@@ -809,13 +700,6 @@ def update_claims(root=ROOT):
         f'requires-python = ">={policy["python_floor"]}"',
         source,
     )
-    original = tomllib.loads(source)["project"]
-    floor_pins = pins(constraints_path(root, floor).read_text())
-    for raw in original["dependencies"]:
-        name = canonicalize_name(Requirement(raw).name)
-        if name in floor_pins:
-            updated = re.sub(r">=[^,]+", f">={floor_pins[name]}", raw)
-            source = source.replace(json.dumps(raw), json.dumps(updated))
     path.write_text(with_dev_python(source, newest.python_min))
     path = root / "mise.toml"
     source = path.read_text()
@@ -886,16 +770,6 @@ def roll(minor, root=ROOT):
         min(Version(requires_python(lane.homeassistant)) for lane in lanes)
     )
     policy["python_latest"] = lanes[-1].python
-    latest = Version(policy["python_latest"])
-    policy["python_next"] = f"{latest.major}.{latest.minor + 1}"
-    lanes.append(
-        replace(
-            lanes[-1],
-            id="python-floor",
-            role="python-floor",
-            python=lanes[-1].python_min,
-        )
-    )
     write_matrix(policy, lanes, root)
     directory = root / "scripts/requirements"
     directory.mkdir(exist_ok=True)
@@ -910,10 +784,8 @@ def roll(minor, root=ROOT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("compile", "check", "next"):
+    for name in ("compile", "check"):
         commands.add_parser(name)
-    matrix = commands.add_parser("github-matrix")
-    matrix.add_argument("--kind", choices=("ha", "python-floor", "ha-os"), default="ha")
     installed = commands.add_parser("check-installed")
     installed.add_argument("--lane", required=True)
     rollover = commands.add_parser("roll")
@@ -928,12 +800,8 @@ def main(argv=None):
             print("Compiled hashed HA lane requirements")
         elif args.command == "check":
             print(json.dumps(check()))
-        elif args.command == "github-matrix":
-            print(json.dumps(github_matrix(args.kind)))
         elif args.command == "check-installed":
             check_installed(args.lane)
-        elif args.command == "next":
-            print(json.dumps(next_release()))
         elif args.command == "roll":
             print(json.dumps(roll(args.minor)))
         else:

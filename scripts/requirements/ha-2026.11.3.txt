@@ -1,6 +1,6 @@
 # Kompromiss lane: ha-2026.11.3; metadata-sha256=722b12b0e240e8f4654b33205a9ef64c2355c93ee40080b41bf99fde4f9fc60a
 # Regenerate: python scripts/ha_matrix.py compile
-# Security overrides: urllib3==2.8.0; see README compatibility tooling notes
+# Security overrides: urllib3==2.8.0
 acme==5.7.0 \
     --hash=sha256:4be4fe6cf3809c3988d75fa1213ce8e784d9d5d8380cac63c2dca555e105653d \
     --hash=sha256:a736f88e975f0ebe8c6fcabd3db164d1071b4f9e1a56d1319a9f6997e0a64a0a

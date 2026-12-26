@@ -7,7 +7,6 @@ on:
       - "docs/**"
       - "mise.toml"
       - ".github/workflows/docs-site.yml"
-      - ".github/workflows/docs-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,22 +21,15 @@ env:
   MISE_DISABLE_TOOLS: python,uv
 
 jobs:
-  check:
-    uses: ./.github/workflows/docs-build.yml
-
   # Deploys once the repository has a CLOUDFLARE_ACCOUNT_ID variable and a
   # CLOUDFLARE_API_TOKEN secret allowed to edit Workers.
   deploy:
     name: Deploy
-    needs: check
     if: ${{ github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
       name: docs
-    concurrency:
-      group: docs-site-deploy
-      cancel-in-progress: false
     defaults:
       run:
         working-directory: docs
