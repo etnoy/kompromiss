@@ -264,44 +264,65 @@ def _ws_entries(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 @callback
 def _ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
-    controller = _controller(hass, msg["entry_id"])
-    if entry is None or controller is None:
+    if entry is None or _controller(hass, msg["entry_id"]) is None:
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
 
     _follow(
+        hass,
         connection,
         msg["id"],
         entry,
-        controller,
-        lambda: snapshot(entry, controller, hass.data[DOMAIN].get("panel_version")),
+        lambda controller: snapshot(
+            entry, controller, hass.data[DOMAIN].get("panel_version")
+        ),
     )
 
 
 def _follow(
+    hass: HomeAssistant,
     connection,
     msg_id: int,
     entry: ConfigEntry,
-    controller: TemperatureController,
-    build: Callable[[], dict[str, Any]],
+    build: Callable[[TemperatureController], dict[str, Any]],
 ) -> None:
+    followed: TemperatureController | None = None
+
     @callback
     def forward() -> None:
-        connection.send_message(websocket_api.event_message(msg_id, build()))
+        if followed:
+            connection.send_message(
+                websocket_api.event_message(msg_id, build(followed))
+            )
 
-    controller.async_subscribe_sensor(forward)
-    remove_listener = entry.add_update_listener(
+    @callback
+    def follow(controller: TemperatureController | None) -> None:
+        nonlocal followed
+        if controller is followed:
+            return
+        if followed:
+            followed.async_unsubscribe_sensor(forward)
+        followed = controller
+        if followed:
+            followed.async_subscribe_sensor(forward)
+            forward()
+
+    remove_state_listener = entry.async_on_state_change(
+        lambda: follow(_controller(hass, entry.entry_id))
+    )
+    remove_update_listener = entry.add_update_listener(
         lambda _hass, _entry: _async_forward(forward)
     )
 
     @callback
     def unsubscribe() -> None:
-        controller.async_unsubscribe_sensor(forward)
-        remove_listener()
+        follow(None)
+        remove_state_listener()
+        remove_update_listener()
 
     connection.subscriptions[msg_id] = unsubscribe
     connection.send_result(msg_id)
-    forward()
+    follow(_controller(hass, entry.entry_id))
 
 
 def overview(
@@ -381,22 +402,22 @@ def overview(
 @callback
 def _ws_overview(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     loaded = [
-        (entry, controller)
+        entry
         for entry in hass.config_entries.async_entries(DOMAIN)
-        if (controller := _controller(hass, entry.entry_id))
+        if _controller(hass, entry.entry_id)
         and msg.get("entry_id", entry.entry_id) == entry.entry_id
     ]
     if not loaded:
         connection.send_error(msg["id"], "not_found", "Kompromiss entry is not loaded")
         return
-    entry, controller = loaded[0]
+    entry = loaded[0]
     language = msg.get("language") or hass.config.language
     _follow(
+        hass,
         connection,
         msg["id"],
         entry,
-        controller,
-        lambda: overview(entry, controller, language, msg["history_hours"]),
+        lambda controller: overview(entry, controller, language, msg["history_hours"]),
     )
 
 
