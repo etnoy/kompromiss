@@ -72,7 +72,8 @@ function niceSteps(from: number) {
 }
 
 export function niceTicks(low: number, high: number, count: number) {
-  const range = Math.max(high - low, 1e-9);
+  const range = high - low > 1e-9 ? high - low : Math.max(Math.abs(high), 1);
+
   const [step = range] = niceSteps(range / Math.max(count, 1));
   const values: Array<number> = [];
 

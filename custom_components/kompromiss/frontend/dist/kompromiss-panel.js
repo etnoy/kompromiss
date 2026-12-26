@@ -10441,7 +10441,7 @@ function niceSteps(from) {
   return steps;
 }
 function niceTicks(low, high, count) {
-  const range2 = Math.max(high - low, 1e-9);
+  const range2 = high - low > 1e-9 ? high - low : Math.max(Math.abs(high), 1);
   const [step = range2] = niceSteps(range2 / Math.max(count, 1));
   const values = [];
   for (
