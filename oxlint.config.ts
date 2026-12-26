@@ -1,48 +1,66 @@
 import cloudflare from "@cloudflare/oxlint-config";
 import { defineConfig } from "oxlint";
-import antiSlopEffect from "./tools/oxlint/anti-slop/effect/index.ts";
 
-const antiSlopExtras = [
-  "no-runtime-typeof",
-  "no-shape-in-symbol-names",
-  "no-unknown-parameters",
-  "require-readable-spacing",
-  "require-safety-comment-for-type-assertion",
+const structure = ["function", "class", "interface", "type", "export"];
+const multilineBindings = [
+  "multiline-const",
+  "multiline-let",
+  "multiline-var",
+  "multiline-using",
+];
+const moduleStatement = { selector: "Program > :not(ImportDeclaration)" };
+const singlelineBinding = {
+  selector: "VariableDeclaration",
+  lineMode: "singleline",
+};
+const rune = (name: string) => ({
+  selector: `Program > VariableDeclaration:matches([declarations.0.init.callee.name="${name}"], [declarations.0.init.callee.object.name="${name}"])`,
+});
+
+const statementSpacing = [
+  { blankLine: "always", prev: "import", next: "*" },
+  { blankLine: "always", prev: "*", next: moduleStatement },
+  { blankLine: "always", prev: moduleStatement, next: "*" },
+  { blankLine: "always", prev: "*", next: structure },
+  { blankLine: "always", prev: structure, next: "*" },
+  { blankLine: "always", prev: "*", next: multilineBindings },
+  { blankLine: "always", prev: multilineBindings, next: "*" },
+  {
+    blankLine: "always",
+    prev: "*",
+    next: ["return", "if", "switch", "try", "for", "while", "do"],
+  },
+  { blankLine: "always", prev: "block-like", next: "*" },
+  { blankLine: "any", prev: "import", next: "import" },
+  { blankLine: "any", prev: singlelineBinding, next: singlelineBinding },
+  { blankLine: "any", prev: "function-overload", next: "function-overload" },
+  { blankLine: "always", prev: rune("$props"), next: "*" },
+  {
+    blankLine: "always",
+    prev: rune("$state"),
+    next: [rune("$props"), rune("$derived")],
+  },
+  {
+    blankLine: "always",
+    prev: rune("$derived"),
+    next: [rune("$props"), rune("$state")],
+  },
 ];
 
 export default defineConfig({
   ...cloudflare,
-  ignorePatterns: [
-    ...(cloudflare.ignorePatterns ?? []),
-    "tools/oxlint/anti-slop/**",
-    "**/dist/**",
-    "**/generated/**",
-    ".agents/**",
-    ".codex/**",
-  ],
   jsPlugins: [
     ...(cloudflare.jsPlugins ?? []),
-    {
-      name: "anti-slop-effect",
-      specifier: "./tools/oxlint/anti-slop/effect/index.ts",
-    },
-    { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
+    { name: "@stylistic", specifier: "@stylistic/eslint-plugin" },
   ],
   rules: {
     ...cloudflare.rules,
-    "oxc/no-accumulating-spread": "error",
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      ...statementSpacing,
+    ],
     "no-empty": ["error", { allowEmptyCatch: true }],
     "unicorn/prefer-number-properties": ["error", { checkNaN: false }],
-    ...Object.fromEntries(
-      antiSlopExtras.map((name) => [`anti-slop/${name}`, "error"]),
-    ),
-    ...Object.fromEntries(
-      Object.keys(antiSlopEffect.rules).map((name) => [
-        `anti-slop-effect/${name}`,
-        "error",
-      ]),
-    ),
-    "anti-slop/no-runtime-typeof": ["error", { allowInTypeGuards: true }],
     "import/no-namespace": ["error", { ignore: ["effect/*"] }],
     "unicorn/consistent-function-scoping": "off",
   },
@@ -50,16 +68,7 @@ export default defineConfig({
     ...(cloudflare.overrides ?? []),
     {
       files: ["tests/**"],
-      rules: {
-        "typescript/no-explicit-any": "off",
-        "typescript/no-non-null-assertion": "off",
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/only-throw-error": "off",
-        "prefer-promise-reject-errors": "off",
-        "typescript/unbound-method": "off",
-      },
+      rules: { "prefer-promise-reject-errors": "off" },
     },
     {
       files: ["scripts/**"],
@@ -75,7 +84,6 @@ export default defineConfig({
         $inspect: "readonly",
         $props: "readonly",
         $state: "readonly",
-        $updates: "readonly",
       },
     },
   ],

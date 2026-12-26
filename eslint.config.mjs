@@ -2,17 +2,14 @@ import js from "@eslint/js";
 import antiSlop from "./tools/oxlint/anti-slop/index.ts";
 import antiSlopEffect from "./tools/oxlint/anti-slop/effect/index.ts";
 import stylistic from "@stylistic/eslint-plugin";
-import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
+import prettier from "eslint-config-prettier/flat";
 import svelte from "eslint-plugin-svelte";
 import eslintPluginUnicorn from "eslint-plugin-unicorn";
 import globals from "globals";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import typescriptEslint from "typescript-eslint";
+import oxlintConfig from "./oxlint.config.ts";
 import noComments from "./scripts/eslint-no-comments.mjs";
-import svelteStyle from "./scripts/eslint-svelte-style.mjs";
 
-const configDirectory = path.dirname(fileURLToPath(import.meta.url));
 const typescriptFiles = [
   "custom_components/kompromiss/frontend/src/**/*.ts",
   "tests/frontend/src/**/*.ts",
@@ -27,7 +24,7 @@ export default typescriptEslint.config([
   typescriptEslint.configs.recommended,
   svelte.configs.recommended,
   svelte.configs.prettier,
-  eslintPluginPrettierRecommended,
+  prettier,
   {
     ignores: [
       "eslint.config.mjs",
@@ -36,50 +33,15 @@ export default typescriptEslint.config([
   },
   {
     files: sourceFiles,
-    plugins: {
-      "@stylistic": stylistic,
-      "anti-slop": antiSlop,
-      "anti-slop-effect": antiSlopEffect,
-    },
+    plugins: { "@stylistic": stylistic },
     languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
       parserOptions: {
         project: "tsconfig.json",
-        tsconfigRootDir: configDirectory,
+        tsconfigRootDir: import.meta.dirname,
         extraFileExtensions: [".svelte"],
       },
     },
     rules: {
-      ...Object.fromEntries(
-        Object.keys(antiSlop.rules).map((name) => [
-          `anti-slop/${name}`,
-          "error",
-        ]),
-      ),
-      ...Object.fromEntries(
-        Object.keys(antiSlopEffect.rules).map((name) => [
-          `anti-slop-effect/${name}`,
-          "error",
-        ]),
-      ),
-      "anti-slop/no-runtime-typeof": ["error", { allowInTypeGuards: true }],
-      "@stylistic/padding-line-between-statements": [
-        "error",
-        { blankLine: "always", prev: "import", next: "*" },
-        { blankLine: "any", prev: "import", next: "import" },
-        {
-          blankLine: "always",
-          prev: "*",
-          next: ["function", "class", "interface", "type", "export"],
-        },
-        {
-          blankLine: "always",
-          prev: ["function", "class", "interface", "type", "export"],
-          next: "*",
-        },
-        { blankLine: "always", prev: "*", next: "return" },
-      ],
       "@stylistic/lines-between-class-members": [
         "error",
         {
@@ -98,8 +60,6 @@ export default typescriptEslint.config([
         },
       ],
       "@typescript-eslint/await-thenable": "error",
-      "@typescript-eslint/explicit-function-return-type": "off",
-      "@typescript-eslint/explicit-module-boundary-types": "off",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
@@ -117,7 +77,6 @@ export default typescriptEslint.config([
         { considerDefaultExhaustiveForUnions: true },
       ],
       curly: ["error", "all"],
-      "eol-last": ["error", "always"],
       "no-else-return": "error",
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-unneeded-ternary": "error",
@@ -142,7 +101,6 @@ export default typescriptEslint.config([
       "unicorn/no-null": "off",
       "unicorn/no-unnecessary-global-this": "off",
       "unicorn/no-thenable": "off",
-      "unicorn/no-top-level-side-effects": "error",
       "unicorn/no-top-level-assignment-in-function": "off",
       "unicorn/no-unsafe-property-key": "off",
       "unicorn/no-unreadable-for-of-expression": "off",
@@ -159,29 +117,43 @@ export default typescriptEslint.config([
       "unicorn/prefer-simple-condition-first": "off",
       "unicorn/prefer-structured-clone": "off",
       "unicorn/prefer-top-level-await": "off",
-      "unicorn/prefer-uint8array-base64": "off",
       "unicorn/require-array-sort-compare": "off",
     },
   },
   {
     files: [...sourceFiles, "tests/frontend/**/*.ts", "scripts/*.mjs"],
-    plugins: { kompromiss: noComments },
+    plugins: {
+      "anti-slop": antiSlop,
+      "anti-slop-effect": antiSlopEffect,
+      kompromiss: noComments,
+    },
     rules: {
+      ...Object.fromEntries(
+        Object.keys(antiSlop.rules).map((name) => [
+          `anti-slop/${name}`,
+          "error",
+        ]),
+      ),
+      ...Object.fromEntries(
+        Object.keys(antiSlopEffect.rules).map((name) => [
+          `anti-slop-effect/${name}`,
+          "error",
+        ]),
+      ),
+      "anti-slop/no-runtime-typeof": ["error", { allowInTypeGuards: true }],
       "kompromiss/no-comments": "error",
       "unicorn/no-nested-ternary": "error",
     },
   },
   {
-    files: typescriptFiles,
-    languageOptions: { parser: typescriptEslint.parser },
-  },
-  {
     files: svelteFiles,
-    plugins: { "kompromiss-svelte": svelteStyle },
     languageOptions: {
       parserOptions: { parser: typescriptEslint.parser },
     },
-    rules: { "kompromiss-svelte/script-spacing": "error" },
+    rules: {
+      "@stylistic/padding-line-between-statements":
+        oxlintConfig.rules["@stylistic/padding-line-between-statements"],
+    },
   },
   {
     files: ["custom_components/kompromiss/frontend/src/**/*.{ts,svelte}"],
