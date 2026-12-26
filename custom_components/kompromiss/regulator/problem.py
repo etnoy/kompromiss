@@ -282,7 +282,7 @@ def _priced(
     outdoor = problem.outdoor
     unsent = 1 - problem.sends_real
     hours = problem.settings.hours
-    weight = price_weight(problem.settings.savings, problem.trust.price_share)
+    weight = price_weight(problem.settings.savings, problem.trust.confidence)
     efficiency = electricity.per_heat(plain.supply, outdoor)
     mean_price = float(prices.mean())
     usage = float(np.sum(unsent * efficiency * plain.heat)) * hours
@@ -357,7 +357,7 @@ def solve(problem: Problem) -> Plan:
     outcome = _run(problem, comfort)
     savings = None
     prices = problem.prices
-    weight = price_weight(problem.settings.savings, problem.trust.price_share)
+    weight = price_weight(problem.settings.savings, problem.trust.confidence)
     if prices is not None and float(prices.mean()) > 0 and weight > 0:
         outcome, savings = _priced(problem, comfort, outcome, prices)
 

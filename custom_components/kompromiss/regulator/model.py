@@ -19,10 +19,6 @@ def expm(matrix: np.ndarray) -> np.ndarray:
     return result
 
 
-def spectral_radius(matrix: np.ndarray) -> float:
-    return float(np.max(np.abs(np.linalg.eigvals(matrix))))
-
-
 def cost_to_go(ad: np.ndarray, weight: float) -> np.ndarray:
     n = ad.shape[0]
     q = np.zeros((n, n))

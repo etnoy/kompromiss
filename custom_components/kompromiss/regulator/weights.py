@@ -49,17 +49,13 @@ class Trust:
     def authority(self) -> float:
         return authority(self.confidence)
 
-    @property
-    def price_share(self) -> float:
-        return self.confidence
-
     def describe(self) -> dict[str, Any]:
         reach = self.authority
         return {
             "confidence": self.confidence,
             "authority": None if math.isinf(reach) else reach,
             "margin": self.margin,
-            "price_share": self.price_share,
+            "price_share": self.confidence,
             "probing": self.probing,
             "gate": self.gate,
         }

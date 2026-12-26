@@ -435,8 +435,8 @@ async def test_full_confidence_and_no_gate_weigh_prices_in_full():
     confident_simulated, _, _ = await _plan(confident, TARGET)
     ungated_simulated, _, _ = await _plan(ungated, TARGET)
 
-    assert confident.trust.price_share == 1.0
-    assert ungated.trust.price_share == 1.0
+    assert confident.trust.confidence == 1.0
+    assert ungated.trust.confidence == 1.0
     assert ungated.learning()["price_share"] == 1.0
     assert _last(confident).savings > 0
     np.testing.assert_allclose(confident_simulated, ungated_simulated, atol=1e-6)

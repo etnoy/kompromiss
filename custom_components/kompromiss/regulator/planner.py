@@ -12,7 +12,7 @@ import piqp
 from scipy import sparse
 
 from .house import EMITTER, ROOM, STATES, HouseModel
-from .model import cost_to_go, spectral_radius
+from .model import cost_to_go
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -299,8 +299,6 @@ def plan(
 ) -> Planned:
     steps = given.steps
     ad, bd = model.discretize(settings.time_step / 3600)
-    if spectral_radius(ad) >= 1:
-        raise RuntimeError("The house model is unstable with these rates")
     layout = _Layout(steps, addon=priced is not None and priced.addon)
     problem = _Problem(layout.size)
 
