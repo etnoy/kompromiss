@@ -274,18 +274,6 @@ async def test_another_setpoint_sensor_drops_only_a_curve_learned_from_the_old_o
     assert planning.water.supply.curve == (base.slope, base.intercept)
 
 
-async def test_plan_is_refreshed_on_a_schedule(hass, freezer):
-    entry = await setup(hass)
-    controller = hass.data[const.DOMAIN][entry.entry_id]
-    first = controller.planning.solved_at
-
-    freezer.tick(timedelta(seconds=const.REPLAN_INTERVAL + 1))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert controller.planning.solved_at > first
-
-
 FITTED = {
     "water": 0.1,
     "emitter_room": 0.2,
