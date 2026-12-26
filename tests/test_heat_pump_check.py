@@ -392,6 +392,8 @@ class _Recorder:
 
     async def async_quarter_power(self, entity_ids, start, end):
         self.asked.append((entity_ids, end - start))
+        if self.quarters is None:
+            return None
         return RecordedPower(energy=dict(self.quarters))
 
 
@@ -413,6 +415,25 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
 
     assert refits == [{0: 0.5}]
     assert recorder.asked == [([PHASE_A], 7 * 24 * 3600 + 900)] * 2
+
+
+async def test_a_failed_read_keeps_the_recorded_power(hass, monkeypatch):
+    entry = await setup(hass, **{const.POWER_SENSORS: PHASE_A})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    recorder = _Recorder({0: 0.5})
+    monkeypatch.setattr(controller, "_power_recorder", recorder)
+    await controller._async_read_recorded_power()
+
+    recorder.quarters = None
+    await controller._async_read_recorded_power()
+
+    assert controller.recorded_power.energy == {0: 0.5}
+    assert controller.history.meter.recorded == {0: 0.5}
+
+    recorder.quarters = {}
+    await controller._async_read_recorded_power()
+
+    assert controller.recorded_power.energy == {}
 
 
 class _HeldRecorder:

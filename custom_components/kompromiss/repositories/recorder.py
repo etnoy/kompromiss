@@ -7,6 +7,7 @@ from typing import Final
 from homeassistant.components.recorder import get_instance
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from sqlalchemy.exc import SQLAlchemyError
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -27,6 +28,6 @@ async def async_read_recorder[T](
         return None
     try:
         return await get_instance(hass).async_add_executor_job(read)
-    except (HomeAssistantError, KeyError, ValueError) as err:
+    except (HomeAssistantError, KeyError, SQLAlchemyError, ValueError) as err:
         _LOGGER.debug("Could not read %s: %s", what, err)
         return None

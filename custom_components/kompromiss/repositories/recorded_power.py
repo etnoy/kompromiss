@@ -71,7 +71,7 @@ class RecordedPowerRepository:
 
     async def async_quarter_power(
         self, entity_ids: Sequence[str], start: float, end: float
-    ) -> RecordedPower:
+    ) -> RecordedPower | None:
         rows = await async_read_recorder(
             self._hass,
             entity_ids,
@@ -87,7 +87,7 @@ class RecordedPowerRepository:
             "recorded power",
         )
         if rows is None:
-            return RecordedPower()
+            return None
         return RecordedPower(
             energy=quarter_energy(rows, entity_ids),
             peak=quarter_peak(rows, entity_ids),
