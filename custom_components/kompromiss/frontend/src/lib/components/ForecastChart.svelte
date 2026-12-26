@@ -861,7 +861,7 @@
           stroke="var(--kmp-ink-muted)"
           stroke-dasharray="6 4"
         />
-        {#each [minimum, maximum] as edge (edge)}
+        {#each [minimum, maximum] as edge, index (index)}
           <line
             x1={GUTTER}
             x2={GUTTER + plotWidth}
