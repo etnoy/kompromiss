@@ -551,6 +551,15 @@ export function segmentAt(items: ReadonlyArray<Segment>, time: number) {
   return items.find((item) => item.start <= time && time < item.end);
 }
 
+export function stepAt(
+  steps: ReadonlyArray<Pick<PlanStep, "start" | "end">>,
+  time: number,
+) {
+  return steps.findIndex(
+    (step) => Date.parse(step.start) <= time && time < Date.parse(step.end),
+  );
+}
+
 export function hourTicks(start: number, end: number, every: number) {
   const hour = 60 * 60 * 1000;
   const ticks: Array<number> = [];

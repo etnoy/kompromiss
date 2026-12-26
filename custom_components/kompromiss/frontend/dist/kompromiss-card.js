@@ -79,6 +79,8 @@ var en_default = {
     "Kompromiss is experimental and controls your heat pump at your own risk. Keep an eye on the indoor temperature, especially in cold weather.",
   output_note_fallback:
     "No new plan, so the device has the real outdoor temperature, {value}.",
+  output_note_moving:
+    "No new plan, so the device is moving to the real outdoor temperature, {outdoor}. It now has {value}.",
   supply_note_catching_up: "{water} is {measured}, on its way to {expected}.",
   supply_note_warmer:
     "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
@@ -609,6 +611,8 @@ var sv_default = {
     "Kompromiss \xE4r experimentell och styr din v\xE4rmepump p\xE5 egen risk. H\xE5ll koll p\xE5 innetemperaturen, s\xE4rskilt n\xE4r det \xE4r kallt.",
   output_note_fallback:
     "Ingen ny plan, s\xE5 enheten har den verkliga utetemperaturen, {value}.",
+  output_note_moving:
+    "Ingen ny plan, s\xE5 enheten g\xE5r mot den verkliga utetemperaturen, {outdoor}. Den har nu {value}.",
   supply_note_catching_up:
     "{water} \xE4r {measured}, p\xE5 v\xE4g mot {expected}.",
   supply_note_warmer:

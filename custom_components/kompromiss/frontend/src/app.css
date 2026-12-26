@@ -356,7 +356,7 @@
 }
 
 @media (forced-colors: active) {
-  .kmp-root {
+  .kmp-root[data-mode] {
     --kmp-more: CanvasText;
     --kmp-less: Highlight;
     --kmp-indoor: CanvasText;
@@ -405,6 +405,7 @@
   border: 0;
   border-radius: 50%;
   background: none;
+  box-shadow: none;
   color: inherit;
   cursor: pointer;
 }
@@ -626,7 +627,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
   list-style: none;
 }
 
-.kmp-checklist li {
+.kmp-checklist ol > li {
   position: relative;
   display: grid;
   grid-template-columns: 1.5rem minmax(0, 1fr);
@@ -634,11 +635,11 @@ nav button[aria-current="page"]:not(:disabled):hover,
   padding-bottom: 1.75rem;
 }
 
-.kmp-checklist li:last-child {
+.kmp-checklist ol > li:last-child {
   padding-bottom: 0;
 }
 
-.kmp-checklist li:not(:last-child)::before {
+.kmp-checklist ol > li:not(:last-child)::before {
   position: absolute;
   top: 1.875rem;
   bottom: 0.375rem;
@@ -649,7 +650,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
   content: "";
 }
 
-.kmp-checklist li[data-phase="done"]:not(:last-child)::before {
+.kmp-checklist ol > li[data-phase="done"]:not(:last-child)::before {
   background: var(--color-kumo-success);
 }
 
@@ -819,10 +820,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
     opacity: 0.35;
     transform: scale(0.6);
   }
-}
-
-.kmp-step p {
-  margin: 0;
 }
 
 .kmp-step .kmp-step-label {
@@ -1608,7 +1605,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
     forced-color-adjust: none;
   }
 
-  .kmp-day-price,
+  .kmp-root[data-mode] .kmp-day-price[data-price],
   .kmp-ladder-range {
     background: GrayText;
   }
@@ -2157,6 +2154,10 @@ nav button[aria-current="page"]:not(:disabled):hover,
   color: var(--text-color-kumo-default);
 }
 
+.kmp-settings form > .error {
+  margin-bottom: 1rem;
+}
+
 .kmp-group {
   scroll-margin-top: calc(var(--header-height, 56px) + 1rem);
   padding-bottom: 2rem;
@@ -2196,7 +2197,8 @@ nav button[aria-current="page"]:not(:disabled):hover,
   border-left-color: var(--color-kumo-brand);
 }
 
-.kmp-field.wide {
+.kmp-field.wide,
+.kmp-fields > .hint.wide {
   grid-column: 1 / -1;
 }
 

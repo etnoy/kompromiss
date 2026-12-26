@@ -7,7 +7,7 @@
   import { formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
-  import { direction } from "../spend.js";
+  import { direction, priceBins } from "../spend.js";
   import {
     PERIOD_KINDS,
     isoWeek,
@@ -313,6 +313,10 @@
       : [],
   );
 
+  const kept = $derived(
+    period?.days.filter((item) => item.quarters !== null).length ?? 0,
+  );
+
   const histogram = $derived(
     detailed.flatMap((item) =>
       (item.quarters ?? []).map(([, price, energy]) => ({ price, energy })),
@@ -443,12 +447,12 @@
         {locale}
         onpick={openDay}
       />
-      {#if period && detail && detail.paid !== null && detail.average !== null}
+      {#if period && detail && detail.paid !== null && detail.average !== null && priceBins(histogram) !== null}
         <section class="kmp-spend" aria-labelledby="kmp-spend-title">
           <h3 id="kmp-spend-title">{t("timing_histogram")}</h3>
-          {#if detailed.length < period.days.length}
+          {#if kept < period.days.length}
             <p class="kmp-cost-note">
-              {t("timing_histogram_partial", { days: detailed.length })}
+              {t("timing_histogram_partial", { days: kept })}
             </p>
           {/if}
           <PriceHistogram

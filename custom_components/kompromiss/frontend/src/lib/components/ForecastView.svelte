@@ -128,6 +128,8 @@
 
   const THRESHOLD = 0.2;
 
+  const ROUNDING = 0.5;
+
   const now = $derived(snapshot.now);
   const target = $derived(Number(snapshot.settings.target_temperature));
 
@@ -216,13 +218,26 @@
 
   const output = $derived(snapshot.output);
 
-  const outputNote = $derived(
-    output.entity_id && !paused && !output.error && output.source === "fallback"
-      ? t("output_note_fallback", {
-          value: formatTemperature(output.value, locale),
-        })
-      : null,
-  );
+  const outputNote = $derived.by(() => {
+    if (
+      !output.entity_id ||
+      paused ||
+      output.error ||
+      output.source !== "fallback"
+    ) {
+      return null;
+    }
+
+    const moving =
+      output.value !== null &&
+      now.outdoor !== null &&
+      Math.abs(output.value - now.outdoor) > ROUNDING;
+
+    return t(moving ? "output_note_moving" : "output_note_fallback", {
+      value: formatTemperature(output.value, locale),
+      outdoor: formatTemperature(now.outdoor, locale),
+    });
+  });
 
   const TEMPERATURES = new Set(["value", "expected"]);
 

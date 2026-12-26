@@ -24,11 +24,15 @@
   const hassValue = $derived(fromStore(hass));
   const sessionValue = $derived(fromStore(session.state));
 
-  let view = $state<View>("forecast");
+  let chosen = $state<View>("forecast");
 
   const current = $derived(hassValue.current);
   const sessionState = $derived(sessionValue.current);
   const snapshot = $derived(sessionState.snapshot);
+
+  const view = $derived(
+    chosen === "cost" && !snapshot?.price.enabled ? "forecast" : chosen,
+  );
 
   const language = $derived(
     current?.locale?.language ?? current?.language ?? "en",
@@ -53,8 +57,9 @@
     let tried = true;
 
     try {
-      tried = globalThis.sessionStorage.getItem(key) !== null;
+      const seen = globalThis.sessionStorage.getItem(key) !== null;
       globalThis.sessionStorage.setItem(key, "1");
+      tried = seen;
     } catch {}
 
     if (!tried) {
@@ -83,6 +88,19 @@
     void session.select(event.currentTarget.value);
   }
 </script>
+
+{#snippet entryPicker()}
+  {#if sessionState.entries.length > 1}
+    <label class="kmp-entry">
+      {t("entry")}
+      <select value={sessionState.selected} onchange={selectEntry}>
+        {#each sessionState.entries as entry (entry.entry_id)}
+          <option value={entry.entry_id}>{entry.title}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
+{/snippet}
 
 <div class="kmp-root" data-mode={dark ? "dark" : "light"}>
   <div class="kmp-app">
@@ -124,6 +142,9 @@
           <p>{t("loading")}</p>
         </div>
       {:else if snapshot.sensors.outdoor.length === 0 || snapshot.sensors.indoor.length === 0}
+        {#if sessionState.entries.length > 1}
+          <div class="kmp-bar">{@render entryPicker()}</div>
+        {/if}
         {#key snapshot.entry_id}
           <SetupView {session} {t} locale={language} />
         {/key}
@@ -133,42 +154,33 @@
             <button
               type="button"
               aria-current={view === "forecast" ? "page" : undefined}
-              onclick={() => (view = "forecast")}>{t("view_forecast")}</button
+              onclick={() => (chosen = "forecast")}>{t("view_forecast")}</button
             >
             {#if snapshot.price.enabled}
               <button
                 type="button"
                 aria-current={view === "cost" ? "page" : undefined}
-                onclick={() => (view = "cost")}>{t("view_cost")}</button
+                onclick={() => (chosen = "cost")}>{t("view_cost")}</button
               >
             {/if}
             <button
               type="button"
               aria-current={view === "settings" ? "page" : undefined}
-              onclick={() => (view = "settings")}>{t("view_settings")}</button
+              onclick={() => (chosen = "settings")}>{t("view_settings")}</button
             >
           </nav>
 
-          {#if sessionState.entries.length > 1}
-            <label class="kmp-entry">
-              {t("entry")}
-              <select value={sessionState.selected} onchange={selectEntry}>
-                {#each sessionState.entries as entry (entry.entry_id)}
-                  <option value={entry.entry_id}>{entry.title}</option>
-                {/each}
-              </select>
-            </label>
-          {/if}
+          {@render entryPicker()}
         </div>
 
-        {#if view === "cost" && snapshot.price.enabled}
+        {#if view === "cost"}
           <CostView
             {snapshot}
             {session}
             {t}
             locale={language}
             {hour12}
-            onsettings={() => (view = "settings")}
+            onsettings={() => (chosen = "settings")}
           />
         {:else if view !== "settings"}
           <ForecastView {snapshot} {session} {t} locale={language} {hour12} />

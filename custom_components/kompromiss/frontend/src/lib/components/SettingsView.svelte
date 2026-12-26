@@ -70,7 +70,13 @@
 
   let compressorSensors = $state<ReadonlyArray<CompressorSensor> | null>(null);
 
+  let loadError = $state<string | null>(null);
+
   let picker = $state(false);
+
+  function notLoaded(error: Error | string) {
+    loadError = error instanceof Error ? error.message : error;
+  }
 
   onMount(async () => {
     void loadEntityPicker().then((loaded) => {
@@ -82,32 +88,26 @@
       .then((found) => {
         powerSensors = found;
       })
-      .catch(() => {
-        powerSensors = [];
-      });
+      .catch(notLoaded);
 
     void session
       .addonHeaters()
       .then((found) => {
         addonHeaters = found;
       })
-      .catch(() => {
-        addonHeaters = [];
-      });
+      .catch(notLoaded);
 
     void session
       .compressorSensors()
       .then((found) => {
         compressorSensors = found;
       })
-      .catch(() => {
-        compressorSensors = [];
-      });
+      .catch(notLoaded);
 
     try {
       sensors = await session.temperatureSensors();
-    } catch {
-      sensors = [];
+    } catch (error) {
+      notLoaded(error instanceof Error ? error : String(error));
     }
   });
 
@@ -234,6 +234,7 @@
 
     saving = true;
     saveError = null;
+    serverErrors = {};
 
     try {
       const { sensors: chosen, options } = splitChanges(review.changes, saved);
@@ -354,6 +355,11 @@
       void save();
     }}
   >
+    {#if loadError}
+      <p class="error" role="alert">
+        {t("setup_load_failed", { error: loadError })}
+      </p>
+    {/if}
     {#each GROUPS as group (group)}
       <section
         class="kmp-group"

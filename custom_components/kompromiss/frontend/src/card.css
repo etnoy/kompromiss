@@ -26,7 +26,7 @@
 }
 
 @media (forced-colors: active) {
-  .kc-root {
+  .kc-root[data-mode] {
     --kc-less: Highlight;
     --kc-more: CanvasText;
     --kc-cheap: CanvasText;
