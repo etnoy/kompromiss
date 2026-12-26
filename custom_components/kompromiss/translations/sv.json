@@ -159,6 +159,14 @@
       }
     }
   },
+  "exceptions": {
+    "minimum_above_target": {
+      "message": "Lägsta tillåtna innetemperatur får inte vara högre än måltemperaturen."
+    },
+    "maximum_below_target": {
+      "message": "Högsta tillåtna innetemperatur får inte vara lägre än måltemperaturen."
+    }
+  },
   "issues": {
     "output_unavailable": {
       "title": "Kompromiss når inte värmepumpen",

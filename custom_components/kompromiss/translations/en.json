@@ -159,6 +159,14 @@
       }
     }
   },
+  "exceptions": {
+    "minimum_above_target": {
+      "message": "The minimum indoor temperature cannot be above the target temperature."
+    },
+    "maximum_below_target": {
+      "message": "The maximum indoor temperature cannot be below the target temperature."
+    }
+  },
   "issues": {
     "output_unavailable": {
       "title": "Kompromiss cannot reach the heat pump",
