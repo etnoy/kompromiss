@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import logging
 import time
-from collections.abc import Callable
 from datetime import datetime
 from typing import Any, ClassVar, Final
 
@@ -18,14 +16,11 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .controller import TemperatureController
-from .device import EntryEntity, ensure_device, entry_unique_id
+from .device import ControllerEntity, entry_unique_id
 from .history import measured_savings
 from .models import Plan
 from .services.planning import PlanningService
 from .status import Report, Status, report, summary
-
-_LOGGER: Final = logging.getLogger(__name__)
 
 _REMOVED_SENSOR_UNIQUE_IDS: Final = (
     "kompromiss_projected_medium_temperature",
@@ -36,7 +31,6 @@ _REMOVED_SENSOR_UNIQUE_IDS: Final = (
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities
 ):
-    device = ensure_device(hass, config_entry)
     controller = hass.data[DOMAIN][config_entry.entry_id]
 
     registry = er.async_get(hass)
@@ -46,57 +40,30 @@ async def async_setup_entry(
             registry.async_remove(entity_id)
 
     sensors = [
-        SimulatedOutdoorTemperatureSensor(config_entry, device.id, controller),
-        ActualOutdoorTemperatureSensor(config_entry, device.id, controller),
-        IndoorTemperatureSensor(config_entry, device.id, controller),
-        ProjectedIndoorTemperatureSensor(config_entry, device.id, controller),
-        ProjectedHeatSensor(config_entry, device.id, controller),
-        TemperatureOffsetSensor(config_entry, device.id, controller),
-        MPCComputationTimeSensor(config_entry, device.id, controller),
-        PlanUpdatedSensor(config_entry, device.id, controller),
-        NextPlanSensor(config_entry, device.id, controller),
-        ModelConfidenceSensor(config_entry, device.id, controller),
-        CostVersusAverageSensor(config_entry, device.id, controller),
-        StatusSensor(config_entry, device.id, controller),
-        SummarySensor(config_entry, device.id, controller),
+        SimulatedOutdoorTemperatureSensor(config_entry, controller),
+        ActualOutdoorTemperatureSensor(config_entry, controller),
+        IndoorTemperatureSensor(config_entry, controller),
+        ProjectedIndoorTemperatureSensor(config_entry, controller),
+        ProjectedHeatSensor(config_entry, controller),
+        TemperatureOffsetSensor(config_entry, controller),
+        MPCComputationTimeSensor(config_entry, controller),
+        PlanUpdatedSensor(config_entry, controller),
+        NextPlanSensor(config_entry, controller),
+        ModelConfidenceSensor(config_entry, controller),
+        CostVersusAverageSensor(config_entry, controller),
+        StatusSensor(config_entry, controller),
+        SummarySensor(config_entry, controller),
     ]
     async_add_entities(sensors)
 
 
-class _BaseKompromissSensor(SensorEntity, EntryEntity):
-    def __init__(self, config_entry: ConfigEntry, device_id: str):
-        super().__init__(config_entry)
-        self._device_id = device_id
-
-
-class _ControllerBoundSensor(_BaseKompromissSensor):
-    _extract_value: Callable[[PlanningService], float | None]
-
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id)
-        self._controller = controller
-        self._native_value: float | None = None
-
-    async def async_added_to_hass(self):
-        self._controller.async_subscribe_sensor(self._on_update)
-        return await super().async_added_to_hass()
-
-    async def async_will_remove_from_hass(self):
-        self._controller.async_unsubscribe_sensor(self._on_update)
-        return await super().async_will_remove_from_hass()
+class _ValueSensor(SensorEntity, ControllerEntity):
+    def _value(self, planning: PlanningService) -> float | None:
+        raise NotImplementedError
 
     def _on_update(self) -> None:
-        self._native_value = self._extract_value(self._controller.planning)
-        self.schedule_update_ha_state()
-
-    @property
-    def native_value(self) -> float | None:
-        return self._native_value
+        self._attr_native_value = self._value(self._controller.planning)
+        super()._on_update()
 
 
 def _sensor_attributes(sensors: list[dict[str, Any]]) -> dict[str, object]:
@@ -106,54 +73,28 @@ def _sensor_attributes(sensors: list[dict[str, Any]]) -> dict[str, object]:
     }
 
 
-class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
+class SimulatedOutdoorTemperatureSensor(_ValueSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_simulated_outdoor_temperature"
+    _attr_translation_key = "simulated_outdoor_temperature"
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = _sent_temperature
-
-    @property
-    def translation_key(self) -> str:
-        return "simulated_outdoor_temperature"
+    def _value(self, planning: PlanningService) -> float | None:
+        if not planning.enabled:
+            return planning.readings.outdoor
+        return planning.plan.sent[0] if planning.plan else None
 
 
-def _sent_temperature(planning: PlanningService) -> float | None:
-    if not planning.enabled:
-        return planning.readings.outdoor
-    return planning.plan.sent[0] if planning.plan else None
-
-
-def _offset(planning: PlanningService) -> float | None:
-    if not planning.enabled:
-        return 0.0 if planning.readings.outdoor is not None else None
-    return planning.plan.offset[0] if planning.plan else None
-
-
-class ActualOutdoorTemperatureSensor(_ControllerBoundSensor):
+class ActualOutdoorTemperatureSensor(_ValueSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_actual_outdoor_temperature"
+    _attr_translation_key = "actual_outdoor_temperature"
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = lambda planning: planning.readings.outdoor
+    def _value(self, planning: PlanningService) -> float | None:
+        return planning.readings.outdoor
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
@@ -161,26 +102,16 @@ class ActualOutdoorTemperatureSensor(_ControllerBoundSensor):
             self._controller.planning.thermometers.outdoor_sensors()
         )
 
-    @property
-    def translation_key(self):
-        return "actual_outdoor_temperature"
 
-
-class IndoorTemperatureSensor(_ControllerBoundSensor):
+class IndoorTemperatureSensor(_ValueSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_indoor_temperature"
+    _attr_translation_key = "indoor_temperature"
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = lambda planning: planning.readings.indoor
+    def _value(self, planning: PlanningService) -> float | None:
+        return planning.readings.indoor
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
@@ -188,24 +119,11 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
             self._controller.planning.thermometers.indoor_sensors()
         )
 
-    @property
-    def translation_key(self):
-        return "indoor_temperature"
 
-
-class _ProjectedSensor(_ControllerBoundSensor):
+class _ProjectedSensor(SensorEntity, ControllerEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._data: list[dict[str, Any]] | None = None
+    _data: list[dict[str, Any]] | None = None
 
     def _series(self, plan: Plan) -> tuple[float, ...]:
         raise NotImplementedError
@@ -213,9 +131,9 @@ class _ProjectedSensor(_ControllerBoundSensor):
     def _on_update(self) -> None:
         plan = self._controller.planning.plan
         series = self._series(plan) if plan else ()
-        self._native_value = series[0] if series else None
+        self._attr_native_value = series[0] if series else None
         self._data = plan.periods(series) if plan and series else None
-        self.schedule_update_ha_state()
+        super()._on_update()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -241,72 +159,33 @@ class ProjectedHeatSensor(_ProjectedSensor):
         return plan.heat
 
 
-class TemperatureOffsetSensor(_ControllerBoundSensor):
+class TemperatureOffsetSensor(_ValueSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_temperature_offset"
+    _attr_translation_key = "temperature_offset"
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = _offset
-
-    @property
-    def translation_key(self) -> str:
-        return "temperature_offset"
+    def _value(self, planning: PlanningService) -> float | None:
+        if not planning.enabled:
+            return 0.0 if planning.readings.outdoor is not None else None
+        return planning.plan.offset[0] if planning.plan else None
 
 
-class MPCComputationTimeSensor(_ControllerBoundSensor):
+class MPCComputationTimeSensor(_ValueSensor):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = "ms"
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_mpc_computation_time"
+    _attr_translation_key = "mpc_computation_time"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = _computation_time
-
-    @property
-    def translation_key(self) -> str:
-        return "mpc_computation_time"
+    def _value(self, planning: PlanningService) -> float | None:
+        return None if planning.plan is None else planning.plan.computation_ms
 
 
-class _PlanTimeSensor(_BaseKompromissSensor):
+class _PlanTimeSensor(SensorEntity, ControllerEntity):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id)
-        self._controller = controller
-
-    async def async_added_to_hass(self):
-        self._controller.async_subscribe_sensor(self._on_update)
-        return await super().async_added_to_hass()
-
-    async def async_will_remove_from_hass(self):
-        self._controller.async_unsubscribe_sensor(self._on_update)
-        return await super().async_will_remove_from_hass()
-
-    def _on_update(self) -> None:
-        self.schedule_update_ha_state()
 
     def _seconds(self) -> float | None:
         raise NotImplementedError
@@ -333,60 +212,30 @@ class NextPlanSensor(_PlanTimeSensor):
         return self._controller.next_plan_at
 
 
-def _computation_time(planning: PlanningService) -> float | None:
-    return None if planning.plan is None else planning.plan.computation_ms
-
-
-def _confidence(planning: PlanningService) -> float | None:
-    return round(100 * planning.regulator.trust.confidence, 1)
-
-
-class ModelConfidenceSensor(_ControllerBoundSensor):
+class ModelConfidenceSensor(_ValueSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "%"
     _attr_suggested_display_precision = 0
-    _attr_has_entity_name = True
     _unique_key = "kompromiss_model_confidence"
     _attr_translation_key = "model_confidence"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id, controller)
-        self._extract_value = _confidence
+    def _value(self, planning: PlanningService) -> float | None:
+        return round(100 * planning.regulator.trust.confidence, 1)
 
 
-class CostVersusAverageSensor(_BaseKompromissSensor):
+class CostVersusAverageSensor(SensorEntity, ControllerEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "%"
     _attr_suggested_display_precision = 1
-    _attr_has_entity_name = True
     _object_id = "cost_versus_average_price"
     _unique_key = "kompromiss_cost_versus_average"
     _attr_translation_key = "cost_versus_average"
+    _measured: dict[str, Any] | None = None
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id)
-        self._controller = controller
-        self._measured: dict[str, Any] | None = None
-
-    async def async_added_to_hass(self):
-        self._controller.async_subscribe_sensor(self._on_update)
+    async def async_added_to_hass(self) -> None:
         self._measure()
-        return await super().async_added_to_hass()
-
-    async def async_will_remove_from_hass(self):
-        self._controller.async_unsubscribe_sensor(self._on_update)
-        return await super().async_will_remove_from_hass()
+        await super().async_added_to_hass()
 
     def _measure(self) -> None:
         self._measured = measured_savings(
@@ -395,7 +244,7 @@ class CostVersusAverageSensor(_BaseKompromissSensor):
 
     def _on_update(self) -> None:
         self._measure()
-        self.schedule_update_ha_state()
+        super()._on_update()
 
     @property
     def native_value(self) -> float | None:
@@ -412,27 +261,12 @@ class CostVersusAverageSensor(_BaseKompromissSensor):
         }
 
 
-class _ReportSensor(_BaseKompromissSensor):
-    _attr_has_entity_name = True
+class _ReportSensor(SensorEntity, ControllerEntity):
+    _report: Report
 
-    def __init__(
-        self,
-        config_entry: ConfigEntry,
-        device_id: str,
-        controller: TemperatureController,
-    ):
-        super().__init__(config_entry, device_id)
-        self._controller = controller
-        self._report: Report = report(controller)
-
-    async def async_added_to_hass(self):
-        self._controller.async_subscribe_sensor(self._on_update)
+    async def async_added_to_hass(self) -> None:
         self._report = report(self._controller)
-        return await super().async_added_to_hass()
-
-    async def async_will_remove_from_hass(self):
-        self._controller.async_unsubscribe_sensor(self._on_update)
-        return await super().async_will_remove_from_hass()
+        await super().async_added_to_hass()
 
     def _on_update(self) -> None:
         # The controller notifies from the event loop, so write right away.

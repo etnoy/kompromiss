@@ -11,8 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .controller import TemperatureController
-from .device import EntryEntity, ensure_device
+from .device import ControllerEntity
 
 
 async def async_setup_entry(
@@ -20,33 +19,15 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    ensure_device(hass, config_entry)
     controller = hass.data[DOMAIN][config_entry.entry_id]
     async_add_entities([ColdRoomSensor(config_entry, controller)])
 
 
-class ColdRoomSensor(BinarySensorEntity, EntryEntity):
+class ColdRoomSensor(BinarySensorEntity, ControllerEntity):
     _object_id = "room_below_lowest_allowed"
     _unique_key = "kompromiss_cold_room"
     _attr_translation_key = "cold_room"
     _attr_device_class = BinarySensorDeviceClass.COLD
-
-    def __init__(
-        self, config_entry: ConfigEntry, controller: TemperatureController
-    ) -> None:
-        super().__init__(config_entry)
-        self._controller = controller
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self._controller.async_subscribe_sensor(self._on_update)
-
-    async def async_will_remove_from_hass(self) -> None:
-        self._controller.async_unsubscribe_sensor(self._on_update)
-        await super().async_will_remove_from_hass()
-
-    def _on_update(self) -> None:
-        self.schedule_update_ha_state()
 
     @property
     def is_on(self) -> bool:
