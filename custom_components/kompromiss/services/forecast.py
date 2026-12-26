@@ -27,9 +27,9 @@ class WeatherForecast:
         self._latest: list[ForecastPoint] = []
         self._refetch = False
 
-    def set_entity(self, entity_id: str | None) -> bool:
+    def set_entity(self, entity_id: str | None) -> None:
         if entity_id == self.entity_id:
-            return False
+            return
         self.entity_id = entity_id
         self.points = []
         self.fetched_at = None
@@ -37,7 +37,6 @@ class WeatherForecast:
         self.error = None
         self._latest = []
         self._refetch = False
-        return True
 
     def invalidate(self) -> None:
         self._refetch = True

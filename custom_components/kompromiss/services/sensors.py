@@ -66,9 +66,7 @@ class Sensors:
 
     @property
     def planning(self) -> tuple[str, ...]:
-        return tuple(
-            entity_id for entity_id in (*self.outdoor, *self.indoor) if entity_id
-        )
+        return (*self.outdoor, *self.indoor)
 
     @property
     def water(self) -> str | None:
