@@ -33896,7 +33896,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   margin: 1.5rem 0 0;
 }
 
-.kmp-checklist ol > li {
+.kmp-checklist ol > li, .kmp-learning-steps li {
   grid-template-columns: 1.5rem minmax(0, 1fr);
   column-gap: 1rem;
   padding-bottom: 1.75rem;
@@ -33904,11 +33904,11 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   position: relative;
 }
 
-.kmp-checklist ol > li:last-child {
+.kmp-checklist ol > li:last-child, .kmp-learning-steps li:last-child {
   padding-bottom: 0;
 }
 
-.kmp-checklist ol > li:not(:last-child):before {
+.kmp-checklist ol > li:not(:last-child):before, .kmp-learning-steps li:not(:last-child):before {
   background: var(--kmp-grid);
   content: "";
   border-radius: 1px;
@@ -33919,7 +33919,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   left: calc(.75rem - 1px);
 }
 
-.kmp-checklist ol > li[data-phase="done"]:not(:last-child):before {
+.kmp-checklist ol > li[data-phase="done"]:not(:last-child):before, .kmp-learning-steps li[data-phase="done"]:not(:last-child):before {
   background: var(--color-kumo-success);
 }
 
@@ -34036,7 +34036,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   overflow: hidden;
 }
 
-.kmp-option .kmp-value.missing {
+.kmp-option .kmp-value.missing, .kmp-indoor-list .kmp-value.missing {
   color: var(--text-color-kumo-subtle);
   font-weight: 400;
 }
@@ -34127,22 +34127,21 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   margin: 2.5rem 0 0;
 }
 
-.kmp-spend:has([data-direction="less"]) {
+.kmp-spend:has([data-direction="less"]), .kmp-cost-headline[data-direction="less"] {
   --kmp-spend: var(--kmp-cheap);
 }
 
-.kmp-spend:has([data-direction="more"]) {
+.kmp-spend:has([data-direction="more"]), .kmp-cost-headline[data-direction="more"] {
   --kmp-spend: var(--kmp-dear);
 }
 
-.kmp-spend h3 {
-  color: var(--text-color-kumo-strong);
+.kmp-spend h3, .kmp-vote h3, .kmp-learned h3 {
   margin: 0 0 .75rem;
   font-size: 1.0625rem;
   font-weight: 500;
 }
 
-.kmp-spend-scroll {
+.kmp-spend-scroll, .kmp-day-scroll, .kmp-ladder-scroll {
   overscroll-behavior-x: contain;
   margin: .75rem 0 0;
   overflow-x: auto;
@@ -34301,11 +34300,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   content: "";
 }
 
-.kmp-spend-tip {
-  white-space: nowrap;
-  top: .5rem;
-}
-
 .kmp-spend-axis {
   height: var(--kmp-spend-axis);
   color: var(--text-color-kumo-subtle);
@@ -34417,14 +34411,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   line-height: 1.35;
 }
 
-.kmp-cost-headline[data-direction="less"] {
-  --kmp-spend: var(--kmp-cheap);
-}
-
-.kmp-cost-headline[data-direction="more"] {
-  --kmp-spend: var(--kmp-dear);
-}
-
 .kmp-cost-headline .kmp-value.mark {
   -webkit-text-decoration-color: var(--kmp-spend);
   -webkit-text-decoration-color: var(--kmp-spend);
@@ -34468,10 +34454,8 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: 1.0625rem;
 }
 
-.kmp-day-scroll, .kmp-ladder-scroll {
-  overscroll-behavior-x: contain;
-  margin: 2rem 0 0;
-  overflow-x: auto;
+.kmp-day-scroll {
+  margin-top: 2rem;
 }
 
 .kmp-day {
@@ -34699,7 +34683,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   transform: translateY(-50%);
 }
 
-.kmp-day-tip, .kmp-ladder-tip {
+.kmp-spend-tip, .kmp-day-tip, .kmp-ladder-tip {
   white-space: nowrap;
   top: .5rem;
 }
@@ -34744,10 +34728,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   border-radius: 50%;
   width: 10px;
   height: 10px;
-}
-
-.kmp-ladder-scroll {
-  margin-top: .75rem;
 }
 
 .kmp-ladder-frame {
@@ -34906,13 +34886,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   margin: 2rem 0;
 }
 
-.kmp-vote h3 {
-  color: var(--text-color-kumo-strong);
-  margin: 0 0 .75rem;
-  font-size: 1.0625rem;
-  font-weight: 500;
-}
-
 .kmp-vote-intro {
   max-width: 38rem;
   color: var(--text-color-kumo-subtle);
@@ -34999,7 +34972,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   padding-right: .375rem;
 }
 
-.kmp-vote-limits [data-limit="maximum"] {
+.kmp-vote-limits [data-limit="maximum"], .kmp-vote-limits [data-limit="forecast"] {
   color: var(--text-color-kumo-subtle);
 }
 
@@ -35146,10 +35119,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   position: absolute;
 }
 
-.kmp-vote-limits [data-limit="forecast"] {
-  color: var(--text-color-kumo-subtle);
-}
-
 @media (max-width: 32rem) {
   .kmp-vote-plot {
     --kmp-vote-name: 6.5rem;
@@ -35267,7 +35236,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   overflow: visible;
 }
 
-.kmp-panel svg text {
+.kmp-panel svg text, .kmp-curve svg text {
   fill: var(--text-color-kumo-subtle);
   font-size: 11px;
 }
@@ -35477,11 +35446,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   border-bottom: 0;
 }
 
-.kmp-indoor-list .kmp-value.missing {
-  color: var(--text-color-kumo-subtle);
-  font-weight: 400;
-}
-
 .kmp-indoor-field ha-entity-picker, .kmp-indoor-add {
   max-width: 36rem;
 }
@@ -35631,11 +35595,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   font-size: .8125rem;
 }
 
-.kmp-curve svg text {
-  fill: var(--text-color-kumo-subtle);
-  font-size: 11px;
-}
-
 .kmp-learned {
   flex-direction: column;
   align-items: flex-start;
@@ -35646,10 +35605,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-learned h3 {
-  color: var(--text-color-kumo-strong);
-  margin: 0 0 .25rem;
-  font-size: 1.0625rem;
-  font-weight: 500;
+  margin-bottom: .25rem;
 }
 
 .kmp-learned p {
@@ -35737,27 +35693,12 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   grid-template-columns: 1.125rem minmax(0, 1fr);
   column-gap: .75rem;
   padding-bottom: .875rem;
-  display: grid;
-  position: relative;
-}
-
-.kmp-learning-steps li:last-child {
-  padding-bottom: 0;
 }
 
 .kmp-learning-steps li:not(:last-child):before {
-  background: var(--kmp-grid);
-  content: "";
-  border-radius: 1px;
-  width: 2px;
-  position: absolute;
   top: 1.375rem;
   bottom: .25rem;
   left: calc(.5625rem - 1px);
-}
-
-.kmp-learning-steps li[data-phase="done"]:not(:last-child):before {
-  background: var(--color-kumo-success);
 }
 
 .kmp-learning-steps .kmp-marker {
