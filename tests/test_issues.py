@@ -357,15 +357,14 @@ async def test_pausing_deletes_delivery_issues(hass, device, freezer):
 
 
 async def test_planning_only_has_no_delivery_issues(hass, freezer):
-    entry = await setup(hass)
+    hass.states.async_set("sensor.reported", "15.0")
+    await setup(hass, **{const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported"})
 
     await wait(hass, freezer, 11)
     await wait(hass, freezer, 11)
     assert not [
         found for found in ir.async_get(hass).issues.values() if found.domain == DOMAIN
     ]
-    for key in DELIVERY:
-        assert issue(hass, entry, key) is None
 
 
 async def test_a_missing_sensor_is_reported_once(hass, freezer):
