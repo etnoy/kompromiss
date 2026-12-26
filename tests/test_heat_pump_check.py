@@ -1,13 +1,19 @@
 import asyncio
 import time
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from importlib.util import find_spec
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.websocket_api import history
-from custom_components.kompromiss.models import RecordedPower
+from custom_components.kompromiss.history import BUCKET, Sample
+from custom_components.kompromiss.models import (
+    PriceProvider,
+    PriceSource,
+    RecordedPower,
+)
 from custom_components.kompromiss.regulator.identify import SupplyCurve
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
@@ -207,18 +213,41 @@ async def change(hass, entry, **options):
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-async def test_a_cleared_heating_setpoint_sensor_is_forgotten(hass, freezer):
-    hass.states.async_set(SETPOINT, "50.0", {"device_class": "temperature"})
-    entry = await setup(hass, **SETPOINT_OPTIONS)
+RECORDED = {
+    const.SUPPLY_TEMPERATURE_SENSOR: ("supply", SUPPLY, "38.0"),
+    const.RETURN_TEMPERATURE_SENSOR: ("return", RETURN, "33.0"),
+    const.HEATING_SETPOINT_SENSOR: ("setpoint", SETPOINT, "50.0"),
+    const.POWER_SENSORS: ("power", "sensor.heat_pump_power", "900"),
+    const.HOT_WATER_TANK_SENSOR: ("tank", "sensor.hot_water_tank", "48.0"),
+    const.ADDON_HEATERS: ("addon", "switch.addon", "on"),
+    const.COMPRESSOR_SENSOR: ("compressor", "binary_sensor.compressor", "on"),
+}
+
+
+@pytest.mark.parametrize("new", ["", "sensor.other"])
+@pytest.mark.parametrize("option", RECORDED)
+async def test_only_the_history_of_a_replaced_sensor_is_forgotten(
+    hass, freezer, option, new
+):
+    entry = await setup(hass, **{key: row[1] for key, row in RECORDED.items()})
     controller = hass.data[const.DOMAIN][entry.entry_id]
+    for _, sensor, state in RECORDED.values():
+        hass.states.async_set(sensor, state)
+    await hass.async_block_till_done()
     freezer.tick(timedelta(minutes=20))
-    assert history(controller, 1)["rows"][-1]["setpoint"] == pytest.approx(50.0)
+    recorded = {name for name, _, _ in RECORDED.values()}
 
-    await change(hass, entry, **{const.HEATING_SETPOINT_SENSOR: ""})
+    def columns():
+        rows = controller.history.rows(time.time(), 1)
+        return {name for name in recorded if any(row[name] is not None for row in rows)}
 
-    rows = history(controller, 1)["rows"]
-    assert all(row["setpoint"] is None for row in rows)
-    assert rows[-1]["supply"] == pytest.approx(38.0)
+    assert columns() == recorded
+
+    await change(hass, entry, **{option: new})
+
+    assert columns() == recorded - {RECORDED[option][0]}
+    rows = controller.history.rows(time.time(), 1)
+    assert any(any(row["heaters"]) for row in rows) is (option != const.ADDON_HEATERS)
 
 
 @pytest.mark.parametrize(("source", "kept"), [("setpoint", False), ("measured", True)])
@@ -432,6 +461,129 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
 
     assert refits == [{0: 0.5}]
     assert recorder.asked == [([PHASE_A], 7 * 24 * 3600 + 900)] * 2
+
+
+class _HeldRecorder:
+    def __init__(self, **quarters):
+        self.quarters = quarters
+        self.free = {name: asyncio.Event() for name in quarters}
+        self.asked = []
+
+    async def async_quarter_power(self, entity_ids, start, end):
+        (entity_id,) = entity_ids
+        name = entity_id.removeprefix("sensor.")
+        self.asked.append(name)
+        await self.free[name].wait()
+        return RecordedPower(energy={0: self.quarters[name]})
+
+
+async def test_a_replaced_meter_takes_its_recorded_power_with_it(hass, monkeypatch):
+    entry = await setup(hass, **{const.POWER_SENSORS: "sensor.old"})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    recorder = _HeldRecorder(old=0.5, new=2.0)
+    monkeypatch.setattr(controller, "_recorded_power", recorder)
+    recorder.free["old"].set()
+    await controller._async_read_recorded_power()
+    assert controller.recorded_power.energy == {0: 0.5}
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.POWER_SENSORS: "sensor.new"}
+    )
+    await hass.async_block_till_done()
+
+    assert controller.recorded_power.energy == {}
+    assert controller.history.meter.recorded == {}
+    assert controller.history.meter.meters == ("sensor.new",)
+    assert recorder.asked == ["old", "new"]
+
+    recorder.free["new"].set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert controller.recorded_power.energy == {0: 2.0}
+
+
+async def test_recorded_power_read_from_a_meter_replaced_meanwhile_is_dropped(
+    hass, monkeypatch
+):
+    entry = await setup(hass, **{const.POWER_SENSORS: "sensor.old"})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    recorder = _HeldRecorder(old=0.5, new=2.0)
+    monkeypatch.setattr(controller, "_recorded_power", recorder)
+    recorder.free["new"].set()
+    reading = hass.async_create_task(controller._async_read_recorded_power())
+    await asyncio.sleep(0)
+    assert recorder.asked == ["old"]
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.POWER_SENSORS: "sensor.new"}
+    )
+    async with asyncio.timeout(10):
+        while controller.recorded_power.energy != {0: 2.0}:
+            await asyncio.sleep(0)
+    recorder.free["old"].set()
+    await reading
+
+    assert controller.recorded_power.energy == {0: 2.0}
+    assert controller.history.meter.meters == ("sensor.new",)
+
+
+class _Saving:
+    def __init__(self):
+        self.written = []
+
+    async def async_write(self, currency, hours, *, backfill_from, refresh_from, until):
+        self.written.append((currency, hours, backfill_from, refresh_from, until))
+
+
+async def test_the_price_timing_saving_covers_a_month_in_the_currency_of_the_prices(
+    hass, freezer, monkeypatch
+):
+    zone = dt_util.get_default_time_zone()
+
+    def local(month, day, hour=0):
+        year = 2026 if month == 12 else 2027
+        return round(datetime(year, month, day, hour, tzinfo=zone).timestamp())
+
+    now = local(1, 15, 12)
+    freezer.move_to(datetime.fromtimestamp(now, UTC))
+    entry = await setup(hass, **{const.POWER_SENSORS: PHASE_A})
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    quarters = range(local(12, 10), now, BUCKET)
+    for start in quarters:
+        controller.history.record(
+            start,
+            Sample(
+                indoor=21.0,
+                outdoor=-2.0,
+                told=-2.0,
+                heat=None,
+                price=1.0 if start // 3600 % 2 else 3.0,
+                paused=False,
+            ),
+        )
+    saving = _Saving()
+    monkeypatch.setattr(controller, "_saving", saving)
+    monkeypatch.setattr(
+        controller, "_recorded_power", _Recorder(dict.fromkeys(quarters, 0.25))
+    )
+    monkeypatch.setattr(
+        controller.planning.prices,
+        "source",
+        lambda: PriceSource("sensor.price", PriceProvider.SENSOR, "Price", "SEK"),
+    )
+
+    await controller._async_read_recorded_power()
+
+    ((currency, hours, backfill_from, refresh_from, until),) = saving.written
+    assert currency == "SEK"
+    assert backfill_from == local(12, 17)
+    assert refresh_from == local(1, 9)
+    assert until == now
+    assert set(range(local(12, 17), now, 3600)) <= set(hours)
+    first = local(1, 10)
+    dear, cheap = (first, first + 3600)[:: -1 if first // 3600 % 2 else 1]
+    assert hours[cheap] == pytest.approx(1.0)
+    assert hours[dear] == pytest.approx(-1.0)
 
 
 async def test_the_first_settings_ever_saved_read_the_recorded_power_at_once(

@@ -548,6 +548,25 @@ async def test_a_relay_chosen_while_paused_is_turned_off(hass, device, relay):
     assert hass.states.get(other).state == "off"
 
 
+async def test_choosing_another_device_hands_the_old_one_back(hass, device, relay):
+    entry, _ = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    other = "number.other_temperature_set"
+    hass.states.async_set(other, "10.0", ATTRIBUTES)
+    planned = float(hass.states.get(DEVICE).state)
+    assert planned != -2.0
+    before = len(relay)
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.OUTPUT_ENTITY: other}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert float(hass.states.get(DEVICE).state) == -2.0
+    assert float(hass.states.get(other).state) == pytest.approx(planned, abs=1.0)
+    assert relay[before] == "turn_off"
+    assert set(relay[before + 1 :]) == {"turn_on"}
+
+
 class Relay:
     def __init__(self, state: str, minimum: float = -40.0) -> None:
         self.state = state
