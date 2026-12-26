@@ -67,7 +67,7 @@ def test_the_share_and_length_of_runs_are_learned():
 
 
 def test_without_hot_water_the_plan_expects_the_house_as_it_is():
-    assert HotWater().expected(RADIATORS) is RADIATORS
+    assert HotWater().expected(RADIATORS) == RADIATORS
 
 
 def test_the_plan_expects_less_heat_from_the_water_with_hot_water():

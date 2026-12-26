@@ -10,7 +10,6 @@ from .model import expm
 
 ROOM, EMITTER = 0, 1
 STATES: Final = 2
-SUPPLY, OUTDOOR, DISTURBANCE = 0, 1, 2
 INPUTS: Final = 3
 
 LOWEST_RATE: Final = 1e-4
