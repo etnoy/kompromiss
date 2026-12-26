@@ -10360,6 +10360,10 @@ function formatSigned(value, locale, digits = 1) {
     text2 !== formatNumber(0, locale, digits);
   return positive ? `+${text2}` : text2;
 }
+function formatAmount(value, locale, unit) {
+  const text2 = formatNumber(value, locale, 2);
+  return unit ? `${text2}\xA0${unit}` : text2;
+}
 function formatTemperature(value, locale) {
   return `${formatNumber(value, locale, 1)}\xA0\xB0C`;
 }
@@ -10697,8 +10701,8 @@ function DayLadder($$anchor, $$props) {
   );
   const bottom = user_derived(() => get(scale2).values[0] ?? 0);
   const top = user_derived(() => get(scale2).values.at(-1) ?? 1);
-  function at(price2) {
-    return ((price2 - get(bottom)) / (get(top) - get(bottom) || 1)) * 100;
+  function at(price) {
+    return ((price - get(bottom)) / (get(top) - get(bottom) || 1)) * 100;
   }
   const unit = user_derived(() =>
     $$props.currency
@@ -10721,14 +10725,6 @@ function DayLadder($$anchor, $$props) {
         timeZone: "UTC",
       }),
   );
-  function price(value) {
-    const text2 = formatNumber(value, $$props.locale, 2);
-    return get(unit) ? `${text2}\xA0${get(unit)}` : text2;
-  }
-  function money(value) {
-    const text2 = formatNumber(value, $$props.locale, 2);
-    return $$props.currency ? `${text2}\xA0${$$props.currency}` : text2;
-  }
   function hours(value) {
     return formatNumber(value, $$props.locale, value < 10 ? 1 : 0);
   }
@@ -10771,24 +10767,28 @@ function DayLadder($$anchor, $$props) {
         ? `, ${$$props.t("timing_tip_stuck", { hours: hours(column.sum.stuck) })}`
         : "";
     return `${label(column.date)}: ${$$props.t("timing_column", {
-      paid: price(column.sum.paid),
-      average: price(column.day?.mean ?? null),
-      saved: `${money(Math.abs(column.sum.saved))} ${$$props.t(column.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less")}`,
+      paid: formatAmount(column.sum.paid, $$props.locale, get(unit)),
+      average: formatAmount(
+        column.day?.mean ?? null,
+        $$props.locale,
+        get(unit),
+      ),
+      saved: `${formatAmount(Math.abs(column.sum.saved), $$props.locale, $$props.currency)} ${$$props.t(column.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less")}`,
     })}${stuck}`;
   }
   var figure = root_102();
   var figcaption = child(figure);
   var span = child(figcaption);
-  var text_1 = only_child(span, true);
+  var text2 = only_child(span, true);
   var span_1 = sibling(span, 2);
-  var text_2 = only_child(span_1, true);
+  var text_1 = only_child(span_1, true);
   var span_2 = sibling(span_1, 2);
-  var text_3 = only_child(span_2, true);
+  var text_2 = only_child(span_2, true);
   reset(figcaption);
   var div = sibling(figcaption, 2);
   var div_1 = child(div);
   var span_3 = child(div_1);
-  var text_4 = only_child(span_3, true);
+  var text_3 = only_child(span_3, true);
   var div_2 = sibling(span_3, 2);
   var node = child(div_2);
   each(
@@ -10800,12 +10800,12 @@ function DayLadder($$anchor, $$props) {
       var span_4 = root4();
       let styles;
       var span_5 = child(span_4);
-      var text_5 = only_child(span_5, true);
+      var text_4 = only_child(span_5, true);
       reset(span_4);
       template_effect(
         ($0, $1) => {
           styles = set_style(span_4, "", styles, { bottom: $0 });
-          set_text(text_5, $1);
+          set_text(text_4, $1);
         },
         [
           () => `${at(value) ?? ""}%`,
@@ -10901,14 +10901,14 @@ function DayLadder($$anchor, $$props) {
       var div_3 = root_62();
       let styles_4;
       var strong = child(div_3);
-      var text_6 = only_child(strong, true);
+      var text_5 = only_child(strong, true);
       var node_5 = sibling(strong, 2);
       {
         var consequent_2 = ($$anchor3) => {
           var p = root_42();
-          var text_7 = only_child(p, true);
+          var text_6 = only_child(p, true);
           template_effect(
-            ($0) => set_text(text_7, $0),
+            ($0) => set_text(text_6, $0),
             [() => $$props.t("timing_column_stuck")],
           );
           append($$anchor3, p);
@@ -10917,29 +10917,29 @@ function DayLadder($$anchor, $$props) {
           var fragment_1 = root_52();
           var dl = first_child(fragment_1);
           var dt = child(dl);
-          var text_8 = only_child(dt, true);
+          var text_7 = only_child(dt, true);
           var dd = sibling(dt, 2);
-          var text_9 = only_child(dd, true);
+          var text_8 = only_child(dd, true);
           var dt_1 = sibling(dd, 2);
-          var text_10 = only_child(dt_1, true);
+          var text_9 = only_child(dt_1, true);
           var dd_1 = sibling(dt_1, 2);
-          var text_11 = only_child(dd_1, true);
+          var text_10 = only_child(dd_1, true);
           var dt_2 = sibling(dd_1, 2);
-          var text_12 = only_child(dt_2, true);
+          var text_11 = only_child(dt_2, true);
           var dd_2 = sibling(dt_2, 2);
-          var text_13 = only_child(dd_2, true);
+          var text_12 = only_child(dd_2, true);
           var dt_3 = sibling(dd_2, 2);
-          var text_14 = only_child(dt_3);
+          var text_13 = only_child(dt_3);
           var dd_3 = sibling(dt_3, 2);
-          var text_15 = only_child(dd_3, true);
+          var text_14 = only_child(dd_3, true);
           reset(dl);
           var node_6 = sibling(dl, 2);
           {
             var consequent_3 = ($$anchor4) => {
               var p_1 = root_42();
-              var text_16 = only_child(p_1, true);
+              var text_15 = only_child(p_1, true);
               template_effect(
-                ($0) => set_text(text_16, $0),
+                ($0) => set_text(text_15, $0),
                 [
                   () =>
                     $$props.t("timing_tip_stuck", {
@@ -10955,21 +10955,32 @@ function DayLadder($$anchor, $$props) {
           }
           template_effect(
             ($0, $1, $2, $3, $4, $5, $6, $7) => {
-              set_text(text_8, $0);
-              set_text(text_9, $1);
-              set_text(text_10, $2);
-              set_text(text_11, $3);
-              set_text(text_12, $4);
-              set_text(text_13, $5);
-              set_text(text_14, `${$6 ?? ""}\xA0kWh`);
-              set_text(text_15, $7);
+              set_text(text_7, $0);
+              set_text(text_8, $1);
+              set_text(text_9, $2);
+              set_text(text_10, $3);
+              set_text(text_11, $4);
+              set_text(text_12, $5);
+              set_text(text_13, `${$6 ?? ""}\xA0kWh`);
+              set_text(text_14, $7);
             },
             [
-              () => price(get(shown).sum.paid),
+              () =>
+                formatAmount(get(shown).sum.paid, $$props.locale, get(unit)),
               () => $$props.t("timing_tip_paid"),
-              () => price(get(shown).day?.mean ?? null),
+              () =>
+                formatAmount(
+                  get(shown).day?.mean ?? null,
+                  $$props.locale,
+                  get(unit),
+                ),
               () => $$props.t("timing_tip_average"),
-              () => money(Math.abs(get(shown).sum.saved)),
+              () =>
+                formatAmount(
+                  Math.abs(get(shown).sum.saved),
+                  $$props.locale,
+                  $$props.currency,
+                ),
               () =>
                 $$props.t(
                   get(shown).sum.saved < 0
@@ -10984,9 +10995,9 @@ function DayLadder($$anchor, $$props) {
         };
         var alternate = ($$anchor3) => {
           var p_2 = root_42();
-          var text_17 = only_child(p_2, true);
+          var text_16 = only_child(p_2, true);
           template_effect(
-            ($0) => set_text(text_17, $0),
+            ($0) => set_text(text_16, $0),
             [() => $$props.t("timing_column_empty")],
           );
           append($$anchor3, p_2);
@@ -11004,7 +11015,7 @@ function DayLadder($$anchor, $$props) {
           styles_4 = set_style(div_3, "", styles_4, {
             left: `${get(tipLeft) ?? ""}px`,
           });
-          set_text(text_6, $0);
+          set_text(text_5, $0);
         },
         [() => label(get(shown).date)],
       );
@@ -11030,9 +11041,9 @@ function DayLadder($$anchor, $$props) {
       {
         var consequent_6 = ($$anchor3) => {
           var span_10 = root_72();
-          var text_18 = only_child(span_10, true);
+          var text_17 = only_child(span_10, true);
           template_effect(
-            ($0) => set_text(text_18, $0),
+            ($0) => set_text(text_17, $0),
             [() => get(weekday2).format(utc(get(column).date))],
           );
           append($$anchor3, span_10);
@@ -11042,15 +11053,22 @@ function DayLadder($$anchor, $$props) {
         });
       }
       var span_11 = sibling(node_7, 2);
-      var text_19 = only_child(span_11, true);
+      var text_18 = only_child(span_11, true);
       var node_8 = sibling(span_11, 2);
       {
         var consequent_7 = ($$anchor3) => {
           var span_12 = root_82();
-          var text_20 = only_child(span_12, true);
+          var text_19 = only_child(span_12, true);
           template_effect(
-            ($0) => set_text(text_20, $0),
-            [() => money(get(column).sum.saved)],
+            ($0) => set_text(text_19, $0),
+            [
+              () =>
+                formatAmount(
+                  get(column).sum.saved,
+                  $$props.locale,
+                  $$props.currency,
+                ),
+            ],
           );
           append($$anchor3, span_12);
         };
@@ -11065,7 +11083,7 @@ function DayLadder($$anchor, $$props) {
       }
       reset(span_9);
       template_effect(
-        ($0) => set_text(text_19, $0),
+        ($0) => set_text(text_18, $0),
         [() => Number(get(column).date.slice(8))],
       );
       append($$anchor2, span_9);
@@ -11078,10 +11096,10 @@ function DayLadder($$anchor, $$props) {
   template_effect(
     ($0, $1, $2, $3, $4) => {
       set_attribute2(figure, "data-kind", $$props.kind);
-      set_text(text_1, $0);
-      set_text(text_2, $1);
-      set_text(text_3, $2);
-      set_text(text_4, $3);
+      set_text(text2, $0);
+      set_text(text_1, $1);
+      set_text(text_2, $2);
+      set_text(text_3, $3);
       set_attribute2(div_2, "aria-label", $4);
     },
     [
@@ -11126,8 +11144,8 @@ function DayTimeline($$anchor, $$props) {
   );
   const bottom = user_derived(() => get(scale2).values[0] ?? 0);
   const top = user_derived(() => get(scale2).values.at(-1) ?? 1);
-  function at(price2) {
-    return ((price2 - get(bottom)) / (get(top) - get(bottom) || 1)) * 100;
+  function at(price) {
+    return ((price - get(bottom)) / (get(top) - get(bottom) || 1)) * 100;
   }
   const most = user_derived(() =>
     Math.max(0, ...get(slots).map((slot3) => slot3?.energy ?? 0)),
@@ -11157,21 +11175,17 @@ function DayTimeline($$anchor, $$props) {
   const slot2 = user_derived(() =>
     get(active) === null ? null : (get(slots)[get(active)] ?? null),
   );
-  function price(value) {
-    const text2 = formatNumber(value, $$props.locale, 2);
-    return get(unit) ? `${text2}\xA0${get(unit)}` : text2;
-  }
   function energy2(value) {
     return value === null
       ? $$props.t("timing_tip_unknown")
-      : `${formatNumber(value, $$props.locale, 2)}\xA0kWh`;
+      : formatAmount(value, $$props.locale, "kWh");
   }
   function span(start) {
     return `${formatClock(start * 1e3, $$props.locale, $$props.hour12)}\u2013${formatClock((start + 900) * 1e3, $$props.locale, $$props.hour12)}`;
   }
   const readout = user_derived(() =>
     get(slot2)
-      ? `${span(get(slot2).start)}: ${price(get(slot2).price)}, ${get(slot2).energy === null ? energy2(null) : `${energy2(get(slot2).energy)} ${$$props.t("timing_tip_used")}`}`
+      ? `${span(get(slot2).start)}: ${formatAmount(get(slot2).price, $$props.locale, get(unit))}, ${get(slot2).energy === null ? energy2(null) : `${energy2(get(slot2).energy)} ${$$props.t("timing_tip_used")}`}`
       : $$props.t("chart_hint"),
   );
   const tipLeft = user_derived(() => {
@@ -11240,9 +11254,9 @@ function DayTimeline($$anchor, $$props) {
   let styles;
   var figcaption = child(figure);
   var span_1 = child(figcaption);
-  var text_1 = only_child(span_1, true);
+  var text2 = only_child(span_1, true);
   var span_2 = sibling(span_1, 2);
-  var text_2 = only_child(span_2);
+  var text_1 = only_child(span_2);
   reset(figcaption);
   var div_1 = sibling(figcaption, 2);
   set_attribute2(div_1, "aria-valuemin", 0);
@@ -11257,12 +11271,12 @@ function DayTimeline($$anchor, $$props) {
       var span_3 = root5();
       let styles_1;
       var span_4 = child(span_3);
-      var text_3 = only_child(span_4, true);
+      var text_2 = only_child(span_4, true);
       reset(span_3);
       template_effect(
         ($0, $1) => {
           styles_1 = set_style(span_3, "", styles_1, { bottom: $0 });
-          set_text(text_3, $1);
+          set_text(text_2, $1);
         },
         [
           () => `${at(value) ?? ""}%`,
@@ -11330,12 +11344,12 @@ function DayTimeline($$anchor, $$props) {
     ($$anchor2, mark) => {
       var span_7 = root_34();
       let styles_3;
-      var text_4 = only_child(span_7, true);
+      var text_3 = only_child(span_7, true);
       template_effect(() => {
         styles_3 = set_style(span_7, "", styles_3, {
           left: `${(get(mark).index / get(slots).length) * 100}%`,
         });
-        set_text(text_4, get(mark).text);
+        set_text(text_3, get(mark).text);
       });
       append($$anchor2, span_7);
     },
@@ -11391,8 +11405,8 @@ function DayTimeline($$anchor, $$props) {
   {
     var consequent_3 = ($$anchor2) => {
       var span_11 = root_63();
-      var text_5 = only_child(span_11, true);
-      template_effect(($0) => set_text(text_5, $0), [() => energy2(get(most))]);
+      var text_4 = only_child(span_11, true);
+      template_effect(($0) => set_text(text_4, $0), [() => energy2(get(most))]);
       append($$anchor2, span_11);
     };
     if_block(node_5, ($$render) => {
@@ -11406,30 +11420,30 @@ function DayTimeline($$anchor, $$props) {
       var div_5 = root_93();
       let styles_5;
       var strong = child(div_5);
-      var text_6 = only_child(strong, true);
+      var text_5 = only_child(strong, true);
       var dl = sibling(strong, 2);
       var dt = child(dl);
-      var text_7 = only_child(dt, true);
+      var text_6 = only_child(dt, true);
       var dd = sibling(dt, 2);
-      var text_8 = only_child(dd, true);
+      var text_7 = only_child(dd, true);
       var node_7 = sibling(dd, 2);
       {
         var consequent_4 = ($$anchor3) => {
           var dt_1 = root_73();
-          var text_9 = only_child(dt_1, true);
-          template_effect(($0) => set_text(text_9, $0), [() => energy2(null)]);
+          var text_8 = only_child(dt_1, true);
+          template_effect(($0) => set_text(text_8, $0), [() => energy2(null)]);
           append($$anchor3, dt_1);
         };
         var alternate = ($$anchor3) => {
           var fragment = root_83();
           var dt_2 = first_child(fragment);
-          var text_10 = only_child(dt_2, true);
+          var text_9 = only_child(dt_2, true);
           var dd_1 = sibling(dt_2, 2);
-          var text_11 = only_child(dd_1, true);
+          var text_10 = only_child(dd_1, true);
           template_effect(
             ($0, $1) => {
-              set_text(text_10, $0);
-              set_text(text_11, $1);
+              set_text(text_9, $0);
+              set_text(text_10, $1);
             },
             [
               () => energy2(get(slot2).energy),
@@ -11450,13 +11464,13 @@ function DayTimeline($$anchor, $$props) {
           styles_5 = set_style(div_5, "", styles_5, {
             left: `${get(tipLeft) ?? ""}px`,
           });
-          set_text(text_6, $0);
-          set_text(text_7, $1);
-          set_text(text_8, $2);
+          set_text(text_5, $0);
+          set_text(text_6, $1);
+          set_text(text_7, $2);
         },
         [
           () => span(get(slot2).start),
-          () => price(get(slot2).price),
+          () => formatAmount(get(slot2).price, $$props.locale, get(unit)),
           () => $$props.t("timing_tip_price"),
         ],
       );
@@ -11471,15 +11485,15 @@ function DayTimeline($$anchor, $$props) {
   }
   reset(div_1);
   var p = sibling(div_1, 2);
-  var text_12 = only_child(p, true);
+  var text_11 = only_child(p, true);
   reset(figure);
   reset(div);
   template_effect(
     ($0, $1, $2, $3, $4, $5, $6) => {
       styles = set_style(figure, "", styles, { "--zero": $0, "--average": $1 });
-      set_text(text_1, $2);
+      set_text(text2, $2);
       set_text(
-        text_2,
+        text_1,
         `${$3 ?? ""}
         ${$4 ?? ""}`,
       );
@@ -11488,7 +11502,7 @@ function DayTimeline($$anchor, $$props) {
       set_attribute2(div_1, "aria-valuenow", get(active) ?? 0);
       set_attribute2(div_1, "aria-valuetext", get(readout));
       set_attribute2(div_1, "data-active", get(active) === null ? void 0 : "");
-      set_text(text_12, $6);
+      set_text(text_11, $6);
     },
     [
       () => `${at(0) ?? ""}%`,
@@ -12047,14 +12061,6 @@ function CostView($$anchor, $$props) {
       ? capital(get(dayFormat).format(utc(get(period).first)))
       : "";
   });
-  function money(value) {
-    const amount2 = formatNumber(value, $$props.locale, 2);
-    return get(currency) ? `${amount2}\xA0${get(currency)}` : amount2;
-  }
-  function perKwh(value) {
-    const amount2 = formatNumber(value, $$props.locale, 2);
-    return get(currency) ? `${amount2}\xA0${get(currency)}` : amount2;
-  }
   const sum2 = user_derived(() => get(period)?.totals ?? null);
   const verdict = user_derived(() =>
     get(sum2) ? direction(get(sum2).saved, get(sum2).flat) : "same",
@@ -12072,7 +12078,11 @@ function CostView($$anchor, $$props) {
         share ?? formatNumber(Math.abs(get(sum2).saved), $$props.locale, 2)
       );
     }
-    const cash = money(Math.abs(get(sum2).saved));
+    const cash = formatAmount(
+      Math.abs(get(sum2).saved),
+      $$props.locale,
+      get(currency),
+    );
     return share === null ? cash : `${cash} (${share})`;
   });
   const headline = user_derived(() => {
@@ -12338,11 +12348,12 @@ function CostView($$anchor, $$props) {
               () => $$props.t("timing_used"),
               () => formatNumber(get(sum2).energy, $$props.locale, 1),
               () => $$props.t("timing_cost"),
-              () => money(get(sum2).cost),
+              () => formatAmount(get(sum2).cost, $$props.locale, get(currency)),
               () => $$props.t("timing_paid"),
-              () => perKwh(get(sum2).paid),
+              () => formatAmount(get(sum2).paid, $$props.locale, get(currency)),
               () => $$props.t("timing_average"),
-              () => perKwh(get(sum2).average),
+              () =>
+                formatAmount(get(sum2).average, $$props.locale, get(currency)),
             ],
           );
           append($$anchor3, dl);

@@ -4,7 +4,7 @@
   import DayLadder from "./DayLadder.svelte";
   import DayTimeline from "./DayTimeline.svelte";
   import PriceHistogram from "./PriceHistogram.svelte";
-  import { formatNumber } from "../format.js";
+  import { formatAmount, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
   import { direction, priceBins } from "../spend.js";
@@ -203,18 +203,6 @@
       : "";
   });
 
-  function money(value: number) {
-    const amount = formatNumber(value, locale, 2);
-
-    return currency ? `${amount}\u{A0}${currency}` : amount;
-  }
-
-  function perKwh(value: number | null) {
-    const amount = formatNumber(value, locale, 2);
-
-    return currency ? `${amount}\u{A0}${currency}` : amount;
-  }
-
   const sum = $derived(period?.totals ?? null);
 
   const verdict = $derived(sum ? direction(sum.saved, sum.flat) : "same");
@@ -233,7 +221,7 @@
       return share ?? formatNumber(Math.abs(sum.saved), locale, 2);
     }
 
-    const cash = money(Math.abs(sum.saved));
+    const cash = formatAmount(Math.abs(sum.saved), locale, currency);
 
     return share === null ? cash : `${cash} (${share})`;
   });
@@ -399,15 +387,15 @@
         </div>
         <div>
           <dt>{t("timing_cost")}</dt>
-          <dd>{money(sum.cost)}</dd>
+          <dd>{formatAmount(sum.cost, locale, currency)}</dd>
         </div>
         <div>
           <dt>{t("timing_paid")}</dt>
-          <dd>{perKwh(sum.paid)}</dd>
+          <dd>{formatAmount(sum.paid, locale, currency)}</dd>
         </div>
         <div>
           <dt>{t("timing_average")}</dt>
-          <dd>{perKwh(sum.average)}</dd>
+          <dd>{formatAmount(sum.average, locale, currency)}</dd>
         </div>
       </dl>
     {/if}

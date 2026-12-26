@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatClock, formatNumber } from "../format.js";
+  import { formatAmount, formatClock, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
   import { TIP_GAP, niceTicks, priceDigits } from "../spend.js";
   import { quarterSlots } from "../timing.js";
@@ -55,16 +55,10 @@
 
   const slot = $derived(active === null ? null : (slots[active] ?? null));
 
-  function price(value: number) {
-    const text = formatNumber(value, locale, 2);
-
-    return unit ? `${text}\u{A0}${unit}` : text;
-  }
-
   function energy(value: number | null) {
     return value === null
       ? t("timing_tip_unknown")
-      : `${formatNumber(value, locale, 2)}\u{A0}kWh`;
+      : formatAmount(value, locale, "kWh");
   }
 
   function span(start: number) {
@@ -77,7 +71,7 @@
 
   const readout = $derived(
     slot
-      ? `${span(slot.start)}: ${price(slot.price)}, ${slot.energy === null ? energy(null) : `${energy(slot.energy)} ${t("timing_tip_used")}`}`
+      ? `${span(slot.start)}: ${formatAmount(slot.price, locale, unit)}, ${slot.energy === null ? energy(null) : `${energy(slot.energy)} ${t("timing_tip_used")}`}`
       : t("chart_hint"),
   );
 
@@ -242,7 +236,7 @@
         >
           <strong>{span(slot.start)}</strong>
           <dl>
-            <dt>{price(slot.price)}</dt>
+            <dt>{formatAmount(slot.price, locale, unit)}</dt>
             <dd>{t("timing_tip_price")}</dd>
             {#if slot.energy === null}
               <dt>{energy(null)}</dt>

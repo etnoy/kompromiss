@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatNumber } from "../format.js";
+  import { formatAmount, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
   import { TIP_GAP, niceTicks, priceDigits } from "../spend.js";
   import { totals, utc } from "../timing.js";
@@ -56,18 +56,6 @@
     }),
   );
 
-  function price(value: number | null) {
-    const text = formatNumber(value, locale, 2);
-
-    return unit ? `${text}\u{A0}${unit}` : text;
-  }
-
-  function money(value: number) {
-    const text = formatNumber(value, locale, 2);
-
-    return currency ? `${text}\u{A0}${currency}` : text;
-  }
-
   function hours(value: number) {
     return formatNumber(value, locale, value < 10 ? 1 : 0);
   }
@@ -121,9 +109,9 @@
         : "";
 
     return `${label(column.date)}: ${t("timing_column", {
-      paid: price(column.sum.paid),
-      average: price(column.day?.mean ?? null),
-      saved: `${money(Math.abs(column.sum.saved))} ${t(
+      paid: formatAmount(column.sum.paid, locale, unit),
+      average: formatAmount(column.day?.mean ?? null, locale, unit),
+      saved: `${formatAmount(Math.abs(column.sum.saved), locale, currency)} ${t(
         column.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less",
       )}`,
     })}${stuck}`;
@@ -199,11 +187,13 @@
               <p>{t("timing_column_stuck")}</p>
             {:else if shown.sum}
               <dl>
-                <dt>{price(shown.sum.paid)}</dt>
+                <dt>{formatAmount(shown.sum.paid, locale, unit)}</dt>
                 <dd>{t("timing_tip_paid")}</dd>
-                <dt>{price(shown.day?.mean ?? null)}</dt>
+                <dt>{formatAmount(shown.day?.mean ?? null, locale, unit)}</dt>
                 <dd>{t("timing_tip_average")}</dd>
-                <dt>{money(Math.abs(shown.sum.saved))}</dt>
+                <dt>
+                  {formatAmount(Math.abs(shown.sum.saved), locale, currency)}
+                </dt>
                 <dd>
                   {t(
                     shown.sum.saved < 0 ? "timing_tip_more" : "timing_tip_less",
@@ -231,7 +221,9 @@
             {/if}
             <span>{Number(column.date.slice(8))}</span>
             {#if kind === "week" && column.sum && column.sum.hours > 0}
-              <span class="kmp-ladder-saved">{money(column.sum.saved)}</span>
+              <span class="kmp-ladder-saved"
+                >{formatAmount(column.sum.saved, locale, currency)}</span
+              >
             {/if}
           </span>
         {/each}
