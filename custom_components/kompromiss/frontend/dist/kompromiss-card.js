@@ -419,6 +419,9 @@ var en_default = {
   problem_sensor_missing_title: "A temperature sensor is missing",
   problem_sensor_missing_text:
     "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve. Choose another sensor under Settings.",
+  problem_outdoor_sensor_silent_title: "An outdoor sensor is not reporting",
+  problem_outdoor_sensor_silent_text:
+    "No temperature has come from {entity} for a while. The plan follows the outdoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
   problem_indoor_sensor_silent_title: "An indoor sensor is not reporting",
   problem_indoor_sensor_silent_text:
     "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
@@ -953,6 +956,9 @@ var sv_default = {
   problem_sensor_missing_title: "En temperaturgivare saknas",
   problem_sensor_missing_text:
     "{entity} finns inte, s\xE5 Kompromiss kan inte planera och v\xE4rmepumpen g\xE5r p\xE5 sin egen v\xE4rmekurva. V\xE4lj en annan givare under Inst\xE4llningar.",
+  problem_outdoor_sensor_silent_title: "En utegivare rapporterar inte",
+  problem_outdoor_sensor_silent_text:
+    "Ingen temperatur har kommit fr\xE5n {entity} p\xE5 ett tag. Planen f\xF6ljer de utegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inst\xE4llningar.",
   problem_indoor_sensor_silent_title: "En innegivare rapporterar inte",
   problem_indoor_sensor_silent_text:
     "Ingen temperatur har kommit fr\xE5n {entity} p\xE5 ett tag. Planen f\xF6ljer de innegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inst\xE4llningar.",
