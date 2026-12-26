@@ -27,14 +27,15 @@ from custom_components.kompromiss.regulator.identify import (
     run_filter,
     series,
 )
-from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
+from custom_components.kompromiss.regulator.kalman import HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.repositories import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.sensors import Sensors
 from custom_components.kompromiss.services.timed import TimeWeightedMean
 from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
-from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
+from tests.simulated_house import HeatPump, SimulatedHouse, live_states, run, stepped
+from tests.test_planning_service import FakeLearnedModel
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
 FLOOR = HouseParameters(
@@ -120,26 +121,7 @@ def test_the_fit_filters_the_addon_the_way_the_live_filter_does(boosted):
 
     filtered = run_filter(model, data, known=Inputs(addon_gain=gain))
 
-    live = HouseFilter()
-    expected = np.full((data.length, 3), np.nan)
-    for index in range(data.length):
-        if not live.started:
-            live.start(model, data.indoor[index], data.supply[index])
-        else:
-            previous = index - 1
-            live.predict(
-                model,
-                0.25,
-                Heating(
-                    data.supply[previous],
-                    data.outdoor[previous],
-                    trusted=not data.hot_water[previous],
-                    hot_water=float(data.hot_water[previous]),
-                    addon=gain * data.addon[previous],
-                ),
-            )
-            live.update(data.indoor[index])
-        expected[index] = live.mean
+    expected = live_states(model, data, lambda at: {"addon": gain * data.addon[at]})
     np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
     assert data.addon.max() == 1.0
 
@@ -187,14 +169,11 @@ def _power_rows(count=300, watts=(3000.0, 2000.0)):
     return rows
 
 
-def _curve(told):
-    return 35.0 - 0.7 * told
-
-
 def test_the_electricity_fit_leaves_the_addon_out_and_prices_each_heater():
-    electricity = fit_electricity(_power_rows(), WATER, _curve, Addon(heaters=2))
+    electricity = fit_electricity(_power_rows(), WATER, SETTINGS, Addon(heaters=2))
 
     assert electricity.source == "scaled"
+    assert electricity.count == 270
     assert electricity.watts == pytest.approx(150.0, rel=0.01)
     assert electricity.base == pytest.approx(40.0, abs=1.0)
     assert electricity.addon_source == "entity"
@@ -207,7 +186,7 @@ def test_without_enough_addon_quarters_its_power_is_unknown():
     rows = [row | {"addon": 0.0, "heaters": [0.0, 0.0]} for row in _power_rows()]
     rows[0] |= {"addon": 1.0, "heaters": [1.0, 0.0]}
 
-    electricity = fit_electricity(rows, WATER, _curve, Addon(heaters=2))
+    electricity = fit_electricity(rows, WATER, SETTINGS, Addon(heaters=2))
 
     assert electricity.heater_watts == (None, None)
     assert electricity.addon_quarters == 1
@@ -217,8 +196,8 @@ def test_without_enough_addon_quarters_its_power_is_unknown():
 def test_quarters_from_before_each_heater_was_kept_teach_one_heater_alone():
     rows = [row | {"heaters": []} for row in _power_rows(watts=(3000.0, 3000.0))]
 
-    one = fit_electricity(rows, WATER, _curve, Addon(heaters=1))
-    two = fit_electricity(rows, WATER, _curve, Addon(heaters=2))
+    one = fit_electricity(rows, WATER, SETTINGS, Addon(heaters=1))
+    two = fit_electricity(rows, WATER, SETTINGS, Addon(heaters=2))
 
     assert one.heater_watts == pytest.approx((3000.0,), rel=0.02)
     assert two.heater_watts == (None, None)
@@ -317,19 +296,11 @@ def test_the_live_filter_adds_the_addon_while_it_runs():
     assert filters[1] > filters[0] + 0.5
 
 
-class Stored:
-    async def async_load(self):
-        return None
-
-    async def async_save(self, learned):
-        return None
-
-
 async def test_the_planning_service_counts_the_stages_that_are_on(hass):
     hass.states.async_set("switch.one", "on")
     hass.states.async_set("binary_sensor.two", "off")
     planning = PlanningService(
-        FakeSources(EntityRepository(hass), learned_model=Stored()),
+        FakeSources(EntityRepository(hass), learned_model=FakeLearnedModel()),
         Sensors(outdoor=(OUTDOOR,), indoor=(INDOOR,)),
     )
 

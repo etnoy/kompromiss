@@ -23,15 +23,14 @@ from custom_components.kompromiss.regulator.identify import (
     run_filter,
     series,
 )
-from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
+from custom_components.kompromiss.regulator.kalman import HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.repositories.entities import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.sensors import Sensors
 from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
-from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
-from tests.test_addon import Stored
-from tests.test_planning_service import FakeEntities
+from tests.simulated_house import HeatPump, SimulatedHouse, live_states, run, stepped
+from tests.test_planning_service import FakeEntities, FakeLearnedModel
 
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
 FLOOR = HouseParameters(
@@ -68,18 +67,17 @@ def test_the_fit_learns_that_a_stopped_compressor_gives_no_heat(blocked_fit):
     assert 0.7 < compressor["share"] < 0.9
 
 
-def test_the_fit_forecasts_better_with_the_compressor_than_without(blocked):
+def test_the_fit_forecasts_better_with_the_compressor_than_without(
+    blocked, blocked_fit
+):
     plain = [
         {key: value for key, value in row.items() if key != "compressor"}
         for row in blocked
     ]
-    with_compressor = identify(blocked, SETTINGS, budget=200)
     without = identify(plain, SETTINGS, budget=200)
 
     assert without["compressor"]["reason"] == "hours"
-    assert (
-        with_compressor["skill"][-1]["mean_abs"] < without["skill"][-1]["mean_abs"] / 2
-    )
+    assert blocked_fit["skill"][-1]["mean_abs"] < without["skill"][-1]["mean_abs"] / 2
 
 
 def test_a_compressor_reading_the_heat_does_not_follow_is_not_used():
@@ -150,26 +148,9 @@ def test_the_fit_filters_the_compressor_the_way_the_live_filter_does(blocked):
 
     filtered = run_filter(model, data, known=Inputs(compressor_weight=weight))
 
-    live = HouseFilter()
-    expected = np.full((data.length, 3), np.nan)
-    for index in range(data.length):
-        if not live.started:
-            live.start(model, data.indoor[index], data.supply[index])
-        else:
-            previous = index - 1
-            live.predict(
-                model,
-                0.25,
-                Heating(
-                    data.supply[previous],
-                    data.outdoor[previous],
-                    trusted=not data.hot_water[previous],
-                    hot_water=float(data.hot_water[previous]),
-                    running=1 - weight * (1 - data.compressor[previous]),
-                ),
-            )
-            live.update(data.indoor[index])
-        expected[index] = live.mean
+    expected = live_states(
+        model, data, lambda at: {"running": 1 - weight * (1 - data.compressor[at])}
+    )
     np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
     assert data.compressor.min() == 0.0
 
@@ -177,15 +158,11 @@ def test_the_fit_filters_the_compressor_the_way_the_live_filter_does(blocked):
 WATER = 2.0
 
 
-def _curve(told):
-    return 35.0 - 0.7 * told
-
-
 def test_the_electricity_fit_leaves_quarters_with_the_compressor_stopped_out():
     rows = []
     for index in range(300):
         told = -4.0 + 8.0 * ((index * 7) % 300) / 300
-        supply = _curve(told)
+        supply = SETTINGS(told)
         emitter = supply - 1 - (index % 5)
         stopped = index % 4 == 0
         heat = WATER * max(supply - emitter, 0.0)
@@ -203,8 +180,10 @@ def test_the_electricity_fit_leaves_quarters_with_the_compressor_stopped_out():
             }
         )
 
-    electricity = fit_electricity(rows, WATER, _curve)
-    blind = fit_electricity([row | {"compressor": None} for row in rows], WATER, _curve)
+    electricity = fit_electricity(rows, WATER, SETTINGS)
+    blind = fit_electricity(
+        [row | {"compressor": None} for row in rows], WATER, SETTINGS
+    )
 
     assert electricity.watts == pytest.approx(150.0, rel=0.02)
     assert electricity.base == pytest.approx(40.0, abs=2.0)
@@ -324,7 +303,7 @@ def test_the_planning_service_reads_and_averages_the_compressor():
     entities = FakeEntities(compressor=0.0)
     clock = {"now": 0.0}
     planning = PlanningService(
-        FakeSources(entities, learned_model=Stored()),
+        FakeSources(entities, learned_model=FakeLearnedModel()),
         Sensors(outdoor=(OUTDOOR,), indoor=(INDOOR,)),
         clock=lambda: clock["now"],
     )

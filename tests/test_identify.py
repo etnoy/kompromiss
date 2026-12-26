@@ -16,12 +16,12 @@ from custom_components.kompromiss.regulator.identify import (
     series,
     skill,
 )
-from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from tests.simulated_house import (
     HeatPump,
     LivedInHouse,
     SimulatedHouse,
     held_at,
+    live_states,
     run,
     stepped,
 )
@@ -358,30 +358,7 @@ def test_the_fit_filters_the_way_the_live_filter_does():
 
     filtered = run_filter(model, data)
 
-    live = HouseFilter()
-    expected = np.full((data.length, 3), np.nan)
-    for index in range(data.length):
-        if np.isnan(data.outdoor[index]):
-            live = HouseFilter()
-            continue
-        room = data.indoor[index]
-        if not live.started:
-            live.start(model, room, data.supply[index])
-        else:
-            previous = index - 1
-            live.predict(
-                model,
-                0.25,
-                Heating(
-                    data.supply[previous],
-                    data.outdoor[previous],
-                    trusted=not data.hot_water[previous],
-                    hot_water=float(data.hot_water[previous]),
-                ),
-            )
-            if not np.isnan(room):
-                live.update(room)
-        expected[index] = live.mean
+    expected = live_states(model, data)
     np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
     assert data.hot_water[40:44].all()
     assert np.isnan(filtered.states[80:84]).all()

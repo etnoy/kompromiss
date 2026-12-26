@@ -8,24 +8,6 @@ from tests.simulated_house import HeatPump, SimulatedHouse
 MODEL = HouseModel(prior("floor"))
 
 
-def _follow(house, house_filter, quarters, told=0.0, trusted=True):
-    for _ in range(quarters):
-        supply = 0.0
-        for _minute in range(15):
-            house.step(told)
-            supply += house.measured_supply() / 15
-        house_filter.predict(
-            MODEL, 0.25, Heating(supply, house.outdoor(), trusted=trusted)
-        )
-        house_filter.update(house.reading())
-
-
-def _house(**values):
-    return SimulatedHouse(
-        prior("floor"), pump=HeatPump(response=60.0), outdoor_swing=0.0, **values
-    )
-
-
 def test_a_start_in_balance_assumes_the_house_holds_its_temperature():
     house_filter = HouseFilter()
 
@@ -37,12 +19,14 @@ def test_a_start_in_balance_assumes_the_house_holds_its_temperature():
 
 
 def test_it_learns_a_steady_warming_it_was_not_told_about():
-    house = _house(extra=0.2)
+    house = SimulatedHouse(
+        prior("floor"), pump=HeatPump(response=60.0), outdoor_swing=0.0, extra=0.2
+    )
     house.settle(0.0, 96)
     house_filter = HouseFilter()
     house_filter.start(MODEL, house.reading(), house.measured_supply())
 
-    _follow(house, house_filter, 4 * 48)
+    _follow_hot_water(house, house_filter, MODEL, 4 * 48)
 
     assert house_filter.disturbance == pytest.approx(0.2, abs=0.05)
     assert house_filter.room == pytest.approx(house.room, abs=0.1)
