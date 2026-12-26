@@ -145,7 +145,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
     async_register_websocket_commands(hass)
-    await async_register_panel(hass, config_entry.entry_id)
+    await async_register_panel(hass)
     config_entry.async_create_background_task(
         hass,
         controller.async_subscribe(),
@@ -162,24 +162,21 @@ async def async_options_updated(hass: HomeAssistant, config_entry: ConfigEntry) 
 
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
-    controller = hass.data[DOMAIN].get(config_entry.entry_id)
-    if controller:
-        await controller.async_release()
-        await controller.history.async_save()
+    controller = hass.data[DOMAIN][config_entry.entry_id]
+    await controller.async_release()
+    await controller.history.async_save()
     unload_ok = await hass.config_entries.async_unload_platforms(
         config_entry, PLATFORMS
     )
     if unload_ok:
-        controller = hass.data[DOMAIN].pop(config_entry.entry_id, None)
-        if controller:
-            controller.async_unsubscribe()
-            controller.async_clear_issues()
-        async_remove_panel(hass, config_entry.entry_id)
+        del hass.data[DOMAIN][config_entry.entry_id]
+        controller.async_unsubscribe()
+        controller.async_clear_issues()
     return unload_ok
 
 
 async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
-    async_remove_panel(hass, config_entry.entry_id, removing=True)
+    async_remove_panel(hass)
     await history_store(hass, config_entry.entry_id).async_remove()
     await LearnedModelRepository(hass, config_entry.entry_id).async_remove()
     SavingStatisticsRepository(hass, config_entry.entry_id).async_remove()

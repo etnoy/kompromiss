@@ -18,16 +18,14 @@ def _asset_version(frontend_path: Path) -> str:
     return digest.hexdigest()[:16]
 
 
-async def async_register_panel(hass: HomeAssistant, entry_id: str) -> None:
+async def async_register_panel(hass: HomeAssistant) -> None:
     data = hass.data.setdefault(DOMAIN, {})
     async with data.setdefault("panel_lock", asyncio.Lock()):
-        await _async_register_panel(hass, entry_id, data)
+        await _async_register_panel(hass, data)
 
 
-async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) -> None:
-    entries = data.setdefault("panel_entries", set())
+async def _async_register_panel(hass: HomeAssistant, data: dict) -> None:
     if DOMAIN in hass.data.get(frontend.DATA_PANELS, {}):
-        entries.add(entry_id)
         return
     frontend_path = Path(__file__).parent.parent / "frontend" / "dist"
     version = await hass.async_add_executor_job(_asset_version, frontend_path)
@@ -50,22 +48,13 @@ async def _async_register_panel(hass: HomeAssistant, entry_id: str, data: dict) 
         require_admin=True,
         config_panel_domain=DOMAIN,
     )
-    entries.add(entry_id)
 
 
 @callback
-def async_remove_panel(hass: HomeAssistant, entry_id: str, *, removing=False) -> None:
-    entries = hass.data.get(DOMAIN, {}).get("panel_entries", set())
-    entries.discard(entry_id)
-    configured = any(
-        not removing or entry.entry_id != entry_id
-        for entry in hass.config_entries.async_entries(DOMAIN)
-    )
-    if (
-        not entries
-        and not configured
-        and DOMAIN in hass.data.get(frontend.DATA_PANELS, {})
-    ):
+def async_remove_panel(hass: HomeAssistant) -> None:
+    if hass.config_entries.async_entries(DOMAIN):
+        return
+    if DOMAIN in hass.data.get(frontend.DATA_PANELS, {}):
         frontend.async_remove_panel(hass, DOMAIN)
         if card_url := hass.data.get(DOMAIN, {}).pop("card_url", None):
             frontend.remove_extra_js_url(hass, card_url)
