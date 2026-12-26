@@ -1,5 +1,4 @@
 ---
-title: Dashboard
 description: Kompromiss entities, its dashboard card and an overview built from Home Assistant's own cards.
 ---
 

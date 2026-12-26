@@ -11,7 +11,6 @@
 
   --accent: #d2470f;
   --accent-text: #a8320c;
-  --accent-soft: #fde9dc;
   --text: #2a2623;
   --text-muted: #6b635c;
   --page: #f8f6f3;
@@ -20,29 +19,19 @@
   --border: #dbd5ce;
   --border-strong: #aca298;
   --focus: #a8320c;
-  --success: #28704a;
   --warning: #8f4a12;
-  --danger: #982f3b;
-  --code-surface: #2b2724;
-  --code-text: #f5f2ed;
-  --code-border: #47413c;
   --diagram-supply: #a3283a;
   --diagram-return: #3f6fa8;
 }
 
 html:root {
   --ifm-font-family-base: var(--font-docs);
-  --ifm-heading-font-family: var(--font-docs);
   --ifm-font-family-monospace: var(--font-code);
   --ifm-font-size-base: 17px;
   --ifm-line-height-base: 1.7;
   --ifm-color-primary: var(--accent-text);
   --ifm-color-primary-dark: var(--accent-text);
   --ifm-color-primary-darker: var(--accent-text);
-  --ifm-color-primary-darkest: var(--accent-text);
-  --ifm-color-primary-light: var(--accent);
-  --ifm-color-primary-lighter: var(--accent);
-  --ifm-color-primary-lightest: var(--accent-soft);
   --ifm-background-color: var(--page);
   --ifm-background-surface-color: var(--page);
   --ifm-navbar-background-color: var(--page);
@@ -59,11 +48,8 @@ html:root {
   --ifm-code-background: var(--surface-muted);
   --ifm-code-font-size: 88%;
   --ifm-toc-border-color: var(--border);
-  --ifm-hr-border-color: var(--border);
   --ifm-table-border-color: var(--border);
   --ifm-table-stripe-background: transparent;
-  --ifm-link-color: var(--accent-text);
-  --ifm-link-hover-color: var(--accent-text);
   --ifm-navbar-height: 4.5rem;
   --ifm-navbar-shadow: none;
   --ifm-navbar-link-color: var(--text-muted);
@@ -74,19 +60,14 @@ html:root {
   --ifm-menu-color-background-hover: transparent;
   --ifm-breadcrumb-item-background-active: transparent;
   --ifm-breadcrumb-padding-horizontal: 0;
-  --ifm-breadcrumb-spacing: 0.5rem;
   --ifm-global-radius: var(--radius);
-  --ifm-heading-font-weight: 700;
-  --ifm-font-weight-bold: 700;
   --ifm-font-weight-semibold: 600;
-  --ifm-pre-background: var(--code-surface);
   --ifm-pre-padding: 1.1rem 1.25rem;
 }
 
 [data-theme="dark"] {
   --accent: #f0703a;
   --accent-text: #ffa477;
-  --accent-soft: #3d261b;
   --text: #f5f2ed;
   --text-muted: #aba298;
   --page: #1f1d1c;
@@ -95,9 +76,7 @@ html:root {
   --border: #45403b;
   --border-strong: #82786e;
   --focus: #ffa477;
-  --success: #a7e0b8;
   --warning: #ffc18b;
-  --danger: #ffb4b4;
   --diagram-supply: #f78a9a;
   --diagram-return: #8db4e2;
 }
@@ -234,8 +213,7 @@ body {
   line-height: 1.05;
   letter-spacing: -0.035em;
 }
-.theme-doc-markdown > header + p,
-.theme-doc-markdown > h1 + p {
+.theme-doc-markdown > header + p {
   color: var(--text-muted);
   font-size: 1.2rem;
   line-height: 1.6;
@@ -267,10 +245,6 @@ body {
 .theme-doc-markdown li + li {
   margin-top: 0.3rem;
 }
-.theme-doc-markdown blockquote {
-  border-left: 3px solid var(--border-strong);
-  color: var(--text-muted);
-}
 
 /* Code */
 :not(pre) > code {
@@ -285,26 +259,14 @@ body {
 pre.prism-code {
   border: 0;
   border-radius: var(--radius);
-  background: var(--code-surface) !important;
   box-shadow: none;
-}
-.theme-code-block > div:first-child {
-  border-bottom: 1px solid var(--code-border);
-  background: var(--code-surface) !important;
-  color: var(--code-text);
-  font-family: var(--font-code);
-  font-size: 0.8rem;
 }
 .theme-code-block code,
 pre.prism-code code {
   border: 0;
   background: transparent;
-  color: var(--code-text);
   font-size: 0.86rem;
   line-height: 1.65;
-}
-.theme-code-block button {
-  color: var(--code-text);
 }
 
 /* Tables */
@@ -351,15 +313,9 @@ pre.prism-code code {
 .theme-admonition-info {
   border-left-color: var(--border-strong);
 }
-.theme-admonition-tip {
-  border-left-color: var(--success);
-}
 .theme-admonition-warning,
 .theme-admonition-caution {
   border-left-color: var(--warning);
-}
-.theme-admonition-danger {
-  border-left-color: var(--danger);
 }
 .theme-admonition [class*="admonitionHeading"] {
   color: var(--text);
@@ -445,9 +401,6 @@ pre.prism-code code {
 @media (max-width: 996px) {
   .navbar-sidebar__brand {
     border-bottom: 1px solid var(--border);
-  }
-  .theme-doc-markdown h1 {
-    font-size: 2.25rem;
   }
 }
 @media (max-width: 600px) {

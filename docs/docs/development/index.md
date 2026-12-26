@@ -1,5 +1,4 @@
 ---
-title: Development
 description: Set up the toolchain, run the tests and keep translations in step.
 ---
 

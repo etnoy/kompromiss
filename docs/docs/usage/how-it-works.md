@@ -1,5 +1,4 @@
 ---
-title: How it works
 description: How Kompromiss plans, learns the house, earns control and handles prices and sensors.
 ---
 

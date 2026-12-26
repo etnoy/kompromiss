@@ -6,8 +6,7 @@ import remarkMath from "remark-math";
 
 // Where the site is served. Change it together with `domains` in
 // cloudflare.config.ts when the docs get a custom domain.
-const siteUrl =
-  process.env.DOCS_SITE_URL ?? "https://kompromiss-docs.jogenfors.workers.dev";
+const siteUrl = "https://kompromiss-docs.jogenfors.workers.dev";
 
 // One dark code theme for both color modes, in the site's warm palette.
 const codeTheme: PrismTheme = {
@@ -64,13 +63,9 @@ const config: Config = {
   favicon: "img/icon-256.png",
   url: siteUrl,
   baseUrl: "/",
-  organizationName: "etnoy",
-  projectName: "kompromiss",
   trailingSlash: false,
-  onBrokenLinks: "throw",
   onBrokenAnchors: "throw",
   markdown: { hooks: { onBrokenMarkdownLinks: "throw" } },
-  i18n: { defaultLocale: "en", locales: ["en"] },
   plugins: [generatedFilesAsAutoModules],
   presets: [
     [
@@ -97,8 +92,6 @@ const config: Config = {
   themeConfig: {
     image: "img/icon-256.png",
     colorMode: {
-      defaultMode: "light",
-      disableSwitch: false,
       respectPrefersColorScheme: true,
     },
     navbar: {

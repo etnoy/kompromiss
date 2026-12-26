@@ -27,11 +27,17 @@ src/
     card.ts              The card's overview subscription and plan helpers
     chart.ts             Scales, ticks and paths for the forecast chart
     format.ts            Number and time formatting
+    ha-components.ts     Loads Home Assistant's own entity picker
+    indoor.ts            Median, outliers and scale for the indoor sensors
+    learning.ts          Learning steps and the hours left of them
+    readiness.ts         Startup checklist and its messages
     session.ts           Websocket subscription and settings saves (Effect)
+    setup.ts             Sensor suggestions for the first setup
     spend.ts             Price bins and ticks for the cost charts
     timing.ts            Days, weeks and months for the cost view
     settings.ts          Draft parsing and the same checks the backend runs
     types.ts             Schemas for the backend's replies, and their types
+    weather.ts           Tells which weather entities have an hourly forecast
 dist/                    Committed JavaScript that HACS installs
 ```
 
