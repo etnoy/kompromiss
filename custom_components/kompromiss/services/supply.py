@@ -4,6 +4,7 @@ import math
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
+from statistics import linear_regression
 from typing import Any, NamedTuple
 
 from ..const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
@@ -61,24 +62,14 @@ def fit_heat_curve(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "intercept": None,
         "residual": None,
     }
-    if len(points) < FIT_ROWS:
+    if len(points) < FIT_ROWS or (
+        fit["told_range"][1] - fit["told_range"][0] < FIT_SPAN
+    ):
         return fit
-    count = len(points)
-    mean_told = sum(told for told, _ in points) / count
-    mean_setpoint = sum(setpoint for _, setpoint in points) / count
-    spread = sum((told - mean_told) ** 2 for told, _ in points)
-    if fit["told_range"][1] - fit["told_range"][0] < FIT_SPAN or spread == 0:
-        return fit
-    slope = (
-        sum(
-            (told - mean_told) * (setpoint - mean_setpoint) for told, setpoint in points
-        )
-        / spread
-    )
-    intercept = mean_setpoint - slope * mean_told
+    slope, intercept = linear_regression(*zip(*points, strict=True))
     residual = math.sqrt(
         sum((setpoint - intercept - slope * told) ** 2 for told, setpoint in points)
-        / count
+        / len(points)
     )
     return fit | {"slope": slope, "intercept": intercept, "residual": residual}
 
