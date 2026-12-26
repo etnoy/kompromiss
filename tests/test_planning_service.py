@@ -23,6 +23,8 @@ from custom_components.kompromiss.services.planning import (
 from custom_components.kompromiss.services.price_feed import NO_PRICES
 from custom_components.kompromiss.services.reported import PERSIST, ReportedStatus
 from custom_components.kompromiss.services.sensors import Sensors
+from custom_components.kompromiss.services.stuck import CURVE_FOR, WATER_AFTER
+from custom_components.kompromiss.services.supply import SupplyStatus
 from tests.helpers import FakeSources
 
 OUTDOOR = "sensor.outdoor"
@@ -166,6 +168,16 @@ async def test_a_sensor_that_never_appears_fails_once_everything_has_loaded():
 
     assert _steps(service, loaded=False)["indoor_sensor"]["status"] == "waiting"
     assert _steps(service, loaded=True)["indoor_sensor"]["status"] == "failed"
+
+
+def test_with_one_sensor_missing_the_one_still_starting_is_waited_for():
+    service = _service(
+        FakeEntities(outdoor=-2.0, bed=None), indoor=["sensor.gone", "sensor.bed"]
+    )
+
+    step = _steps(service)["indoor_sensor"]
+
+    assert (step["status"], step["entity_id"]) == ("waiting", "sensor.bed")
 
 
 async def test_without_an_outdoor_reading_nothing_is_sent():
@@ -446,6 +458,99 @@ async def test_the_supply_is_judged_against_the_reported_setpoint():
     assert service.water.supply.expected is None
 
 
+async def test_while_paused_the_supply_is_judged_against_the_real_outdoor():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=17.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.OUTDOOR_RAMP_LIMIT: 50.0,
+        },
+    )
+    curve = service.regulator.base_curve
+    entities.values["sensor.supply"] = float(curve(-2.0))
+    service.enabled = False
+    await service.async_plan()
+    assert float(curve(service.plan.sent[0])) > float(curve(-2.0)) + 5.0
+
+    for _ in range(60):
+        clock.now += 60.0
+        service.update_supply()
+
+    assert service.water.supply_status(clock.now) is SupplyStatus.FOLLOWING
+
+
+async def test_the_setpoint_is_checked_against_what_the_heat_pump_reports():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-20.0, indoor=20.5)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.HEATING_SETPOINT_SENSOR: "sensor.setpoint",
+            const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported",
+        },
+    )
+    service.regulator.house.apply_fit(
+        {"supply_curve": {"slope": -0.5, "intercept": 30.0, "source": "setpoint"}}
+    )
+    await service.async_plan()
+    assert service.told < -10.0
+
+    for reported, setpoint in ((-2.0, 31.0), (6.0, 27.0), (-2.0, 27.0)):
+        clock.now += 60.0
+        entities.values["sensor.reported"] = reported
+        entities.values["sensor.setpoint"] = setpoint
+        service.update_checks()
+    assert service.stuck.found(clock.now, service.sensors) == []
+
+    clock.now += CURVE_FOR
+    assert service.stuck.found(clock.now, service.sensors) == ["sensor.setpoint"]
+
+
+def test_another_compressor_sensor_restarts_the_check_for_stuck_sensors():
+    clock = Clock()
+    entities = FakeEntities(outdoor=-2.0, indoor=20.5, supply=40.0)
+    service = _service(
+        entities,
+        clock=clock,
+        **{
+            const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+            const.COMPRESSOR_SENSOR: "sensor.first",
+        },
+    )
+    service.take_readings()
+    for step in range(7):
+        entities.values["sensor.first"] = float(step % 2)
+        service.update_checks()
+        clock.now += WATER_AFTER / 6
+    assert service.stuck.found(clock.now, service.sensors) == ["sensor.supply"]
+
+    service.apply_options({const.COMPRESSOR_SENSOR: "sensor.second"})
+
+    assert service.stuck.found(clock.now, service.sensors) == []
+
+
+async def test_another_compressor_sensor_forgets_what_the_old_one_taught():
+    learned = FakeLearnedModel()
+    speed = {const.COMPRESSOR_SENSOR: "sensor.speed"}
+    first = _service(FakeEntities(), learned_model=learned, **speed)
+    first.regulator.house.compressor.apply(
+        {"used": True, "weight": 1.0, "scale": 3200.0, "share": 0.5}, used=True
+    )
+    learned.saved = first.regulator.house.saved()
+    service = _service(FakeEntities(), learned_model=learned, **speed)
+    await service.async_restore()
+    compressor = service.regulator.house.compressor
+    assert (compressor.weight, compressor.scale) == (1.0, 3200.0)
+
+    service.apply_options({const.COMPRESSOR_SENSOR: "sensor.switch"})
+
+    assert (compressor.weight, compressor.scale) == (0.0, 1.0)
+
+
 def test_a_heat_pump_that_reports_another_temperature_is_noticed():
     clock = Clock()
     entities = FakeEntities(reported=5.0)
@@ -532,6 +637,7 @@ async def test_what_was_learned_is_restored_saved_now_and_then_and_cleared():
     )
     service = _service(entities, learned_model=store, clock=clock)
     await service.async_restore()
+    assert service.water.supply.curve == (-0.5, 33.0)
     await service.async_plan()
     learning = service.regulator.learning()
     assert learning["fitted"]

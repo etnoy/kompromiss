@@ -381,7 +381,7 @@ async def test_planning_only_has_no_delivery_issues(hass, freezer):
         assert issue(hass, entry, key) is None
 
 
-async def test_a_missing_sensor_is_reported(hass, freezer):
+async def test_a_missing_sensor_is_reported_once(hass, freezer):
     hass.states.async_set(INDOOR, "20.5")
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
     entry.add_to_hass(hass)
@@ -392,6 +392,11 @@ async def test_a_missing_sensor_is_reported(hass, freezer):
     found = issue(hass, entry, "sensor_missing")
     assert found is not None
     assert found.translation_placeholders == {"entity": OUTDOOR}
+
+    await wait(hass, freezer, 31)
+    assert [
+        issue_id for domain, issue_id in ir.async_get(hass).issues if domain == DOMAIN
+    ] == [f"sensor_missing_{entry.entry_id}"]
 
 
 async def test_a_silent_indoor_sensor_is_reported_after_half_an_hour(hass, freezer):

@@ -2,7 +2,11 @@ import pytest
 
 from custom_components.kompromiss.regulator.hot_water import HotWater
 from custom_components.kompromiss.services.sensors import Sensors
-from custom_components.kompromiss.services.supply import SupplyReading, heat_curve
+from custom_components.kompromiss.services.supply import (
+    SupplyReading,
+    SupplyStatus,
+    heat_curve,
+)
 from custom_components.kompromiss.services.water import WaterMonitor
 
 SLOPE, INTERCEPT = -0.7, 35.0
@@ -72,6 +76,28 @@ def test_a_new_setpoint_sensor_starts_its_own_average():
         monitor.observe(minute * MINUTE, reading, None)
 
     assert monitor.take(PLAN * MINUTE).setpoint == pytest.approx(AIMED)
+
+
+@pytest.mark.parametrize(
+    ("supply", "status", "passed_on"),
+    [
+        (AIMED, SupplyStatus.FOLLOWING, AIMED),
+        (AIMED - 10.0, SupplyStatus.COLDER, None),
+    ],
+)
+def test_a_setpoint_the_water_does_not_reach_is_left_out(supply, status, passed_on):
+    monitor = _monitor(Sensors(supply="sensor.supply", setpoint="sensor.setpoint"))
+    for minute in range(61):
+        reading = SupplyReading(supply, SENT, OUTDOOR, setpoint=AIMED)
+        monitor.observe(minute * MINUTE, reading, None)
+
+    delivery = monitor.take(60 * MINUTE)
+
+    assert monitor.status is status
+    assert delivery.supply == pytest.approx(supply)
+    assert delivery.setpoint == (
+        None if passed_on is None else pytest.approx(passed_on)
+    )
 
 
 def test_the_wait_after_a_tank_run_is_not_hot_water():

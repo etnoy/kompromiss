@@ -159,6 +159,10 @@ def test_following_neither(supply, status):
     assert monitor.status(now, configured=True) is status
 
 
+def test_water_far_above_both_temperatures_is_not_blamed_on_the_connection():
+    assert _verdicts(lambda _now: 50.0)[-1] is SupplyStatus.WARMER
+
+
 def test_a_short_defrost_dip_does_not_flip_the_verdict():
     following = heat_curve(SLOPE, INTERCEPT, SENT)
 
