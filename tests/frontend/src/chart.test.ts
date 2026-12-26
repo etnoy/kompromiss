@@ -22,6 +22,7 @@ import {
   segmentAt,
   segments,
   stepArea,
+  stepAt,
   stepPath,
   tickDigits,
   timeline,
@@ -576,4 +577,20 @@ void test("bands cover where two series with different steps differ", () => {
 
   assert.deepEqual(items, [{ start: 0, end: 2, from: 1, to: 5 }]);
   assert.equal(bandPath(items, identity, identity), "M0.0,5.0H2.0V1.0H0.0Z");
+});
+
+void test("a time keeps its step when history arrives before the plan", () => {
+  const step = (minutes: number) => ({
+    start: at(minutes),
+    end: at(minutes + 15),
+  });
+
+  const plan = [step(60), step(75), step(90)];
+  const time = Date.parse(at(75));
+
+  assert.equal(stepAt(plan, time), 1);
+  assert.equal(stepAt([step(30), step(45), ...plan], time), 3);
+  assert.equal(stepAt(plan, time - 1), 0);
+  assert.equal(stepAt(plan, Date.parse(at(59))), -1);
+  assert.equal(stepAt(plan, Date.parse(at(105))), -1);
 });

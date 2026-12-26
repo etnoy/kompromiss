@@ -67,6 +67,7 @@
   "plan_failed_hint": "Check the settings, or the Home Assistant log.",
   "simulation_note": "Kompromiss is experimental and controls your heat pump at your own risk. Keep an eye on the indoor temperature, especially in cold weather.",
   "output_note_fallback": "No new plan, so the device has the real outdoor temperature, {value}.",
+  "output_note_moving": "No new plan, so the device is moving to the real outdoor temperature, {outdoor}. It now has {value}.",
   "supply_note_catching_up": "{water} is {measured}, on its way to {expected}.",
   "supply_note_warmer": "{water} is {measured}, warmer than the {expected} the heat curve gives. Hot water, or a heat curve that differs from Settings.",
   "supply_note_colder": "{water} is {measured}, colder than the {expected} the heat curve gives. Defrosting, at its limit or in summer mode.",

@@ -20,6 +20,7 @@
     segmentAt,
     segments,
     stepArea,
+    stepAt,
     stepPath,
     tickDigits,
     timeline,
@@ -95,10 +96,9 @@
   const uid = $props.id();
 
   let width = $state(720);
-  let hovered = $state<number | null>(null);
 
-  let hoveredTime = $state<number | null>(null);
-  let pointerX = $state(0);
+  let hovered = $state<{ time: number; pointer: boolean } | null>(null);
+
   let plotElement = $state<HTMLElement>();
   let cursorTop = $state(0);
   let cursorHeight = $state(0);
@@ -367,7 +367,15 @@
     averagePrice === null ? SHORT : priceScale.y(averagePrice),
   );
 
-  const selected = $derived(hovered === null ? undefined : steps[hovered]);
+  const selectedIndex = $derived(
+    hovered === null ? -1 : stepAt(steps, hovered.time),
+  );
+
+  const selected = $derived(
+    selectedIndex === -1 ? undefined : steps[selectedIndex],
+  );
+
+  const hoveredTime = $derived(hovered?.pointer ? hovered.time : null);
 
   const selectedTime = $derived(
     selected
@@ -520,19 +528,13 @@
 
     const time = start + ((local - GUTTER) / plotWidth) * (end - start);
 
-    const index = steps.findIndex(
-      (step) => Date.parse(step.start) <= time && time < Date.parse(step.end),
-    );
-
-    hovered = index === -1 ? null : index;
-    hoveredTime = index === -1 ? null : time;
-    pointerX = local;
+    hovered = { time, pointer: true };
     measureCursor();
   }
 
   function keys(event: KeyboardEvent) {
     const last = steps.length - 1;
-    const current = hovered ?? firstPlanned - 1;
+    const current = selectedIndex === -1 ? firstPlanned - 1 : selectedIndex;
 
     let next: number;
 
@@ -569,13 +571,15 @@
     }
 
     event.preventDefault();
-    hovered = next;
-    hoveredTime = null;
-    pointerX = x(Date.parse(steps[hovered]?.start ?? "")) + 20;
+    hovered = { time: Date.parse(steps[next]?.start ?? ""), pointer: false };
     measureCursor();
   }
 
   const crosshair = $derived(selectedTime === null ? null : x(selectedTime));
+
+  const pointerX = $derived(
+    hovered === null ? 0 : x(hovered.time) + (hovered.pointer ? 0 : 20),
+  );
 
   const tooltipLeft = $derived(
     pointerX + 16 + tooltipWidth > width
@@ -609,7 +613,11 @@
         `${t("step_outdoor_sensor")} ${formatTemperature(selectedOutdoor, locale)}`,
         `${t(selected.paused ? "series_sent_paused" : "series_sent")} ${formatTemperature(selectedSent, locale)}`,
         `${t("panel_indoor")} ${formatTemperature(selectedIndoor, locale)}`,
-        `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
+        ...(hasPredicted
+          ? [
+              `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
+            ]
+          : []),
         ...(hasMeasuredSupply
           ? [
               `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
@@ -628,6 +636,11 @@
         ...(hasTank
           ? [`${t("series_tank")} ${formatTemperature(selectedTank, locale)}`]
           : []),
+        ...(selected.supply === undefined || selected.supply === null
+          ? []
+          : [
+              `${t("series_supply_curve")} ${formatTemperature(selected.supply, locale)}`,
+            ]),
         ...(hasMeasuredPower
           ? [
               `${t("series_power_measured")} ${formatPower(selectedPower, locale)}`,
@@ -730,7 +743,7 @@
       : t("chart_label", { hours })}
     aria-valuemin={0}
     aria-valuemax={Math.max(steps.length - 1, 0)}
-    aria-valuenow={hovered ?? 0}
+    aria-valuenow={Math.max(selectedIndex, 0)}
     aria-valuetext={readout}
     bind:this={plotElement}
     bind:clientWidth={width}
@@ -1080,7 +1093,7 @@
       </figcaption>
       {#if !priceEnabled}
         <p class="kmp-note">{t("price_off")}</p>
-      {:else if price.length === 0}
+      {:else if averagePrice === null}
         <p class="kmp-note">{t("price_missing")}</p>
       {:else}
         <svg {width} height={SHORT} aria-hidden="true">
@@ -1099,40 +1112,30 @@
           </defs>
           {@render grid(priceScale.ticks, priceScale.y, SHORT)}
           {@render past(SHORT)}
-          {#if averagePrice === null}
-            <path
-              d={stepPath(price, x, priceScale.y)}
-              fill="none"
-              stroke="var(--kmp-price)"
-              stroke-width="2"
-              stroke-linejoin="round"
-            />
-          {:else}
-            {#each [{ side: "dear", color: "var(--kmp-dear)" }, { side: "cheap", color: "var(--kmp-cheap)" }] as half (half.side)}
-              <g clip-path="url(#{uid}-{half.side})">
-                <path
-                  d={stepArea(price, x, priceScale.y, averagePrice)}
-                  fill={half.color}
-                  opacity="0.22"
-                />
-                <path
-                  d={stepPath(price, x, priceScale.y)}
-                  fill="none"
-                  stroke={half.color}
-                  stroke-width="2"
-                  stroke-linejoin="round"
-                />
-              </g>
-            {/each}
-            <line
-              x1={GUTTER}
-              x2={GUTTER + plotWidth}
-              y1={averageY}
-              y2={averageY}
-              stroke="var(--kmp-ink-muted)"
-              stroke-dasharray="6 4"
-            />
-          {/if}
+          {#each [{ side: "dear", color: "var(--kmp-dear)" }, { side: "cheap", color: "var(--kmp-cheap)" }] as half (half.side)}
+            <g clip-path="url(#{uid}-{half.side})">
+              <path
+                d={stepArea(price, x, priceScale.y, averagePrice)}
+                fill={half.color}
+                opacity="0.22"
+              />
+              <path
+                d={stepPath(price, x, priceScale.y)}
+                fill="none"
+                stroke={half.color}
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+            </g>
+          {/each}
+          <line
+            x1={GUTTER}
+            x2={GUTTER + plotWidth}
+            y1={averageY}
+            y2={averageY}
+            stroke="var(--kmp-ink-muted)"
+            stroke-dasharray="6 4"
+          />
         </svg>
       {/if}
     </figure>
