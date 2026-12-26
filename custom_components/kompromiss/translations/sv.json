@@ -98,9 +98,6 @@
       "temperature_offset": {
         "name": "Regleringens påverkan"
       },
-      "electricity_price": {
-        "name": "Elpris"
-      },
       "projected_indoor_temperature": {
         "name": "Prognostiserad inomhustemperatur"
       },
