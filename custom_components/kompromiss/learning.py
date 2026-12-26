@@ -212,29 +212,48 @@ class HouseLearning:
             return self.result or {}
         self._running = True
         try:
-            now = time.time()
-            rows = self._rows(now)
-            meters = self._planning.sensors.power
-            regulator = self._planning.regulator
-            start = regulator.house.fitted
-            curve = regulator.settings.curve
-            zone = regulator.house.zone
-            try:
-                result = await hass.async_add_executor_job(
-                    lambda: with_daily(identify(rows, curve, start=start), rows, zone)
-                )
-            except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
-                _LOGGER.warning("Could not fit the house to its history: %s", err)
-                result = {"status": "failed", "reason": str(err)}
+            setup = None
+            while setup != self._setup():
+                setup, now = self._setup(), time.time()
+                rows = self._rows(now)
+                result = await self._async_fitted_house(hass, rows)
             result["fitted_at"] = now
             self.result = result
             if result.get("status") == "ok":
                 await self._planning.async_apply_fit(result)
-            await self._async_fit_electricity(hass, rows, meters)
+            await self._async_fit_electricity(hass, rows, setup)
             self.update_confidence(now)
             return result
         finally:
             self._running = False
+
+    def _setup(self) -> tuple[Any, ...]:
+        sensors = self._planning.sensors
+        return (
+            sensors.supply,
+            sensors.return_water,
+            sensors.setpoint,
+            sensors.tank,
+            sensors.compressor,
+            sensors.power,
+            sensors.addon,
+            self._planning.addon_detection,
+        )
+
+    async def _async_fitted_house(
+        self, hass: HomeAssistant, rows: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        regulator = self._planning.regulator
+        start = regulator.house.fitted
+        curve = regulator.settings.curve
+        zone = regulator.house.zone
+        try:
+            return await hass.async_add_executor_job(
+                lambda: with_daily(identify(rows, curve, start=start), rows, zone)
+            )
+        except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
+            _LOGGER.warning("Could not fit the house to its history: %s", err)
+            return {"status": "failed", "reason": str(err)}
 
     def _rows(self, now: float) -> list[dict[str, Any]]:
         recorded = self._recorded()
@@ -253,19 +272,19 @@ class HouseLearning:
         self._running = True
         try:
             await self._async_fit_electricity(
-                hass, self._rows(time.time()), self._planning.sensors.power
+                hass, self._rows(time.time()), self._setup()
             )
         finally:
             self._running = False
 
     async def _async_fit_electricity(
-        self, hass: HomeAssistant, rows: list[dict[str, Any]], meters: tuple[str, ...]
+        self, hass: HomeAssistant, rows: list[dict[str, Any]], setup: tuple[Any, ...]
     ) -> None:
-        while current := self._planning.sensors.power:
-            if current != meters:
-                rows, meters = self._rows(time.time()), current
+        while self._planning.sensors.power:
+            if (current := self._setup()) != setup:
+                rows, setup = self._rows(time.time()), current
             electricity = await self._async_fitted_electricity(hass, rows)
-            if self._planning.sensors.power == meters:
+            if self._setup() == setup:
                 if electricity is not None:
                     await self._planning.async_apply_electricity(electricity)
                 return
