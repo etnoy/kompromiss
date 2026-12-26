@@ -93,8 +93,12 @@ function snapshot(entryId: string) {
   };
 }
 
+type SubscribeOptions = Parameters<Connection["subscribeMessage"]>[2];
+
 class FakeConnection implements Connection {
   readonly log: Array<string> = [];
+  readonly sent: Array<OutgoingMessage> = [];
+  readonly options: Array<SubscribeOptions> = [];
   readonly listeners = new Map<string, (message: Schema.Json) => void>();
   readonly replies = new Map<string, Schema.Json | Error>();
   readonly rejections: Array<unknown> = [];
@@ -102,6 +106,7 @@ class FakeConnection implements Connection {
 
   sendMessagePromise(message: OutgoingMessage) {
     this.log.push(message.type);
+    this.sent.push(message);
     const reply = this.replies.get(message.type);
 
     if (this.rejections.length > 0) {
@@ -130,8 +135,10 @@ class FakeConnection implements Connection {
   subscribeMessage(
     callback: (message: Schema.Json) => void,
     message: OutgoingMessage,
+    options?: SubscribeOptions,
   ): Promise<() => Promise<void>> {
     const entryId = message.entry_id ?? "";
+    this.options.push(options);
     this.log.push(`subscribe ${entryId}`);
     this.listeners.set(entryId, callback);
 
@@ -212,6 +219,12 @@ function connected() {
   return { connection, session };
 }
 
+function settled() {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
 void test("the first entry is followed once the entries load", async () => {
   const { connection, session } = connected();
 
@@ -229,6 +242,61 @@ void test("the first entry is followed once the entries load", async () => {
     "subscribe a",
     "unsubscribe a",
   ]);
+  assert.deepEqual(connection.options, [{ resubscribe: false }]);
+});
+
+void test("a burst of updates ends on the last one", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+
+  for (const title of ["First", "Second", "Third"]) {
+    connection.push("a", { ...snapshot("a"), title });
+  }
+
+  await until(session, (current) => current.snapshot?.title === "Third");
+  await session.dispose();
+});
+
+void test("the same connection is not loaded again", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  session.connect(connection);
+  await settled();
+
+  assert.deepEqual(connection.log, ["kompromiss/entries", "subscribe a"]);
+  await session.dispose();
+});
+
+void test("without entries the panel is empty", async () => {
+  const connection = new FakeConnection();
+  connection.replies.set("kompromiss/entries", []);
+
+  const session = new PanelSession();
+  session.connect(connection);
+
+  const state = await until(session, (current) => current.status === "empty");
+  assert.equal(state.selected, null);
+  await session.dispose();
+});
+
+void test("a reconnect keeps the chosen entry", async () => {
+  const { connection, session } = connected();
+
+  await subscribed(connection, "a");
+  connection.push("a", snapshot("a"));
+  await until(session, (current) => current.status === "ready");
+
+  session.select("b");
+  assert.equal(get(session.state).snapshot, null);
+  await subscribed(connection, "b");
+
+  connection.reconnect();
+  await subscribed(connection, "b", 2);
+  assert.equal(get(session.state).selected, "b");
+
+  await session.dispose();
 });
 
 void test("switching entries closes the old subscription first", async () => {
@@ -326,6 +394,57 @@ void test("a restart is retried without showing an error", async () => {
   await session.dispose();
 });
 
+void test("an entry that stays unloaded is reported, and tried every 30 seconds", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const connection = new FakeConnection();
+  const waits = [1, 2, 4, 8, 16, 30, 30];
+
+  connection.replies.set("kompromiss/entries", [
+    { entry_id: "a", title: "House" },
+  ]);
+
+  connection.rejections.push(
+    ...waits.map(() => ({
+      code: "not_found",
+      message: "Kompromiss entry is not loaded",
+    })),
+  );
+
+  const session = new PanelSession();
+  const statuses: Array<string> = [];
+  session.connect(connection);
+
+  for (const wait of waits) {
+    await settled();
+    statuses.push(get(session.state).status);
+    const tried = connection.sent.length;
+
+    context.mock.timers.tick(wait * 1000 - 1);
+    await settled();
+    assert.equal(connection.sent.length, tried);
+
+    context.mock.timers.tick(1);
+  }
+
+  assert.deepEqual(statuses, [
+    "loading",
+    "loading",
+    "loading",
+    "loading",
+    "error",
+    "error",
+    "error",
+  ]);
+  assert.equal(get(session.state).error, "Kompromiss entry is not loaded");
+
+  await settled();
+  connection.push("a", snapshot("a"));
+  await settled();
+  assert.equal(get(session.state).status, "ready");
+
+  await session.dispose();
+});
+
 void test("the session loads again when the socket is back", async () => {
   const { connection, session } = connected();
 
@@ -392,6 +511,11 @@ void test("saving updates the snapshot's settings", async () => {
 
   const result = await session.save({ target_temperature: 22 });
   assert.equal(result.saved, true);
+  assert.deepEqual(connection.sent.at(-1), {
+    type: "kompromiss/save_settings",
+    entry_id: "a",
+    settings: { target_temperature: 22 },
+  });
   assert.deepEqual(get(session.state).snapshot?.settings, {
     target_temperature: 22,
   });
@@ -436,7 +560,16 @@ void test("temperature sensors are decoded and sensor saves are sent", async () 
   );
 
   assert.deepEqual(result, { saved: true });
-  assert.ok(connection.log.includes("kompromiss/save_sensors"));
+  assert.deepEqual(connection.sent.at(-1), {
+    type: "kompromiss/save_sensors",
+    entry_id: "a",
+    outdoor: ["sensor.balcony"],
+    indoor: ["sensor.hall", "sensor.bedroom"],
+  });
+
+  const names = { "sensor.hall": "Hall" };
+  await session.saveSensors(["sensor.balcony"], ["sensor.hall"], names);
+  assert.deepEqual(connection.sent.at(-1)?.names, names);
 
   await session.dispose();
 });
@@ -458,7 +591,46 @@ void test("power sensors are decoded", async () => {
   const sensors = await session.powerSensors();
 
   assert.equal(sensors[0]?.entity_id, "sensor.phase_a_power");
-  assert.ok(connection.log.includes("kompromiss/power_sensors"));
+
+  await session.dispose();
+});
+
+void test("each request names its command and its entry", async () => {
+  const { connection, session } = connected();
+  const hour = "2026-12-07T10:00:00.000Z";
+
+  connection.replies.set("kompromiss/history", {
+    leads: [1, 3, 6],
+    rows: [],
+    accuracy: [],
+  });
+  connection.replies.set("kompromiss/spend", { today: "2026-12-07", days: [] });
+  connection.replies.set("kompromiss/addon_heaters", []);
+  connection.replies.set("kompromiss/compressor_sensors", []);
+  connection.replies.set("history/history_during_period", {});
+  await subscribed(connection, "a");
+  connection.sent.length = 0;
+
+  await session.history("a", 24);
+  await session.spend("a");
+  await session.addonHeaters();
+  await session.compressorSensors();
+  await session.recorded(["sensor.supply"], new Date(hour));
+
+  assert.deepEqual(connection.sent, [
+    { type: "kompromiss/history", entry_id: "a", hours: 24 },
+    { type: "kompromiss/spend", entry_id: "a" },
+    { type: "kompromiss/addon_heaters" },
+    { type: "kompromiss/compressor_sensors" },
+    {
+      type: "history/history_during_period",
+      start_time: hour,
+      entity_ids: ["sensor.supply"],
+      minimal_response: true,
+      no_attributes: true,
+      significant_changes_only: false,
+    },
+  ]);
 
   await session.dispose();
 });
@@ -478,6 +650,9 @@ void test("clearing the learned heat is sent for the selected entry", async () =
 
   await session.clearLearned();
 
-  assert.ok(connection.log.includes("kompromiss/clear_learned"));
+  assert.deepEqual(connection.sent.at(-1), {
+    type: "kompromiss/clear_learned",
+    entry_id: "a",
+  });
   await session.dispose();
 });

@@ -3,9 +3,12 @@ import test from "node:test";
 import {
   formatClock,
   formatCountdown,
+  formatHeat,
   formatNumber,
   formatPower,
   formatSigned,
+  formatTemperature,
+  hour12Preference,
 } from "@kompromiss/lib/format.js";
 
 void test("a countdown shows minutes and seconds and stops at zero", () => {
@@ -25,13 +28,27 @@ void test("the clock follows the 12 or 24 hour preference", () => {
 
   assert.equal(formatClock(time, "en-US", false), "14:53");
   assert.match(formatClock(time, "en-GB", true), /^0?2:53\sPM$/i);
+
+  assert.equal(hour12Preference("12"), true);
+  assert.equal(hour12Preference("24"), false);
+  assert.equal(hour12Preference("language"), undefined);
+  assert.equal(hour12Preference(undefined), undefined);
+});
+
+void test("temperature and heat carry their units", () => {
+  assert.equal(formatTemperature(21, "en-GB"), "21.0\u{A0}°C");
+  assert.equal(formatTemperature(null, "en-GB"), "–\u{A0}°C");
+  assert.equal(formatHeat(80, "en-GB"), "80\u{A0}%");
+  assert.equal(formatHeat(null, "en-GB"), "–");
 });
 
 void test("power below a kilowatt is in watts and above it in kilowatts", () => {
   assert.equal(formatPower(850, "en-GB"), "850\u{A0}W");
   assert.equal(formatPower(1240, "en-GB"), "1.2\u{A0}kW");
   assert.equal(formatPower(1240, "sv-SE"), "1,2\u{A0}kW");
+  assert.equal(formatPower(-1240, "en-GB"), "−1.2\u{A0}kW");
   assert.equal(formatPower(null, "en-GB"), "–");
+  assert.equal(formatPower(NaN, "en-GB"), "–");
 });
 
 void test("the sign is kept in every number system, and zero has none", () => {

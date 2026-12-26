@@ -81,6 +81,14 @@ void test("a period's saving is each day's average cost less what was paid", () 
   assert.equal(sum.low, 0.2);
 });
 
+void test("a day without energy has no share and no prices", () => {
+  const sum = totals([day("2026-12-13", { energy: 0, cost: 0, flat_cost: 0 })]);
+
+  assert.equal(sum.share, null);
+  assert.equal(sum.paid, null);
+  assert.equal(sum.average, null);
+});
+
 void test("a period is partial when days or hours are missing, but today is not", () => {
   const [week] = periods([day("2026-12-14")], "week");
   const [short] = periods([day("2026-12-12", { hours: 18 })], "day");
@@ -126,6 +134,34 @@ void test("each quarter hour lands in its slot of the day, and gaps stay empty",
   assert.deepEqual(slots[0], { start: 1000, price: 1.5, energy: 0.2 });
   assert.equal(slots[1], null);
   assert.equal(slots[2]?.energy, 0.4);
+});
+
+void test("days when the clock changes have their own number of slots", () => {
+  for (const [date, hours] of [
+    ["2026-03-29", 23],
+    ["2026-10-25", 25],
+  ] as const) {
+    const end = hours * 3600;
+
+    const slots = quarterSlots(
+      day(date, {
+        end,
+        quarters: [
+          [-900, 1, 0.1],
+          [end, 1, 0.1],
+        ],
+        stuck_quarters: [
+          [-900, 1],
+          [end, 1],
+        ],
+      }),
+    );
+
+    assert.deepEqual(
+      slots,
+      Array.from({ length: hours * 4 }, () => null),
+    );
+  }
 });
 
 void test("a quarter the power meter was stuck in keeps its price and no energy", () => {

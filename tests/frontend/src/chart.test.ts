@@ -10,7 +10,9 @@ import {
   bands,
   combinedSegments,
   completeSum,
+  definedValues,
   energy,
+  linear,
   median,
   niceDomain,
   niceStep,
@@ -18,6 +20,7 @@ import {
   recordedPoints,
   recordedSegments,
   segmentAt,
+  segments,
   stepArea,
   stepPath,
   tickDigits,
@@ -31,6 +34,31 @@ import type { HistoryRow, PlanStep } from "@kompromiss/lib/types.js";
 const identity = (value: number) => value;
 
 const at = (minutes: number) => new Date(minutes * 60 * 1000).toISOString();
+
+void test("a scale maps its domain onto its range, also when reversed", () => {
+  const scale = linear([0, 10], [100, 0]);
+
+  assert.deepEqual(
+    [0, 5, 10].map((value) => scale(value)),
+    [100, 50, 0],
+  );
+});
+
+void test("plan steps become segments, and only real values count", () => {
+  const steps = [
+    { start: at(0), end: at(15), value: 21 },
+    { start: at(15), end: at(30), value: null },
+    { start: at(30), end: at(45), value: NaN },
+  ];
+
+  const items = segments(steps, (item) => item.value);
+
+  assert.deepEqual(items.slice(0, 2), [
+    { start: 0, end: 15 * 60 * 1000, value: 21 },
+    { start: 15 * 60 * 1000, end: 30 * 60 * 1000, value: null },
+  ]);
+  assert.deepEqual(definedValues(items), [21]);
+});
 
 void test("tick steps round to 1, 2 or 5 times a power of ten", () => {
   assert.equal(niceStep(10, 4), 5);
@@ -209,7 +237,7 @@ void test("the timeline puts history before the plan and clips it at now", () =>
   const history = [
     pastRow(0, 15, 20),
     pastRow(15, 30, null),
-    pastRow(30, 45, 20.4),
+    { ...pastRow(30, 45, 20.4), price: 1.5, paused: true },
     pastRow(45, 50, 20.6),
   ];
 
@@ -228,7 +256,14 @@ void test("the timeline puts history before the plan and clips it at now", () =>
   assert.equal(steps[1]?.predicted, 20.8);
   assert.equal(steps[1]?.offset, 7);
   assert.equal(steps[1]?.outdoor, -2);
+  assert.equal(steps[1]?.simulated_outdoor, 5);
+  assert.equal(steps[1]?.price, 1.5);
+  assert.equal(steps[1]?.paused, true);
+  assert.equal(steps[2]?.paused, false);
   assert.equal(steps[3]?.predicted, null);
+
+  const [, sooner] = timeline(history, [planStep(48, 63)], 1, 0.5);
+  assert.equal(sooner?.predicted, 20.5);
 });
 
 void test("past steps carry the measured supply and what the heat curve gave", () => {
