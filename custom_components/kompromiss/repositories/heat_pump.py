@@ -3,13 +3,19 @@ from __future__ import annotations
 from math import isfinite
 
 import voluptuous as vol
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import (
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 from ..error import OutputError
 from ..models import NumberState
-from .entities import value
+from .entities import temperature_unit, value
 
 
 def _attribute(state: State, name: str) -> float | None:
@@ -28,15 +34,24 @@ class HeatPumpRepository:
         state = self._hass.states.get(entity_id)
         if state is None or state.state == STATE_UNAVAILABLE:
             return None
+        to_celsius = TemperatureConverter.converter_factory_allow_none(
+            temperature_unit(state), UnitOfTemperature.CELSIUS
+        )
+        step = _attribute(state, "step")
         return NumberState(
-            value=value(state),
-            minimum=_attribute(state, "min"),
-            maximum=_attribute(state, "max"),
-            step=_attribute(state, "step"),
+            value=to_celsius(value(state)),
+            minimum=to_celsius(_attribute(state, "min")),
+            maximum=to_celsius(_attribute(state, "max")),
+            step=None if step is None else to_celsius(step) - to_celsius(0.0),
         )
 
     async def async_set(self, entity_id: str, number: float) -> None:
         domain = entity_id.split(".", 1)[0]
+        unit = temperature_unit(self._hass.states.get(entity_id))
+        if unit != UnitOfTemperature.CELSIUS:
+            number = round(
+                TemperatureConverter.convert(number, UnitOfTemperature.CELSIUS, unit), 4
+            )
         try:
             await self._hass.services.async_call(
                 domain,

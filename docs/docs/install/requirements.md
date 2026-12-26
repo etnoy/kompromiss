@@ -13,6 +13,8 @@ You must have these items:
 - One or more outdoor temperature sensors
 - One or more indoor temperature sensors
 
+The temperature sensors and the device can use °C, °F or K. The panel shows °C.
+
 Kompromiss takes the place of the outdoor sensor that the heat curve reads. On some air-to-water heat pumps, that sensor sits in the outdoor unit and also tells the heat pump when to defrost. Do not put the device in front of such a sensor. If the heat pump has an input for a separate outdoor sensor for the heat curve, use that input.
 
 ## Other controllers
