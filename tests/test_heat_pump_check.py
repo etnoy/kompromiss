@@ -363,8 +363,10 @@ async def test_power_sensors_are_chosen_in_settings(hass, hass_ws_client):
 class _Recorder:
     def __init__(self, quarters):
         self.quarters = quarters
+        self.asked = []
 
     async def async_quarter_power(self, entity_ids, start, end):
+        self.asked.append((entity_ids, end - start))
         return RecordedPower(energy=dict(self.quarters))
 
 
@@ -376,7 +378,8 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
     async def refit(_hass):
         refits.append(dict(controller.recorded_power.energy))
 
-    monkeypatch.setattr(controller, "_recorded_power", _Recorder({0: 0.5}))
+    recorder = _Recorder({0: 0.5})
+    monkeypatch.setattr(controller, "_recorded_power", recorder)
     monkeypatch.setattr(controller.learning, "async_refit_electricity", refit)
     controller._recorded = RecordedPower()
 
@@ -384,6 +387,7 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
     await controller._async_read_recorded_power()
 
     assert refits == [{0: 0.5}]
+    assert recorder.asked == [([PHASE_A], 7 * 24 * 3600 + 900)] * 2
 
 
 async def test_the_hot_water_tank_is_chosen_in_settings(hass, hass_ws_client):
