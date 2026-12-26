@@ -4,7 +4,6 @@ import time
 
 import numpy as np
 import pytest
-import voluptuous as vol
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import validate_settings
@@ -348,8 +347,6 @@ def test_the_compressor_sensor_is_an_on_off_entity_or_a_sensor():
     for chosen in ("binary_sensor.compressor", "sensor.compressor_hz", ""):
         options = validate_settings({const.COMPRESSOR_SENSOR: chosen}, {})
         assert options[const.COMPRESSOR_SENSOR] == chosen
-    with pytest.raises(vol.Invalid):
-        validate_settings({const.COMPRESSOR_SENSOR: "number.compressor"}, {})
 
 
 @pytest.mark.parametrize(

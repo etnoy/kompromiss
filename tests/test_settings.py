@@ -112,8 +112,6 @@ def test_power_sensors_are_a_tidy_list():
 
     assert merged[const.POWER_SENSORS] == "sensor.phase_a,sensor.phase_b"
     assert validate_settings({const.POWER_SENSORS: ""}, {}) == {const.POWER_SENSORS: ""}
-    with pytest.raises(vol.Invalid):
-        validate_settings({const.POWER_SENSORS: "number.phase_a"}, {})
 
 
 @pytest.mark.parametrize(

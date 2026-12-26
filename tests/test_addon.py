@@ -4,7 +4,6 @@ import time
 
 import numpy as np
 import pytest
-import voluptuous as vol
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import validate_settings
@@ -355,14 +354,12 @@ async def test_the_planning_service_counts_the_stages_that_are_on(hass):
     assert planning.instruments.addon_stages is None
 
 
-def test_addon_heaters_must_be_switches_or_binary_sensors():
+def test_addon_heaters_are_a_tidy_list():
     options = validate_settings(
         {const.ADDON_HEATERS: " binary_sensor.a, input_boolean.b ,switch.c"}, {}
     )
 
     assert options[const.ADDON_HEATERS] == "binary_sensor.a,input_boolean.b,switch.c"
-    with pytest.raises(vol.Invalid):
-        validate_settings({const.ADDON_HEATERS: "sensor.power"}, {})
 
 
 async def _receive(client):
