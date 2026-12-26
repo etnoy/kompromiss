@@ -60,6 +60,20 @@ def _runs_every(minutes):
     return tank
 
 
+def test_a_new_setpoint_sensor_starts_its_own_average():
+    first = Sensors(supply="sensor.supply", setpoint="sensor.first")
+    second = Sensors(supply="sensor.supply", setpoint="sensor.second")
+    monitor = _monitor(first)
+    for minute in range(PLAN + 1):
+        if minute == 8:
+            monitor.rewire(first, second, (SLOPE, INTERCEPT))
+        setpoint = 60.0 if minute < 8 else AIMED
+        reading = SupplyReading(AIMED, SENT, OUTDOOR, setpoint=setpoint)
+        monitor.observe(minute * MINUTE, reading, None)
+
+    assert monitor.take(PLAN * MINUTE).setpoint == pytest.approx(AIMED)
+
+
 def test_the_wait_after_a_tank_run_is_not_hot_water():
     monitor = _monitor(SUPPLY_AND_TANK)
 

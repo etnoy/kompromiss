@@ -158,10 +158,13 @@ class SupplyMonitor:
         self._settle = settle
         self._persist = persist
         self.curve = (DEFAULT_HEAT_CURVE_SLOPE, DEFAULT_HEAT_CURVE_INTERCEPT)
+        self.reset_setpoint()
+        self.reset()
+
+    def reset_setpoint(self) -> None:
         self._setpoint: tuple[float, float] | None = None
         self._setpoint_integral = 0.0
         self._setpoint_seconds = 0.0
-        self.reset()
 
     def reset(self) -> None:
         self._measured = _Lag()
