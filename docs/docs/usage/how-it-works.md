@@ -110,7 +110,7 @@ A heat pump can stop heating by itself, for example because of a fault, or becau
 
 If a stop began while the simulated temperature was 10 °C or more, and at least 2 °C above the real temperature, an issue shows in Repairs. It gives the temperature that the heat pump got when it stopped. Set "Highest simulated temperature" a few degrees below the summer mode limit of the heat pump. The issue goes away when the setting is below the temperature at the stop, or after 7 days without another stop.
 
-A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the simulated temperature. The model also starts each plan from the setpoint, the supply temperature that the heat pump aims for. A heat pump that runs in cycles makes the supply water swing up and down, but its setpoint stays steady. Without a setpoint sensor, the plan starts from the heat curve at the simulated temperature.
+A heating setpoint sensor is optional. With this sensor, Kompromiss can tell two conditions apart: the heat pump is at its limit, or the heat pump ignores the simulated temperature. The model also starts each plan from the setpoint, the supply temperature that the heat pump aims for. A heat pump that runs in cycles makes the supply water swing up and down, but its setpoint stays steady. Without a setpoint sensor, the plan starts from the heat curve at the simulated temperature. If you change or remove this sensor, Kompromiss forgets the history of the old sensor and the heat curve that it learned from it.
 
 ## The device
 

@@ -150,6 +150,8 @@ class PlanningService:
     def _bind_house(self, sensors: Sensors) -> None:
         house = self.regulator.house
         house.use_water_sensor(sensors.water)
+        if sensors.setpoint != self.sensors.setpoint:
+            house.forget_setpoint_curve()
         house.use_power_sensors(sensors.power)
         house.use_addon_heaters(sensors.addon)
         house.compressor.use(sensors.compressor)
