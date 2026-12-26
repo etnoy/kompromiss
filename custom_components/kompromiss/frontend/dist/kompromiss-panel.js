@@ -13112,14 +13112,6 @@ function ForecastChart($$anchor, $$props) {
       (tick2) => !get(hasPast) || Math.abs(get(x)(tick2) - get(nowX)) > 28,
     ),
   );
-  function pastSeries(recorded, pick) {
-    return get(hasPast) && recorded.length > 0
-      ? recordedSegments(recorded, get(start), get(now))
-      : segments(
-          get(steps).filter((step) => step.past),
-          pick,
-        );
-  }
   function pastCombined(sensors, combine4, pick) {
     return get(hasPast) &&
       sensors.length > 0 &&
@@ -13164,8 +13156,9 @@ function ForecastChart($$anchor, $$props) {
   );
   const outdoorAhead = user_derived(() => segments(get(planned), outdoorAt));
   const sentPast = user_derived(() =>
-    pastSeries(
-      withoutHandBack(recordedSent()),
+    pastCombined(
+      [withoutHandBack(recordedSent())],
+      median,
       (step) => step.simulated_outdoor,
     ),
   );
@@ -13186,16 +13179,16 @@ function ForecastChart($$anchor, $$props) {
     ),
   ]);
   const measuredSupply = user_derived(() =>
-    pastSeries(recordedSupply(), (step) => step.supply_measured),
+    pastCombined([recordedSupply()], median, (step) => step.supply_measured),
   );
   const setpointSupply = user_derived(() =>
-    pastSeries(recordedSetpoint(), (step) => step.supply_setpoint),
+    pastCombined([recordedSetpoint()], median, (step) => step.supply_setpoint),
   );
   const returnSupply = user_derived(() =>
-    pastSeries(recordedReturn(), (step) => step.supply_return),
+    pastCombined([recordedReturn()], median, (step) => step.supply_return),
   );
   const tankWater = user_derived(() =>
-    pastSeries(recordedTank(), (step) => step.tank),
+    pastCombined([recordedTank()], median, (step) => step.tank),
   );
   const hasTank = user_derived(() => definedValues(get(tankWater)).length > 0);
   function kilowatts(watts) {

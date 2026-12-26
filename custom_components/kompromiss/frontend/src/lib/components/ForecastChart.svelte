@@ -16,7 +16,6 @@
     median,
     niceDomain,
     priceSegments,
-    recordedSegments,
     segmentAt,
     segments,
     stepArea,
@@ -122,18 +121,6 @@
     ),
   );
 
-  function pastSeries(
-    recorded: ReadonlyArray<RecordedPoint>,
-    pick: (step: TimelineStep) => number | null,
-  ) {
-    return hasPast && recorded.length > 0
-      ? recordedSegments(recorded, start, now)
-      : segments(
-          steps.filter((step) => step.past),
-          pick,
-        );
-  }
-
   function pastCombined(
     sensors: ReadonlyArray<ReadonlyArray<RecordedPoint>>,
     combine: (values: Array<number>, sensors: number) => number | null,
@@ -185,7 +172,11 @@
   const outdoorAhead = $derived(segments(planned, outdoorAt));
 
   const sentPast = $derived(
-    pastSeries(withoutHandBack(recordedSent), (step) => step.simulated_outdoor),
+    pastCombined(
+      [withoutHandBack(recordedSent)],
+      median,
+      (step) => step.simulated_outdoor,
+    ),
   );
 
   const sentAhead = $derived(
@@ -207,18 +198,20 @@
   ]);
 
   const measuredSupply = $derived(
-    pastSeries(recordedSupply, (step) => step.supply_measured),
+    pastCombined([recordedSupply], median, (step) => step.supply_measured),
   );
 
   const setpointSupply = $derived(
-    pastSeries(recordedSetpoint, (step) => step.supply_setpoint),
+    pastCombined([recordedSetpoint], median, (step) => step.supply_setpoint),
   );
 
   const returnSupply = $derived(
-    pastSeries(recordedReturn, (step) => step.supply_return),
+    pastCombined([recordedReturn], median, (step) => step.supply_return),
   );
 
-  const tankWater = $derived(pastSeries(recordedTank, (step) => step.tank));
+  const tankWater = $derived(
+    pastCombined([recordedTank], median, (step) => step.tank),
+  );
 
   const hasTank = $derived(definedValues(tankWater).length > 0);
 
