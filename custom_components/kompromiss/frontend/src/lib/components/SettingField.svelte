@@ -59,8 +59,6 @@
 
   const missingSource = $derived(String(value) !== "" && chosenSource === null);
 
-  const required = $derived(definition.group === "sensors");
-
   const label = $derived(
     isMessageKey(definition.key) ? t(definition.key) : definition.key,
   );
@@ -117,6 +115,42 @@
       (choices ?? []).every((sensor) => sensor.entity_id !== String(value)),
   );
 
+  const picker = $derived.by(() => {
+    switch (definition.kind) {
+      case "sensor": {
+        return {
+          domains: ["sensor"],
+          deviceClasses: sensors ? undefined : ["temperature"],
+          entities: sensors?.map((sensor) => sensor.entity_id) ?? null,
+        };
+      }
+
+      case "compressor_sensor": {
+        return {
+          domains: ["binary_sensor", "switch", "input_boolean", "sensor"],
+          entities:
+            compressorSensors?.map((sensor) => sensor.entity_id) ?? null,
+        };
+      }
+
+      case "output": {
+        return { domains: ["number", "input_number"] };
+      }
+
+      case "switch": {
+        return { domains: ["switch", "input_boolean"] };
+      }
+
+      case "weather": {
+        return { domains: ["weather"], filter: hasHourlyForecast };
+      }
+
+      default: {
+        return null;
+      }
+    }
+  });
+
   function switched(state: string) {
     if (state === "on") {
       return t("state_on");
@@ -142,6 +176,12 @@
       : `${sensor.name} (${formatNumber(number, locale)}\u{A0}${unit})`;
   }
 </script>
+
+{#snippet problem()}
+  {#if error !== null}
+    <small id="{id}-error" class="error">{error}</small>
+  {/if}
+{/snippet}
 
 {#if definition.kind === "boolean"}
   <div class="kmp-field wide" class:changed>
@@ -187,9 +227,7 @@
       aria-valuetext={sliderText}
       oninput={(event) => onchange(event.currentTarget.value)}
     />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
+    {@render problem()}
     {#if help}
       <small id="{id}-help" class="hint">{help}</small>
     {/if}
@@ -246,7 +284,7 @@
     domains={["binary_sensor", "switch", "input_boolean"]}
     onchange={(entities) => onchange(entities)}
   />
-{:else if definition.kind === "sensor" && hass}
+{:else if picker && hass}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
     <EntityPicker
       {id}
@@ -254,76 +292,10 @@
       value={String(value)}
       {label}
       helper={help}
-      domains={["sensor"]}
-      deviceClasses={sensors ? undefined : ["temperature"]}
-      entities={sensors?.map((sensor) => sensor.entity_id) ?? null}
-      onchange={(entity) => onchange(entity)}
+      {...picker}
+      {onchange}
     />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
-  </div>
-{:else if definition.kind === "compressor_sensor" && hass}
-  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
-    <EntityPicker
-      {id}
-      {hass}
-      value={String(value)}
-      {label}
-      helper={help}
-      domains={["binary_sensor", "switch", "input_boolean", "sensor"]}
-      entities={compressorSensors?.map((sensor) => sensor.entity_id) ?? null}
-      onchange={(entity) => onchange(entity)}
-    />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
-  </div>
-{:else if definition.kind === "output" && hass}
-  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
-    <EntityPicker
-      {id}
-      {hass}
-      value={String(value)}
-      {label}
-      helper={help}
-      domains={["number", "input_number"]}
-      onchange={(entity) => onchange(entity)}
-    />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
-  </div>
-{:else if definition.kind === "switch" && hass}
-  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
-    <EntityPicker
-      {id}
-      {hass}
-      value={String(value)}
-      {label}
-      helper={help}
-      domains={["switch", "input_boolean"]}
-      onchange={(entity) => onchange(entity)}
-    />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
-  </div>
-{:else if definition.kind === "weather" && hass}
-  <div class="kmp-field wide" class:changed class:invalid={error !== null}>
-    <EntityPicker
-      {id}
-      {hass}
-      value={String(value)}
-      {label}
-      helper={help}
-      domains={["weather"]}
-      filter={hasHourlyForecast}
-      onchange={(entity) => onchange(entity)}
-    />
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
+    {@render problem()}
   </div>
 {:else if definition.kind === "price_source"}
   <div class="kmp-field wide" class:changed class:invalid={error !== null}>
@@ -355,9 +327,7 @@
           {/if}
         {/each}
       </select>
-      {#if error !== null}
-        <small id="{id}-error" class="error">{error}</small>
-      {/if}
+      {@render problem()}
       <small id="{id}-help" class="hint">
         {chosenSource?.currency
           ? t("price_source", { currency: chosenSource.currency })
@@ -377,9 +347,7 @@
       aria-describedby="{id}-help{error === null ? '' : ` ${id}-error`}"
       onchange={(event) => onchange(event.currentTarget.value)}
     >
-      {#if !required}
-        <option value="">{t("sensor_none")}</option>
-      {/if}
+      <option value="">{t("sensor_none")}</option>
       {#if missing}
         <option value={String(value)}>{String(value)}</option>
       {/if}
@@ -387,9 +355,7 @@
         <option value={sensor.entity_id}>{sensorLabel(sensor)}</option>
       {/each}
     </select>
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
+    {@render problem()}
     {#if help}
       <small id="{id}-help" class="hint">{help}</small>
     {/if}
@@ -415,9 +381,7 @@
         <span>{definition.unit}</span>
       {/if}
     </div>
-    {#if error !== null}
-      <small id="{id}-error" class="error">{error}</small>
-    {/if}
+    {@render problem()}
     <small id="{id}-help" class="hint">
       {help}
       {#if fallback}
