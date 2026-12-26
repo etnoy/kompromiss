@@ -28,7 +28,9 @@
   --code-border: #47413c;
   --diagram-supply: #a3283a;
   --diagram-return: #3f6fa8;
+}
 
+html:root {
   --ifm-font-family-base: var(--font-docs);
   --ifm-heading-font-family: var(--font-docs);
   --ifm-font-family-monospace: var(--font-code);
@@ -330,6 +332,12 @@ pre.prism-code code {
   border: 0;
 }
 
+.theme-doc-markdown .katex-display {
+  padding-block: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* Admonitions */
 .theme-admonition {
   border: 1px solid var(--border);
@@ -445,6 +453,9 @@ pre.prism-code code {
 @media (max-width: 600px) {
   .theme-doc-markdown h2 {
     font-size: 1.5rem;
+  }
+  .theme-doc-markdown table {
+    display: block;
   }
 }
 

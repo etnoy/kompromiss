@@ -75,7 +75,7 @@ You need Home Assistant 2026.1 or newer, HACS, a device in place of the heat pum
 * [Requirements](https://kompromiss-docs.jogenfors.workers.dev/install/requirements) and [installation](https://kompromiss-docs.jogenfors.workers.dev/install/installation)
 * [How it works](https://kompromiss-docs.jogenfors.workers.dev/usage/how-it-works)
 * [The admin panel](https://kompromiss-docs.jogenfors.workers.dev/usage/panel), [the dashboard card](https://kompromiss-docs.jogenfors.workers.dev/usage/dashboard) and [diagnostics](https://kompromiss-docs.jogenfors.workers.dev/usage/diagnostics)
-* [The house model](https://kompromiss-docs.jogenfors.workers.dev/reference/model) and [supported Home Assistant releases](https://kompromiss-docs.jogenfors.workers.dev/reference/compatibility)
+* [The house model](https://kompromiss-docs.jogenfors.workers.dev/reference/model)
 * [Development](https://kompromiss-docs.jogenfors.workers.dev/development)
 
 # Roadmap ideas
