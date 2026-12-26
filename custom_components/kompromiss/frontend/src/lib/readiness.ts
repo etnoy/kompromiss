@@ -94,7 +94,7 @@ export function priceHours(prices: ReadonlyArray<PricePoint>) {
     return 0;
   }
 
-  const end = Date.parse(last.end ?? last.start);
+  const end = Date.parse(last.end);
 
   return Math.max(0, Math.round((end - Date.parse(first.start)) / 3_600_000));
 }

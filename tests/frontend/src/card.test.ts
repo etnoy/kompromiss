@@ -42,7 +42,13 @@ const OVERVIEW = {
       simulated_outdoor: 6,
     },
   ],
-  prices: [{ start: "2026-12-07T10:00:00+00:00", end: null, price: 0.42 }],
+  prices: [
+    {
+      start: "2026-12-07T10:00:00+00:00",
+      end: "2026-12-07T11:00:00+00:00",
+      price: 0.42,
+    },
+  ],
   currency: "SEK",
 };
 

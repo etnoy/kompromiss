@@ -15346,7 +15346,7 @@ var PlanStep = Struct({
 });
 var PricePoint = Struct({
   start: String5,
-  end: NullableString,
+  end: String5,
   price: Number5,
 });
 var ReadinessStatus = Literals(["done", "waiting", "failed"]);
@@ -15963,33 +15963,11 @@ function OutdoorGap($$anchor, $$props) {
 }
 
 // custom_components/kompromiss/frontend/src/lib/chart.ts
-var HOUR = 36e5;
-function usualSpacing(starts) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const [index2, start] of starts.entries()) {
-    const next2 = starts[index2 + 1];
-    if (next2 === void 0 || next2 <= start) {
-      continue;
-    }
-    counts.set(next2 - start, (counts.get(next2 - start) ?? 0) + 1);
-  }
-  const [usual] = [...counts].toSorted(
-    ([, fewer], [, more]) => more - fewer,
-  )[0] ?? [HOUR];
-  return usual;
-}
 function priceSegments(prices, windowStart, windowEnd) {
   const result2 = [];
-  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
-  for (const [index2, point] of prices.entries()) {
+  for (const point of prices) {
     const start = Date.parse(point.start);
-    const next2 = prices[index2 + 1];
-    let end = start + usual;
-    if (point.end) {
-      end = Date.parse(point.end);
-    } else if (next2) {
-      end = Date.parse(next2.start);
-    }
+    const end = Date.parse(point.end);
     if (end <= windowStart || start >= windowEnd) {
       continue;
     }

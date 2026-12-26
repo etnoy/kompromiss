@@ -12747,32 +12747,11 @@ function bandPath(items, x, y) {
     })
     .join("");
 }
-function usualSpacing(starts) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const [index2, start] of starts.entries()) {
-    const next2 = starts[index2 + 1];
-    if (next2 === void 0 || next2 <= start) {
-      continue;
-    }
-    counts.set(next2 - start, (counts.get(next2 - start) ?? 0) + 1);
-  }
-  const [usual] = [...counts].toSorted(
-    ([, fewer], [, more]) => more - fewer,
-  )[0] ?? [HOUR];
-  return usual;
-}
 function priceSegments(prices, windowStart, windowEnd) {
   const result2 = [];
-  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
-  for (const [index2, point] of prices.entries()) {
+  for (const point of prices) {
     const start = Date.parse(point.start);
-    const next2 = prices[index2 + 1];
-    let end = start + usual;
-    if (point.end) {
-      end = Date.parse(point.end);
-    } else if (next2) {
-      end = Date.parse(next2.start);
-    }
+    const end = Date.parse(point.end);
     if (end <= windowStart || start >= windowEnd) {
       continue;
     }
@@ -12941,38 +12920,36 @@ function timeline(history, plan, lead, pastHours) {
   const now = Date.parse(plan[0]?.start ?? "");
   const from = now - pastHours * HOUR;
   const steps = [];
-  if (pastHours > 0 && Number.isFinite(now)) {
-    for (const row of history) {
-      const start = Math.max(Date.parse(row.start), from);
-      const end = Math.min(Date.parse(row.end), now);
-      if (!(end > start)) {
-        continue;
-      }
-      steps.push({
-        start: iso(start),
-        end: iso(end),
-        indoor: row.indoor,
-        heat: row.heat,
-        simulated_outdoor: row.told,
-        offset:
-          row.told === null || row.outdoor === null
-            ? null
-            : row.told - row.outdoor,
-        outdoor: row.outdoor,
-        emitter: null,
-        supply: row.supply_expected ?? null,
-        supply_measured: row.supply ?? null,
-        supply_setpoint: row.setpoint ?? null,
-        supply_return: row.return ?? null,
-        power_measured: row.power ?? null,
-        power_expected: row.power_expected ?? null,
-        tank: row.tank ?? null,
-        past: true,
-        predicted: row.predicted[String(lead)] ?? null,
-        price: row.price,
-        paused: row.paused,
-      });
+  for (const row of history) {
+    const start = Math.max(Date.parse(row.start), from);
+    const end = Math.min(Date.parse(row.end), now);
+    if (!(end > start)) {
+      continue;
     }
+    steps.push({
+      start: iso(start),
+      end: iso(end),
+      indoor: row.indoor,
+      heat: row.heat,
+      simulated_outdoor: row.told,
+      offset:
+        row.told === null || row.outdoor === null
+          ? null
+          : row.told - row.outdoor,
+      outdoor: row.outdoor,
+      emitter: null,
+      supply: row.supply_expected ?? null,
+      supply_measured: row.supply ?? null,
+      supply_setpoint: row.setpoint ?? null,
+      supply_return: row.return ?? null,
+      power_measured: row.power ?? null,
+      power_expected: row.power_expected ?? null,
+      tank: row.tank ?? null,
+      past: true,
+      predicted: row.predicted[String(lead)] ?? null,
+      price: row.price,
+      paused: row.paused,
+    });
   }
   for (const step of plan) {
     steps.push({
@@ -16592,7 +16569,7 @@ function priceHours(prices) {
   if (!first || !last) {
     return 0;
   }
-  const end = Date.parse(last.end ?? last.start);
+  const end = Date.parse(last.end);
   return Math.max(0, Math.round((end - Date.parse(first.start)) / 36e5));
 }
 
@@ -37585,7 +37562,7 @@ var PlanStep = Struct({
 });
 var PricePoint = Struct({
   start: String5,
-  end: NullableString,
+  end: String5,
   price: Number5,
 });
 var ReadinessStatus = Literals(["done", "waiting", "failed"]);

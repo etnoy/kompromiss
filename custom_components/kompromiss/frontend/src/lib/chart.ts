@@ -308,45 +308,16 @@ export function bandPath(
     .join("");
 }
 
-export function usualSpacing(starts: ReadonlyArray<number>) {
-  const counts = new Map<number, number>();
-
-  for (const [index, start] of starts.entries()) {
-    const next = starts[index + 1];
-
-    if (next === undefined || next <= start) {
-      continue;
-    }
-
-    counts.set(next - start, (counts.get(next - start) ?? 0) + 1);
-  }
-
-  const [usual] = [...counts].toSorted(
-    ([, fewer], [, more]) => more - fewer,
-  )[0] ?? [HOUR];
-
-  return usual;
-}
-
 export function priceSegments(
   prices: ReadonlyArray<PricePoint>,
   windowStart: number,
   windowEnd: number,
 ): Array<Segment> {
   const result: Array<Segment> = [];
-  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
 
-  for (const [index, point] of prices.entries()) {
+  for (const point of prices) {
     const start = Date.parse(point.start);
-    const next = prices[index + 1];
-
-    let end = start + usual;
-
-    if (point.end) {
-      end = Date.parse(point.end);
-    } else if (next) {
-      end = Date.parse(next.start);
-    }
+    const end = Date.parse(point.end);
 
     if (end <= windowStart || start >= windowEnd) {
       continue;
@@ -605,40 +576,38 @@ export function timeline(
   const from = now - pastHours * HOUR;
   const steps: Array<TimelineStep> = [];
 
-  if (pastHours > 0 && Number.isFinite(now)) {
-    for (const row of history) {
-      const start = Math.max(Date.parse(row.start), from);
-      const end = Math.min(Date.parse(row.end), now);
+  for (const row of history) {
+    const start = Math.max(Date.parse(row.start), from);
+    const end = Math.min(Date.parse(row.end), now);
 
-      if (!(end > start)) {
-        continue;
-      }
-
-      steps.push({
-        start: iso(start),
-        end: iso(end),
-        indoor: row.indoor,
-        heat: row.heat,
-        simulated_outdoor: row.told,
-        offset:
-          row.told === null || row.outdoor === null
-            ? null
-            : row.told - row.outdoor,
-        outdoor: row.outdoor,
-        emitter: null,
-        supply: row.supply_expected ?? null,
-        supply_measured: row.supply ?? null,
-        supply_setpoint: row.setpoint ?? null,
-        supply_return: row.return ?? null,
-        power_measured: row.power ?? null,
-        power_expected: row.power_expected ?? null,
-        tank: row.tank ?? null,
-        past: true,
-        predicted: row.predicted[String(lead)] ?? null,
-        price: row.price,
-        paused: row.paused,
-      });
+    if (!(end > start)) {
+      continue;
     }
+
+    steps.push({
+      start: iso(start),
+      end: iso(end),
+      indoor: row.indoor,
+      heat: row.heat,
+      simulated_outdoor: row.told,
+      offset:
+        row.told === null || row.outdoor === null
+          ? null
+          : row.told - row.outdoor,
+      outdoor: row.outdoor,
+      emitter: null,
+      supply: row.supply_expected ?? null,
+      supply_measured: row.supply ?? null,
+      supply_setpoint: row.setpoint ?? null,
+      supply_return: row.return ?? null,
+      power_measured: row.power ?? null,
+      power_expected: row.power_expected ?? null,
+      tank: row.tank ?? null,
+      past: true,
+      predicted: row.predicted[String(lead)] ?? null,
+      price: row.price,
+      paused: row.paused,
+    });
   }
 
   for (const step of plan) {

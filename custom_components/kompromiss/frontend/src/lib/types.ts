@@ -89,7 +89,7 @@ export type PlanStep = typeof PlanStep.Type;
 
 export const PricePoint = Schema.Struct({
   start: Schema.String,
-  end: NullableString,
+  end: Schema.String,
   price: Schema.Number,
 });
 

@@ -115,8 +115,8 @@ void test("prices are clipped to the plan window", () => {
 
   const prices = [
     { start: at(0), end: at(15), price: 1 },
-    { start: at(15), end: null, price: 2 },
-    { start: at(30), end: null, price: 3 },
+    { start: at(15), end: at(30), price: 2 },
+    { start: at(30), end: at(45), price: 3 },
   ];
 
   const clipped = priceSegments(prices, 10 * 60 * 1000, 40 * 60 * 1000);
@@ -130,25 +130,6 @@ void test("prices are clipped to the plan window", () => {
     ],
   );
   assert.equal(segmentAt(clipped, 20 * 60 * 1000)?.value, 2);
-});
-
-void test("a price without an end lasts as long as the prices are apart", () => {
-  const hour = 60 * 60 * 1000;
-
-  const prices = [
-    { start: at(0), end: null, price: 1 },
-    { start: at(60), end: null, price: 2 },
-    { start: at(120), end: null, price: 3 },
-  ];
-
-  assert.deepEqual(
-    priceSegments(prices, 0, 4 * hour).map((item) => [item.start, item.end]),
-    [
-      [0, hour],
-      [hour, 2 * hour],
-      [2 * hour, 3 * hour],
-    ],
-  );
 });
 
 function ticksFrom(minute: number) {
