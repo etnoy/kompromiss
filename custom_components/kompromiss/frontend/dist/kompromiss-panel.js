@@ -13404,12 +13404,11 @@ function ForecastChart($$anchor, $$props) {
   const selectedExpectedPower = user_derived(() =>
     get(selected)?.past ? (get(selected).power_expected ?? null) : null,
   );
-  const selectedPrice = user_derived(() => {
-    if (get(selectedTime) === null) {
-      return;
-    }
-    return segmentAt(get(price), get(selectedTime))?.value ?? void 0;
-  });
+  const selectedPrice = user_derived(() =>
+    get(selectedTime) === null
+      ? null
+      : (segmentAt(get(price), get(selectedTime))?.value ?? null),
+  );
   const selectedPriceText = user_derived(() => {
     const number3 = formatNumber(
       get(selectedPrice),
@@ -13419,11 +13418,7 @@ function ForecastChart($$anchor, $$props) {
     return $$props.currency ? `${number3}\xA0${$$props.currency}/kWh` : number3;
   });
   const selectedPriceColor = user_derived(() => {
-    if (
-      get(selectedPrice) === void 0 ||
-      get(selectedPrice) === null ||
-      get(averagePrice) === null
-    ) {
+    if (get(selectedPrice) === null || get(averagePrice) === null) {
       return "var(--kmp-price)";
     }
     return get(selectedPrice) > get(averagePrice)
@@ -13537,7 +13532,7 @@ function ForecastChart($$anchor, $$props) {
       return $$props.t("chart_hint");
     }
     const price2 =
-      get(selectedPrice) === void 0 || get(selectedPrice) === null
+      get(selectedPrice) === null
         ? []
         : [`${$$props.t("series_price")} ${get(selectedPriceText)}`];
     if (get(selected).past) {
@@ -14651,8 +14646,7 @@ function ForecastChart($$anchor, $$props) {
               append($$anchor4, fragment_14);
             };
             if_block(node_48, ($$render) => {
-              if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
-                $$render(consequent_29);
+              if (get(selectedPrice) !== null) $$render(consequent_29);
             });
           }
           reset(dl);
@@ -14815,8 +14809,7 @@ function ForecastChart($$anchor, $$props) {
               append($$anchor4, fragment_18);
             };
             if_block(node_52, ($$render) => {
-              if (get(selectedPrice) !== void 0 && get(selectedPrice) !== null)
-                $$render(consequent_34);
+              if (get(selectedPrice) !== null) $$render(consequent_34);
             });
           }
           reset(dl_1);

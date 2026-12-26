@@ -436,13 +436,11 @@
     selected?.past ? (selected.power_expected ?? null) : null,
   );
 
-  const selectedPrice = $derived.by(() => {
-    if (selectedTime === null) {
-      return;
-    }
-
-    return segmentAt(price, selectedTime)?.value ?? undefined;
-  });
+  const selectedPrice = $derived(
+    selectedTime === null
+      ? null
+      : (segmentAt(price, selectedTime)?.value ?? null),
+  );
 
   const selectedPriceText = $derived.by(() => {
     const number = formatNumber(selectedPrice, locale, priceDigits);
@@ -451,11 +449,7 @@
   });
 
   const selectedPriceColor = $derived.by(() => {
-    if (
-      selectedPrice === undefined ||
-      selectedPrice === null ||
-      averagePrice === null
-    ) {
+    if (selectedPrice === null || averagePrice === null) {
       return "var(--kmp-price)";
     }
 
@@ -583,7 +577,7 @@
     }
 
     const price =
-      selectedPrice === undefined || selectedPrice === null
+      selectedPrice === null
         ? []
         : [`${t("series_price")} ${selectedPriceText}`];
 
@@ -1241,7 +1235,7 @@
                 ></span>{t("series_power_expected")}
               </dd>
             {/if}
-            {#if selectedPrice !== undefined && selectedPrice !== null}
+            {#if selectedPrice !== null}
               <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}
@@ -1297,7 +1291,7 @@
                 )}
               </dd>
             {/if}
-            {#if selectedPrice !== undefined && selectedPrice !== null}
+            {#if selectedPrice !== null}
               <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}
