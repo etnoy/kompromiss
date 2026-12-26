@@ -1,7 +1,13 @@
 <script lang="ts">
   import { formatAmount, formatClock, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import { TIP_GAP, niceTicks, priceDigits } from "../spend.js";
+  import {
+    columnAt,
+    movedTo,
+    niceTicks,
+    priceDigits,
+    tipBeside,
+  } from "../spend.js";
   import { quarterSlots } from "../timing.js";
   import type { SpendDay } from "../types.js";
 
@@ -73,27 +79,10 @@
       : t("chart_hint"),
   );
 
-  const tipLeft = $derived.by(() => {
-    if (active === null || slots.length === 0) {
-      return 0;
-    }
-
-    const column = width / slots.length;
-    const after = (active + 1) * column + TIP_GAP;
-
-    return after + tipWidth <= width
-      ? after
-      : Math.max(0, active * column - TIP_GAP - tipWidth);
-  });
+  const tipLeft = $derived(tipBeside(active, slots.length, width, tipWidth));
 
   function track(event: PointerEvent & { currentTarget: HTMLElement }) {
-    const box = event.currentTarget.getBoundingClientRect();
-    const share = (event.clientX - box.left) / box.width;
-
-    active =
-      share < 0 || share > 1
-        ? null
-        : Math.min(slots.length - 1, Math.floor(share * slots.length));
+    active = columnAt(event, slots.length);
   }
 
   function leave(event: PointerEvent) {
@@ -103,43 +92,16 @@
   }
 
   function keys(event: KeyboardEvent) {
-    const last = slots.length - 1;
-    const current = active ?? -1;
-    let next: number;
+    const next = movedTo(event.key, active, slots.length);
 
-    switch (event.key) {
-      case "ArrowRight": {
-        next = Math.min(current + 1, last);
-        break;
-      }
-
-      case "ArrowLeft": {
-        next = current < 0 ? last : Math.max(current - 1, 0);
-        break;
-      }
-
-      case "Home": {
-        next = 0;
-        break;
-      }
-
-      case "End": {
-        next = last;
-        break;
-      }
-
-      case "Escape": {
-        active = null;
-
-        return;
-      }
-
-      default: {
-        return;
-      }
+    if (next === undefined) {
+      return;
     }
 
-    event.preventDefault();
+    if (next !== null) {
+      event.preventDefault();
+    }
+
     active = next;
   }
 </script>

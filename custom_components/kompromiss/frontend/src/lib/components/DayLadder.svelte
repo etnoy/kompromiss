@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatAmount, formatNumber } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
-  import { TIP_GAP, niceTicks, priceDigits } from "../spend.js";
+  import { niceTicks, priceDigits, tipBeside } from "../spend.js";
   import { totals, utc } from "../timing.js";
   import type { PeriodKind } from "../timing.js";
   import type { SpendDay } from "../types.js";
@@ -75,18 +75,7 @@
 
   const shown = $derived(active === null ? null : (columns[active] ?? null));
 
-  const tipLeft = $derived.by(() => {
-    if (active === null || columns.length === 0) {
-      return 0;
-    }
-
-    const column = width / columns.length;
-    const after = (active + 1) * column + TIP_GAP;
-
-    return after + tipWidth <= width
-      ? after
-      : Math.max(0, active * column - TIP_GAP - tipWidth);
-  });
+  const tipLeft = $derived(tipBeside(active, columns.length, width, tipWidth));
 
   function label(date: string) {
     const name = fullDate.format(utc(date));

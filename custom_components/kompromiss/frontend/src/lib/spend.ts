@@ -201,3 +201,60 @@ export function labelSide(at: number, other: number): "left" | "right" {
 
   return at < other ? "left" : "right";
 }
+
+export function columnAt(
+  event: PointerEvent & { currentTarget: HTMLElement },
+  count: number,
+) {
+  const box = event.currentTarget.getBoundingClientRect();
+  const share = (event.clientX - box.left) / box.width;
+
+  return share < 0 || share > 1
+    ? null
+    : Math.min(count - 1, Math.floor(share * count));
+}
+
+export function movedTo(key: string, active: number | null, count: number) {
+  const last = count - 1;
+  const current = active ?? -1;
+
+  switch (key) {
+    case "ArrowRight": {
+      return Math.min(current + 1, last);
+    }
+
+    case "ArrowLeft": {
+      return current < 0 ? last : Math.max(current - 1, 0);
+    }
+
+    case "Home": {
+      return 0;
+    }
+
+    case "End": {
+      return last;
+    }
+
+    case "Escape": {
+      return null;
+    }
+  }
+}
+
+export function tipBeside(
+  active: number | null,
+  count: number,
+  width: number,
+  tipWidth: number,
+) {
+  if (active === null) {
+    return 0;
+  }
+
+  const column = width / count;
+  const after = (active + 1) * column + TIP_GAP;
+
+  return after + tipWidth <= width
+    ? after
+    : Math.max(0, active * column - TIP_GAP - tipWidth);
+}

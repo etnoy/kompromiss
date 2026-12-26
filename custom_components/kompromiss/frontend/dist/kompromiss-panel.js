@@ -10543,6 +10543,44 @@ function labelSide(at, other) {
   }
   return at < other ? "left" : "right";
 }
+function columnAt(event2, count) {
+  const box = event2.currentTarget.getBoundingClientRect();
+  const share = (event2.clientX - box.left) / box.width;
+  return share < 0 || share > 1
+    ? null
+    : Math.min(count - 1, Math.floor(share * count));
+}
+function movedTo(key2, active, count) {
+  const last = count - 1;
+  const current = active ?? -1;
+  switch (key2) {
+    case "ArrowRight": {
+      return Math.min(current + 1, last);
+    }
+    case "ArrowLeft": {
+      return current < 0 ? last : Math.max(current - 1, 0);
+    }
+    case "Home": {
+      return 0;
+    }
+    case "End": {
+      return last;
+    }
+    case "Escape": {
+      return null;
+    }
+  }
+}
+function tipBeside(active, count, width, tipWidth) {
+  if (active === null) {
+    return 0;
+  }
+  const column = width / count;
+  const after = (active + 1) * column + TIP_GAP;
+  return after + tipWidth <= width
+    ? after
+    : Math.max(0, active * column - TIP_GAP - tipWidth);
+}
 
 // custom_components/kompromiss/frontend/src/lib/timing.ts
 var PERIOD_KINDS = ["day", "week", "month"];
@@ -10741,16 +10779,9 @@ function DayLadder($$anchor, $$props) {
   const shown = user_derived(() =>
     get(active) === null ? null : (get(columns)[get(active)] ?? null),
   );
-  const tipLeft = user_derived(() => {
-    if (get(active) === null || get(columns).length === 0) {
-      return 0;
-    }
-    const column = get(width) / get(columns).length;
-    const after = (get(active) + 1) * column + TIP_GAP;
-    return after + get(tipWidth) <= get(width)
-      ? after
-      : Math.max(0, get(active) * column - TIP_GAP - get(tipWidth));
-  });
+  const tipLeft = user_derived(() =>
+    tipBeside(get(active), get(columns).length, get(width), get(tipWidth)),
+  );
   function label(date) {
     const name = get(fullDate).format(utc(date));
     return name.charAt(0).toLocaleUpperCase($$props.locale) + name.slice(1);
@@ -11188,29 +11219,11 @@ function DayTimeline($$anchor, $$props) {
       ? `${span(get(slot2).start)}: ${formatAmount(get(slot2).price, $$props.locale, get(unit))}, ${get(slot2).energy === null ? energy2(null) : `${energy2(get(slot2).energy)} ${$$props.t("timing_tip_used")}`}`
       : $$props.t("chart_hint"),
   );
-  const tipLeft = user_derived(() => {
-    if (get(active) === null || get(slots).length === 0) {
-      return 0;
-    }
-    const column = get(width) / get(slots).length;
-    const after = (get(active) + 1) * column + TIP_GAP;
-    return after + get(tipWidth) <= get(width)
-      ? after
-      : Math.max(0, get(active) * column - TIP_GAP - get(tipWidth));
-  });
+  const tipLeft = user_derived(() =>
+    tipBeside(get(active), get(slots).length, get(width), get(tipWidth)),
+  );
   function track(event2) {
-    const box = event2.currentTarget.getBoundingClientRect();
-    const share = (event2.clientX - box.left) / box.width;
-    set(
-      active,
-      share < 0 || share > 1
-        ? null
-        : Math.min(
-            get(slots).length - 1,
-            Math.floor(share * get(slots).length),
-          ),
-      true,
-    );
+    set(active, columnAt(event2, get(slots).length), true);
   }
   function leave(event2) {
     if (event2.pointerType === "mouse") {
@@ -11218,35 +11231,13 @@ function DayTimeline($$anchor, $$props) {
     }
   }
   function keys(event2) {
-    const last = get(slots).length - 1;
-    const current = get(active) ?? -1;
-    let next2;
-    switch (event2.key) {
-      case "ArrowRight": {
-        next2 = Math.min(current + 1, last);
-        break;
-      }
-      case "ArrowLeft": {
-        next2 = current < 0 ? last : Math.max(current - 1, 0);
-        break;
-      }
-      case "Home": {
-        next2 = 0;
-        break;
-      }
-      case "End": {
-        next2 = last;
-        break;
-      }
-      case "Escape": {
-        set(active, null);
-        return;
-      }
-      default: {
-        return;
-      }
+    const next2 = movedTo(event2.key, get(active), get(slots).length);
+    if (next2 === void 0) {
+      return;
     }
-    event2.preventDefault();
+    if (next2 !== null) {
+      event2.preventDefault();
+    }
     set(active, next2, true);
   }
   var div = root_103();
@@ -11615,21 +11606,9 @@ function PriceHistogram($$anchor, $$props) {
     return at > 100 - room ? "end" : void 0;
   }
   function track(event2) {
-    if (!get(plot)) {
-      return;
+    if (get(plot)) {
+      set(active, columnAt(event2, get(plot).bins.length), true);
     }
-    const box = event2.currentTarget.getBoundingClientRect();
-    const share = (event2.clientX - box.left) / box.width;
-    set(
-      active,
-      share < 0 || share > 1
-        ? null
-        : Math.min(
-            get(plot).bins.length - 1,
-            Math.floor(share * get(plot).bins.length),
-          ),
-      true,
-    );
   }
   function leave(event2) {
     if (event2.pointerType === "mouse") {
@@ -11640,35 +11619,13 @@ function PriceHistogram($$anchor, $$props) {
     if (!get(plot)) {
       return;
     }
-    const last = get(plot).bins.length - 1;
-    const current = get(active) ?? -1;
-    let next2;
-    switch (event2.key) {
-      case "ArrowRight": {
-        next2 = Math.min(current + 1, last);
-        break;
-      }
-      case "ArrowLeft": {
-        next2 = current < 0 ? last : Math.max(current - 1, 0);
-        break;
-      }
-      case "Home": {
-        next2 = 0;
-        break;
-      }
-      case "End": {
-        next2 = last;
-        break;
-      }
-      case "Escape": {
-        set(active, null);
-        return;
-      }
-      default: {
-        return;
-      }
+    const next2 = movedTo(event2.key, get(active), get(plot).bins.length);
+    if (next2 === void 0) {
+      return;
     }
-    event2.preventDefault();
+    if (next2 !== null) {
+      event2.preventDefault();
+    }
     set(active, next2, true);
   }
   var fragment = comment();
