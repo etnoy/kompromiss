@@ -10,11 +10,12 @@ SHARE_HOURS: Final = 24.0
 SHARE_LIMIT: Final = 0.5
 RUN_HOURS: Final = 0.5
 RUNS: Final = 4
+SMALLEST_SHARE: Final = 1e-6
 
 
 def hot_water_rate(parameters: HouseParameters, share: float, run: float) -> float:
     water, release = parameters.water, parameters.emitter_room
-    if share <= 0 or run <= 0:
+    if share < SMALLEST_SHARE or run <= 0:
         return water
     share = min(share, 0.99)
     heating = run * (1 - share) / share
