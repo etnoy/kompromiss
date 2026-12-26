@@ -402,14 +402,7 @@
 
     {#if day}
       {#if day.quarters && day.quarters.length > 0}
-        <DayTimeline
-          {day}
-          average={day.mean}
-          {currency}
-          {t}
-          {locale}
-          {hour12}
-        />
+        <DayTimeline {day} {currency} {t} {locale} {hour12} />
       {:else if !day.quarters}
         <p class="kmp-cost-note">{t("timing_quarters_gone")}</p>
       {/if}

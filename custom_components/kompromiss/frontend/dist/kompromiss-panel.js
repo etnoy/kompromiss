@@ -11305,7 +11305,7 @@ function DayTimeline($$anchor, $$props) {
               set_attribute2(
                 span_6,
                 "data-price",
-                get(item).price > $$props.average ? "dear" : "cheap",
+                get(item).price > $$props.day.mean ? "dear" : "cheap",
               );
               styles_2 = set_style(span_6, "", styles_2, {
                 "--from": $0,
@@ -11377,7 +11377,7 @@ function DayTimeline($$anchor, $$props) {
             set_attribute2(
               span_10,
               "data-price",
-              get(item).price > $$props.average ? "dear" : "cheap",
+              get(item).price > $$props.day.mean ? "dear" : "cheap",
             );
             styles_4 = set_style(span_10, "", styles_4, {
               "--height": get(item).energy / get(most),
@@ -11506,13 +11506,13 @@ function DayTimeline($$anchor, $$props) {
     },
     [
       () => `${at(0) ?? ""}%`,
-      () => `${at($$props.average) ?? ""}%`,
+      () => `${at($$props.day.mean) ?? ""}%`,
       () =>
         get(unit)
           ? $$props.t("timing_price_lane", { unit: get(unit) })
           : $$props.t("panel_price"),
       () => $$props.t("timing_legend_average"),
-      () => formatNumber($$props.average, $$props.locale, 2),
+      () => formatNumber($$props.day.mean, $$props.locale, 2),
       () => $$props.t("timing_day_plot"),
       () => $$props.t("timing_energy_lane"),
     ],
@@ -12372,9 +12372,6 @@ function CostView($$anchor, $$props) {
               DayTimeline($$anchor4, {
                 get day() {
                   return get(day);
-                },
-                get average() {
-                  return get(day).mean;
                 },
                 get currency() {
                   return get(currency);

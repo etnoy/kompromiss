@@ -7,14 +7,12 @@
 
   let {
     day,
-    average,
     currency,
     t,
     locale,
     hour12,
   }: {
     day: SpendDay;
-    average: number;
     currency: string | null;
     t: Translate;
     locale: string;
@@ -150,13 +148,13 @@
   <figure
     class="kmp-day"
     style:--zero="{at(0)}%"
-    style:--average="{at(average)}%"
+    style:--average="{at(day.mean)}%"
   >
     <figcaption class="kmp-day-caption">
       <span>{unit ? t("timing_price_lane", { unit }) : t("panel_price")}</span>
       <span class="kmp-day-key" data-key="average"
         >{t("timing_legend_average")}
-        {formatNumber(average, locale, 2)}</span
+        {formatNumber(day.mean, locale, 2)}</span
       >
     </figcaption>
     <div
@@ -192,7 +190,7 @@
             {#if item}
               <span
                 class="kmp-day-price"
-                data-price={item.price > average ? "dear" : "cheap"}
+                data-price={item.price > day.mean ? "dear" : "cheap"}
                 style:--from="{Math.min(at(item.price), at(0))}%"
                 style:--to="{Math.max(at(item.price), at(0))}%"
               ></span>
@@ -218,7 +216,7 @@
             {:else if item && most > 0}
               <span
                 class="kmp-day-energy"
-                data-price={item.price > average ? "dear" : "cheap"}
+                data-price={item.price > day.mean ? "dear" : "cheap"}
                 style:--height={item.energy / most}
               ></span>
             {/if}
