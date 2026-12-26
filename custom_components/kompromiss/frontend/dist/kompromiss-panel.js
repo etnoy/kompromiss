@@ -10480,11 +10480,7 @@ function priceBins(quarters, count = SPEND_BINS, ticks = SPEND_TICKS) {
   let miss = Infinity;
   for (const candidate of niceSteps(step / 1e3)) {
     const bins2 = Math.ceil(range2 / candidate);
-    if (
-      candidate > step * (1 + 1e-9) ||
-      !isMultiple(step, candidate) ||
-      bins2 > MAX_BINS
-    ) {
+    if (!isMultiple(step, candidate) || bins2 > MAX_BINS) {
       continue;
     }
     const distance = Math.abs(Math.log(bins2 / target));
@@ -10681,10 +10677,6 @@ function periods(days, kind) {
       totals: totals(group),
     };
   });
-}
-function periodAt(list, kind, iso2) {
-  const key2 = periodKey(kind, iso2);
-  return list.findIndex((period) => period.key === key2);
 }
 function partial(period, today) {
   return period.kind === "day"
@@ -11928,21 +11920,13 @@ function CostView($$anchor, $$props) {
     get(spend) ? periods(get(spend).days, get(kind)) : [],
   );
   const index2 = user_derived(() => {
-    if (get(list).length === 0) {
-      return -1;
-    }
     const anchor = get(picked);
-    if (anchor === null) {
-      return get(list).length - 1;
-    }
-    const found = periodAt(get(list), get(kind), anchor);
-    if (found >= 0) {
-      return found;
-    }
-    const before = get(list).findLastIndex(
-      (period2) => period2.first <= anchor,
-    );
-    return Math.max(before, 0);
+    return anchor === null
+      ? get(list).length - 1
+      : Math.max(
+          0,
+          get(list).findLastIndex((item) => item.first <= anchor),
+        );
   });
   const period = user_derived(() => get(list)[get(index2)] ?? null);
   function step(by) {
@@ -12524,23 +12508,8 @@ function linear(domain, range2) {
   const span = d1 - d0 || 1;
   return (value) => r0 + ((value - d0) / span) * (r1 - r0);
 }
-function niceStep(span, count) {
-  const raw = span / Math.max(count, 1);
-  if (raw <= 0 || !Number.isFinite(raw)) {
-    return 1;
-  }
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const fraction = raw / magnitude;
-  if (fraction <= 1 + 1e-9) {
-    return magnitude;
-  }
-  if (fraction <= 2 + 1e-9) {
-    return 2 * magnitude;
-  }
-  return (fraction <= 5 + 1e-9 ? 5 : 10) * magnitude;
-}
 function niceDomain(values, minSpan, count = 3) {
-  if (values.length === 0) {
+  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
     return { domain: [0, minSpan], ticks: [0, minSpan] };
   }
   let low = Math.min(...values);
@@ -12550,21 +12519,8 @@ function niceDomain(values, minSpan, count = 3) {
     low = middle - minSpan / 2;
     high = middle + minSpan / 2;
   }
-  const step = niceStep(high - low, count);
-  const start = Math.floor(low / step) * step;
-  const end = Math.ceil(high / step) * step;
-  const ticks = [];
-  for (let tick2 = start; tick2 <= end + step / 2; tick2 += step) {
-    ticks.push(Number(tick2.toFixed(10)));
-  }
-  return { domain: [start, end], ticks };
-}
-function tickDigits(ticks) {
-  const step =
-    ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
-  return step === 0 || !Number.isFinite(step)
-    ? 0
-    : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const { values: ticks } = niceTicks(low, high, count);
+  return { domain: [Math.min(...ticks), Math.max(...ticks)], ticks };
 }
 function segments(plan, pick) {
   return plan.map((step) => ({
@@ -12584,16 +12540,16 @@ function recordedPoints(states) {
     };
   });
 }
-function recordedSegments(points, from, until, width = MINUTE) {
+function recordedSegments(points, from, until) {
   const result2 = [];
   let index2 = 0;
   for (
-    let slot2 = Math.floor(from / width) * width;
+    let slot2 = Math.floor(from / MINUTE) * MINUTE;
     slot2 < until;
-    slot2 += width
+    slot2 += MINUTE
   ) {
     const start = Math.max(slot2, from);
-    const end = Math.min(slot2 + width, until);
+    const end = Math.min(slot2 + MINUTE, until);
     while (index2 + 1 < points.length && points[index2 + 1].time <= start) {
       index2++;
     }
@@ -12626,13 +12582,13 @@ function recordedSegments(points, from, until, width = MINUTE) {
   }
   return result2;
 }
-function withoutHandBack(points, within = 5 * MINUTE) {
+function withoutHandBack(points) {
   return points.map((point, index2) => {
     const next2 = points[index2 + 1];
     return point.value !== null &&
       next2 !== void 0 &&
       next2.value === null &&
-      next2.time - point.time <= within
+      next2.time - point.time <= 5 * MINUTE
       ? { ...point, value: null }
       : point;
   });
@@ -12716,32 +12672,11 @@ function bandPath(items, x, y) {
     })
     .join("");
 }
-function usualSpacing(starts) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const [index2, start] of starts.entries()) {
-    const next2 = starts[index2 + 1];
-    if (next2 === void 0 || next2 <= start) {
-      continue;
-    }
-    counts.set(next2 - start, (counts.get(next2 - start) ?? 0) + 1);
-  }
-  const [usual] = [...counts].toSorted(
-    ([, fewer], [, more]) => more - fewer,
-  )[0] ?? [HOUR];
-  return usual;
-}
 function priceSegments(prices, windowStart, windowEnd) {
   const result2 = [];
-  const usual = usualSpacing(prices.map((point) => Date.parse(point.start)));
-  for (const [index2, point] of prices.entries()) {
+  for (const point of prices) {
     const start = Date.parse(point.start);
-    const next2 = prices[index2 + 1];
-    let end = start + usual;
-    if (point.end) {
-      end = Date.parse(point.end);
-    } else if (next2) {
-      end = Date.parse(next2.start);
-    }
+    const end = Date.parse(point.end);
     if (end <= windowStart || start >= windowEnd) {
       continue;
     }
@@ -12889,15 +12824,14 @@ function stepAt(steps, time) {
   );
 }
 function hourTicks(start, end, every) {
-  const hour = 60 * 60 * 1e3;
   const ticks = [];
   const local = new Date(start);
   const past =
     local.getMinutes() * 6e4 +
     local.getSeconds() * 1e3 +
     local.getMilliseconds();
-  const first = past === 0 ? start : start - past + hour;
-  for (let tick2 = first; tick2 <= end; tick2 += hour) {
+  const first = past === 0 ? start : start - past + HOUR;
+  for (let tick2 = first; tick2 <= end; tick2 += HOUR) {
     if (new Date(tick2).getHours() % every === 0) {
       ticks.push(tick2);
     }
@@ -12911,38 +12845,36 @@ function timeline(history, plan, lead, pastHours) {
   const now = Date.parse(plan[0]?.start ?? "");
   const from = now - pastHours * HOUR;
   const steps = [];
-  if (pastHours > 0 && Number.isFinite(now)) {
-    for (const row of history) {
-      const start = Math.max(Date.parse(row.start), from);
-      const end = Math.min(Date.parse(row.end), now);
-      if (!(end > start)) {
-        continue;
-      }
-      steps.push({
-        start: iso(start),
-        end: iso(end),
-        indoor: row.indoor,
-        heat: row.heat,
-        simulated_outdoor: row.told,
-        offset:
-          row.told === null || row.outdoor === null
-            ? null
-            : row.told - row.outdoor,
-        outdoor: row.outdoor,
-        emitter: null,
-        supply: row.supply_expected ?? null,
-        supply_measured: row.supply ?? null,
-        supply_setpoint: row.setpoint ?? null,
-        supply_return: row.return ?? null,
-        power_measured: row.power ?? null,
-        power_expected: row.power_expected ?? null,
-        tank: row.tank ?? null,
-        past: true,
-        predicted: row.predicted[String(lead)] ?? null,
-        price: row.price,
-        paused: row.paused,
-      });
+  for (const row of history) {
+    const start = Math.max(Date.parse(row.start), from);
+    const end = Math.min(Date.parse(row.end), now);
+    if (!(end > start)) {
+      continue;
     }
+    steps.push({
+      start: iso(start),
+      end: iso(end),
+      indoor: row.indoor,
+      heat: row.heat,
+      simulated_outdoor: row.told,
+      offset:
+        row.told === null || row.outdoor === null
+          ? null
+          : row.told - row.outdoor,
+      outdoor: row.outdoor,
+      emitter: null,
+      supply: row.supply_expected ?? null,
+      supply_measured: row.supply ?? null,
+      supply_setpoint: row.setpoint ?? null,
+      supply_return: row.return ?? null,
+      power_measured: row.power ?? null,
+      power_expected: row.power_expected ?? null,
+      tank: row.tank ?? null,
+      past: true,
+      predicted: row.predicted[String(lead)] ?? null,
+      price: row.price,
+      paused: row.paused,
+    });
   }
   for (const step of plan) {
     steps.push({
@@ -13116,7 +13048,12 @@ function ForecastChart($$anchor, $$props) {
             () => y()(tick2),
             () => y()(tick2),
             () => y()(tick2),
-            () => formatNumber(tick2, $$props.locale, tickDigits(yTicks())),
+            () =>
+              formatNumber(
+                tick2,
+                $$props.locale,
+                priceDigits(yTicks()[1] - yTicks()[0]),
+              ),
           ],
         );
         append($$anchor3, fragment_1);
@@ -16034,19 +15971,9 @@ function LearnedModel($$anchor, $$props) {
 // custom_components/kompromiss/frontend/src/lib/indoor.ts
 var NEAR_MINIMUM = 1;
 var COLD_ROOM_RECOVERY = 0.3;
-function median2(values) {
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  const half = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? (sorted[half] ?? null)
-    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
-}
 function vote(sensors) {
   return {
-    middle: median2(sensors.flatMap((sensor) => sensor.value ?? [])),
+    middle: median(sensors.flatMap((sensor) => sensor.value ?? [])),
     readings: sensors,
   };
 }
@@ -16558,7 +16485,7 @@ function priceHours(prices) {
   if (!first || !last) {
     return 0;
   }
-  const end = Date.parse(last.end ?? last.start);
+  const end = Date.parse(last.end);
   return Math.max(0, Math.round((end - Date.parse(first.start)) / 36e5));
 }
 
@@ -16762,7 +16689,6 @@ var en_default = {
   view_settings: "Settings",
   entry: "Heat pump",
   loading: "Loading",
-  connection_lost: "Lost the connection to Home Assistant. Reconnecting.",
   load_failed: "Could not load Kompromiss: {error}",
   panel_updated: "Kompromiss was updated. Reload to use the new version.",
   panel_reload: "Reload page",
@@ -16884,7 +16810,6 @@ var en_default = {
   series_indoor_forecast: "Forecast from {lead} h earlier",
   series_miss_area: "Difference",
   series_assumed: "Assumed by the plan",
-  now: "Now",
   price_off: "Price planning is off.",
   price_missing: "No prices yet.",
   table_show: "Show as table",
@@ -17292,7 +17217,6 @@ var sv_default = {
   view_settings: "Inst\xE4llningar",
   entry: "V\xE4rmepump",
   loading: "Laddar",
-  connection_lost: "Tappade anslutningen till Home Assistant. Ansluter igen.",
   load_failed: "Kunde inte ladda Kompromiss: {error}",
   panel_updated:
     "Kompromiss har uppdaterats. Ladda om f\xF6r att anv\xE4nda den nya versionen.",
@@ -17417,7 +17341,6 @@ var sv_default = {
   series_indoor_forecast: "Prognos fr\xE5n {lead} h tidigare",
   series_miss_area: "Skillnad",
   series_assumed: "Planen r\xE4knar med",
-  now: "Nu",
   price_off: "Planering efter elpris \xE4r avst\xE4ngd.",
   price_missing: "Inga priser \xE4n.",
   table_show: "Visa som tabell",
@@ -27253,7 +27176,6 @@ var SettingKind = Literals([
   "number",
   "integer",
   "boolean",
-  "text",
   "sensor",
   "sensors",
   "names",
@@ -27304,15 +27226,13 @@ var PlanStep = Struct({
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
   outdoor: optional2(NullableNumber),
-  // The radiators' or the floor slab's temperature, as the filter estimates
-  // it. Absent from older versions.
   emitter: optional2(NullableNumber),
   supply: optional2(NullableNumber),
   power: optional2(NullableNumber),
 });
 var PricePoint = Struct({
   start: String5,
-  end: NullableString,
+  end: String5,
   price: Number5,
 });
 var ReadinessStatus = Literals(["done", "waiting", "failed"]);
@@ -27340,58 +27260,24 @@ var Supply = Struct({
   expected: NullableNumber,
   expected_real: NullableNumber,
   setpoint_entity_id: optional2(NullableString),
-  setpoint: optional2(NullableNumber),
   return_entity_id: optional2(NullableString),
-  return: optional2(NullableNumber),
   input: optional2(NullOr(Literals(["supply", "return"]))),
 });
-var Reported = Struct({
-  entity_id: NullableString,
-  status: Literals([
-    "no_sensor",
-    "unavailable",
-    "waiting",
-    "matching",
-    "differs",
-  ]),
-  value: NullableNumber,
-  expected: NullableNumber,
-});
-var Accuracy = Struct({
-  lead: Number5,
-  count: Number5,
-  bias: NullableNumber,
-  mean_abs: NullableNumber,
-  // The mean error of assuming the reading `lead` hours earlier holds, and
-  // one minus the ratio of the two. Older backends leave them out.
-  no_change_mean_abs: optional2(NullableNumber),
-  skill: optional2(NullableNumber),
-});
 var HouseDescription = Struct({
-  supply_gain: Number5,
   fast_hours: Number5,
   slow_hours: Number5,
 });
 var Fit = Struct({
   status: String5,
-  fitted_at: optional2(NullableNumber),
-  hours: optional2(Number5),
   confidence: optional2(String5),
-  model: optional2(HouseDescription),
-  skill: optional2(ArraySchema(Accuracy)),
-  prior_skill: optional2(ArraySchema(Accuracy)),
   addon: optional2(
     Struct({
       hours: Number5,
-      gain: Number5,
-      used: Boolean3,
     }),
   ),
   compressor: optional2(
     Struct({
       hours: Number5,
-      weight: Number5,
-      used: Boolean3,
     }),
   ),
 });
@@ -27407,14 +27293,6 @@ var LearningProgress = Struct({
   next_fit_at: NullableNumber,
 });
 var Electricity = Struct({
-  supply: Number5,
-  outdoor: Number5,
-  constant: Number5,
-  watts: NullableNumber,
-  base: NullableNumber,
-  source: Literals(["assumed", "scaled", "measured"]),
-  count: Number5,
-  residual: NullableNumber,
   addon_source: optional2(NullOr(Literals(["entity", "power"]))),
   heater_watts: optional2(ArraySchema(NullableNumber)),
   addon_levels: optional2(ArraySchema(Number5)),
@@ -27424,55 +27302,32 @@ var Electricity = Struct({
 });
 var Learning = Struct({
   fitted: Boolean3,
-  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
   model: HouseDescription,
-  supply_curve: Struct({
-    slope: Number5,
-    intercept: Number5,
-    source: Literals(["measured", "setpoint", "settings"]),
-  }),
   electricity: optional2(Electricity),
   addon: optional2(Struct({ gain: Number5 })),
   compressor: optional2(
     Struct({
       weight: Number5,
       share: NullableNumber,
-      planned: Number5,
     }),
   ),
   confidence: Number5,
   authority: NullableNumber,
   price_share: Number5,
   probing: Boolean3,
-  filter: Struct({
-    emitter: NullableNumber,
-    disturbance: Number5,
-  }),
   fit: NullOr(Fit),
-  accuracy: NullOr(ArraySchema(Accuracy)),
   progress: LearningProgress,
 });
 var IndoorSensor = Struct({
   entity_id: String5,
   name: NullableString,
   value: NullableNumber,
-  // Stayed below the lowest allowed long enough that the plan holds back no
-  // heat. Older backends leave it out.
   too_cold: optional2(Boolean3),
 });
 var OutdoorSensor = Struct({
   entity_id: String5,
   name: NullableString,
   value: NullableNumber,
-});
-var MeasuredSavings = Struct({
-  hours: Number5,
-  energy: Number5,
-  cost: Number5,
-  average_price: Number5,
-  flat_cost: Number5,
-  saved: Number5,
-  share: NullableNumber,
 });
 var SpendDay = Struct({
   date: String5,
@@ -27495,14 +27350,10 @@ var Spend = Struct({
 });
 var Problem = Struct({
   key: String5,
-  severity: String5,
   values: Record(String5, String5),
 });
 var Snapshot = Struct({
-  panel_version: optional2(NullableString),
   entry_id: String5,
-  title: String5,
-  // False while paused with the Enabled switch. Older backends leave it out.
   enabled: optional2(Boolean3),
   solved_at: NullableNumber,
   next_plan_at: NullableNumber,
@@ -27520,18 +27371,13 @@ var Snapshot = Struct({
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
     offset: NullableNumber,
-    heat: NullableNumber,
   }),
   plan: ArraySchema(PlanStep),
   supply: Supply,
-  reported: Reported,
   learning: Learning,
-  measured_savings: optional2(NullOr(MeasuredSavings)),
-  energy: optional2(NullableNumber),
   power: optional2(
     Struct({
       entity_ids: ArraySchema(String5),
-      watts: NullableNumber,
       scales: optional2(Record(String5, Number5)),
     }),
   ),
@@ -27551,20 +27397,15 @@ var Snapshot = Struct({
   compressor: optional2(
     NullOr(
       Struct({
-        entity_id: String5,
-        name: NullableString,
         state: NullableString,
         unit: NullableString,
         reading: NullableNumber,
-        share: NullableNumber,
       }),
     ),
   ),
   tank: optional2(
     Struct({
       entity_id: NullableString,
-      temperature: NullableNumber,
-      heating: NullOr(Boolean3),
     }),
   ),
   readiness: ArraySchema(ReadinessStep),
@@ -27604,9 +27445,6 @@ var HistoryRow = Struct({
   return: optional2(NullableNumber),
   power: optional2(NullableNumber),
   tank: optional2(NullableNumber),
-  addon: optional2(NullableNumber),
-  compressor: optional2(NullableNumber),
-  hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   power_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
@@ -27616,9 +27454,7 @@ var RecordedStates = Record(
   ArraySchema(Struct({ s: String5, lu: Number5 })),
 );
 var History = Struct({
-  leads: ArraySchema(Number5),
   rows: ArraySchema(HistoryRow),
-  accuracy: ArraySchema(Accuracy),
 });
 var EntrySummary = Struct({
   entry_id: String5,
@@ -27639,14 +27475,12 @@ var TemperatureSensor = Struct({
   unit: NullableString,
   area: NullableString,
 });
-var PowerSensor = TemperatureSensor;
 var OnOffEntity = Struct({
   entity_id: String5,
   name: String5,
   state: String5,
   area: NullableString,
 });
-var CompressorSensor = TemperatureSensor;
 var SaveSensorsResult = Union2([
   Struct({ saved: Literal2(true) }),
   Struct({
@@ -27670,40 +27504,23 @@ var Status = Literals([
 var Overview = Struct({
   title: String5,
   status: Status,
-  reason: String5,
   summary: String5,
-  enabled: Boolean3,
-  solved_at: NullableNumber2,
-  next_plan_at: NullableNumber2,
   now: Struct({
     indoor: NullableNumber2,
     outdoor: NullableNumber2,
     simulated_outdoor: NullableNumber2,
-    heat: NullableNumber2,
   }),
   comfort: Struct({
     target: Number5,
-    minimum: Number5,
-    maximum: Number5,
   }),
   plan: ArraySchema(
     Struct({
       start: String5,
       end: String5,
-      indoor: NullableNumber2,
-      heat: NullableNumber2,
-      simulated_outdoor: NullableNumber2,
-      // Positive when the heat pump is told it is warmer than it is. Absent
-      // from older versions.
       offset: optional2(NullableNumber2),
-      outdoor: optional2(NullableNumber2),
     }),
   ),
   prices: ArraySchema(PricePoint),
-  currency: NullOr(String5),
-  // The quarter hours before now: the measured indoor temperature, what the
-  // plan made three hours earlier expected and the offset the heat pump got.
-  // Empty unless asked for, and absent from older versions.
   history: optional2(
     ArraySchema(
       Struct({
@@ -28652,7 +28469,6 @@ function parseField(definition, raw) {
   const text2 = String(raw).trim();
   if (
     [
-      "text",
       "sensor",
       "compressor_sensor",
       "price_source",
@@ -30381,9 +30197,7 @@ function SettingField($$anchor, $$props) {
         },
         [
           () =>
-            ["text", "output", "switch", "weather"].includes(
-              $$props.definition.kind,
-            )
+            ["output", "switch", "weather"].includes($$props.definition.kind)
               ? "text"
               : "decimal",
           () => String($$props.value),
@@ -30448,36 +30262,27 @@ function SettingsView($$anchor, $$props) {
   let compressorSensors = state(null);
   let loadError = state(null);
   let picker = state(false);
-  function notLoaded(error) {
-    set(loadError, error instanceof Error ? error.message : error, true);
+  function load3(reply, show) {
+    void reply.then(show).catch((error) => {
+      set(loadError, error instanceof Error ? error.message : error, true);
+    });
   }
-  onMount(async () => {
+  onMount(() => {
     void loadEntityPicker().then((loaded) => {
       set(picker, loaded, true);
     });
-    void $$props.session
-      .powerSensors()
-      .then((found) => {
-        set(powerSensors, found, true);
-      })
-      .catch(notLoaded);
-    void $$props.session
-      .addonHeaters()
-      .then((found) => {
-        set(addonHeaters, found, true);
-      })
-      .catch(notLoaded);
-    void $$props.session
-      .compressorSensors()
-      .then((found) => {
-        set(compressorSensors, found, true);
-      })
-      .catch(notLoaded);
-    try {
-      set(sensors, await $$props.session.temperatureSensors(), true);
-    } catch (error) {
-      notLoaded(error instanceof Error ? error : String(error));
-    }
+    load3($$props.session.powerSensors(), (found) => {
+      set(powerSensors, found, true);
+    });
+    load3($$props.session.addonHeaters(), (found) => {
+      set(addonHeaters, found, true);
+    });
+    load3($$props.session.compressorSensors(), (found) => {
+      set(compressorSensors, found, true);
+    });
+    load3($$props.session.temperatureSensors(), (found) => {
+      set(sensors, found, true);
+    });
   });
   function draftNumber(key2) {
     const definition = get(definitions).find((item) => item.key === key2);
@@ -31170,8 +30975,6 @@ function SetupView($$anchor, $$props) {
   const ready = user_derived(
     () => get(outdoor).length > 0 && get(indoor).length > 0,
   );
-  const outdoorOpen = user_derived(() => !get(outdoorChosen));
-  const indoorOpen = user_derived(() => get(outdoorChosen));
   const outdoorPreview = user_derived(() =>
     vote(get(outdoor).map((entityId) => readingOf(entityId))),
   );
@@ -31247,9 +31050,6 @@ function SetupView($$anchor, $$props) {
   }
   async function save2(event2) {
     event2.preventDefault();
-    if (get(outdoor).length === 0 || get(indoor).length === 0) {
-      return;
-    }
     set(saving, true);
     set(saveError, null);
     try {
@@ -31504,7 +31304,7 @@ function SetupView($$anchor, $$props) {
           append($$anchor3, fragment_5);
         };
         if_block(node_5, ($$render) => {
-          if (!get(outdoorOpen)) $$render(consequent_7);
+          if (get(outdoorChosen)) $$render(consequent_7);
           else $$render(alternate_1, -1);
         });
       }
@@ -31614,7 +31414,7 @@ function SetupView($$anchor, $$props) {
           append($$anchor3, p_6);
         };
         if_block(node_14, ($$render) => {
-          if (get(indoorOpen)) $$render(consequent_10);
+          if (get(outdoorChosen)) $$render(consequent_10);
           else if (get(indoor).length > 0) $$render(consequent_11, 1);
         });
       }
@@ -32808,10 +32608,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .relative {
     position: relative;
-  }
-
-  .static {
-    position: static;
   }
 
   .inset-0 {
@@ -37266,7 +37062,6 @@ function decodeReply(schema, command) {
     mapError2(
       (error) =>
         new InvalidReply({
-          command,
           message: `Unexpected reply to ${command}: ${error.message}`,
         }),
     ),
@@ -37389,176 +37184,85 @@ var PanelSession = class {
     }
   }
   save(changes) {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
-    const state2 = this.state;
     return runPromise2(
-      gen2(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-        const result2 = yield* request(
-          connection,
-          {
-            type: "kompromiss/save_settings",
-            entry_id: entryId,
-            settings: changes,
-          },
-          SaveResult,
-        );
-        if (result2.saved) {
-          yield* update2(state2, (current) =>
-            current.snapshot
-              ? {
-                  ...current,
-                  snapshot: { ...current.snapshot, settings: result2.settings },
-                }
-              : current,
-          );
-        }
-        return result2;
-      }),
+      this.askSelected(
+        { type: "kompromiss/save_settings", settings: changes },
+        SaveResult,
+      ).pipe(
+        tap2((result2) =>
+          result2.saved
+            ? update2(this.state, (current) =>
+                current.snapshot
+                  ? {
+                      ...current,
+                      snapshot: {
+                        ...current.snapshot,
+                        settings: result2.settings,
+                      },
+                    }
+                  : current,
+              )
+            : void_3,
+        ),
+      ),
     );
   }
   temperatureSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/temperature_sensors" },
-              ArraySchema(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/temperature_sensors", TemperatureSensor);
   }
   powerSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/power_sensors" },
-              ArraySchema(PowerSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/power_sensors", TemperatureSensor);
   }
   addonHeaters() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/addon_heaters" },
-              ArraySchema(OnOffEntity),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/addon_heaters", OnOffEntity);
   }
   compressorSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/compressor_sensors" },
-              ArraySchema(CompressorSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/compressor_sensors", TemperatureSensor);
   }
   history(entryId, hours) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/history", entry_id: entryId, hours },
-              History,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        { type: "kompromiss/history", entry_id: entryId, hours },
+        History,
+      ),
     );
   }
   spend(entryId) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/spend", entry_id: entryId },
-              Spend,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask({ type: "kompromiss/spend", entry_id: entryId }, Spend),
     );
   }
   recorded(entityIds, start) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              {
-                type: "history/history_during_period",
-                start_time: start.toISOString(),
-                entity_ids: entityIds,
-                minimal_response: true,
-                no_attributes: true,
-                significant_changes_only: false,
-              },
-              RecordedStates,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        {
+          type: "history/history_during_period",
+          start_time: start.toISOString(),
+          entity_ids: entityIds,
+          minimal_response: true,
+          no_attributes: true,
+          significant_changes_only: false,
+        },
+        RecordedStates,
+      ),
     );
   }
   saveSensors(outdoor, indoor, names) {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
     return runPromise2(
-      gen2(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-        const message = {
+      this.askSelected(
+        {
           type: "kompromiss/save_sensors",
-          entry_id: entryId,
           outdoor,
           indoor,
-        };
-        if (names !== void 0) {
-          message.names = names;
-        }
-        return yield* request(connection, message, SaveSensorsResult);
-      }),
+          ...(names && { names }),
+        },
+        SaveSensorsResult,
+      ),
     );
   }
   clearLearned() {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
     return runPromise2(
-      gen2(function* () {
-        return connection && entryId
-          ? yield* request(
-              connection,
-              { type: "kompromiss/clear_learned", entry_id: entryId },
-              Null2,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.askSelected({ type: "kompromiss/clear_learned" }, Null2),
     );
   }
   async dispose() {
@@ -37569,6 +37273,20 @@ var PanelSession = class {
     if (fiber2) {
       await runPromise2(interrupt2(fiber2));
     }
+  }
+  ask(message, schema) {
+    return this.connection
+      ? request(this.connection, message, schema)
+      : fail5(new NotConnected({ message: "Not connected" }));
+  }
+  askSelected(message, schema) {
+    const selected = get2(this.state).selected;
+    return selected
+      ? this.ask({ ...message, entry_id: selected }, schema)
+      : fail5(new NotConnected({ message: "Not connected" }));
+  }
+  list(type, item) {
+    return runPromise2(this.ask({ type }, ArraySchema(item)));
   }
   run(program) {
     const previous = this.fiber;
@@ -37641,9 +37359,6 @@ var KompromissPanel = class extends HTMLElement {
     }
   }
   connectedCallback() {
-    if (this.component) {
-      return;
-    }
     registerStyleProperties();
     const style = document.createElement("style");
     style.textContent = app_default;
