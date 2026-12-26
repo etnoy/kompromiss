@@ -25,7 +25,6 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# pylint: disable=wrong-import-position
 from custom_components.kompromiss.regulator.daily import with_daily
 from custom_components.kompromiss.regulator.house import HouseParameters
 from custom_components.kompromiss.regulator.identify import (

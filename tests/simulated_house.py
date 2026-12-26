@@ -34,7 +34,7 @@ class HeatPump:
 
 
 @dataclass
-class SimulatedHouse:  # pylint: disable=too-many-instance-attributes
+class SimulatedHouse:
     parameters: HouseParameters
     pump: HeatPump = field(default_factory=HeatPump)
     outdoor_mean: float = 0.0

@@ -711,7 +711,7 @@ async def test_a_plan_leaving_deep_cold_keeps_to_the_ramp():
 
 
 def _forecast(regulator: MPCRegulator, temperatures) -> None:
-    now = regulator._clock()  # pylint: disable=protected-access
+    now = regulator._clock()
     _inputs(regulator)["forecast"] = [
         ForecastPoint(now + hour * 3600, temperature)
         for hour, temperature in enumerate(temperatures)
