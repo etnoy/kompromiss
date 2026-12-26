@@ -30646,10 +30646,6 @@ function SettingsView($$anchor, $$props) {
     section?.scrollIntoView({ behavior: "smooth", block: "start" });
     section?.querySelector("input")?.focus({ preventScroll: true });
   }
-  function groupTitle(group) {
-    const key2 = `group_${group}`;
-    return isMessageKey(key2) ? $$props.t(key2) : group;
-  }
   function weatherNote(weather) {
     if (!weather.entity_id) {
       return "";
@@ -30683,7 +30679,10 @@ function SettingsView($$anchor, $$props) {
       var button = child(li);
       var text_1 = only_child(button, true);
       reset(li);
-      template_effect(($0) => set_text(text_1, $0), [() => groupTitle(group)]);
+      template_effect(
+        ($0) => set_text(text_1, $0),
+        [() => $$props.t(`group_${group}`)],
+      );
       delegated("click", button, () => jump(group));
       append($$anchor2, li);
     },
@@ -30910,7 +30909,7 @@ function SettingsView($$anchor, $$props) {
           set_attribute2(h2, "id", `kmp-group-${group ?? ""}-title`);
           set_text(text_3, $0);
         },
-        [() => groupTitle(group)],
+        [() => $$props.t(`group_${group}`)],
       );
       append($$anchor2, section_1);
     },
