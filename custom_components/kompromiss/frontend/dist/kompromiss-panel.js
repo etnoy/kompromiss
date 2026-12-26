@@ -30204,36 +30204,27 @@ function SettingsView($$anchor, $$props) {
   let compressorSensors = state(null);
   let loadError = state(null);
   let picker = state(false);
-  function notLoaded(error) {
-    set(loadError, error instanceof Error ? error.message : error, true);
+  function load3(reply, show) {
+    void reply.then(show).catch((error) => {
+      set(loadError, error instanceof Error ? error.message : error, true);
+    });
   }
-  onMount(async () => {
+  onMount(() => {
     void loadEntityPicker().then((loaded) => {
       set(picker, loaded, true);
     });
-    void $$props.session
-      .powerSensors()
-      .then((found) => {
-        set(powerSensors, found, true);
-      })
-      .catch(notLoaded);
-    void $$props.session
-      .addonHeaters()
-      .then((found) => {
-        set(addonHeaters, found, true);
-      })
-      .catch(notLoaded);
-    void $$props.session
-      .compressorSensors()
-      .then((found) => {
-        set(compressorSensors, found, true);
-      })
-      .catch(notLoaded);
-    try {
-      set(sensors, await $$props.session.temperatureSensors(), true);
-    } catch (error) {
-      notLoaded(error instanceof Error ? error : String(error));
-    }
+    load3($$props.session.powerSensors(), (found) => {
+      set(powerSensors, found, true);
+    });
+    load3($$props.session.addonHeaters(), (found) => {
+      set(addonHeaters, found, true);
+    });
+    load3($$props.session.compressorSensors(), (found) => {
+      set(compressorSensors, found, true);
+    });
+    load3($$props.session.temperatureSensors(), (found) => {
+      set(sensors, found, true);
+    });
   });
   function draftNumber(key2) {
     const definition = get(definitions).find((item) => item.key === key2);
