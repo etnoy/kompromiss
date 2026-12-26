@@ -39,6 +39,13 @@ void test("tick steps round to 1, 2 or 5 times a power of ten", () => {
   assert.equal(niceStep(14, 4), 5);
 });
 
+void test("a span with a rounding error keeps its tick step", () => {
+  assert.equal(niceStep(8.3 - 2.3, 3), 2);
+  assert.equal(niceStep(1.3 - 1, 3), 0.1);
+  assert.equal(niceStep(17.1 - 2.1, 3), 5);
+  assert.deepEqual(niceDomain([2.3, 8.3], 1).ticks, [2, 4, 6, 8, 10]);
+});
+
 void test("a flat series still gets the minimum span", () => {
   const { domain, ticks } = niceDomain([21, 21, 21], 2);
   assert.deepEqual(domain, [20, 22]);
@@ -115,14 +122,38 @@ void test("a price without an end lasts as long as the prices are apart", () => 
   );
 });
 
-void test("hour ticks land on whole hours", () => {
-  const start = new Date(2026, 0, 1, 15, 2).getTime();
-  const end = new Date(2026, 0, 1, 21, 2).getTime();
+function ticksFrom(minute: number) {
+  return hourTicks(
+    new Date(2026, 0, 1, 16, minute).getTime(),
+    new Date(2026, 0, 1, 21, 2).getTime(),
+    2,
+  ).map((tick) => [new Date(tick).getHours(), new Date(tick).getMinutes()]);
+}
 
-  assert.deepEqual(
-    hourTicks(start, end, 2).map((tick) => new Date(tick).getHours()),
-    [16, 18, 20],
-  );
+void test("hour ticks land on whole hours, also in half-hour time zones", (context) => {
+  const zone = process.env.TZ;
+
+  context.after(() => {
+    if (zone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = zone;
+    }
+  });
+
+  for (const name of ["UTC", "Asia/Kolkata", "Asia/Kathmandu"]) {
+    process.env.TZ = name;
+
+    assert.deepEqual(ticksFrom(0), [
+      [16, 0],
+      [18, 0],
+      [20, 0],
+    ]);
+    assert.deepEqual(ticksFrom(2), [
+      [18, 0],
+      [20, 0],
+    ]);
+  }
 });
 
 void test("step areas close to the baseline and break at gaps", () => {

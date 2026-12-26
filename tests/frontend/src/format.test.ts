@@ -15,10 +15,16 @@ void test("a countdown shows minutes and seconds and stops at zero", () => {
 });
 
 void test("the planned time can include seconds", () => {
-  const time = Date.UTC(2026, 11, 7, 14, 53, 7);
-  const text = formatClock(time, "en-GB", false, true);
+  const time = new Date(2026, 11, 7, 14, 53, 7);
 
-  assert.match(text, /^\d{2}:53:07$/);
+  assert.equal(formatClock(time, "en-GB", false, true), "14:53:07");
+});
+
+void test("the clock follows the 12 or 24 hour preference", () => {
+  const time = new Date(2026, 11, 7, 14, 53);
+
+  assert.equal(formatClock(time, "en-US", false), "14:53");
+  assert.match(formatClock(time, "en-GB", true), /^0?2:53\sPM$/i);
 });
 
 void test("power below a kilowatt is in watts and above it in kilowatts", () => {
