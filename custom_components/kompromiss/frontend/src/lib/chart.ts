@@ -1,3 +1,4 @@
+import { niceTicks } from "./spend.js";
 import type { HistoryRow, PlanStep, PricePoint } from "./types.js";
 
 export interface Segment {
@@ -17,27 +18,6 @@ export function linear(
   return (value: number) => r0 + ((value - d0) / span) * (r1 - r0);
 }
 
-export function niceStep(span: number, count: number) {
-  const raw = span / Math.max(count, 1);
-
-  if (raw <= 0 || !Number.isFinite(raw)) {
-    return 1;
-  }
-
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const fraction = raw / magnitude;
-
-  if (fraction <= 1 + 1e-9) {
-    return magnitude;
-  }
-
-  if (fraction <= 2 + 1e-9) {
-    return 2 * magnitude;
-  }
-
-  return (fraction <= 5 + 1e-9 ? 5 : 10) * magnitude;
-}
-
 export interface NiceDomain {
   domain: [number, number];
   ticks: Array<number>;
@@ -48,7 +28,7 @@ export function niceDomain(
   minSpan: number,
   count = 3,
 ): NiceDomain {
-  if (values.length === 0) {
+  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
     return { domain: [0, minSpan], ticks: [0, minSpan] };
   }
 
@@ -61,25 +41,9 @@ export function niceDomain(
     high = middle + minSpan / 2;
   }
 
-  const step = niceStep(high - low, count);
-  const start = Math.floor(low / step) * step;
-  const end = Math.ceil(high / step) * step;
-  const ticks: Array<number> = [];
+  const { values: ticks } = niceTicks(low, high, count);
 
-  for (let tick = start; tick <= end + step / 2; tick += step) {
-    ticks.push(Number(tick.toFixed(10)));
-  }
-
-  return { domain: [start, end], ticks };
-}
-
-export function tickDigits(ticks: ReadonlyArray<number>) {
-  const step =
-    ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
-
-  return step === 0 || !Number.isFinite(step)
-    ? 0
-    : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  return { domain: [Math.min(...ticks), Math.max(...ticks)], ticks };
 }
 
 export function segments<Step extends { start: string; end: string }>(

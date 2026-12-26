@@ -22,7 +22,6 @@
     stepArea,
     stepAt,
     stepPath,
-    tickDigits,
     timeline,
     timeWeightedMean,
     withoutHandBack,
@@ -36,6 +35,7 @@
     formatTemperature,
   } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
+  import { priceDigits as stepDigits } from "../spend.js";
   import type { HistoryRow, PlanStep, PricePoint } from "../types.js";
 
   let {
@@ -705,8 +705,8 @@
     />
     <text x={GUTTER - 8} y={y(tick)} dy="0.32em" text-anchor="end"
       >{signed
-        ? formatSigned(tick, locale, tickDigits(yTicks))
-        : formatNumber(tick, locale, tickDigits(yTicks))}</text
+        ? formatSigned(tick, locale, stepDigits(yTicks[1] - yTicks[0]))
+        : formatNumber(tick, locale, stepDigits(yTicks[1] - yTicks[0]))}</text
     >
   {/each}
 {/snippet}
