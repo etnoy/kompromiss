@@ -72,8 +72,7 @@ def test_supply_that_keeps_its_value_through_two_cycles_is_stuck():
 
 def test_one_cycle_is_not_enough():
     check = WaterCheck()
-    check.update(0, 40.0, running=True, indoor=20.5)
-    check.update(40 * MINUTE, 40.0, running=False, indoor=20.5)
+    cycle(check, 40.0, 40)
 
     assert not check.stuck(10 * WATER_AFTER)
 
