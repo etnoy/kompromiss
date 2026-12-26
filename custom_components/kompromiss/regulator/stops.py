@@ -26,7 +26,6 @@ HELD_BACK: Final = 2.0
 class Stop:
     first: int
     end: int
-    hours: float
     told: float
     outdoor: float | None
 
@@ -104,10 +103,9 @@ def find_stops(rows: Sequence[dict[str, Any]], curve: SupplyCurve) -> list[Stop]
     quarters = 0
 
     def close(end: int) -> None:
-        hours = quarters * QUARTER_HOURS
-        if first is not None and hours >= STOPPED_HOURS:
+        if first is not None and quarters * QUARTER_HOURS >= STOPPED_HOURS:
             row = rows[first]
-            found.append(Stop(first, end, hours, row["told"], row.get("outdoor")))
+            found.append(Stop(first, end, row["told"], row.get("outdoor")))
 
     for index, row in enumerate(rows):
         idle = _idle(row, levels)
