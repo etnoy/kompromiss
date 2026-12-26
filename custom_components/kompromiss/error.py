@@ -1,7 +1,3 @@
-class RegulationError(Exception):
-    """Raised when regulation fails."""
-
-
 class PriceError(Exception):
     """Raised when electricity prices cannot be fetched."""
 
