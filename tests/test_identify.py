@@ -16,7 +16,7 @@ from custom_components.kompromiss.regulator.identify import (
     series,
     skill,
 )
-from custom_components.kompromiss.regulator.kalman import NOISE, Heating, HouseFilter
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from tests.simulated_house import (
     HeatPump,
     LivedInHouse,
@@ -296,9 +296,7 @@ def test_control_that_answers_every_change_does_not_hide_the_heat(parameters, st
 
 def test_forecasts_alone_would_take_a_house_that_heat_hardly_reaches():
     data = series(_controlled(HEAVY, 20.0), SETTINGS)
-    weak, true = (
-        _judge(parameters, data, NOISE) for parameters in (HARDLY_HEATED, HEAVY)
-    )
+    weak, true = (_judge(parameters, data) for parameters in (HARDLY_HEATED, HEAVY))
 
     assert weak.six_hours < true.six_hours
     assert true.score < weak.score
@@ -367,7 +365,7 @@ def test_the_fit_filters_the_way_the_live_filter_does():
             live = HouseFilter()
             continue
         room = data.indoor[index]
-        if not live.started or data.restart[index]:
+        if not live.started:
             live.start(model, room, data.supply[index])
         else:
             previous = index - 1
@@ -377,7 +375,7 @@ def test_the_fit_filters_the_way_the_live_filter_does():
                 Heating(
                     data.supply[previous],
                     data.outdoor[previous],
-                    trusted=bool(data.trusted[previous]),
+                    trusted=not data.hot_water[previous],
                     hot_water=float(data.hot_water[previous]),
                 ),
             )
@@ -385,7 +383,6 @@ def test_the_fit_filters_the_way_the_live_filter_does():
                 live.update(room)
         expected[index] = live.mean
     np.testing.assert_allclose(filtered.states, expected, rtol=1e-9, atol=1e-9)
-    assert not data.trusted[40:44].any()
     assert data.hot_water[40:44].all()
     assert np.isnan(filtered.states[80:84]).all()
 
@@ -402,10 +399,10 @@ def test_quarters_of_hot_water_are_quarters_without_heat(heating):
     model = HouseModel(parameters)
 
     learned = np.nanmean(run_filter(model, data).states[96:, 2])
+    assert data.hot_water.sum() == 12 * 2
     data.hot_water[:] = False
     as_heat = np.nanmean(run_filter(model, data).states[96:, 2])
 
-    assert data.trusted.sum() == len(rows) - 12 * 2
     assert learned == pytest.approx(0.0, abs=0.02)
     assert as_heat < learned - 0.008
 
@@ -418,6 +415,4 @@ def test_a_quarter_spent_mostly_on_the_tank_is_hot_water():
     data = series(rows, SETTINGS)
 
     assert data.hot_water[10]
-    assert not data.trusted[10]
     assert not data.hot_water[11]
-    assert data.trusted[11]

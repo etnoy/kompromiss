@@ -51,7 +51,7 @@ class PatternedHouse(SimulatedHouse):
         return float(pattern.at_hours(np.array([self.hours % 24]))[0])
 
 
-def _history(  # pylint: disable=too-many-arguments
+def _history(
     pattern, days=10, seed=1, *, rhythm=0.0, later=None, follows=1.0, varies=3.0
 ):
     house = PatternedHouse(HOUSE, pump=HeatPump(response=60.0), seed=seed)

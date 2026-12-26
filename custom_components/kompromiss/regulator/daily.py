@@ -162,7 +162,7 @@ def _summed(
     return information, score
 
 
-def _evidence(  # pylint: disable=too-many-locals
+def _evidence(
     parameters: HouseParameters, data: Series, known: Inputs, shape: np.ndarray
 ) -> _Evidence:
     model = HouseModel(parameters)
@@ -212,7 +212,7 @@ def _heat_per_degree(parameters: HouseParameters) -> np.ndarray:
 
 def _settled(data: Series, run: FilterRun) -> np.ndarray:
     running = np.isfinite(run.states[:, 0])
-    started = running & (data.restart | ~np.roll(running, 1))
+    started = running & ~np.roll(running, 1)
     started[0] = running[0]
     rows = np.arange(data.length)
     since = rows - np.maximum.accumulate(np.where(started, rows, 0))
@@ -308,7 +308,6 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
         "lead": lead,
         "count": len(plain),
         "days": len(gains),
-        "days_better": int(np.sum(gains > 0)),
         "mean_abs": mean_abs,
         "mean_abs_without": without,
         "bias": float(np.mean(shaped)),
@@ -333,7 +332,7 @@ def _known(result: dict[str, Any]) -> Inputs:
     )
 
 
-def with_daily(  # pylint: disable=too-many-locals
+def with_daily(
     result: dict[str, Any], rows: Sequence[dict[str, Any]], zone: tzinfo
 ) -> dict[str, Any]:
     if result.get("status") != "ok" or "parameters" not in result:

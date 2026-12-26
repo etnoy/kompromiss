@@ -133,7 +133,7 @@ def test_the_fit_filters_the_addon_the_way_the_live_filter_does(boosted):
                 Heating(
                     data.supply[previous],
                     data.outdoor[previous],
-                    trusted=bool(data.trusted[previous]),
+                    trusted=not data.hot_water[previous],
                     hot_water=float(data.hot_water[previous]),
                     addon=gain * data.addon[previous],
                 ),
