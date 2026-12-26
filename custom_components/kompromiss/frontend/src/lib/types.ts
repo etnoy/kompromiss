@@ -4,7 +4,6 @@ export const SettingKind = Schema.Literals([
   "number",
   "integer",
   "boolean",
-  "text",
   "sensor",
   "sensors",
   "names",

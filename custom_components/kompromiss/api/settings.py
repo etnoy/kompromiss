@@ -24,8 +24,6 @@ class Setting:
     def validator(self) -> Any:
         if self.kind == "boolean":
             return bool
-        if self.kind == "text":
-            return vol.All(str, vol.Strip, vol.Length(max=16))
         if self.kind == "power_sensors":
             return vol.All(
                 str,

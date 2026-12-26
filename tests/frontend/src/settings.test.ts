@@ -85,7 +85,6 @@ void test("a switch keeps its value, and only a flipped one is sent", () => {
 
 void test("fields that hold an entity or a choice are text, and may be empty", () => {
   const kinds = [
-    "text",
     "price_source",
     "output",
     "switch",

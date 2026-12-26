@@ -15288,7 +15288,6 @@ var SettingKind = Literals([
   "number",
   "integer",
   "boolean",
-  "text",
   "sensor",
   "sensors",
   "names",

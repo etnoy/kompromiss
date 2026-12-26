@@ -403,9 +403,7 @@
       <input
         {id}
         type="text"
-        inputmode={["text", "output", "switch", "weather"].includes(
-          definition.kind,
-        )
+        inputmode={["output", "switch", "weather"].includes(definition.kind)
           ? "text"
           : "decimal"}
         autocomplete="off"
