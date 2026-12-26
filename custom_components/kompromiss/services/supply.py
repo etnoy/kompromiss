@@ -8,6 +8,7 @@ from statistics import linear_regression
 from typing import Any, NamedTuple
 
 from ..const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
+from .timed import Share, TimeWeightedMean
 
 LAG = 600.0
 TOLERANCE = 3.0
@@ -26,9 +27,8 @@ FIT_SPAN = 3.0
 class Interval(NamedTuple):
     supply: float | None
     plausible: bool
-    hot_water: float | None
-    setpoint: float | None = None
-    covered: float = 0.0
+    hot_water: Share | None
+    setpoint: float | None
 
 
 class SupplyStatus(StrEnum):
@@ -135,9 +135,7 @@ class SupplyMonitor:
         self.reset()
 
     def reset_setpoint(self) -> None:
-        self._setpoint: tuple[float, float] | None = None
-        self._setpoint_integral = 0.0
-        self._setpoint_seconds = 0.0
+        self._setpoint = TimeWeightedMean()
 
     def reset(self) -> None:
         self._measured = _Lag()
@@ -153,12 +151,8 @@ class SupplyMonitor:
         self._candidate_since: float | None = None
         self._stable: SupplyStatus | None = None
         self._history: deque[tuple[float, float, float | None]] = deque()
-        self._latest_hot = False
-        self._latest_doubted = False
-        self._supply_integral = 0.0
-        self._heating = 0.0
-        self._hot_water = 0.0
-        self._covered = 0.0
+        self._supply = TimeWeightedMean()
+        self._hot_water = TimeWeightedMean()
         self._plausible = True
 
     @property
@@ -175,7 +169,6 @@ class SupplyMonitor:
 
     def update(self, now: float, reading: SupplyReading) -> None:
         measured, sent, setpoint = reading.measured, reading.sent, reading.setpoint
-        self._hold_setpoint(now, setpoint)
         if self._last is not None:
             dt = now - self._last
             for lag in (
@@ -186,16 +179,10 @@ class SupplyMonitor:
             ):
                 lag.advance(dt, LAG)
             self._weigh(dt)
-            if dt > 0 and self.latest is not None:
-                self._covered += dt
-                if self._latest_hot:
-                    self._hot_water += dt
-                if not self._latest_doubted:
-                    self._supply_integral += self.latest * dt
-                    self._heating += dt
         self._last = now
 
         if measured is None:
+            self._setpoint.update(now, setpoint)
             self.reset()
             return
 
@@ -212,10 +199,13 @@ class SupplyMonitor:
         aimed = setpoint if setpoint is not None else computed
         return_water = reading.return_water
         warmest = measured if return_water is None else max(measured, return_water)
-        self._latest_hot = aimed is not None and warmest > aimed + HOT_WATER_MARGIN
-        self._latest_doubted = self._latest_hot or reading.tank_heating
-        if self._latest_doubted:
+        hot = aimed is not None and warmest > aimed + HOT_WATER_MARGIN
+        doubted = hot or reading.tank_heating
+        if doubted:
             self._plausible = False
+        self._supply.update(now, None if doubted else measured)
+        self._hot_water.update(now, float(hot))
+        self._setpoint.update(now, None if doubted else setpoint)
 
         self._remember(now)
         verdict = self._verdict(now)
@@ -233,15 +223,6 @@ class SupplyMonitor:
         if dt > 0 and None not in (measured, computed, real):
             self._evidence.add(dt, computed - real, measured - real)
 
-    def _hold_setpoint(self, now: float, setpoint: float | None) -> None:
-        if self._setpoint is not None:
-            since, value = self._setpoint
-            dt = now - since
-            if dt > 0 and not self._latest_doubted:
-                self._setpoint_integral += value * dt
-                self._setpoint_seconds += dt
-        self._setpoint = None if setpoint is None else (now, setpoint)
-
     def _promote(self, now: float) -> None:
         if (
             self._candidate is not None
@@ -257,27 +238,14 @@ class SupplyMonitor:
         self._promote(now)
         return self._stable or SupplyStatus.WAITING
 
-    def take_interval(self) -> Interval:
-        covered = self._covered
-        interval = Interval(
-            self._supply_integral / self._heating if self._heating > 0 else None,
-            self._plausible,
-            self._hot_water / covered if covered > 0 else None,
-            (
-                self._setpoint_integral / self._setpoint_seconds
-                if self._setpoint_seconds > 0
-                else None
-            ),
-            covered,
+    def take_interval(self, now: float) -> Interval:
+        plausible, self._plausible = self._plausible, True
+        return Interval(
+            self._supply.take_mean(now),
+            plausible,
+            self._hot_water.take(now),
+            self._setpoint.take_mean(now),
         )
-        self._setpoint_integral = 0.0
-        self._setpoint_seconds = 0.0
-        self._supply_integral = 0.0
-        self._heating = 0.0
-        self._hot_water = 0.0
-        self._covered = 0.0
-        self._plausible = True
-        return interval
 
     def _on_real(self) -> bool:
         target, computed, real = self.expected, self._computed.value, self.expected_real

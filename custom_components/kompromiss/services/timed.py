@@ -22,13 +22,17 @@ class TimeWeightedMean:
         self._advance(now)
         self._value = value
 
-    def take_mean(self, now: float) -> float | None:
+    def take(self, now: float) -> Share | None:
         self._advance(now)
         weighted, covered = self._weighted, self._covered
         self._weighted = self._covered = 0.0
         if covered <= 0:
             return None
-        return weighted / covered
+        return Share(weighted / covered, covered)
+
+    def take_mean(self, now: float) -> float | None:
+        taken = self.take(now)
+        return None if taken is None else taken.share
 
     def _advance(self, now: float) -> None:
         if self._since is not None and self._value is not None and now > self._since:

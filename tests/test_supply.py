@@ -28,7 +28,7 @@ def _watch(  # pylint: disable=too-many-arguments
             now, SupplyReading(supply_for(now), sent, outdoor, setpoint=setpoint)
         )
         if now == 0.0:
-            monitor.take_interval()
+            monitor.take_interval(now)
         now += step
     return monitor, now - step
 
@@ -209,26 +209,26 @@ AIMED = heat_curve(SLOPE, INTERCEPT, SENT)
 
 
 def test_the_interval_is_the_mean_supply_between_plans():
-    monitor, _now = _watch(
+    monitor, now = _watch(
         lambda now: BOOSTED - (2.0 if now < 1800 else 4.0), sent=BOOST
     )
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(now)
     assert interval.supply == pytest.approx(BOOSTED - 3.0, abs=0.1)
     assert interval.plausible
-    assert interval.hot_water == 0.0
+    assert interval.hot_water.share == 0.0
 
 
 def test_hot_water_is_time_without_heat_not_warmer_supply():
     def supply(now):
         return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
 
-    monitor, _now = _watch(supply)
+    monitor, now = _watch(supply)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(now)
     assert not interval.plausible
     assert interval.supply == pytest.approx(AIMED)
-    assert interval.hot_water == pytest.approx(0.25)
+    assert interval.hot_water.share == pytest.approx(0.25)
 
 
 def test_hot_water_on_the_return_pipe_is_time_without_heat():
@@ -246,20 +246,20 @@ def test_hot_water_on_the_return_pipe_is_time_without_heat():
             ),
         )
         if minute == 0:
-            monitor.take_interval()
+            monitor.take_interval(minute * 60.0)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(3600.0)
     assert not interval.plausible
     assert interval.supply == pytest.approx(AIMED)
-    assert interval.hot_water == pytest.approx(0.25)
+    assert interval.hot_water.share == pytest.approx(0.25)
 
 
 def test_an_interval_of_hot_water_alone_has_no_supply():
-    monitor, _now = _watch(lambda _now: 55.0)
+    monitor, now = _watch(lambda _now: 55.0)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(now)
     assert interval.supply is None
-    assert interval.hot_water == pytest.approx(1.0)
+    assert interval.hot_water.share == pytest.approx(1.0)
 
 
 def _watch_with_a_tank(supply_for, heating_for, minutes=60):
@@ -272,7 +272,7 @@ def _watch_with_a_tank(supply_for, heating_for, minutes=60):
         )
         monitor.update(now, reading)
         if minute == 0:
-            monitor.take_interval()
+            monitor.take_interval(minute * 60.0)
     return monitor
 
 
@@ -282,11 +282,11 @@ def test_a_warming_tank_spoils_the_interval_but_is_not_seen_as_hot_water():
 
     monitor = _watch_with_a_tank(supply, lambda now: 20 * 60 <= now < 35 * 60)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(3600.0)
     assert not interval.plausible
     assert interval.supply == pytest.approx(AIMED)
-    assert interval.hot_water == 0.0
-    assert interval.covered == pytest.approx(3600.0)
+    assert interval.hot_water.share == 0.0
+    assert interval.hot_water.covered == pytest.approx(3600.0)
 
 
 def test_hot_water_seen_on_the_supply_counts_while_the_tank_waits():
@@ -295,10 +295,10 @@ def test_hot_water_seen_on_the_supply_counts_while_the_tank_waits():
 
     monitor = _watch_with_a_tank(supply, lambda now: 20 * 60 <= now < 45 * 60)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(3600.0)
     assert not interval.plausible
     assert interval.supply == pytest.approx(AIMED)
-    assert interval.hot_water == pytest.approx(0.25)
+    assert interval.hot_water.share == pytest.approx(0.25)
 
 
 def test_the_setpoint_mean_leaves_out_a_warming_tank():
@@ -315,19 +315,19 @@ def test_the_setpoint_mean_leaves_out_a_warming_tank():
         )
         monitor.update(minute * 60.0, reading)
 
-    assert monitor.take_interval().setpoint == pytest.approx(36.0)
+    assert monitor.take_interval(3600.0).setpoint == pytest.approx(36.0)
 
 
 def test_supply_that_drops_is_still_what_the_radiators_got():
     def supply(now):
         return 25.0 if 20 * 60 <= now < 35 * 60 else BOOSTED
 
-    monitor, _now = _watch(supply, sent=BOOST)
+    monitor, now = _watch(supply, sent=BOOST)
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(now)
     assert interval.plausible
     assert interval.supply < BOOSTED - 3.0
-    assert interval.hot_water == 0.0
+    assert interval.hot_water.share == 0.0
 
 
 def test_each_interval_starts_over():
@@ -337,16 +337,16 @@ def test_each_interval_starts_over():
         return 55.0 if hot["on"] else AIMED
 
     monitor, now = _watch(supply)
-    assert not monitor.take_interval()[1]
+    assert not monitor.take_interval(now)[1]
 
     hot["on"] = False
     for minute in range(61, 76):
         now = minute * 60.0
         monitor.update(now, SupplyReading(supply(now), SENT, OUTDOOR))
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(now)
     assert interval.plausible
     assert interval.supply == pytest.approx(AIMED)
-    assert interval.hot_water == pytest.approx(1 / 15)
+    assert interval.hot_water.share == pytest.approx(1 / 15)
 
 
 def test_without_readings_there_is_no_interval():
@@ -355,7 +355,7 @@ def test_without_readings_there_is_no_interval():
     for minute in range(61):
         monitor.update(minute * 60.0, SupplyReading(None, BOOST, OUTDOOR))
 
-    assert monitor.take_interval() == (None, True, None, None, 0.0)
+    assert monitor.take_interval(3600.0) == (None, True, None, None)
 
 
 OFFSET = 2.0
@@ -370,12 +370,11 @@ def test_with_a_setpoint_the_supply_is_judged_against_it():
 
     assert monitor.status(now, configured=True) is SupplyStatus.FOLLOWING
     assert monitor.expected == pytest.approx(_setpoint(SENT))
-    assert monitor.take_interval() == (
+    assert monitor.take_interval(now) == (
         pytest.approx(_setpoint(SENT)),
         True,
-        0.0,
+        (0.0, pytest.approx(3600.0)),
         pytest.approx(_setpoint(SENT)),
-        pytest.approx(3600.0),
     )
 
 
@@ -384,12 +383,11 @@ def test_a_setpoint_short_of_its_target_is_learned_from():
     monitor, now = _watch(lambda _now: short, sent=BOOST, setpoint=_setpoint(BOOST))
 
     assert monitor.status(now, configured=True) is SupplyStatus.COLDER
-    assert monitor.take_interval() == (
+    assert monitor.take_interval(now) == (
         pytest.approx(short),
         True,
-        0.0,
+        (0.0, pytest.approx(3600.0)),
         pytest.approx(_setpoint(BOOST)),
-        pytest.approx(3600.0),
     )
 
 
@@ -422,9 +420,9 @@ def test_supply_far_above_the_setpoint_is_hot_water():
     def supply(now):
         return target + 12.0 if 20 * 60 <= now < 50 * 60 else target - 2.0
 
-    monitor, _now = _watch(supply, sent=BOOST, setpoint=target)
+    monitor, now = _watch(supply, sent=BOOST, setpoint=target)
 
-    assert not monitor.take_interval()[1]
+    assert not monitor.take_interval(now)[1]
 
 
 def test_the_heat_curve_is_fitted_to_the_reported_setpoint():
@@ -476,8 +474,8 @@ def test_the_setpoint_is_averaged_without_a_water_sensor():
             minute * 60.0, SupplyReading(None, SENT, OUTDOOR, setpoint=setpoint)
         )
 
-    interval = monitor.take_interval()
+    interval = monitor.take_interval(3600.0)
 
     assert interval.supply is None
     assert interval.setpoint == pytest.approx(33.0)
-    assert monitor.take_interval().setpoint is None
+    assert monitor.take_interval(3600.0).setpoint is None
