@@ -13515,7 +13515,7 @@ function ForecastChart($$anchor, $$props) {
       ? 1
       : 2,
   );
-  function direction2(value) {
+  function direction3(value) {
     if (value === null || Math.abs(value) < 0.05) {
       return;
     }
@@ -13602,7 +13602,7 @@ function ForecastChart($$anchor, $$props) {
       ? Math.max(get(pointerX) - 16 - get(tooltipWidth), 0)
       : get(pointerX) + 16,
   );
-  const selectedWay = user_derived(() => direction2(get(selectedChange)));
+  const selectedWay = user_derived(() => direction3(get(selectedChange)));
   const changeKey = {
     more: "series_more",
     less: "series_less",
@@ -17982,712 +17982,6 @@ function isMessageKey(key2) {
   return key2 in en_default;
 }
 
-// custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
-var root14 = from_html(`<span> </span>`);
-var root_118 = from_html(`<div><h2> </h2> <p> </p></div>`);
-var root_214 = from_html(
-  `<section class="kmp-problems" role="alert"></section>`,
-);
-var root_313 = from_html(`<p class="kmp-check" role="status"> </p>`);
-var root_411 = from_html(
-  `<section class="kmp-hero" aria-live="polite"><p><!></p></section> <!> <!> <!> <!> <!> <!> <!> <!> <!> <!>`,
-  1,
-);
-var root_510 = from_html(`<!> <!>`, 1);
-var root_610 = from_html(
-  `<!> <div class="kmp-footnote"><!></div> <p class="kmp-solved"><!> <!></p>`,
-  1,
-);
-function ForecastView($$anchor, $$props) {
-  push($$props, true);
-  const sentence = ($$anchor2, items = noop) => {
-    var fragment = comment();
-    var node = first_child(fragment);
-    each(node, 17, items, index, ($$anchor3, part) => {
-      var fragment_1 = comment();
-      var node_1 = first_child(fragment_1);
-      {
-        var consequent = ($$anchor4) => {
-          var span = root14();
-          let classes;
-          var text_1 = only_child(span, true);
-          template_effect(() => {
-            classes = set_class(span, 1, "kmp-value", null, classes, {
-              mark: get(values)[get(part)].mark !== "",
-            });
-            set_attribute2(span, "data-series", get(values)[get(part)].mark);
-            set_text(text_1, get(values)[get(part)].text);
-          });
-          append($$anchor4, span);
-        };
-        var alternate = ($$anchor4) => {
-          var text_2 = text();
-          template_effect(() => set_text(text_2, get(part)));
-          append($$anchor4, text_2);
-        };
-        if_block(node_1, ($$render) => {
-          if (get(values)[get(part)]) $$render(consequent);
-          else $$render(alternate, -1);
-        });
-      }
-      append($$anchor3, fragment_1);
-    });
-    append($$anchor2, fragment);
-  };
-  const problemBox = ($$anchor2) => {
-    var fragment_3 = comment();
-    var node_2 = first_child(fragment_3);
-    {
-      var consequent_1 = ($$anchor3) => {
-        var section = root_214();
-        each(
-          section,
-          21,
-          () => get(problems),
-          (problem) => problem.key,
-          ($$anchor4, problem) => {
-            var div = root_118();
-            var h2 = child(div);
-            var text_3 = only_child(h2, true);
-            var p = sibling(h2, 2);
-            var text_4 = only_child(p, true);
-            reset(div);
-            template_effect(() => {
-              set_text(text_3, get(problem).title);
-              set_text(text_4, get(problem).text);
-            });
-            append($$anchor4, div);
-          },
-        );
-        reset(section);
-        append($$anchor3, section);
-      };
-      if_block(node_2, ($$render) => {
-        if (get(problems).length > 0) $$render(consequent_1);
-      });
-    }
-    append($$anchor2, fragment_3);
-  };
-  const HISTORY_HOURS = 24;
-  const LEAD = 3;
-  const REFRESH = 6e4;
-  let history = state(null);
-  let historyError = state(null);
-  let recorded = state(null);
-  let loadedEntry = "";
-  let loadedAt = 0;
-  user_effect(() => {
-    const entryId = $$props.snapshot.entry_id;
-    void $$props.snapshot.solved_at;
-    if (entryId !== loadedEntry) {
-      set(history, null);
-      set(historyError, null);
-      set(recorded, null);
-      loadedAt = 0;
-    }
-    const wait2 = Math.max(0, loadedAt + REFRESH - Date.now());
-    const timer = setTimeout(() => {
-      loadedEntry = entryId;
-      loadedAt = Date.now();
-      void loadHistory(entryId);
-    }, wait2);
-    return () => clearTimeout(timer);
-  });
-  async function loadRecorded(entryId, entityIds) {
-    try {
-      const reply =
-        entityIds.length > 0
-          ? await $$props.session.recorded(
-              entityIds,
-              new Date(Date.now() - HISTORY_HOURS * 36e5),
-            )
-          : null;
-      if (loadedEntry === entryId) {
-        set(recorded, reply, true);
-      }
-    } catch {
-      if (loadedEntry === entryId) {
-        set(recorded, null);
-      }
-    }
-  }
-  async function loadHistory(entryId) {
-    void loadRecorded(
-      entryId,
-      [
-        ...$$props.snapshot.sensors.outdoor,
-        ...$$props.snapshot.sensors.indoor,
-        $$props.snapshot.output.entity_id,
-        ...($$props.snapshot.power?.entity_ids ?? []),
-        get(supply).entity_id,
-        get(supply).return_entity_id ?? null,
-        get(supply).setpoint_entity_id ?? null,
-        $$props.snapshot.tank?.entity_id ?? null,
-      ].filter((entityId) => entityId !== null),
-    );
-    try {
-      const reply = await $$props.session.history(entryId, HISTORY_HOURS);
-      if (loadedEntry !== entryId) {
-        return;
-      }
-      set(history, reply, true);
-      set(historyError, null);
-    } catch (error) {
-      if (loadedEntry !== entryId) {
-        return;
-      }
-      set(
-        historyError,
-        error instanceof Error ? error.message : String(error),
-        true,
-      );
-    }
-  }
-  const THRESHOLD = 0.2;
-  const ROUNDING = 0.5;
-  const now = user_derived(() => $$props.snapshot.now);
-  const target = user_derived(() =>
-    Number($$props.snapshot.settings.target_temperature),
-  );
-  const minimum = user_derived(() =>
-    Number($$props.snapshot.settings.minimum_indoor_temperature),
-  );
-  const maximum = user_derived(() =>
-    Number($$props.snapshot.settings.maximum_indoor_temperature),
-  );
-  const paused = user_derived(() => $$props.snapshot.enabled === false);
-  const hasPlan = user_derived(
-    () =>
-      $$props.snapshot.plan.length > 0 && get(now).simulated_outdoor !== null,
-  );
-  const heroKey = user_derived(() => {
-    if (get(paused)) {
-      return "hero_paused";
-    }
-    const offset = get(now).offset ?? 0;
-    if (offset < -THRESHOLD) {
-      return "hero_colder";
-    }
-    return offset > THRESHOLD ? "hero_warmer" : "hero_same";
-  });
-  function parts(template) {
-    return template.split(/(\{\w+\})/).filter((part) => part !== "");
-  }
-  const sentMark = user_derived(() => {
-    if (get(heroKey) === "hero_colder") {
-      return "more";
-    }
-    return get(heroKey) === "hero_warmer" ? "less" : "";
-  });
-  const supply = user_derived(() => $$props.snapshot.supply);
-  const supplyNotes = {
-    catching_up: "supply_note_catching_up",
-    warmer: "supply_note_warmer",
-    colder: "supply_note_colder",
-  };
-  const supplyNote = user_derived(() => {
-    const key2 = supplyNotes[get(supply).status];
-    return key2
-      ? $$props.t(key2, {
-          water: $$props.t(
-            get(supply).input === "return" ? "water_return" : "water_supply",
-          ),
-          measured: formatTemperature(get(supply).measured, $$props.locale),
-          expected: formatTemperature(get(supply).expected, $$props.locale),
-          real: formatTemperature(get(supply).expected_real, $$props.locale),
-        })
-      : null;
-  });
-  let clock = state(proxy(Date.now()));
-  user_effect(() => {
-    const timer = setInterval(() => {
-      set(clock, Date.now(), true);
-    }, 1e3);
-    return () => clearInterval(timer);
-  });
-  const nextPlan = user_derived(() => {
-    if ($$props.snapshot.next_plan_at === null) {
-      return null;
-    }
-    const left = $$props.snapshot.next_plan_at * 1e3 - get(clock);
-    return left > 0
-      ? $$props.t("plan_next", { countdown: formatCountdown(left) })
-      : $$props.t("plan_next_due");
-  });
-  const output = user_derived(() => $$props.snapshot.output);
-  const outputNote = user_derived(() => {
-    if (
-      !get(output).entity_id ||
-      get(paused) ||
-      get(output).error ||
-      get(output).source !== "fallback"
-    ) {
-      return null;
-    }
-    const moving =
-      get(output).value !== null &&
-      get(now).outdoor !== null &&
-      Math.abs(get(output).value - get(now).outdoor) > ROUNDING;
-    return $$props.t(moving ? "output_note_moving" : "output_note_fallback", {
-      value: formatTemperature(get(output).value, $$props.locale),
-      outdoor: formatTemperature(get(now).outdoor, $$props.locale),
-    });
-  });
-  const TEMPERATURES = /* @__PURE__ */ new Set(["value", "expected"]);
-  function problemText(key2, values2) {
-    const title = `problem_${key2}_title`;
-    const text2 = `problem_${key2}_text`;
-    if (!isMessageKey(title) || !isMessageKey(text2)) {
-      return null;
-    }
-    const shown = Object.fromEntries(
-      Object.entries(values2).map(([name, value]) => [
-        name,
-        TEMPERATURES.has(name) && value !== "" && Number.isFinite(Number(value))
-          ? formatTemperature(Number(value), $$props.locale)
-          : value,
-      ]),
-    );
-    return {
-      key: key2,
-      title: $$props.t(title),
-      text: $$props.t(text2, shown),
-    };
-  }
-  const problems = user_derived(() =>
-    ($$props.snapshot.problems ?? [])
-      .map((problem) => problemText(problem.key, problem.values))
-      .filter((problem) => problem !== null),
-  );
-  const heroParts = user_derived(() => parts($$props.t(get(heroKey))));
-  const power = user_derived(() => $$props.snapshot.power ?? null);
-  function recordedFor(entityId) {
-    return recordedPoints(entityId ? get(recorded)?.[entityId] : void 0);
-  }
-  const recordedPower = user_derived(() =>
-    (get(power)?.entity_ids ?? []).map((entityId) => {
-      const scale2 = get(power)?.scales?.[entityId];
-      return scale2 === void 0
-        ? []
-        : recordedFor(entityId).map((point) => ({
-            time: point.time,
-            value: point.value === null ? null : point.value * scale2,
-          }));
-    }),
-  );
-  const tank = user_derived(() => $$props.snapshot.tank ?? null);
-  const values = user_derived(() => ({
-    "{offset}": {
-      text: formatTemperature(Math.abs(get(now).offset ?? 0), $$props.locale),
-      mark: get(sentMark),
-    },
-  }));
-  var fragment_4 = root_610();
-  var node_3 = first_child(fragment_4);
-  {
-    var consequent_10 = ($$anchor2) => {
-      var fragment_5 = root_411();
-      var section_1 = first_child(fragment_5);
-      var p_1 = child(section_1);
-      var node_4 = child(p_1);
-      sentence(node_4, () => get(heroParts));
-      reset(p_1);
-      reset(section_1);
-      var node_5 = sibling(section_1, 2);
-      problemBox(node_5);
-      var node_6 = sibling(node_5, 2);
-      {
-        var consequent_2 = ($$anchor3) => {
-          var p_2 = root_313();
-          var text_5 = only_child(p_2, true);
-          template_effect(() => set_text(text_5, get(outputNote)));
-          append($$anchor3, p_2);
-        };
-        if_block(node_6, ($$render) => {
-          if (get(outputNote)) $$render(consequent_2);
-        });
-      }
-      var node_7 = sibling(node_6, 2);
-      {
-        var consequent_3 = ($$anchor3) => {
-          var p_3 = root_313();
-          var text_6 = only_child(p_3, true);
-          template_effect(() => set_text(text_6, get(supplyNote)));
-          append($$anchor3, p_3);
-        };
-        if_block(node_7, ($$render) => {
-          if (get(supplyNote)) $$render(consequent_3);
-        });
-      }
-      var node_8 = sibling(node_7, 2);
-      {
-        var consequent_4 = ($$anchor3) => {
-          var p_4 = root_313();
-          var text_7 = only_child(p_4, true);
-          template_effect(
-            ($0) => set_text(text_7, $0),
-            [() => $$props.t("learning_probing")],
-          );
-          append($$anchor3, p_4);
-        };
-        if_block(node_8, ($$render) => {
-          if ($$props.snapshot.learning.probing) $$render(consequent_4);
-        });
-      }
-      var node_9 = sibling(node_8, 2);
-      {
-        var consequent_5 = ($$anchor3) => {
-          var p_5 = root_313();
-          var text_8 = only_child(p_5, true);
-          template_effect(
-            ($0) => set_text(text_8, $0),
-            [() => $$props.t("prices_missing_plan")],
-          );
-          append($$anchor3, p_5);
-        };
-        var consequent_6 = ($$anchor3) => {
-          var p_6 = root_313();
-          var text_9 = only_child(p_6, true);
-          template_effect(
-            ($0) => set_text(text_9, $0),
-            [() => $$props.t("prices_wait_for_confidence")],
-          );
-          append($$anchor3, p_6);
-        };
-        var d = user_derived(
-          () =>
-            $$props.snapshot.price.enabled &&
-            $$props.snapshot.learning.price_share === 0 &&
-            Number($$props.snapshot.settings.savings) > 0,
-        );
-        if_block(node_9, ($$render) => {
-          if (
-            $$props.snapshot.price.enabled &&
-            $$props.snapshot.price.followed === false
-          )
-            $$render(consequent_5);
-          else if (get(d)) $$render(consequent_6, 1);
-        });
-      }
-      var node_10 = sibling(node_9, 2);
-      {
-        const lede = ($$anchor3) => {
-          var fragment_6 = comment();
-          var node_11 = first_child(fragment_6);
-          {
-            var consequent_7 = ($$anchor4) => {
-              var p_7 = root_313();
-              var text_10 = only_child(p_7, true);
-              template_effect(
-                ($02) => set_text(text_10, $02),
-                [
-                  () =>
-                    $$props.t("history_failed", { error: get(historyError) }),
-                ],
-              );
-              append($$anchor4, p_7);
-            };
-            if_block(node_11, ($$render) => {
-              if (get(historyError)) $$render(consequent_7);
-            });
-          }
-          append($$anchor3, fragment_6);
-        };
-        let $0 = user_derived(() => get(history)?.rows ?? []);
-        let $1 = user_derived(
-          () => $$props.snapshot.price.source?.currency ?? null,
-        );
-        let $2 = user_derived(() =>
-          $$props.snapshot.sensors.outdoor.map((entityId) =>
-            recordedFor(entityId),
-          ),
-        );
-        let $3 = user_derived(() =>
-          $$props.snapshot.sensors.indoor.map((entityId) =>
-            recordedFor(entityId),
-          ),
-        );
-        let $4 = user_derived(() => recordedFor(get(output).entity_id));
-        let $5 = user_derived(() => recordedFor(get(supply).entity_id));
-        let $6 = user_derived(() => recordedFor(get(supply).return_entity_id));
-        let $7 = user_derived(() =>
-          recordedFor(get(supply).setpoint_entity_id),
-        );
-        let $8 = user_derived(() => recordedFor(get(tank)?.entity_id));
-        ForecastChart(node_10, {
-          get plan() {
-            return $$props.snapshot.plan;
-          },
-          get history() {
-            return get($0);
-          },
-          lead: LEAD,
-          pastHours: HISTORY_HOURS,
-          get prices() {
-            return $$props.snapshot.prices;
-          },
-          get priceEnabled() {
-            return $$props.snapshot.price.enabled;
-          },
-          get currency() {
-            return get($1);
-          },
-          get supplyNow() {
-            return get(supply).measured;
-          },
-          get recordedOutdoor() {
-            return get($2);
-          },
-          get recordedIndoor() {
-            return get($3);
-          },
-          get recordedSent() {
-            return get($4);
-          },
-          get recordedPower() {
-            return get(recordedPower);
-          },
-          get recordedSupply() {
-            return get($5);
-          },
-          get recordedReturn() {
-            return get($6);
-          },
-          get recordedSetpoint() {
-            return get($7);
-          },
-          get recordedTank() {
-            return get($8);
-          },
-          get target() {
-            return get(target);
-          },
-          get minimum() {
-            return get(minimum);
-          },
-          get maximum() {
-            return get(maximum);
-          },
-          get t() {
-            return $$props.t;
-          },
-          get locale() {
-            return $$props.locale;
-          },
-          get hour12() {
-            return $$props.hour12;
-          },
-          lede,
-          $$slots: { lede: true },
-        });
-      }
-      var node_12 = sibling(node_10, 2);
-      {
-        var consequent_8 = ($$anchor3) => {
-          {
-            let $0 = user_derived(() =>
-              Number.isFinite(get(minimum)) ? get(minimum) : null,
-            );
-            let $1 = user_derived(() =>
-              Number.isFinite(get(maximum)) ? get(maximum) : null,
-            );
-            IndoorVote($$anchor3, {
-              get readings() {
-                return $$props.snapshot.indoor_sensors;
-              },
-              get middle() {
-                return get(now).indoor;
-              },
-              get minimum() {
-                return get($0);
-              },
-              get maximum() {
-                return get($1);
-              },
-              get t() {
-                return $$props.t;
-              },
-              get locale() {
-                return $$props.locale;
-              },
-            });
-          }
-        };
-        if_block(node_12, ($$render) => {
-          if (
-            $$props.snapshot.indoor_sensors.length > 1 &&
-            get(now).indoor !== null
-          )
-            $$render(consequent_8);
-        });
-      }
-      var node_13 = sibling(node_12, 2);
-      {
-        var consequent_9 = ($$anchor3) => {
-          {
-            let $0 = user_derived(() => $$props.snapshot.weather.now ?? null);
-            OutdoorVote($$anchor3, {
-              get readings() {
-                return $$props.snapshot.outdoor_sensors;
-              },
-              get middle() {
-                return get(now).outdoor;
-              },
-              get forecast() {
-                return get($0);
-              },
-              get t() {
-                return $$props.t;
-              },
-              get locale() {
-                return $$props.locale;
-              },
-            });
-          }
-        };
-        if_block(node_13, ($$render) => {
-          if (
-            $$props.snapshot.outdoor_sensors.length > 1 &&
-            get(now).outdoor !== null
-          )
-            $$render(consequent_9);
-        });
-      }
-      var node_14 = sibling(node_13, 2);
-      LearnedModel(node_14, {
-        get learning() {
-          return $$props.snapshot.learning;
-        },
-        get addon() {
-          return $$props.snapshot.addon;
-        },
-        get compressor() {
-          return $$props.snapshot.compressor;
-        },
-        get t() {
-          return $$props.t;
-        },
-        get locale() {
-          return $$props.locale;
-        },
-        get hour12() {
-          return $$props.hour12;
-        },
-      });
-      var node_15 = sibling(node_14, 2);
-      ForecastTable(node_15, {
-        get plan() {
-          return $$props.snapshot.plan;
-        },
-        get prices() {
-          return $$props.snapshot.prices;
-        },
-        get priceEnabled() {
-          return $$props.snapshot.price.enabled;
-        },
-        get t() {
-          return $$props.t;
-        },
-        get locale() {
-          return $$props.locale;
-        },
-        get hour12() {
-          return $$props.hour12;
-        },
-      });
-      append($$anchor2, fragment_5);
-    };
-    var alternate_1 = ($$anchor2) => {
-      var fragment_9 = root_510();
-      var node_16 = first_child(fragment_9);
-      problemBox(node_16);
-      var node_17 = sibling(node_16, 2);
-      StartupChecklist(node_17, {
-        get snapshot() {
-          return $$props.snapshot;
-        },
-        get t() {
-          return $$props.t;
-        },
-        get locale() {
-          return $$props.locale;
-        },
-      });
-      append($$anchor2, fragment_9);
-    };
-    if_block(node_3, ($$render) => {
-      if (get(hasPlan)) $$render(consequent_10);
-      else $$render(alternate_1, -1);
-    });
-  }
-  var div_1 = sibling(node_3, 2);
-  var node_18 = child(div_1);
-  {
-    let $0 = user_derived(() => $$props.t("simulation_note"));
-    Banner2(node_18, {
-      variant: "secondary",
-      size: "sm",
-      get text() {
-        return get($0);
-      },
-    });
-  }
-  reset(div_1);
-  var p_8 = sibling(div_1, 2);
-  var node_19 = child(p_8);
-  {
-    var consequent_11 = ($$anchor2) => {
-      var text_11 = text();
-      template_effect(
-        ($0) => set_text(text_11, $0),
-        [
-          () =>
-            $$props.t("plan_updated", {
-              time: formatClock(
-                $$props.snapshot.solved_at * 1e3,
-                $$props.locale,
-                $$props.hour12,
-                true,
-              ),
-              ms: formatNumber(
-                $$props.snapshot.computation_ms,
-                $$props.locale,
-                0,
-              ),
-            }),
-        ],
-      );
-      append($$anchor2, text_11);
-    };
-    var alternate_2 = ($$anchor2) => {
-      var text_12 = text();
-      template_effect(
-        ($0) => set_text(text_12, $0),
-        [() => $$props.t("plan_not_updated")],
-      );
-      append($$anchor2, text_12);
-    };
-    if_block(node_19, ($$render) => {
-      if ($$props.snapshot.solved_at) $$render(consequent_11);
-      else $$render(alternate_2, -1);
-    });
-  }
-  var node_20 = sibling(node_19, 2);
-  {
-    var consequent_12 = ($$anchor2) => {
-      var text_13 = text();
-      template_effect(() => set_text(text_13, get(nextPlan)));
-      append($$anchor2, text_13);
-    };
-    if_block(node_20, ($$render) => {
-      if (get(nextPlan)) $$render(consequent_12);
-    });
-  }
-  reset(p_8);
-  append($$anchor, fragment_4);
-  pop();
-}
-
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Pipeable.js
 var pipeArguments = (self2, args2) => {
   let ret = self2;
@@ -18807,38 +18101,6 @@ function memoizeIdempotent(f) {
     }
     return result2;
   };
-}
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
-function ownEnumerableKeys(self2) {
-  const keys = Object.keys(self2);
-  for (const key2 of Object.getOwnPropertySymbols(self2)) {
-    if (Object.prototype.propertyIsEnumerable.call(self2, key2)) {
-      keys.push(key2);
-    }
-  }
-  return keys;
-}
-function assignProperty(self2, key2, value) {
-  if (key2 === "__proto__") {
-    Object.defineProperty(self2, key2, {
-      value,
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
-  } else {
-    self2[key2] = value;
-  }
-}
-function assignProperties(self2, source2) {
-  if (!Object.hasOwn(source2, "__proto__")) {
-    Object.assign(self2, source2);
-    return;
-  }
-  for (const key2 of ownEnumerableKeys(source2)) {
-    assignProperty(self2, key2, source2[key2]);
-  }
 }
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/equal.js
@@ -19263,6 +18525,38 @@ var equalEntries = (self2, that) =>
   compareBoth(self2[0], that[0]) && compareBoth(self2[1], that[1]);
 var isEqual = (u) =>
   hasProperty(u, symbol2) && typeof u[symbol2] === "function";
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/record.js
+function ownEnumerableKeys(self2) {
+  const keys = Object.keys(self2);
+  for (const key2 of Object.getOwnPropertySymbols(self2)) {
+    if (Object.prototype.propertyIsEnumerable.call(self2, key2)) {
+      keys.push(key2);
+    }
+  }
+  return keys;
+}
+function assignProperty(self2, key2, value) {
+  if (key2 === "__proto__") {
+    Object.defineProperty(self2, key2, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  } else {
+    self2[key2] = value;
+  }
+}
+function assignProperties(self2, source2) {
+  if (!Object.hasOwn(source2, "__proto__")) {
+    Object.assign(self2, source2);
+    return;
+  }
+  for (const key2 of ownEnumerableKeys(source2)) {
+    assignProperty(self2, key2, source2[key2]);
+  }
+}
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Predicate.js
 function isString(input) {
@@ -20176,6 +19470,45 @@ var done = (value) => {
   return exitFail(Done(value));
 };
 
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
+var Prototype2 = (options) =>
+  makePrimitiveProto({
+    op: options.label,
+    [evaluate]: options.evaluate,
+  });
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
+var SchedulerKey = "effect/Scheduler";
+var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
+var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
+var TracerKey = "effect/Tracer";
+var ParentSpanKey = "effect/Tracer/ParentSpan";
+var TracerEnabledKey = "effect/References/TracerEnabled";
+var CurrentStackFrameKey = "effect/References/CurrentStackFrame";
+var CurrentLogLevelKey = "effect/References/CurrentLogLevel";
+var MinimumLogLevelKey = "effect/References/MinimumLogLevel";
+var FiberRuntimeMetricsKey = "effect/Metric/FiberRuntimeMetrics";
+var SupervisorKey = "effect/Supervisor";
+var defaultMaxOpsBeforeYield = 2048;
+var defaultPreventSchedulerYield = false;
+var defaultTracerEnabled = true;
+var defaultCurrentLogLevel = "Info";
+var defaultMinimumLogLevel = "Info";
+var runtimeKeys = [
+  SchedulerKey,
+  TracerKey,
+  TracerEnabledKey,
+  ParentSpanKey,
+  CurrentLogLevelKey,
+  MinimumLogLevelKey,
+  CurrentStackFrameKey,
+  FiberRuntimeMetricsKey,
+  SupervisorKey,
+  MaxOpsBeforeYieldKey,
+  PreventSchedulerYieldKey,
+];
+var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
+
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/option.js
 var TypeId = "~effect/Option";
 var CommonProto = {
@@ -20326,153 +19659,6 @@ var SuccessImpl = function (success) {
 SuccessImpl.prototype = SuccessProto;
 var succeed = (success) => new SuccessImpl(success);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
-var succeed2 = succeed;
-var fail2 = fail;
-var isFailure2 = isFailure;
-var isSuccess2 = isSuccess;
-var match = /* @__PURE__ */ dual(2, (self2, { onFailure, onSuccess }) =>
-  isFailure2(self2) ? onFailure(self2.failure) : onSuccess(self2.success),
-);
-
-// custom_components/kompromiss/frontend/src/lib/components/ForgetLearned.svelte
-var root15 = from_html(`<p class="error" role="alert"> </p>`);
-var root_119 = from_html(
-  `<div class="kmp-forget wide"><!> <dialog class="kmp-confirm" role="alertdialog"><h4> </h4> <p> </p> <div class="kmp-confirm-actions"><!> <!></div></dialog> <!></div>`,
-);
-function ForgetLearned($$anchor, $$props) {
-  const uid2 = props_id();
-  push($$props, true);
-  let clearing = state(false);
-  let error = state(null);
-  let confirmation = state(void 0);
-  function confirmed() {
-    get(confirmation)?.close();
-    void clear2();
-  }
-  function backdrop(event2) {
-    if (event2.target === get(confirmation)) {
-      get(confirmation).close();
-    }
-  }
-  async function clear2() {
-    set(clearing, true);
-    set(error, null);
-    try {
-      await $$props.session.clearLearned();
-    } catch (error_) {
-      set(
-        error,
-        $$props.t("learned_failed", {
-          error: error_ instanceof Error ? error_.message : String(error_),
-        }),
-        true,
-      );
-    } finally {
-      set(clearing, false);
-    }
-  }
-  var div = root_119();
-  var node = child(div);
-  Button(node, {
-    variant: "secondary",
-    type: "button",
-    get loading() {
-      return get(clearing);
-    },
-    get disabled() {
-      return get(clearing);
-    },
-    onclick: () => get(confirmation)?.showModal(),
-    children: ($$anchor2, $$slotProps) => {
-      next();
-      var text2 = text();
-      template_effect(
-        ($0) => set_text(text2, $0),
-        [() => $$props.t("learned_clear")],
-      );
-      append($$anchor2, text2);
-    },
-    $$slots: { default: true },
-  });
-  var dialog = sibling(node, 2);
-  var h4 = child(dialog);
-  var text_1 = only_child(h4, true);
-  var p = sibling(h4, 2);
-  var text_2 = only_child(p, true);
-  var div_1 = sibling(p, 2);
-  var node_1 = child(div_1);
-  Button(node_1, {
-    variant: "secondary",
-    type: "button",
-    onclick: () => get(confirmation)?.close(),
-    children: ($$anchor2, $$slotProps) => {
-      next();
-      var text_3 = text();
-      template_effect(
-        ($0) => set_text(text_3, $0),
-        [() => $$props.t("cancel")],
-      );
-      append($$anchor2, text_3);
-    },
-    $$slots: { default: true },
-  });
-  var node_2 = sibling(node_1, 2);
-  Button(node_2, {
-    variant: "destructive",
-    type: "button",
-    onclick: confirmed,
-    children: ($$anchor2, $$slotProps) => {
-      next();
-      var text_4 = text();
-      template_effect(
-        ($0) => set_text(text_4, $0),
-        [() => $$props.t("learned_clear_confirm")],
-      );
-      append($$anchor2, text_4);
-    },
-    $$slots: { default: true },
-  });
-  reset(div_1);
-  reset(dialog);
-  bind_this(
-    dialog,
-    ($$value) => set(confirmation, $$value),
-    () => get(confirmation),
-  );
-  var node_3 = sibling(dialog, 2);
-  {
-    var consequent = ($$anchor2) => {
-      var p_1 = root15();
-      var text_5 = only_child(p_1, true);
-      template_effect(() => set_text(text_5, get(error)));
-      append($$anchor2, p_1);
-    };
-    if_block(node_3, ($$render) => {
-      if (get(error)) $$render(consequent);
-    });
-  }
-  reset(div);
-  template_effect(
-    ($0, $1) => {
-      set_attribute2(dialog, "aria-labelledby", `${uid2}-title`);
-      set_attribute2(dialog, "aria-describedby", `${uid2}-text`);
-      set_attribute2(h4, "id", `${uid2}-title`);
-      set_text(text_1, $0);
-      set_attribute2(p, "id", `${uid2}-text`);
-      set_text(text_2, $1);
-    },
-    [
-      () => $$props.t("learned_clear_title"),
-      () => $$props.t("learned_clear_text"),
-    ],
-  );
-  delegated("click", dialog, backdrop);
-  append($$anchor, div);
-  pop();
-}
-delegate(["click"]);
-
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Order.js
 function make(compare) {
   return (self2, that) => (self2 === that ? 0 : compare(self2, that));
@@ -20497,69 +19683,13 @@ var none2 = () => none;
 var some2 = some;
 var isNone2 = isNone;
 var isSome2 = isSome;
-var match2 = /* @__PURE__ */ dual(2, (self2, { onNone, onSome }) =>
+var match = /* @__PURE__ */ dual(2, (self2, { onNone, onSome }) =>
   isNone2(self2) ? onNone() : onSome(self2.value),
 );
 var getOrElse = /* @__PURE__ */ dual(2, (self2, onNone) =>
   isNone2(self2) ? onNone() : self2.value,
 );
 var getOrUndefined = /* @__PURE__ */ getOrElse(constUndefined);
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
-var isArrayNonEmpty = (self2) => self2.length > 0;
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
-var normalize = (n) => (n > 0 ? Math.floor(n) : 0);
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
-var Array2 = globalThis.Array;
-var fromIterable = (collection) =>
-  Array2.isArray(collection) ? collection : Array2.from(collection);
-var isArray = Array2.isArray;
-var isArrayNonEmpty2 = isArrayNonEmpty;
-var isReadonlyArrayNonEmpty = isArrayNonEmpty;
-var empty = () => [];
-var of = (a) => [a];
-var map = /* @__PURE__ */ dual(2, (self2, f) => self2.map(f));
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Effectable.js
-var Prototype2 = (options) =>
-  makePrimitiveProto({
-    op: options.label,
-    [evaluate]: options.evaluate,
-  });
-
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/fiberCachedKeys.js
-var SchedulerKey = "effect/Scheduler";
-var MaxOpsBeforeYieldKey = "effect/Scheduler/MaxOpsBeforeYield";
-var PreventSchedulerYieldKey = "effect/Scheduler/PreventSchedulerYield";
-var TracerKey = "effect/Tracer";
-var ParentSpanKey = "effect/Tracer/ParentSpan";
-var TracerEnabledKey = "effect/References/TracerEnabled";
-var CurrentStackFrameKey = "effect/References/CurrentStackFrame";
-var CurrentLogLevelKey = "effect/References/CurrentLogLevel";
-var MinimumLogLevelKey = "effect/References/MinimumLogLevel";
-var FiberRuntimeMetricsKey = "effect/Metric/FiberRuntimeMetrics";
-var SupervisorKey = "effect/Supervisor";
-var defaultMaxOpsBeforeYield = 2048;
-var defaultPreventSchedulerYield = false;
-var defaultTracerEnabled = true;
-var defaultCurrentLogLevel = "Info";
-var defaultMinimumLogLevel = "Info";
-var runtimeKeys = [
-  SchedulerKey,
-  TracerKey,
-  TracerEnabledKey,
-  ParentSpanKey,
-  CurrentLogLevelKey,
-  MinimumLogLevelKey,
-  CurrentStackFrameKey,
-  FiberRuntimeMetricsKey,
-  SupervisorKey,
-  MaxOpsBeforeYieldKey,
-  PreventSchedulerYieldKey,
-];
-var fiberCachedKeys = /* @__PURE__ */ new Set(runtimeKeys);
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Context.js
 var ServiceTypeId = "~effect/Context/Service";
@@ -20750,7 +19880,7 @@ var OverlayProto = /* @__PURE__ */ Object.create(Proto, {
 var hasSameCache = (self2, that) => self2.cacheRoot === that.cacheRoot;
 var isContext = (u) => hasProperty(u, TypeId3);
 var isReference = (u) => !!u[ReferenceTypeId];
-var empty2 = () => emptyContext2;
+var empty = () => emptyContext2;
 var emptyContext2 = /* @__PURE__ */ makeUnsafe(/* @__PURE__ */ new Map());
 var make2 = (key2, service3) =>
   makeUnsafe(/* @__PURE__ */ new Map([[key2.key, service3]]));
@@ -21150,7 +20280,7 @@ var negativeInfinity = /* @__PURE__ */ make3(-Infinity);
 var nanos = (nanos2) => make3(nanos2);
 var millis = (millis2) => make3(millis2);
 var toMillis = (self2) =>
-  match3(fromInputUnsafe(self2), {
+  match2(fromInputUnsafe(self2), {
     onMillis: identity,
     onNanos: (nanos2) => nanosToUnit(nanos2, 1e6),
     onInfinity: () => Infinity,
@@ -21168,7 +20298,7 @@ var toNanosUnsafe = (input) => {
       return roundMillisToNanos(self2.value.millis);
   }
 };
-var match3 = /* @__PURE__ */ dual(2, (self2, options) => {
+var match2 = /* @__PURE__ */ dual(2, (self2, options) => {
   switch (self2.value._tag) {
     case "Millis":
       return options.onMillis(self2.value.millis);
@@ -21219,6 +20349,32 @@ var min2 = /* @__PURE__ */ min(Order);
 var equals4 = /* @__PURE__ */ dual(2, (self2, that) =>
   Equivalence(self2, that),
 );
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/array.js
+var isArrayNonEmpty = (self2) => self2.length > 0;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/count.js
+var normalize = (n) => (n > 0 ? Math.floor(n) : 0);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Result.js
+var succeed2 = succeed;
+var fail2 = fail;
+var isFailure2 = isFailure;
+var isSuccess2 = isSuccess;
+var match3 = /* @__PURE__ */ dual(2, (self2, { onFailure, onSuccess }) =>
+  isFailure2(self2) ? onFailure(self2.failure) : onSuccess(self2.success),
+);
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Array.js
+var Array2 = globalThis.Array;
+var fromIterable = (collection) =>
+  Array2.isArray(collection) ? collection : Array2.from(collection);
+var isArray = Array2.isArray;
+var isArrayNonEmpty2 = isArrayNonEmpty;
+var isReadonlyArrayNonEmpty = isArrayNonEmpty;
+var empty2 = () => [];
+var of = (a) => [a];
+var map = /* @__PURE__ */ dual(2, (self2, f) => self2.map(f));
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Scheduler.js
 var defaultScheduler;
@@ -21999,7 +21155,7 @@ var FiberImpl = class {
       }
     }
     this._children = void 0;
-    this.context = empty2();
+    this.context = empty();
     const cache2 = this.cache;
     if (cache2.span !== void 0 || cache2.stackFrame !== void 0) {
       this.cache = {
@@ -22262,7 +21418,7 @@ var fiberInterruptAs = /* @__PURE__ */ dual(
 var fiberInterruptAll = (fibers) =>
   withFiber((parent) => {
     const annotations = fiberStackAnnotations(parent);
-    let fiberArr = empty();
+    let fiberArr = empty2();
     for (const fiber2 of fibers) {
       fiber2.interruptUnsafe(parent.id, annotations);
       fiberArr.push(fiber2);
@@ -22290,7 +21446,7 @@ var suspend = /* @__PURE__ */ makePrimitive({
     return thunk();
   },
 });
-var fromResult = /* @__PURE__ */ match({
+var fromResult = /* @__PURE__ */ match3({
   onFailure: fail3,
   onSuccess: succeed3,
 });
@@ -23499,7 +22655,7 @@ var runFork = (effect2, options) =>
   runFiber(
     options?.scheduler
       ? makeUnsafe(/* @__PURE__ */ new Map([[SchedulerKey, options.scheduler]]))
-      : empty2(),
+      : empty(),
     effect2,
     options,
   );
@@ -23522,7 +22678,7 @@ var runPromiseWith = (context3) => {
       return exit3.value;
     });
 };
-var runPromise = /* @__PURE__ */ runPromiseWith(/* @__PURE__ */ empty2());
+var runPromise = /* @__PURE__ */ runPromiseWith(/* @__PURE__ */ empty());
 var runSyncExitWith = (context3) => {
   const runFork3 = runForkWith(context3);
   return (effect2) => {
@@ -23535,7 +22691,7 @@ var runSyncExitWith = (context3) => {
     return fiber2._exit ?? exitDie(new AsyncFiberError(fiber2));
   };
 };
-var runSyncExit = /* @__PURE__ */ runSyncExitWith(/* @__PURE__ */ empty2());
+var runSyncExit = /* @__PURE__ */ runSyncExitWith(/* @__PURE__ */ empty());
 var succeedTrue = /* @__PURE__ */ succeed3(true);
 var succeedFalse = /* @__PURE__ */ succeed3(false);
 var LatchTypeId = "~effect/Latch";
@@ -23666,7 +22822,7 @@ var makeSpanUnsafe = (fiber2, name, options) => {
       name,
       parent,
       annotations: add(
-        options?.annotations ?? empty2(),
+        options?.annotations ?? empty(),
         DisablePropagation,
         true,
       ),
@@ -23687,7 +22843,7 @@ var makeSpanUnsafe = (fiber2, name, options) => {
     span = tracer2.span({
       name,
       parent,
-      annotations: options?.annotations ?? empty2(),
+      annotations: options?.annotations ?? empty(),
       links,
       startTime: timingEnabled ? clock.currentTimeNanosUnsafe() : bigint02,
       kind: options?.kind ?? "internal",
@@ -24021,14 +23177,6 @@ var tracerLogger = /* @__PURE__ */ loggerMake(
 );
 var undefined_ = /* @__PURE__ */ succeed3(void 0);
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
-var isFailReason2 = isFailReason;
-var fromReasons = causeFromReasons;
-var die2 = causeDie;
-var map3 = causeMap;
-var isDone2 = isDone;
-var done2 = done;
-
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Exit.js
 var succeed4 = exitSucceed;
 var failCause2 = exitFailCause;
@@ -24042,6 +23190,14 @@ var provide = provideScope;
 var addFinalizer = scopeAddFinalizer;
 var forkUnsafe2 = scopeForkUnsafe;
 var close = scopeClose;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Cause.js
+var isFailReason2 = isFailReason;
+var fromReasons = causeFromReasons;
+var die2 = causeDie;
+var map3 = causeMap;
+var isDone2 = isDone;
+var done2 = done;
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/String.js
 var String2 = globalThis.String;
@@ -24349,6 +23505,11 @@ var mapEager2 = mapEager;
 var mapErrorEager2 = mapErrorEager;
 var flatMapEager2 = flatMapEager;
 var fnUntracedEager2 = fnUntracedEager;
+
+// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
+var join = fiberJoin;
+var interrupt2 = fiberInterrupt;
+var runIn = fiberRunIn;
 
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/internal/base64.js
 var decodeNative = (str, decodedLength, options) => {
@@ -25962,7 +25123,7 @@ var Objects = class extends ASTNodeImpl {
             }
           }
         } else if (parseIndexes) {
-          const keyPairs = empty();
+          const keyPairs = empty2();
           for (let i = 0; i < indexCount; i++) {
             const index2 = indexes[i];
             const keys =
@@ -28109,7 +27270,7 @@ var File = /* @__PURE__ */ instanceOf(globalThis.File, {
       }),
       transformEffect2({
         decode: (e, options) =>
-          match(decode(e.data), {
+          match3(decode(e.data), {
             onFailure: () =>
               fail5(
                 new InvalidValue(
@@ -28191,6 +27352,1341 @@ var arbitraryMaximumZonedDateTimeTimestamp =
   arbitraryMaximumDateTimestamp - 14 * 60 * 60 * 1e3;
 var arbitraryMinimumTimeZoneOffset = -12 * 60 * 60 * 1e3;
 var arbitraryMaximumTimeZoneOffset = 14 * 60 * 60 * 1e3;
+
+// custom_components/kompromiss/frontend/src/lib/connection.ts
+var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
+var RejectionReason = Struct({
+  code: Union2([String5, Number5]),
+  message: String5,
+});
+var Rejection = Union2([RejectionReason, Struct({ error: RejectionReason })]);
+var decodeRejection = decodeUnknownOption2(Rejection);
+var TRANSIENT_CODES = /* @__PURE__ */ new Set([
+  3,
+  "unknown_command",
+  "not_found",
+]);
+function rejected(cause) {
+  return match(decodeRejection(cause), {
+    onNone: () =>
+      new HomeAssistantError({ message: String(cause), transient: false }),
+    onSome: (rejection) => {
+      const reason = "error" in rejection ? rejection.error : rejection;
+      return new HomeAssistantError({
+        message: reason.message,
+        transient: TRANSIENT_CODES.has(reason.code),
+      });
+    },
+  });
+}
+function subscription(connection, message, onReply) {
+  return acquireRelease2(
+    tryPromise2({
+      try: () =>
+        connection.subscribeMessage(onReply, message, { resubscribe: false }),
+      catch: rejected,
+    }),
+    (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
+  );
+}
+var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
+
+// custom_components/kompromiss/frontend/src/lib/types.ts
+var SettingKind = Literals([
+  "number",
+  "integer",
+  "boolean",
+  "text",
+  "sensor",
+  "sensors",
+  "names",
+  "power_sensors",
+  "addon_heaters",
+  "compressor_sensor",
+  "price_source",
+  "output",
+  "switch",
+  "weather",
+  "slider",
+]);
+var SettingGroup = Literals([
+  "sensors",
+  "output",
+  "comfort",
+  "price",
+  "weather",
+  "heat_pump",
+  "building",
+  "optimizer",
+]);
+var SettingValue = Union2([Number5, Boolean3, String5]);
+var Settings = Record(String5, SettingValue);
+var NullableNumber = NullOr(Number5);
+var NullableString = NullOr(String5);
+var PriceSource = Struct({
+  id: String5,
+  provider: Literals(["nordpool", "tibber", "sensor"]),
+  name: String5,
+  currency: NullableString,
+});
+var SettingDefinition = Struct({
+  key: String5,
+  group: SettingGroup,
+  kind: SettingKind,
+  default: SettingValue,
+  minimum: NullableNumber,
+  maximum: NullableNumber,
+  step: NullableNumber,
+  unit: NullableString,
+});
+var PlanStep = Struct({
+  start: String5,
+  end: String5,
+  indoor: NullableNumber,
+  heat: NullableNumber,
+  simulated_outdoor: NullableNumber,
+  offset: NullableNumber,
+  outdoor: optional2(NullableNumber),
+  // The radiators' or the floor slab's temperature, as the filter estimates
+  // it. Absent from older versions.
+  emitter: optional2(NullableNumber),
+  supply: optional2(NullableNumber),
+  power: optional2(NullableNumber),
+});
+var PricePoint = Struct({
+  start: String5,
+  end: NullableString,
+  price: Number5,
+});
+var ReadinessStatus = Literals(["done", "waiting", "failed"]);
+var ReadinessStep = Struct({
+  step: Literals(["outdoor_sensor", "indoor_sensor", "prices", "plan"]),
+  status: ReadinessStatus,
+  entity_id: NullableString,
+  name: NullableString,
+  state: NullableString,
+  error: NullableString,
+});
+var SupplyStatus = Literals([
+  "no_sensor",
+  "waiting",
+  "following",
+  "catching_up",
+  "real_outdoor",
+  "warmer",
+  "colder",
+]);
+var Supply = Struct({
+  entity_id: NullableString,
+  status: SupplyStatus,
+  measured: NullableNumber,
+  expected: NullableNumber,
+  expected_real: NullableNumber,
+  setpoint_entity_id: optional2(NullableString),
+  setpoint: optional2(NullableNumber),
+  return_entity_id: optional2(NullableString),
+  return: optional2(NullableNumber),
+  input: optional2(NullOr(Literals(["supply", "return"]))),
+});
+var Reported = Struct({
+  entity_id: NullableString,
+  status: Literals([
+    "no_sensor",
+    "unavailable",
+    "waiting",
+    "matching",
+    "differs",
+  ]),
+  value: NullableNumber,
+  expected: NullableNumber,
+});
+var Accuracy = Struct({
+  lead: Number5,
+  count: Number5,
+  bias: NullableNumber,
+  mean_abs: NullableNumber,
+  // The mean error of assuming the reading `lead` hours earlier holds, and
+  // one minus the ratio of the two. Older backends leave them out.
+  no_change_mean_abs: optional2(NullableNumber),
+  skill: optional2(NullableNumber),
+});
+var HouseDescription = Struct({
+  supply_gain: Number5,
+  fast_hours: Number5,
+  slow_hours: Number5,
+});
+var Fit = Struct({
+  status: String5,
+  fitted_at: optional2(NullableNumber),
+  hours: optional2(Number5),
+  confidence: optional2(String5),
+  model: optional2(HouseDescription),
+  skill: optional2(ArraySchema(Accuracy)),
+  prior_skill: optional2(ArraySchema(Accuracy)),
+  addon: optional2(
+    Struct({
+      hours: Number5,
+      gain: Number5,
+      used: Boolean3,
+    }),
+  ),
+  compressor: optional2(
+    Struct({
+      hours: Number5,
+      weight: Number5,
+      used: Boolean3,
+    }),
+  ),
+});
+var LearningProgress = Struct({
+  history_hours: Number5,
+  history_needed: Number5,
+  swing: NullableNumber,
+  swing_needed: Number5,
+  forecasts: Number5,
+  forecasts_needed: Number5,
+  error: NullableNumber,
+  error_needed: Number5,
+  next_fit_at: NullableNumber,
+});
+var Electricity = Struct({
+  supply: Number5,
+  outdoor: Number5,
+  constant: Number5,
+  watts: NullableNumber,
+  base: NullableNumber,
+  source: Literals(["assumed", "scaled", "measured"]),
+  count: Number5,
+  residual: NullableNumber,
+  addon_source: optional2(NullOr(Literals(["entity", "power"]))),
+  heater_watts: optional2(ArraySchema(NullableNumber)),
+  addon_levels: optional2(ArraySchema(Number5)),
+  addon_knee: optional2(NullableNumber),
+  addon_rate: optional2(Number5),
+  addon_kept: optional2(Boolean3),
+});
+var Learning = Struct({
+  fitted: Boolean3,
+  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
+  model: HouseDescription,
+  supply_curve: Struct({
+    slope: Number5,
+    intercept: Number5,
+    source: Literals(["measured", "setpoint", "settings"]),
+  }),
+  electricity: optional2(Electricity),
+  addon: optional2(Struct({ gain: Number5 })),
+  compressor: optional2(
+    Struct({
+      weight: Number5,
+      share: NullableNumber,
+      planned: Number5,
+    }),
+  ),
+  confidence: Number5,
+  authority: NullableNumber,
+  price_share: Number5,
+  probing: Boolean3,
+  filter: Struct({
+    emitter: NullableNumber,
+    disturbance: Number5,
+  }),
+  fit: NullOr(Fit),
+  accuracy: NullOr(ArraySchema(Accuracy)),
+  progress: LearningProgress,
+});
+var IndoorSensor = Struct({
+  entity_id: String5,
+  name: NullableString,
+  value: NullableNumber,
+  // Stayed below the lowest allowed long enough that the plan holds back no
+  // heat. Older backends leave it out.
+  too_cold: optional2(Boolean3),
+});
+var OutdoorSensor = Struct({
+  entity_id: String5,
+  name: NullableString,
+  value: NullableNumber,
+});
+var MeasuredSavings = Struct({
+  hours: Number5,
+  energy: Number5,
+  cost: Number5,
+  average_price: Number5,
+  flat_cost: Number5,
+  saved: Number5,
+  share: NullableNumber,
+});
+var SpendDay = Struct({
+  date: String5,
+  start: Number5,
+  end: Number5,
+  energy: Number5,
+  cost: Number5,
+  flat_cost: Number5,
+  hours: Number5,
+  mean: Number5,
+  low: Number5,
+  high: Number5,
+  stuck: optional2(Number5),
+  quarters: NullOr(ArraySchema(Tuple([Number5, Number5, Number5]))),
+  stuck_quarters: optional2(NullOr(ArraySchema(Tuple([Number5, Number5])))),
+});
+var Spend = Struct({
+  today: String5,
+  days: ArraySchema(SpendDay),
+});
+var Problem = Struct({
+  key: String5,
+  severity: String5,
+  values: Record(String5, String5),
+});
+var Snapshot = Struct({
+  panel_version: optional2(NullableString),
+  entry_id: String5,
+  title: String5,
+  // False while paused with the Enabled switch. Older backends leave it out.
+  enabled: optional2(Boolean3),
+  solved_at: NullableNumber,
+  next_plan_at: NullableNumber,
+  computation_ms: NullableNumber,
+  problems: optional2(ArraySchema(Problem)),
+  sensors: Struct({
+    outdoor: ArraySchema(String5),
+    indoor: ArraySchema(String5),
+    names: optional2(Record(String5, String5)),
+  }),
+  outdoor_sensors: ArraySchema(OutdoorSensor),
+  indoor_sensors: ArraySchema(IndoorSensor),
+  now: Struct({
+    indoor: NullableNumber,
+    outdoor: NullableNumber,
+    simulated_outdoor: NullableNumber,
+    offset: NullableNumber,
+    heat: NullableNumber,
+  }),
+  plan: ArraySchema(PlanStep),
+  supply: Supply,
+  reported: Reported,
+  learning: Learning,
+  measured_savings: optional2(NullOr(MeasuredSavings)),
+  energy: optional2(NullableNumber),
+  power: optional2(
+    Struct({
+      entity_ids: ArraySchema(String5),
+      watts: NullableNumber,
+      scales: optional2(Record(String5, Number5)),
+    }),
+  ),
+  addon: optional2(
+    Struct({
+      entity_ids: ArraySchema(String5),
+      heaters: ArraySchema(
+        Struct({
+          entity_id: String5,
+          name: NullableString,
+          state: NullableString,
+        }),
+      ),
+      stages: NullableNumber,
+    }),
+  ),
+  compressor: optional2(
+    NullOr(
+      Struct({
+        entity_id: String5,
+        name: NullableString,
+        state: NullableString,
+        unit: NullableString,
+        reading: NullableNumber,
+        share: NullableNumber,
+      }),
+    ),
+  ),
+  tank: optional2(
+    Struct({
+      entity_id: NullableString,
+      temperature: NullableNumber,
+      heating: NullOr(Boolean3),
+    }),
+  ),
+  readiness: ArraySchema(ReadinessStep),
+  prices: ArraySchema(PricePoint),
+  price: Struct({
+    enabled: Boolean3,
+    source: NullOr(PriceSource),
+    sources: ArraySchema(PriceSource),
+    followed: NullOr(Boolean3),
+  }),
+  weather: Struct({
+    entity_id: NullableString,
+    updated_at: NullableNumber,
+    error: NullableString,
+    now: optional2(NullableNumber),
+  }),
+  output: Struct({
+    entity_id: NullableString,
+    value: NullableNumber,
+    source: NullOr(Literals(["plan", "fallback"])),
+    error: NullableString,
+  }),
+  settings: Settings,
+  definitions: ArraySchema(SettingDefinition),
+});
+var HistoryRow = Struct({
+  start: String5,
+  end: String5,
+  indoor: NullableNumber,
+  outdoor: NullableNumber,
+  told: NullableNumber,
+  heat: NullableNumber,
+  price: NullableNumber,
+  paused: Boolean3,
+  supply: optional2(NullableNumber),
+  setpoint: optional2(NullableNumber),
+  return: optional2(NullableNumber),
+  power: optional2(NullableNumber),
+  tank: optional2(NullableNumber),
+  addon: optional2(NullableNumber),
+  compressor: optional2(NullableNumber),
+  hot_water: optional2(NullableNumber),
+  supply_expected: optional2(NullableNumber),
+  power_expected: optional2(NullableNumber),
+  predicted: Record(String5, NullableNumber),
+});
+var RecordedStates = Record(
+  String5,
+  ArraySchema(Struct({ s: String5, lu: Number5 })),
+);
+var History = Struct({
+  leads: ArraySchema(Number5),
+  rows: ArraySchema(HistoryRow),
+  accuracy: ArraySchema(Accuracy),
+});
+var EntrySummary = Struct({
+  entry_id: String5,
+  title: String5,
+});
+var SaveResult = Union2([
+  Struct({ saved: Literal2(true), settings: Settings }),
+  Struct({
+    saved: Literal2(false),
+    field: NullableString,
+    error: String5,
+  }),
+]);
+var TemperatureSensor = Struct({
+  entity_id: String5,
+  name: String5,
+  state: String5,
+  unit: NullableString,
+  area: NullableString,
+});
+var PowerSensor = TemperatureSensor;
+var OnOffEntity = Struct({
+  entity_id: String5,
+  name: String5,
+  state: String5,
+  area: NullableString,
+});
+var CompressorSensor = TemperatureSensor;
+var SaveSensorsResult = Union2([
+  Struct({ saved: Literal2(true) }),
+  Struct({
+    saved: Literal2(false),
+    field: Literals(["outdoor", "indoor"]),
+    error: String5,
+  }),
+]);
+
+// custom_components/kompromiss/frontend/src/lib/card.ts
+var THRESHOLD = 0.2;
+var NullableNumber2 = NullOr(Number5);
+var Status = Literals([
+  "setup",
+  "waiting",
+  "active",
+  "planning_only",
+  "paused",
+  "error",
+]);
+var Overview = Struct({
+  title: String5,
+  status: Status,
+  reason: String5,
+  summary: String5,
+  enabled: Boolean3,
+  solved_at: NullableNumber2,
+  next_plan_at: NullableNumber2,
+  now: Struct({
+    indoor: NullableNumber2,
+    outdoor: NullableNumber2,
+    simulated_outdoor: NullableNumber2,
+    heat: NullableNumber2,
+  }),
+  comfort: Struct({
+    target: Number5,
+    minimum: Number5,
+    maximum: Number5,
+  }),
+  plan: ArraySchema(
+    Struct({
+      start: String5,
+      end: String5,
+      indoor: NullableNumber2,
+      heat: NullableNumber2,
+      simulated_outdoor: NullableNumber2,
+      // Positive when the heat pump is told it is warmer than it is. Absent
+      // from older versions.
+      offset: optional2(NullableNumber2),
+      outdoor: optional2(NullableNumber2),
+    }),
+  ),
+  prices: ArraySchema(PricePoint),
+  currency: NullOr(String5),
+  // The quarter hours before now: the measured indoor temperature, what the
+  // plan made three hours earlier expected and the offset the heat pump got.
+  // Empty unless asked for, and absent from older versions.
+  history: optional2(
+    ArraySchema(
+      Struct({
+        start: String5,
+        end: String5,
+        indoor: NullableNumber2,
+        predicted: NullableNumber2,
+        offset: optional2(NullableNumber2),
+      }),
+    ),
+  ),
+});
+var decodeOverview = decodeUnknownOption2(Overview);
+function direction2(offset) {
+  if (offset === null || Math.abs(offset) <= THRESHOLD) {
+    return "same";
+  }
+  return offset > 0 ? "less" : "more";
+}
+
+// custom_components/kompromiss/frontend/src/lib/components/ForecastView.svelte
+var root14 = from_html(`<div><h2> </h2> <p> </p></div>`);
+var root_118 = from_html(
+  `<section class="kmp-problems" role="alert"></section>`,
+);
+var root_214 = from_html(`<span class="kmp-value mark"> </span> `, 1);
+var root_313 = from_html(`<p class="kmp-check" role="status"> </p>`);
+var root_411 = from_html(
+  `<section class="kmp-hero" aria-live="polite"><p> <!></p></section> <!> <!> <!> <!> <!> <!> <!> <!> <!> <!>`,
+  1,
+);
+var root_510 = from_html(`<!> <!>`, 1);
+var root_610 = from_html(
+  `<!> <div class="kmp-footnote"><!></div> <p class="kmp-solved"><!> <!></p>`,
+  1,
+);
+function ForecastView($$anchor, $$props) {
+  push($$props, true);
+  const problemBox = ($$anchor2) => {
+    var fragment = comment();
+    var node = first_child(fragment);
+    {
+      var consequent = ($$anchor3) => {
+        var section = root_118();
+        each(
+          section,
+          21,
+          () => get(problems),
+          (problem) => problem.key,
+          ($$anchor4, problem) => {
+            var div = root14();
+            var h2 = child(div);
+            var text_1 = only_child(h2, true);
+            var p = sibling(h2, 2);
+            var text_2 = only_child(p, true);
+            reset(div);
+            template_effect(() => {
+              set_text(text_1, get(problem).title);
+              set_text(text_2, get(problem).text);
+            });
+            append($$anchor4, div);
+          },
+        );
+        reset(section);
+        append($$anchor3, section);
+      };
+      if_block(node, ($$render) => {
+        if (get(problems).length > 0) $$render(consequent);
+      });
+    }
+    append($$anchor2, fragment);
+  };
+  const HISTORY_HOURS = 24;
+  const LEAD = 3;
+  const REFRESH = 6e4;
+  let history = state(null);
+  let historyError = state(null);
+  let recorded = state(null);
+  let loadedEntry = "";
+  let loadedAt = 0;
+  user_effect(() => {
+    const entryId = $$props.snapshot.entry_id;
+    void $$props.snapshot.solved_at;
+    if (entryId !== loadedEntry) {
+      set(history, null);
+      set(historyError, null);
+      set(recorded, null);
+      loadedAt = 0;
+    }
+    const wait2 = Math.max(0, loadedAt + REFRESH - Date.now());
+    const timer = setTimeout(() => {
+      loadedEntry = entryId;
+      loadedAt = Date.now();
+      void loadHistory(entryId);
+    }, wait2);
+    return () => clearTimeout(timer);
+  });
+  async function loadRecorded(entryId, entityIds) {
+    try {
+      const reply =
+        entityIds.length > 0
+          ? await $$props.session.recorded(
+              entityIds,
+              new Date(Date.now() - HISTORY_HOURS * 36e5),
+            )
+          : null;
+      if (loadedEntry === entryId) {
+        set(recorded, reply, true);
+      }
+    } catch {
+      if (loadedEntry === entryId) {
+        set(recorded, null);
+      }
+    }
+  }
+  async function loadHistory(entryId) {
+    void loadRecorded(
+      entryId,
+      [
+        ...$$props.snapshot.sensors.outdoor,
+        ...$$props.snapshot.sensors.indoor,
+        $$props.snapshot.output.entity_id,
+        ...($$props.snapshot.power?.entity_ids ?? []),
+        get(supply).entity_id,
+        get(supply).return_entity_id ?? null,
+        get(supply).setpoint_entity_id ?? null,
+        $$props.snapshot.tank?.entity_id ?? null,
+      ].filter((entityId) => entityId !== null),
+    );
+    try {
+      const reply = await $$props.session.history(entryId, HISTORY_HOURS);
+      if (loadedEntry !== entryId) {
+        return;
+      }
+      set(history, reply, true);
+      set(historyError, null);
+    } catch (error) {
+      if (loadedEntry !== entryId) {
+        return;
+      }
+      set(
+        historyError,
+        error instanceof Error ? error.message : String(error),
+        true,
+      );
+    }
+  }
+  const ROUNDING = 0.5;
+  const now = user_derived(() => $$props.snapshot.now);
+  const target = user_derived(() =>
+    Number($$props.snapshot.settings.target_temperature),
+  );
+  const minimum = user_derived(() =>
+    Number($$props.snapshot.settings.minimum_indoor_temperature),
+  );
+  const maximum = user_derived(() =>
+    Number($$props.snapshot.settings.maximum_indoor_temperature),
+  );
+  const paused = user_derived(() => $$props.snapshot.enabled === false);
+  const hasPlan = user_derived(
+    () =>
+      $$props.snapshot.plan.length > 0 && get(now).simulated_outdoor !== null,
+  );
+  const way = user_derived(() =>
+    get(paused) ? "same" : direction2(get(now).offset),
+  );
+  const heroes = {
+    more: "hero_colder",
+    less: "hero_warmer",
+    same: "hero_same",
+  };
+  const hero = user_derived(() =>
+    $$props.t(get(paused) ? "hero_paused" : heroes[get(way)]).split("{offset}"),
+  );
+  const supply = user_derived(() => $$props.snapshot.supply);
+  const supplyNotes = {
+    catching_up: "supply_note_catching_up",
+    warmer: "supply_note_warmer",
+    colder: "supply_note_colder",
+  };
+  const supplyNote = user_derived(() => {
+    const key2 = supplyNotes[get(supply).status];
+    return key2
+      ? $$props.t(key2, {
+          water: $$props.t(
+            get(supply).input === "return" ? "water_return" : "water_supply",
+          ),
+          measured: formatTemperature(get(supply).measured, $$props.locale),
+          expected: formatTemperature(get(supply).expected, $$props.locale),
+          real: formatTemperature(get(supply).expected_real, $$props.locale),
+        })
+      : null;
+  });
+  let clock = state(proxy(Date.now()));
+  user_effect(() => {
+    const timer = setInterval(() => {
+      set(clock, Date.now(), true);
+    }, 1e3);
+    return () => clearInterval(timer);
+  });
+  const nextPlan = user_derived(() => {
+    if ($$props.snapshot.next_plan_at === null) {
+      return null;
+    }
+    const left = $$props.snapshot.next_plan_at * 1e3 - get(clock);
+    return left > 0
+      ? $$props.t("plan_next", { countdown: formatCountdown(left) })
+      : $$props.t("plan_next_due");
+  });
+  const output = user_derived(() => $$props.snapshot.output);
+  const outputNote = user_derived(() => {
+    if (
+      !get(output).entity_id ||
+      get(paused) ||
+      get(output).error ||
+      get(output).source !== "fallback"
+    ) {
+      return null;
+    }
+    const moving =
+      get(output).value !== null &&
+      get(now).outdoor !== null &&
+      Math.abs(get(output).value - get(now).outdoor) > ROUNDING;
+    return $$props.t(moving ? "output_note_moving" : "output_note_fallback", {
+      value: formatTemperature(get(output).value, $$props.locale),
+      outdoor: formatTemperature(get(now).outdoor, $$props.locale),
+    });
+  });
+  const TEMPERATURES = /* @__PURE__ */ new Set(["value", "expected"]);
+  function problemText(key2, values) {
+    const title = `problem_${key2}_title`;
+    const text2 = `problem_${key2}_text`;
+    if (!isMessageKey(title) || !isMessageKey(text2)) {
+      return null;
+    }
+    const shown = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [
+        name,
+        TEMPERATURES.has(name) && value !== "" && Number.isFinite(Number(value))
+          ? formatTemperature(Number(value), $$props.locale)
+          : value,
+      ]),
+    );
+    return {
+      key: key2,
+      title: $$props.t(title),
+      text: $$props.t(text2, shown),
+    };
+  }
+  const problems = user_derived(() =>
+    ($$props.snapshot.problems ?? [])
+      .map((problem) => problemText(problem.key, problem.values))
+      .filter((problem) => problem !== null),
+  );
+  const power = user_derived(() => $$props.snapshot.power ?? null);
+  function recordedFor(entityId) {
+    return recordedPoints(entityId ? get(recorded)?.[entityId] : void 0);
+  }
+  const recordedPower = user_derived(() =>
+    (get(power)?.entity_ids ?? []).map((entityId) => {
+      const scale2 = get(power)?.scales?.[entityId];
+      return scale2 === void 0
+        ? []
+        : recordedFor(entityId).map((point) => ({
+            time: point.time,
+            value: point.value === null ? null : point.value * scale2,
+          }));
+    }),
+  );
+  const tank = user_derived(() => $$props.snapshot.tank ?? null);
+  var fragment_1 = root_610();
+  var node_1 = first_child(fragment_1);
+  {
+    var consequent_10 = ($$anchor2) => {
+      var fragment_2 = root_411();
+      var section_1 = first_child(fragment_2);
+      var p_1 = child(section_1);
+      var text_3 = child(p_1, true);
+      var node_2 = sibling(text_3);
+      {
+        var consequent_1 = ($$anchor3) => {
+          var fragment_3 = root_214();
+          var span = first_child(fragment_3);
+          var text_4 = only_child(span, true);
+          var text_5 = sibling(span, 1, true);
+          template_effect(
+            ($0) => {
+              set_attribute2(span, "data-series", get(way));
+              set_text(text_4, $0);
+              set_text(text_5, get(hero)[1]);
+            },
+            [
+              () =>
+                formatTemperature(
+                  Math.abs(get(now).offset ?? 0),
+                  $$props.locale,
+                ),
+            ],
+          );
+          append($$anchor3, fragment_3);
+        };
+        if_block(node_2, ($$render) => {
+          if (get(way) !== "same") $$render(consequent_1);
+        });
+      }
+      reset(p_1);
+      reset(section_1);
+      var node_3 = sibling(section_1, 2);
+      problemBox(node_3);
+      var node_4 = sibling(node_3, 2);
+      {
+        var consequent_2 = ($$anchor3) => {
+          var p_2 = root_313();
+          var text_6 = only_child(p_2, true);
+          template_effect(() => set_text(text_6, get(outputNote)));
+          append($$anchor3, p_2);
+        };
+        if_block(node_4, ($$render) => {
+          if (get(outputNote)) $$render(consequent_2);
+        });
+      }
+      var node_5 = sibling(node_4, 2);
+      {
+        var consequent_3 = ($$anchor3) => {
+          var p_3 = root_313();
+          var text_7 = only_child(p_3, true);
+          template_effect(() => set_text(text_7, get(supplyNote)));
+          append($$anchor3, p_3);
+        };
+        if_block(node_5, ($$render) => {
+          if (get(supplyNote)) $$render(consequent_3);
+        });
+      }
+      var node_6 = sibling(node_5, 2);
+      {
+        var consequent_4 = ($$anchor3) => {
+          var p_4 = root_313();
+          var text_8 = only_child(p_4, true);
+          template_effect(
+            ($0) => set_text(text_8, $0),
+            [() => $$props.t("learning_probing")],
+          );
+          append($$anchor3, p_4);
+        };
+        if_block(node_6, ($$render) => {
+          if ($$props.snapshot.learning.probing) $$render(consequent_4);
+        });
+      }
+      var node_7 = sibling(node_6, 2);
+      {
+        var consequent_5 = ($$anchor3) => {
+          var p_5 = root_313();
+          var text_9 = only_child(p_5, true);
+          template_effect(
+            ($0) => set_text(text_9, $0),
+            [() => $$props.t("prices_missing_plan")],
+          );
+          append($$anchor3, p_5);
+        };
+        var consequent_6 = ($$anchor3) => {
+          var p_6 = root_313();
+          var text_10 = only_child(p_6, true);
+          template_effect(
+            ($0) => set_text(text_10, $0),
+            [() => $$props.t("prices_wait_for_confidence")],
+          );
+          append($$anchor3, p_6);
+        };
+        var d = user_derived(
+          () =>
+            $$props.snapshot.price.enabled &&
+            $$props.snapshot.learning.price_share === 0 &&
+            Number($$props.snapshot.settings.savings) > 0,
+        );
+        if_block(node_7, ($$render) => {
+          if (
+            $$props.snapshot.price.enabled &&
+            $$props.snapshot.price.followed === false
+          )
+            $$render(consequent_5);
+          else if (get(d)) $$render(consequent_6, 1);
+        });
+      }
+      var node_8 = sibling(node_7, 2);
+      {
+        const lede = ($$anchor3) => {
+          var fragment_4 = comment();
+          var node_9 = first_child(fragment_4);
+          {
+            var consequent_7 = ($$anchor4) => {
+              var p_7 = root_313();
+              var text_11 = only_child(p_7, true);
+              template_effect(
+                ($02) => set_text(text_11, $02),
+                [
+                  () =>
+                    $$props.t("history_failed", { error: get(historyError) }),
+                ],
+              );
+              append($$anchor4, p_7);
+            };
+            if_block(node_9, ($$render) => {
+              if (get(historyError)) $$render(consequent_7);
+            });
+          }
+          append($$anchor3, fragment_4);
+        };
+        let $0 = user_derived(() => get(history)?.rows ?? []);
+        let $1 = user_derived(
+          () => $$props.snapshot.price.source?.currency ?? null,
+        );
+        let $2 = user_derived(() =>
+          $$props.snapshot.sensors.outdoor.map((entityId) =>
+            recordedFor(entityId),
+          ),
+        );
+        let $3 = user_derived(() =>
+          $$props.snapshot.sensors.indoor.map((entityId) =>
+            recordedFor(entityId),
+          ),
+        );
+        let $4 = user_derived(() => recordedFor(get(output).entity_id));
+        let $5 = user_derived(() => recordedFor(get(supply).entity_id));
+        let $6 = user_derived(() => recordedFor(get(supply).return_entity_id));
+        let $7 = user_derived(() =>
+          recordedFor(get(supply).setpoint_entity_id),
+        );
+        let $8 = user_derived(() => recordedFor(get(tank)?.entity_id));
+        ForecastChart(node_8, {
+          get plan() {
+            return $$props.snapshot.plan;
+          },
+          get history() {
+            return get($0);
+          },
+          lead: LEAD,
+          pastHours: HISTORY_HOURS,
+          get prices() {
+            return $$props.snapshot.prices;
+          },
+          get priceEnabled() {
+            return $$props.snapshot.price.enabled;
+          },
+          get currency() {
+            return get($1);
+          },
+          get supplyNow() {
+            return get(supply).measured;
+          },
+          get recordedOutdoor() {
+            return get($2);
+          },
+          get recordedIndoor() {
+            return get($3);
+          },
+          get recordedSent() {
+            return get($4);
+          },
+          get recordedPower() {
+            return get(recordedPower);
+          },
+          get recordedSupply() {
+            return get($5);
+          },
+          get recordedReturn() {
+            return get($6);
+          },
+          get recordedSetpoint() {
+            return get($7);
+          },
+          get recordedTank() {
+            return get($8);
+          },
+          get target() {
+            return get(target);
+          },
+          get minimum() {
+            return get(minimum);
+          },
+          get maximum() {
+            return get(maximum);
+          },
+          get t() {
+            return $$props.t;
+          },
+          get locale() {
+            return $$props.locale;
+          },
+          get hour12() {
+            return $$props.hour12;
+          },
+          lede,
+          $$slots: { lede: true },
+        });
+      }
+      var node_10 = sibling(node_8, 2);
+      {
+        var consequent_8 = ($$anchor3) => {
+          {
+            let $0 = user_derived(() =>
+              Number.isFinite(get(minimum)) ? get(minimum) : null,
+            );
+            let $1 = user_derived(() =>
+              Number.isFinite(get(maximum)) ? get(maximum) : null,
+            );
+            IndoorVote($$anchor3, {
+              get readings() {
+                return $$props.snapshot.indoor_sensors;
+              },
+              get middle() {
+                return get(now).indoor;
+              },
+              get minimum() {
+                return get($0);
+              },
+              get maximum() {
+                return get($1);
+              },
+              get t() {
+                return $$props.t;
+              },
+              get locale() {
+                return $$props.locale;
+              },
+            });
+          }
+        };
+        if_block(node_10, ($$render) => {
+          if (
+            $$props.snapshot.indoor_sensors.length > 1 &&
+            get(now).indoor !== null
+          )
+            $$render(consequent_8);
+        });
+      }
+      var node_11 = sibling(node_10, 2);
+      {
+        var consequent_9 = ($$anchor3) => {
+          {
+            let $0 = user_derived(() => $$props.snapshot.weather.now ?? null);
+            OutdoorVote($$anchor3, {
+              get readings() {
+                return $$props.snapshot.outdoor_sensors;
+              },
+              get middle() {
+                return get(now).outdoor;
+              },
+              get forecast() {
+                return get($0);
+              },
+              get t() {
+                return $$props.t;
+              },
+              get locale() {
+                return $$props.locale;
+              },
+            });
+          }
+        };
+        if_block(node_11, ($$render) => {
+          if (
+            $$props.snapshot.outdoor_sensors.length > 1 &&
+            get(now).outdoor !== null
+          )
+            $$render(consequent_9);
+        });
+      }
+      var node_12 = sibling(node_11, 2);
+      LearnedModel(node_12, {
+        get learning() {
+          return $$props.snapshot.learning;
+        },
+        get addon() {
+          return $$props.snapshot.addon;
+        },
+        get compressor() {
+          return $$props.snapshot.compressor;
+        },
+        get t() {
+          return $$props.t;
+        },
+        get locale() {
+          return $$props.locale;
+        },
+        get hour12() {
+          return $$props.hour12;
+        },
+      });
+      var node_13 = sibling(node_12, 2);
+      ForecastTable(node_13, {
+        get plan() {
+          return $$props.snapshot.plan;
+        },
+        get prices() {
+          return $$props.snapshot.prices;
+        },
+        get priceEnabled() {
+          return $$props.snapshot.price.enabled;
+        },
+        get t() {
+          return $$props.t;
+        },
+        get locale() {
+          return $$props.locale;
+        },
+        get hour12() {
+          return $$props.hour12;
+        },
+      });
+      template_effect(() => set_text(text_3, get(hero)[0]));
+      append($$anchor2, fragment_2);
+    };
+    var alternate = ($$anchor2) => {
+      var fragment_7 = root_510();
+      var node_14 = first_child(fragment_7);
+      problemBox(node_14);
+      var node_15 = sibling(node_14, 2);
+      StartupChecklist(node_15, {
+        get snapshot() {
+          return $$props.snapshot;
+        },
+        get t() {
+          return $$props.t;
+        },
+        get locale() {
+          return $$props.locale;
+        },
+      });
+      append($$anchor2, fragment_7);
+    };
+    if_block(node_1, ($$render) => {
+      if (get(hasPlan)) $$render(consequent_10);
+      else $$render(alternate, -1);
+    });
+  }
+  var div_1 = sibling(node_1, 2);
+  var node_16 = child(div_1);
+  {
+    let $0 = user_derived(() => $$props.t("simulation_note"));
+    Banner2(node_16, {
+      variant: "secondary",
+      size: "sm",
+      get text() {
+        return get($0);
+      },
+    });
+  }
+  reset(div_1);
+  var p_8 = sibling(div_1, 2);
+  var node_17 = child(p_8);
+  {
+    var consequent_11 = ($$anchor2) => {
+      var text_12 = text();
+      template_effect(
+        ($0) => set_text(text_12, $0),
+        [
+          () =>
+            $$props.t("plan_updated", {
+              time: formatClock(
+                $$props.snapshot.solved_at * 1e3,
+                $$props.locale,
+                $$props.hour12,
+                true,
+              ),
+              ms: formatNumber(
+                $$props.snapshot.computation_ms,
+                $$props.locale,
+                0,
+              ),
+            }),
+        ],
+      );
+      append($$anchor2, text_12);
+    };
+    var alternate_1 = ($$anchor2) => {
+      var text_13 = text();
+      template_effect(
+        ($0) => set_text(text_13, $0),
+        [() => $$props.t("plan_not_updated")],
+      );
+      append($$anchor2, text_13);
+    };
+    if_block(node_17, ($$render) => {
+      if ($$props.snapshot.solved_at) $$render(consequent_11);
+      else $$render(alternate_1, -1);
+    });
+  }
+  var node_18 = sibling(node_17, 2);
+  {
+    var consequent_12 = ($$anchor2) => {
+      var text_14 = text();
+      template_effect(() => set_text(text_14, get(nextPlan)));
+      append($$anchor2, text_14);
+    };
+    if_block(node_18, ($$render) => {
+      if (get(nextPlan)) $$render(consequent_12);
+    });
+  }
+  reset(p_8);
+  append($$anchor, fragment_1);
+  pop();
+}
+
+// custom_components/kompromiss/frontend/src/lib/components/ForgetLearned.svelte
+var root15 = from_html(`<p class="error" role="alert"> </p>`);
+var root_119 = from_html(
+  `<div class="kmp-forget wide"><!> <dialog class="kmp-confirm" role="alertdialog"><h4> </h4> <p> </p> <div class="kmp-confirm-actions"><!> <!></div></dialog> <!></div>`,
+);
+function ForgetLearned($$anchor, $$props) {
+  const uid2 = props_id();
+  push($$props, true);
+  let clearing = state(false);
+  let error = state(null);
+  let confirmation = state(void 0);
+  function confirmed() {
+    get(confirmation)?.close();
+    void clear2();
+  }
+  function backdrop(event2) {
+    if (event2.target === get(confirmation)) {
+      get(confirmation).close();
+    }
+  }
+  async function clear2() {
+    set(clearing, true);
+    set(error, null);
+    try {
+      await $$props.session.clearLearned();
+    } catch (error_) {
+      set(
+        error,
+        $$props.t("learned_failed", {
+          error: error_ instanceof Error ? error_.message : String(error_),
+        }),
+        true,
+      );
+    } finally {
+      set(clearing, false);
+    }
+  }
+  var div = root_119();
+  var node = child(div);
+  Button(node, {
+    variant: "secondary",
+    type: "button",
+    get loading() {
+      return get(clearing);
+    },
+    get disabled() {
+      return get(clearing);
+    },
+    onclick: () => get(confirmation)?.showModal(),
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text2 = text();
+      template_effect(
+        ($0) => set_text(text2, $0),
+        [() => $$props.t("learned_clear")],
+      );
+      append($$anchor2, text2);
+    },
+    $$slots: { default: true },
+  });
+  var dialog = sibling(node, 2);
+  var h4 = child(dialog);
+  var text_1 = only_child(h4, true);
+  var p = sibling(h4, 2);
+  var text_2 = only_child(p, true);
+  var div_1 = sibling(p, 2);
+  var node_1 = child(div_1);
+  Button(node_1, {
+    variant: "secondary",
+    type: "button",
+    onclick: () => get(confirmation)?.close(),
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text_3 = text();
+      template_effect(
+        ($0) => set_text(text_3, $0),
+        [() => $$props.t("cancel")],
+      );
+      append($$anchor2, text_3);
+    },
+    $$slots: { default: true },
+  });
+  var node_2 = sibling(node_1, 2);
+  Button(node_2, {
+    variant: "destructive",
+    type: "button",
+    onclick: confirmed,
+    children: ($$anchor2, $$slotProps) => {
+      next();
+      var text_4 = text();
+      template_effect(
+        ($0) => set_text(text_4, $0),
+        [() => $$props.t("learned_clear_confirm")],
+      );
+      append($$anchor2, text_4);
+    },
+    $$slots: { default: true },
+  });
+  reset(div_1);
+  reset(dialog);
+  bind_this(
+    dialog,
+    ($$value) => set(confirmation, $$value),
+    () => get(confirmation),
+  );
+  var node_3 = sibling(dialog, 2);
+  {
+    var consequent = ($$anchor2) => {
+      var p_1 = root15();
+      var text_5 = only_child(p_1, true);
+      template_effect(() => set_text(text_5, get(error)));
+      append($$anchor2, p_1);
+    };
+    if_block(node_3, ($$render) => {
+      if (get(error)) $$render(consequent);
+    });
+  }
+  reset(div);
+  template_effect(
+    ($0, $1) => {
+      set_attribute2(dialog, "aria-labelledby", `${uid2}-title`);
+      set_attribute2(dialog, "aria-describedby", `${uid2}-text`);
+      set_attribute2(h4, "id", `${uid2}-title`);
+      set_text(text_1, $0);
+      set_attribute2(p, "id", `${uid2}-text`);
+      set_text(text_2, $1);
+    },
+    [
+      () => $$props.t("learned_clear_title"),
+      () => $$props.t("learned_clear_text"),
+    ],
+  );
+  delegated("click", dialog, backdrop);
+  append($$anchor, div);
+  pop();
+}
+delegate(["click"]);
 
 // custom_components/kompromiss/frontend/src/lib/settings.ts
 var GROUPS = [
@@ -28737,7 +29233,7 @@ var ValueChanged = Struct({
 });
 var decodeValueChanged = decodeUnknownOption2(ValueChanged);
 function pickedEntity(event2) {
-  return match2(decodeValueChanged("detail" in event2 ? event2.detail : null), {
+  return match(decodeValueChanged("detail" in event2 ? event2.detail : null), {
     onNone: () => "",
     onSome: ({ value = "" }) => value,
   });
@@ -36285,11 +36781,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 `;
 
-// node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/Fiber.js
-var join = fiberJoin;
-var interrupt2 = fiberInterrupt;
-var runIn = fiberRunIn;
-
 // node_modules/.pnpm/effect@4.2.0/node_modules/effect/dist/MutableList.js
 var Empty = /* @__PURE__ */ Symbol.for("effect/MutableList/Empty");
 var make8 = () => ({
@@ -37167,452 +37658,6 @@ var runForEach2 = /* @__PURE__ */ dual(2, (self2, f) =>
   }),
 );
 
-// custom_components/kompromiss/frontend/src/lib/connection.ts
-var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
-var RejectionReason = Struct({
-  code: Union2([String5, Number5]),
-  message: String5,
-});
-var Rejection = Union2([RejectionReason, Struct({ error: RejectionReason })]);
-var decodeRejection = decodeUnknownOption2(Rejection);
-var TRANSIENT_CODES = /* @__PURE__ */ new Set([
-  3,
-  "unknown_command",
-  "not_found",
-]);
-function rejected(cause) {
-  return match2(decodeRejection(cause), {
-    onNone: () =>
-      new HomeAssistantError({ message: String(cause), transient: false }),
-    onSome: (rejection) => {
-      const reason = "error" in rejection ? rejection.error : rejection;
-      return new HomeAssistantError({
-        message: reason.message,
-        transient: TRANSIENT_CODES.has(reason.code),
-      });
-    },
-  });
-}
-function subscription(connection, message, onReply) {
-  return acquireRelease2(
-    tryPromise2({
-      try: () =>
-        connection.subscribeMessage(onReply, message, { resubscribe: false }),
-      catch: rejected,
-    }),
-    (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
-  );
-}
-var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
-
-// custom_components/kompromiss/frontend/src/lib/types.ts
-var SettingKind = Literals([
-  "number",
-  "integer",
-  "boolean",
-  "text",
-  "sensor",
-  "sensors",
-  "names",
-  "power_sensors",
-  "addon_heaters",
-  "compressor_sensor",
-  "price_source",
-  "output",
-  "switch",
-  "weather",
-  "slider",
-]);
-var SettingGroup = Literals([
-  "sensors",
-  "output",
-  "comfort",
-  "price",
-  "weather",
-  "heat_pump",
-  "building",
-  "optimizer",
-]);
-var SettingValue = Union2([Number5, Boolean3, String5]);
-var Settings = Record(String5, SettingValue);
-var NullableNumber = NullOr(Number5);
-var NullableString = NullOr(String5);
-var PriceSource = Struct({
-  id: String5,
-  provider: Literals(["nordpool", "tibber", "sensor"]),
-  name: String5,
-  currency: NullableString,
-});
-var SettingDefinition = Struct({
-  key: String5,
-  group: SettingGroup,
-  kind: SettingKind,
-  default: SettingValue,
-  minimum: NullableNumber,
-  maximum: NullableNumber,
-  step: NullableNumber,
-  unit: NullableString,
-});
-var PlanStep = Struct({
-  start: String5,
-  end: String5,
-  indoor: NullableNumber,
-  heat: NullableNumber,
-  simulated_outdoor: NullableNumber,
-  offset: NullableNumber,
-  outdoor: optional2(NullableNumber),
-  // The radiators' or the floor slab's temperature, as the filter estimates
-  // it. Absent from older versions.
-  emitter: optional2(NullableNumber),
-  supply: optional2(NullableNumber),
-  power: optional2(NullableNumber),
-});
-var PricePoint = Struct({
-  start: String5,
-  end: NullableString,
-  price: Number5,
-});
-var ReadinessStatus = Literals(["done", "waiting", "failed"]);
-var ReadinessStep = Struct({
-  step: Literals(["outdoor_sensor", "indoor_sensor", "prices", "plan"]),
-  status: ReadinessStatus,
-  entity_id: NullableString,
-  name: NullableString,
-  state: NullableString,
-  error: NullableString,
-});
-var SupplyStatus = Literals([
-  "no_sensor",
-  "waiting",
-  "following",
-  "catching_up",
-  "real_outdoor",
-  "warmer",
-  "colder",
-]);
-var Supply = Struct({
-  entity_id: NullableString,
-  status: SupplyStatus,
-  measured: NullableNumber,
-  expected: NullableNumber,
-  expected_real: NullableNumber,
-  setpoint_entity_id: optional2(NullableString),
-  setpoint: optional2(NullableNumber),
-  return_entity_id: optional2(NullableString),
-  return: optional2(NullableNumber),
-  input: optional2(NullOr(Literals(["supply", "return"]))),
-});
-var Reported = Struct({
-  entity_id: NullableString,
-  status: Literals([
-    "no_sensor",
-    "unavailable",
-    "waiting",
-    "matching",
-    "differs",
-  ]),
-  value: NullableNumber,
-  expected: NullableNumber,
-});
-var Accuracy = Struct({
-  lead: Number5,
-  count: Number5,
-  bias: NullableNumber,
-  mean_abs: NullableNumber,
-  // The mean error of assuming the reading `lead` hours earlier holds, and
-  // one minus the ratio of the two. Older backends leave them out.
-  no_change_mean_abs: optional2(NullableNumber),
-  skill: optional2(NullableNumber),
-});
-var HouseDescription = Struct({
-  supply_gain: Number5,
-  fast_hours: Number5,
-  slow_hours: Number5,
-});
-var Fit = Struct({
-  status: String5,
-  fitted_at: optional2(NullableNumber),
-  hours: optional2(Number5),
-  confidence: optional2(String5),
-  model: optional2(HouseDescription),
-  skill: optional2(ArraySchema(Accuracy)),
-  prior_skill: optional2(ArraySchema(Accuracy)),
-  addon: optional2(
-    Struct({
-      hours: Number5,
-      gain: Number5,
-      used: Boolean3,
-    }),
-  ),
-  compressor: optional2(
-    Struct({
-      hours: Number5,
-      weight: Number5,
-      used: Boolean3,
-    }),
-  ),
-});
-var LearningProgress = Struct({
-  history_hours: Number5,
-  history_needed: Number5,
-  swing: NullableNumber,
-  swing_needed: Number5,
-  forecasts: Number5,
-  forecasts_needed: Number5,
-  error: NullableNumber,
-  error_needed: Number5,
-  next_fit_at: NullableNumber,
-});
-var Electricity = Struct({
-  supply: Number5,
-  outdoor: Number5,
-  constant: Number5,
-  watts: NullableNumber,
-  base: NullableNumber,
-  source: Literals(["assumed", "scaled", "measured"]),
-  count: Number5,
-  residual: NullableNumber,
-  addon_source: optional2(NullOr(Literals(["entity", "power"]))),
-  heater_watts: optional2(ArraySchema(NullableNumber)),
-  addon_levels: optional2(ArraySchema(Number5)),
-  addon_knee: optional2(NullableNumber),
-  addon_rate: optional2(Number5),
-  addon_kept: optional2(Boolean3),
-});
-var Learning = Struct({
-  fitted: Boolean3,
-  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
-  model: HouseDescription,
-  supply_curve: Struct({
-    slope: Number5,
-    intercept: Number5,
-    source: Literals(["measured", "setpoint", "settings"]),
-  }),
-  electricity: optional2(Electricity),
-  addon: optional2(Struct({ gain: Number5 })),
-  compressor: optional2(
-    Struct({
-      weight: Number5,
-      share: NullableNumber,
-      planned: Number5,
-    }),
-  ),
-  confidence: Number5,
-  authority: NullableNumber,
-  price_share: Number5,
-  probing: Boolean3,
-  filter: Struct({
-    emitter: NullableNumber,
-    disturbance: Number5,
-  }),
-  fit: NullOr(Fit),
-  accuracy: NullOr(ArraySchema(Accuracy)),
-  progress: LearningProgress,
-});
-var IndoorSensor = Struct({
-  entity_id: String5,
-  name: NullableString,
-  value: NullableNumber,
-  // Stayed below the lowest allowed long enough that the plan holds back no
-  // heat. Older backends leave it out.
-  too_cold: optional2(Boolean3),
-});
-var OutdoorSensor = Struct({
-  entity_id: String5,
-  name: NullableString,
-  value: NullableNumber,
-});
-var MeasuredSavings = Struct({
-  hours: Number5,
-  energy: Number5,
-  cost: Number5,
-  average_price: Number5,
-  flat_cost: Number5,
-  saved: Number5,
-  share: NullableNumber,
-});
-var SpendDay = Struct({
-  date: String5,
-  start: Number5,
-  end: Number5,
-  energy: Number5,
-  cost: Number5,
-  flat_cost: Number5,
-  hours: Number5,
-  mean: Number5,
-  low: Number5,
-  high: Number5,
-  stuck: optional2(Number5),
-  quarters: NullOr(ArraySchema(Tuple([Number5, Number5, Number5]))),
-  stuck_quarters: optional2(NullOr(ArraySchema(Tuple([Number5, Number5])))),
-});
-var Spend = Struct({
-  today: String5,
-  days: ArraySchema(SpendDay),
-});
-var Problem = Struct({
-  key: String5,
-  severity: String5,
-  values: Record(String5, String5),
-});
-var Snapshot = Struct({
-  panel_version: optional2(NullableString),
-  entry_id: String5,
-  title: String5,
-  // False while paused with the Enabled switch. Older backends leave it out.
-  enabled: optional2(Boolean3),
-  solved_at: NullableNumber,
-  next_plan_at: NullableNumber,
-  computation_ms: NullableNumber,
-  problems: optional2(ArraySchema(Problem)),
-  sensors: Struct({
-    outdoor: ArraySchema(String5),
-    indoor: ArraySchema(String5),
-    names: optional2(Record(String5, String5)),
-  }),
-  outdoor_sensors: ArraySchema(OutdoorSensor),
-  indoor_sensors: ArraySchema(IndoorSensor),
-  now: Struct({
-    indoor: NullableNumber,
-    outdoor: NullableNumber,
-    simulated_outdoor: NullableNumber,
-    offset: NullableNumber,
-    heat: NullableNumber,
-  }),
-  plan: ArraySchema(PlanStep),
-  supply: Supply,
-  reported: Reported,
-  learning: Learning,
-  measured_savings: optional2(NullOr(MeasuredSavings)),
-  energy: optional2(NullableNumber),
-  power: optional2(
-    Struct({
-      entity_ids: ArraySchema(String5),
-      watts: NullableNumber,
-      scales: optional2(Record(String5, Number5)),
-    }),
-  ),
-  addon: optional2(
-    Struct({
-      entity_ids: ArraySchema(String5),
-      heaters: ArraySchema(
-        Struct({
-          entity_id: String5,
-          name: NullableString,
-          state: NullableString,
-        }),
-      ),
-      stages: NullableNumber,
-    }),
-  ),
-  compressor: optional2(
-    NullOr(
-      Struct({
-        entity_id: String5,
-        name: NullableString,
-        state: NullableString,
-        unit: NullableString,
-        reading: NullableNumber,
-        share: NullableNumber,
-      }),
-    ),
-  ),
-  tank: optional2(
-    Struct({
-      entity_id: NullableString,
-      temperature: NullableNumber,
-      heating: NullOr(Boolean3),
-    }),
-  ),
-  readiness: ArraySchema(ReadinessStep),
-  prices: ArraySchema(PricePoint),
-  price: Struct({
-    enabled: Boolean3,
-    source: NullOr(PriceSource),
-    sources: ArraySchema(PriceSource),
-    followed: NullOr(Boolean3),
-  }),
-  weather: Struct({
-    entity_id: NullableString,
-    updated_at: NullableNumber,
-    error: NullableString,
-    now: optional2(NullableNumber),
-  }),
-  output: Struct({
-    entity_id: NullableString,
-    value: NullableNumber,
-    source: NullOr(Literals(["plan", "fallback"])),
-    error: NullableString,
-  }),
-  settings: Settings,
-  definitions: ArraySchema(SettingDefinition),
-});
-var HistoryRow = Struct({
-  start: String5,
-  end: String5,
-  indoor: NullableNumber,
-  outdoor: NullableNumber,
-  told: NullableNumber,
-  heat: NullableNumber,
-  price: NullableNumber,
-  paused: Boolean3,
-  supply: optional2(NullableNumber),
-  setpoint: optional2(NullableNumber),
-  return: optional2(NullableNumber),
-  power: optional2(NullableNumber),
-  tank: optional2(NullableNumber),
-  addon: optional2(NullableNumber),
-  compressor: optional2(NullableNumber),
-  hot_water: optional2(NullableNumber),
-  supply_expected: optional2(NullableNumber),
-  power_expected: optional2(NullableNumber),
-  predicted: Record(String5, NullableNumber),
-});
-var RecordedStates = Record(
-  String5,
-  ArraySchema(Struct({ s: String5, lu: Number5 })),
-);
-var History = Struct({
-  leads: ArraySchema(Number5),
-  rows: ArraySchema(HistoryRow),
-  accuracy: ArraySchema(Accuracy),
-});
-var EntrySummary = Struct({
-  entry_id: String5,
-  title: String5,
-});
-var SaveResult = Union2([
-  Struct({ saved: Literal2(true), settings: Settings }),
-  Struct({
-    saved: Literal2(false),
-    field: NullableString,
-    error: String5,
-  }),
-]);
-var TemperatureSensor = Struct({
-  entity_id: String5,
-  name: String5,
-  state: String5,
-  unit: NullableString,
-  area: NullableString,
-});
-var PowerSensor = TemperatureSensor;
-var OnOffEntity = Struct({
-  entity_id: String5,
-  name: String5,
-  state: String5,
-  area: NullableString,
-});
-var CompressorSensor = TemperatureSensor;
-var SaveSensorsResult = Union2([
-  Struct({ saved: Literal2(true) }),
-  Struct({
-    saved: Literal2(false),
-    field: Literals(["outdoor", "indoor"]),
-    error: String5,
-  }),
-]);
-
 // custom_components/kompromiss/frontend/src/lib/session.ts
 var InvalidReply = class extends TaggedError2("InvalidReply") {};
 var NotConnected = class extends TaggedError2("NotConnected") {};
@@ -37637,7 +37682,7 @@ function request(connection, message, schema) {
 }
 var decodeServed = decodeUnknownOption2(Struct({ panel_version: String5 }));
 function checkVersion(reply, version) {
-  return match2(decodeServed(reply), {
+  return match(decodeServed(reply), {
     onNone: () => void_3,
     onSome: ({ panel_version: served }) =>
       version === null || served === version
