@@ -111,7 +111,6 @@ class SimulatedOutdoorTemperatureSensor(_ControllerBoundSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
-    _attr_name = "Simulated Outdoor Temperature"
     _unique_key = "kompromiss_simulated_outdoor_temperature"
 
     def __init__(
@@ -145,7 +144,6 @@ class ActualOutdoorTemperatureSensor(_ControllerBoundSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
-    _attr_name = "Actual Outdoor Temperature"
     _unique_key = "kompromiss_actual_outdoor_temperature"
 
     def __init__(
@@ -173,7 +171,6 @@ class IndoorTemperatureSensor(_ControllerBoundSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
-    _attr_name = "Indoor Temperature"
     _unique_key = "kompromiss_indoor_temperature"
 
     def __init__(
@@ -228,7 +225,6 @@ class _ProjectedSensor(_ControllerBoundSensor):
 class ProjectedIndoorTemperatureSensor(_ProjectedSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = "°C"
-    _attr_name = "Projected Indoor Temperature"
     _unique_key = "kompromiss_projected_indoor_temperature"
     _attr_translation_key = "projected_indoor_temperature"
 
@@ -238,7 +234,6 @@ class ProjectedIndoorTemperatureSensor(_ProjectedSensor):
 
 class ProjectedHeatSensor(_ProjectedSensor):
     _attr_native_unit_of_measurement = "%"
-    _attr_name = "Projected Heat"
     _unique_key = "kompromiss_projected_heat"
     _attr_translation_key = "projected_heat"
 
@@ -251,7 +246,6 @@ class TemperatureOffsetSensor(_ControllerBoundSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "°C"
     _attr_has_entity_name = True
-    _attr_name = "Temperature Offset"
     _unique_key = "kompromiss_temperature_offset"
 
     def __init__(
@@ -272,7 +266,6 @@ class MPCComputationTimeSensor(_ControllerBoundSensor):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = "ms"
     _attr_has_entity_name = True
-    _attr_name = "MPC Computation Time"
     _unique_key = "kompromiss_mpc_computation_time"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -325,7 +318,6 @@ class _PlanTimeSensor(_BaseKompromissSensor):
 
 
 class PlanUpdatedSensor(_PlanTimeSensor):
-    _attr_name = "Plan Updated"
     _unique_key = "kompromiss_plan_updated"
     _attr_translation_key = "plan_updated"
 
@@ -334,7 +326,6 @@ class PlanUpdatedSensor(_PlanTimeSensor):
 
 
 class NextPlanSensor(_PlanTimeSensor):
-    _attr_name = "Next Plan"
     _unique_key = "kompromiss_next_plan"
     _attr_translation_key = "next_plan"
 
@@ -355,7 +346,6 @@ class ModelConfidenceSensor(_ControllerBoundSensor):
     _attr_native_unit_of_measurement = "%"
     _attr_suggested_display_precision = 0
     _attr_has_entity_name = True
-    _attr_name = "Model Confidence"
     _unique_key = "kompromiss_model_confidence"
     _attr_translation_key = "model_confidence"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -375,7 +365,7 @@ class CostVersusAverageSensor(_BaseKompromissSensor):
     _attr_native_unit_of_measurement = "%"
     _attr_suggested_display_precision = 1
     _attr_has_entity_name = True
-    _attr_name = "Cost Versus Average Price"
+    _object_id = "cost_versus_average_price"
     _unique_key = "kompromiss_cost_versus_average"
     _attr_translation_key = "cost_versus_average"
 
@@ -454,7 +444,6 @@ class _ReportSensor(_BaseKompromissSensor):
 class StatusSensor(_ReportSensor):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options: ClassVar[list[str]] = [str(status) for status in Status]
-    _attr_name = "Status"
     _unique_key = "kompromiss_status"
     _attr_translation_key = "status"
 
@@ -472,7 +461,6 @@ class StatusSensor(_ReportSensor):
 
 
 class SummarySensor(_ReportSensor):
-    _attr_name = "Summary"
     _unique_key = "kompromiss_summary"
     _attr_translation_key = "summary"
 

@@ -25,7 +25,6 @@ async def async_setup_entry(
 
 
 class EnabledSwitch(SwitchEntity, RestoreEntity, EntryEntity):
-    _attr_name = "Enabled"
     _unique_key = "kompromiss_enabled"
     _attr_translation_key = "enabled"
 
