@@ -30,7 +30,7 @@ pnpm run deploy:preview   # build and deploy a preview version
 
 To deploy, you must have Cloudflare credentials. Run `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
 
-The `Docs site` workflow builds the site and does a dry run of the deployment. It does this for each pull request that changes `docs/`. On `main`, the workflow deploys the site. For this, the repository must have a `CLOUDFLARE_ACCOUNT_ID` variable and a `CLOUDFLARE_API_TOKEN` secret. The token must have permission to edit Workers.
+For each pull request, the `Verify` workflow builds the site and does a dry run of the deployment. The `Docs site` workflow deploys the site from `main`. For this, the repository must have a `CLOUDFLARE_ACCOUNT_ID` variable and a `CLOUDFLARE_API_TOKEN` secret. The token must have permission to edit Workers.
 
 ## Deploy with Cloudflare Workers Builds
 
