@@ -262,7 +262,7 @@
         <div>
           <dt>{t("learned_addon_power")}</dt>
           <dd>
-            {#each addonPower as line (line)}
+            {#each addonPower as line, index (index)}
               <span class="kmp-learned-line">{line}</span>
             {/each}
           </dd>
