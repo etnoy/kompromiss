@@ -26,7 +26,7 @@ async def async_setup_entry(
 
 
 class ColdRoomSensor(BinarySensorEntity, EntryEntity):
-    _attr_name = "Room Below Lowest Allowed"
+    _object_id = "room_below_lowest_allowed"
     _unique_key = "kompromiss_cold_room"
     _attr_translation_key = "cold_room"
     _attr_device_class = BinarySensorDeviceClass.COLD

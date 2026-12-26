@@ -26,6 +26,7 @@ def ensure_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry:
 class EntryEntity(Entity):
     _attr_has_entity_name = True
     _unique_key: ClassVar[str]
+    _object_id: ClassVar[str | None] = None
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         self._config_entry = config_entry
@@ -34,3 +35,7 @@ class EntryEntity(Entity):
     @property
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(identifiers={(DOMAIN, self._config_entry.entry_id)})
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        return self._object_id or self.translation_key

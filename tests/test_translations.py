@@ -68,16 +68,64 @@ async def test_home_assistant_loads_the_catalogs(hass, language):
         assert expected <= set(loaded), category
 
 
-async def test_every_entity_has_a_translated_name(hass):
+ENTITY_IDS = {
+    "binary_sensor.kompromiss_room_below_lowest_allowed",
+    "number.kompromiss_maximum_indoor_temperature",
+    "number.kompromiss_minimum_indoor_temperature",
+    "number.kompromiss_target_temperature",
+    "sensor.kompromiss_actual_outdoor_temperature",
+    "sensor.kompromiss_cost_versus_average_price",
+    "sensor.kompromiss_indoor_temperature",
+    "sensor.kompromiss_model_confidence",
+    "sensor.kompromiss_mpc_computation_time",
+    "sensor.kompromiss_next_plan",
+    "sensor.kompromiss_plan_updated",
+    "sensor.kompromiss_projected_heat",
+    "sensor.kompromiss_projected_indoor_temperature",
+    "sensor.kompromiss_simulated_outdoor_temperature",
+    "sensor.kompromiss_status",
+    "sensor.kompromiss_summary",
+    "sensor.kompromiss_temperature_offset",
+    "switch.kompromiss_enabled",
+}
+
+
+async def set_up_in(hass, language, entry):
+    hass.config.language = language
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "20.5")
-    entry = mock_entry()
-    entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    return er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
 
-    names = json.loads((CATALOGS["integration"] / "en.json").read_text())["entity"]
-    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-    assert entities
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_entities_have_translated_names_and_english_ids(hass, language):
+    entry = mock_entry()
+    entry.add_to_hass(hass)
+
+    entities = await set_up_in(hass, language, entry)
+
+    assert {entity.entity_id for entity in entities} == ENTITY_IDS
+    names = load("integration", language)
     for entity in entities:
-        assert entity.translation_key in names[entity.domain], entity.entity_id
+        name = names[f"entity.{entity.domain}.{entity.translation_key}.name"]
+        shown = hass.states.get(entity.entity_id).attributes["friendly_name"]
+        assert shown == f"Kompromiss {name}"
+
+
+async def test_a_registered_entity_keeps_its_swedish_id(hass):
+    entry = mock_entry()
+    entry.add_to_hass(hass)
+    registered = er.async_get(hass).async_get_or_create(
+        "number",
+        DOMAIN,
+        f"{entry.entry_id}_kompromiss_target_temperature",
+        config_entry=entry,
+        suggested_object_id="kompromiss_maltemperatur_inne",
+    )
+
+    entities = await set_up_in(hass, "sv", entry)
+
+    assert len(entities) == len(ENTITY_IDS)
+    assert registered.entity_id in {entity.entity_id for entity in entities}

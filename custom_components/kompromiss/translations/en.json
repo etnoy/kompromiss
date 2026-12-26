@@ -128,7 +128,7 @@
         "name": "Summary"
       },
       "projected_heat": {
-        "name": "Projected heat"
+        "name": "Projected Heat"
       },
       "model_confidence": {
         "name": "Model Confidence"

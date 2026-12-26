@@ -131,13 +131,12 @@ class KompromissNumber(NumberEntity):
         self.hass.config_entries.async_update_entry(
             self._config_entry, options=new_options
         )
-
         self.async_write_ha_state()
-
-        controller = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
-        if controller:
-            await controller.update_parameters_from_options(new_options)
 
     @property
     def translation_key(self) -> str:
+        return self._config.translation_key
+
+    @property
+    def suggested_object_id(self) -> str:
         return self._config.translation_key
