@@ -4,9 +4,9 @@
 
 Reads the history from a Kompromiss diagnostics download (the month in
 history.columns, or the two days in history.rows from older versions), fits
-the supply curve and the house exactly as Kompromiss does every six hours,
-and prints how the fitted model, the prior and assuming nothing changes
-forecast the same history 1, 3 and 6 hours ahead.
+the supply curve, the house and its daily pattern as Kompromiss does every
+six hours, and prints how the fitted model, the prior and assuming nothing
+changes forecast the same history 1, 3 and 6 hours ahead.
 
 Use it to try the learning on data from other houses, or to see what a few
 more days of history change, without waiting for Home Assistant to refit.
@@ -22,10 +22,13 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # pylint: disable=wrong-import-position
+from custom_components.kompromiss.regulator.daily import with_daily
+from custom_components.kompromiss.regulator.house import HouseParameters
 from custom_components.kompromiss.regulator.identify import (
     SupplyCurve,
     identify,
@@ -63,6 +66,14 @@ def rows_from(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
     return history["rows"]
 
 
+def water_rows(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = rows_from(diagnostics)
+    supply = diagnostics["data"]["panel"].get("supply", {})
+    if supply.get("input") != "return":
+        return rows
+    return [row | {"supply": row["return"]} for row in rows]
+
+
 def _setting(diagnostics: dict[str, Any], key: str, default: Any) -> Any:
     for setting in diagnostics["data"].get("settings", []):
         if setting["key"] == key:
@@ -93,6 +104,10 @@ def report(result: dict[str, Any]) -> str:
             f"{name:<11} gain {model['supply_gain']:.2f}, time constants "
             f"{model['fast_hours']:.1f} h and {model['slow_hours']:.1f} h"
         )
+    daily = result["daily"]
+    lines.append(
+        f"daily       {'used' if daily['used'] else 'not used, ' + daily['reason']}"
+    )
     lines.append("lead   fitted   prior   no change   skill")
     for fitted, prior_skill in zip(result["skill"], result["prior_skill"], strict=True):
         lines.append(
@@ -109,6 +124,21 @@ def report(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def replay(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    curve = SupplyCurve(
+        float(_setting(diagnostics, "heat_curve_slope", -0.7)),
+        float(_setting(diagnostics, "heat_curve_intercept", 35.0)),
+        "settings",
+    )
+    learned = diagnostics["data"]["learning"]
+    start = (
+        HouseParameters.from_dict(learned["parameters"]) if learned["fitted"] else None
+    )
+    zone = ZoneInfo(diagnostics["data"]["system"]["time_zone"])
+    rows = water_rows(diagnostics)
+    return with_daily(identify(rows, curve, start=start), rows, zone)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("diagnostics", type=Path)
@@ -116,12 +146,7 @@ def main() -> None:
     arguments = parser.parse_args()
 
     diagnostics = json.loads(arguments.diagnostics.read_text())
-    curve = SupplyCurve(
-        float(_setting(diagnostics, "heat_curve_slope", -0.7)),
-        float(_setting(diagnostics, "heat_curve_intercept", 35.0)),
-        "settings",
-    )
-    result = identify(rows_from(diagnostics), curve)
+    result = replay(diagnostics)
     print(json.dumps(result, indent=2) if arguments.json else report(result))
 
 
