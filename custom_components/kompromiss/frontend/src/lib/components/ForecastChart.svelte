@@ -705,6 +705,26 @@
   </li>
 {/snippet}
 
+{#snippet trace(
+  d: string,
+  color: string,
+  {
+    dash,
+    width = 2,
+    cap,
+  }: { dash?: string; width?: number; cap?: "round" } = {},
+)}
+  <path
+    {d}
+    fill="none"
+    stroke="var(--kmp-{color})"
+    stroke-width={width}
+    stroke-dasharray={dash}
+    stroke-linejoin="round"
+    stroke-linecap={cap}
+  />
+{/snippet}
+
 <div class="kmp-chart" style:--kmp-gutter="{GUTTER}px">
   {@render lede?.()}
 
@@ -759,28 +779,11 @@
           {#each gapPaths(selectedGaps) as gap (gap.way)}
             <path d={gap.d} fill="var(--kmp-{gap.way})" opacity="0.25" />
           {/each}
-          <path
-            d={stepPath(outdoor, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-outdoor)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(outdoorAhead, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-outdoor)"
-            stroke-width="2"
-            stroke-dasharray="5 4"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(sent, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-sent)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
+          {@render trace(stepPath(outdoor, x, outdoorScale.y), "outdoor")}
+          {@render trace(stepPath(outdoorAhead, x, outdoorScale.y), "outdoor", {
+            dash: "5 4",
+          })}
+          {@render trace(stepPath(sent, x, outdoorScale.y), "sent")}
         </svg>
       </figure>
     {/if}
@@ -842,30 +845,16 @@
           />
         {/each}
         <path d={difference} fill="var(--kmp-indoor)" opacity="0.22" />
-        <path
-          d={linePath(predicted, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-indoor)"
-          stroke-width="1.5"
-          stroke-dasharray="4 3"
-          stroke-linejoin="round"
-        />
-        <path
-          d={linePath(measured, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-measured)"
-          stroke-width="2"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-        <path
-          d={linePath(indoor, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-indoor)"
-          stroke-width="2"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
+        {@render trace(linePath(predicted, x, indoorScale.y), "indoor", {
+          dash: "4 3",
+          width: 1.5,
+        })}
+        {@render trace(linePath(measured, x, indoorScale.y), "measured", {
+          cap: "round",
+        })}
+        {@render trace(linePath(indoor, x, indoorScale.y), "indoor", {
+          cap: "round",
+        })}
       </svg>
     </figure>
 
@@ -903,54 +892,27 @@
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(supplyScale.ticks, supplyScale.y, SHORT)}
           {@render past(SHORT)}
-          <path
-            d={stepPath(supply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-supply)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={linePath(plannedSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-supply)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(setpointSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-setpoint)"
-            stroke-width="2"
-            stroke-dasharray="5 3"
-            stroke-linejoin="round"
-          />
-          <path
-            d={linePath(returnSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-return)"
-            stroke-width="2"
-            stroke-dasharray="0.1 4"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(tankWater, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-tank)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(measuredSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-measured)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
+          {@render trace(stepPath(supply, x, supplyScale.y), "supply")}
+          {@render trace(linePath(plannedSupply, x, supplyScale.y), "supply", {
+            cap: "round",
+          })}
+          {@render trace(
+            linePath(setpointSupply, x, supplyScale.y),
+            "setpoint",
+            { dash: "5 3" },
+          )}
+          {@render trace(linePath(returnSupply, x, supplyScale.y), "return", {
+            dash: "0.1 4",
+            cap: "round",
+          })}
+          {@render trace(linePath(tankWater, x, supplyScale.y), "tank", {
+            cap: "round",
+          })}
+          {@render trace(
+            linePath(measuredSupply, x, supplyScale.y),
+            "measured",
+            { cap: "round" },
+          )}
         </svg>
       </figure>
     {/if}
@@ -981,28 +943,12 @@
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(powerScale.ticks, powerScale.y, SHORT)}
           {@render past(SHORT)}
-          <path
-            d={stepPath(measuredPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-measured)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(expectedPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-power)"
-            stroke-width="1.5"
-            stroke-dasharray="5 4"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(plannedPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-power)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
+          {@render trace(stepPath(measuredPower, x, powerScale.y), "measured")}
+          {@render trace(stepPath(expectedPower, x, powerScale.y), "power", {
+            dash: "5 4",
+            width: 1.5,
+          })}
+          {@render trace(stepPath(plannedPower, x, powerScale.y), "power")}
         </svg>
       </figure>
     {/if}
@@ -1045,20 +991,14 @@
           </defs>
           {@render grid(priceScale.ticks, priceScale.y, SHORT)}
           {@render past(SHORT)}
-          {#each [{ side: "dear", color: "var(--kmp-dear)" }, { side: "cheap", color: "var(--kmp-cheap)" }] as half (half.side)}
-            <g clip-path="url(#{uid}-{half.side})">
+          {#each ["dear", "cheap"] as side (side)}
+            <g clip-path="url(#{uid}-{side})">
               <path
                 d={stepArea(price, x, priceScale.y, averagePrice)}
-                fill={half.color}
+                fill="var(--kmp-{side})"
                 opacity="0.22"
               />
-              <path
-                d={stepPath(price, x, priceScale.y)}
-                fill="none"
-                stroke={half.color}
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
+              {@render trace(stepPath(price, x, priceScale.y), side)}
             </g>
           {/each}
           <line
