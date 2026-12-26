@@ -654,12 +654,7 @@
   }
 </script>
 
-{#snippet grid(
-  yTicks: number[],
-  y: (value: number) => number,
-  height: number,
-  signed = false,
-)}
+{#snippet grid(yTicks: number[], y: (value: number) => number, height: number)}
   {#each ticks as tick (tick)}
     <line
       x1={x(tick)}
@@ -678,9 +673,7 @@
       stroke="var(--kmp-grid)"
     />
     <text x={GUTTER - 8} y={y(tick)} dy="0.32em" text-anchor="end"
-      >{signed
-        ? formatSigned(tick, locale, stepDigits(yTicks[1] - yTicks[0]))
-        : formatNumber(tick, locale, stepDigits(yTicks[1] - yTicks[0]))}</text
+      >{formatNumber(tick, locale, stepDigits(yTicks[1] - yTicks[0]))}</text
     >
   {/each}
 {/snippet}
