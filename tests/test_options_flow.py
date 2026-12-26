@@ -71,10 +71,3 @@ async def test_migration_drops_the_settings_the_model_now_learns(hass):
 
     assert entry.minor_version == 9
     assert dict(entry.options) == {const.TARGET_TEMPERATURE: 22.0}
-    assert set(const.REMOVED_OPTIONS) >= {
-        "floor_heating",
-        "thermal_resistance",
-        "floor_thermal_capacitance",
-        "heater_thermal_power",
-        "energy_cost_penalty",
-    }

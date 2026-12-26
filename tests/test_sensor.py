@@ -151,11 +151,13 @@ async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price
 
 async def test_model_confidence_is_the_plans_confidence_in_percent(hass):
     entry = await setup(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
     controller = hass.data[DOMAIN][entry.entry_id]
+    controller.planning.regulator.set_confidence(0.42, probe=False)
 
-    await next_plan(hass)
+    await controller.async_set_enabled(True)
+    await hass.async_block_till_done()
 
     state = hass.states.get(CONFIDENCE)
-    expected = 100 * controller.planning.regulator.trust.confidence
-    assert float(state.state) == pytest.approx(expected, abs=0.05)
+    assert float(state.state) == pytest.approx(42.0)
     assert state.attributes["unit_of_measurement"] == "%"
