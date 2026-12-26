@@ -16,12 +16,7 @@ HELD_QUIET: Final = 1800.0
 
 
 class TankMonitor:
-    def __init__(
-        self, window: float = WINDOW, rise: float = RISE, quiet: float = QUIET
-    ) -> None:
-        self._window = window
-        self._rise = rise
-        self._quiet = quiet
+    def __init__(self) -> None:
         self.reset()
 
     def reset(self) -> None:
@@ -59,7 +54,7 @@ class TankMonitor:
             return
         self._rose_at = now
         lowest_at, lowest = min(self._readings, key=lambda reading: reading[1])
-        if value - lowest < self._rise:
+        if value - lowest < RISE:
             return
         if self._runs and self._runs[-1][1] >= lowest_at:
             self._runs[-1][1] = now
@@ -72,7 +67,7 @@ class TankMonitor:
             bool(self._runs)
             and self._rose_at is not None
             and self._runs[-1][1] == self._rose_at
-            and now - self._rose_at <= self._quiet
+            and now - self._rose_at <= QUIET
         )
         return rising or self._held_until(now) >= now
 
@@ -85,7 +80,7 @@ class TankMonitor:
         covered = self._covered
         self._taken_at = now
         self._covered = 0.0
-        self._runs = [run for run in self._runs if run[1] >= now - self._window]
+        self._runs = [run for run in self._runs if run[1] >= now - WINDOW]
         if covered <= 0:
             return None
         return Share(min(heating / covered, 1.0), covered)
@@ -125,6 +120,6 @@ class TankMonitor:
             self._runs.append([since, end])
 
     def _drop_old(self, now: float) -> None:
-        since = now - self._window
+        since = now - WINDOW
         while len(self._readings) > 1 and self._readings[1][0] <= since:
             self._readings.popleft()

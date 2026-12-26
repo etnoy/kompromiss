@@ -129,17 +129,7 @@ class SupplyReading:
 
 
 class SupplyMonitor:
-    def __init__(
-        self,
-        lag: float = LAG,
-        tolerance: float = TOLERANCE,
-        settle: float = SETTLE,
-        persist: float = PERSIST,
-    ) -> None:
-        self._lag = lag
-        self._tolerance = tolerance
-        self._settle = settle
-        self._persist = persist
+    def __init__(self) -> None:
         self.curve = (DEFAULT_HEAT_CURVE_SLOPE, DEFAULT_HEAT_CURVE_INTERCEPT)
         self.reset_setpoint()
         self.reset()
@@ -194,7 +184,7 @@ class SupplyMonitor:
                 self._computed,
                 self._expected_real,
             ):
-                lag.advance(dt, self._lag)
+                lag.advance(dt, LAG)
             self._weigh(dt)
             if dt > 0 and self.latest is not None:
                 self._covered += dt
@@ -256,8 +246,8 @@ class SupplyMonitor:
         if (
             self._candidate is not None
             and self._since is not None
-            and now - self._since >= self._settle
-            and now - self._candidate_since >= self._persist
+            and now - self._since >= SETTLE
+            and now - self._candidate_since >= PERSIST
         ):
             self._stable = self._candidate
 
@@ -293,13 +283,11 @@ class SupplyMonitor:
         target, computed, real = self.expected, self._computed.value, self.expected_real
         if not self._from_setpoint or None in (target, computed, real):
             return False
-        return abs(computed - real) > self._tolerance and abs(target - real) < abs(
+        return abs(computed - real) > TOLERANCE and abs(target - real) < abs(
             target - computed
         )
 
     def _remember(self, now: float) -> None:
-        if self.measured is None:
-            return
         self._history.append((now, self.measured, self.expected_real))
         while len(self._history) > 1 and self._history[1][0] <= now - TREND:
             self._history.popleft()
@@ -321,12 +309,9 @@ class SupplyMonitor:
         measured = self.measured
         if measured is None or (self.expected is None and self.expected_real is None):
             return None
-        if not self._from_setpoint and self._evidence.on_real(self._tolerance):
+        if not self._from_setpoint and self._evidence.on_real(TOLERANCE):
             return SupplyStatus.REAL_OUTDOOR
-        if (
-            self.expected is not None
-            and abs(measured - self.expected) <= self._tolerance
-        ):
+        if self.expected is not None and abs(measured - self.expected) <= TOLERANCE:
             return (
                 SupplyStatus.REAL_OUTDOOR if self._on_real() else SupplyStatus.FOLLOWING
             )
