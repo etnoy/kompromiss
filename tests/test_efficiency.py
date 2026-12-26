@@ -560,13 +560,16 @@ def test_only_quarters_near_full_speed_teach_the_running_power():
     assert fitted.running == pytest.approx(2002.0)
 
 
-def test_hot_water_and_the_add_on_do_not_count_as_standby_or_running():
-    rows = [
-        row | {"hot_water": 1.0} if row["compressor"] == 0.0 else row
-        for row in _with_compressor(_rows())
-    ]
+@pytest.mark.parametrize("key", ["hot_water", "addon"])
+def test_hot_water_and_the_add_on_do_not_count_as_standby_or_running(key):
+    rows = _with_compressor(_rows())
+    plain = fit_electricity(rows, WATER, _identity)
+    marked = [row | {key: 1.0, "power": 9000.0} for row in rows]
 
-    assert fit_electricity(rows, WATER, _identity).standby is None
+    fitted = fit_electricity(rows + marked, WATER, _identity)
+
+    assert fitted.standby == plain.standby
+    assert fitted.running == plain.running
 
 
 def test_without_a_compressor_sensor_standby_is_not_known():
