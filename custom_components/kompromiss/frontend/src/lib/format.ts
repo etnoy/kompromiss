@@ -9,14 +9,14 @@ export function formatNumber(
     return "–";
   }
 
-  const text = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(Math.abs(value));
+  });
 
-  const negative = value < 0 && Number(text.replaceAll(/\D/g, "")) !== 0;
+  const text = formatter.format(Math.abs(value));
 
-  return negative ? `${MINUS}${text}` : text;
+  return value < 0 && text !== formatter.format(0) ? `${MINUS}${text}` : text;
 }
 
 export function formatSigned(
@@ -26,11 +26,12 @@ export function formatSigned(
 ) {
   const text = formatNumber(value, locale, digits);
 
-  if (value === null || value === undefined || text.startsWith(MINUS)) {
-    return text;
-  }
+  const positive =
+    Number.isFinite(value) &&
+    Number(value) > 0 &&
+    text !== formatNumber(0, locale, digits);
 
-  return Number(text.replaceAll(/\D/g, "")) === 0 ? text : `+${text}`;
+  return positive ? `+${text}` : text;
 }
 
 export function formatTemperature(
