@@ -261,6 +261,17 @@ def test_the_regulator_uses_the_fitted_weight_while_the_sensor_stays():
     assert regulator.house.compressor.share_of(45.0) == 1.0
 
 
+def test_the_plan_expects_only_the_heat_the_compressor_has_time_for():
+    regulator = MPCRegulator()
+    regulator.house.compressor.use("binary_sensor.compressor")
+    regulator.house.apply_fit(_fit(1.0, share=0.5))
+
+    expected = regulator.house.forecast_model().parameters
+
+    assert expected.water == pytest.approx(0.5 * prior("radiators").water)
+    assert regulator.house.model().parameters == prior("radiators")
+
+
 def test_without_a_sensor_no_weight_is_used():
     regulator = MPCRegulator()
     regulator.house.compressor.use(None)

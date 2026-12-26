@@ -149,6 +149,63 @@ def test_the_house_is_driven_by_the_setpoint_or_else_the_curve():
     assert data.hot_water.tolist() == [False, False, True]
 
 
+def _measured(supply_for, warmest):
+    return [
+        {"told": told, "indoor": 21.0, "supply": supply_for(told)}
+        for told in np.linspace(0.0, warmest, 21).tolist()
+        for _ in range(6)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("warmest", "slope", "source"),
+    [
+        (3.1, -0.9, "measured"),
+        (2.9, -0.08, "settings"),
+        (10.0, 0.5, "settings"),
+        (10.0, -0.04, "settings"),
+        (10.0, -0.06, "measured"),
+    ],
+)
+def test_a_curve_is_read_from_a_spread_of_weather_and_falls_with_warmth(
+    warmest, slope, source
+):
+    rows = _measured(lambda told: 40.0 + slope * told, warmest)
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == source
+    assert curve.slope == pytest.approx(slope if source == "measured" else -0.7)
+
+
+def test_water_no_warmer_than_the_room_does_not_tilt_the_supply_curve():
+    rows = _measured(lambda told: 35.0 - 0.7 * told if told < 12.0 else 23.9, 20.0)
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "measured"
+    assert curve.slope == pytest.approx(-0.7)
+    assert curve.count == 12 * 6 - 2
+
+
+def test_quarters_just_after_a_change_do_not_hide_the_supply_curve():
+    rows = [
+        {
+            "told": told,
+            "indoor": 21.0,
+            "supply": 40.0 - 0.9 * told if settled else 40.0 - 0.9 * (5.0 - told),
+        }
+        for _ in range(12)
+        for told in (0.0, 5.0)
+        for settled in (False, False, True)
+    ]
+
+    curve = fit_supply_curve(rows, SETTINGS)
+
+    assert curve.source == "measured"
+    assert curve.slope == pytest.approx(-0.9)
+
+
 def test_without_either_the_settings_stand():
     rows = _history(FLOOR, days=1.0, supply_sensor=False)
 
@@ -269,6 +326,14 @@ def test_with_no_variation_the_fit_is_not_confident():
     result = identify(rows, SETTINGS, budget=60)
 
     assert result["confidence"] == "low"
+
+
+@pytest.mark.parametrize(("days", "confidence"), [(2.0, "medium"), (3.0, "high")])
+def test_a_fit_is_only_highly_confident_after_three_days(days, confidence):
+    result = identify(_history(FLOOR, days=days), SETTINGS, budget=20)
+
+    assert result["offset_swing"] > 4.0
+    assert result["confidence"] == confidence
 
 
 def test_a_fit_no_better_than_the_prior_is_not_used():
