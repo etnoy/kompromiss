@@ -49,6 +49,15 @@ RECORDED_POWER_INTERVAL = timedelta(seconds=BUCKET)
 
 SENSOR_COOLDOWN = 60
 
+_SERIES = {
+    "supply": "supply",
+    "return_water": "return",
+    "setpoint": "setpoint",
+    "power": "power",
+    "tank": "tank",
+    "compressor": "compressor",
+}
+
 
 def _ids(entity_id: str | None) -> tuple[str, ...]:
     return (entity_id,) if entity_id else ()
@@ -323,23 +332,15 @@ class TemperatureController:
 
     def _forget_replaced(self, before: Sensors) -> None:
         after = self.planning.sensors
-        if after.supply != before.supply:
-            self.history.forget_supply()
-        if after.return_water != before.return_water:
-            self.history.forget_return()
-        if after.setpoint != before.setpoint:
-            self.history.forget_setpoint()
+        for sensor, series in _SERIES.items():
+            if getattr(after, sensor) != getattr(before, sensor):
+                self.history.forget(series)
+        if after.addon != before.addon:
+            self.history.forget_addon()
         if after.power != before.power:
-            self.history.forget_power()
             self.recorded_power = RecordedPower()
             self.history.meter.use(self.planning.sensors.power, self.recorded_power)
             self._read_recorded_power_soon()
-        if after.tank != before.tank:
-            self.history.forget_tank()
-        if after.addon != before.addon:
-            self.history.forget_addon()
-        if after.compressor != before.compressor:
-            self.history.forget_compressor()
 
     def _watched(self, sensors: Sensors) -> dict[str, tuple[tuple[str, ...], Any]]:
         return {

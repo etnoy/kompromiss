@@ -329,7 +329,7 @@ def test_a_replaced_sensor_is_forgotten():
     history.record_supply(START, 38.0)
     history.record_return(START, 33.0)
 
-    history.forget_supply()
+    history.forget("supply")
     history.record_supply(START + 2 * BUCKET, 40.0)
     rows = history.rows(START + 2 * BUCKET + 60, 0.5)
 
@@ -570,8 +570,8 @@ def test_a_replaced_meter_or_tank_is_forgotten():
     history.record_power(START, 900.0)
     history.record_tank(START, 48.0)
 
-    history.forget_power()
-    history.forget_tank()
+    history.forget("power")
+    history.forget("tank")
     (row,) = history.rows(START + 600, 0.1)
 
     assert row["power"] is None

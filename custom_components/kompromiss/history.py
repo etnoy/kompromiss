@@ -184,7 +184,7 @@ class SpendLedger:
         }
 
 
-class PlanHistory:  # pylint: disable=too-many-public-methods
+class PlanHistory:
     def __init__(self, store: Store | None = None) -> None:
         self._store = store
         self._buckets: dict[int, dict[str, Any]] = {}
@@ -318,31 +318,13 @@ class PlanHistory:  # pylint: disable=too-many-public-methods
     def record_compressor(self, now: float, value: float | None) -> None:
         self._record_held(_COMPRESSOR, now, value)
 
-    def forget_supply(self) -> None:
-        self._forget(_SUPPLY)
-
-    def forget_return(self) -> None:
-        self._forget(_RETURN)
-
-    def forget_setpoint(self) -> None:
-        self._forget(_SETPOINT)
-
-    def forget_power(self) -> None:
-        self._forget(_POWER)
-
-    def forget_tank(self) -> None:
-        self._forget(_TANK)
-
     def forget_addon(self) -> None:
         for index in range(self._heaters):
-            self._forget(_heater(index))
+            self.forget(_heater(index))
         self._heaters = 0
-        self._forget(_ADDON)
+        self.forget(_ADDON)
 
-    def forget_compressor(self) -> None:
-        self._forget(_COMPRESSOR)
-
-    def _forget(self, name: str) -> None:
+    def forget(self, name: str) -> None:
         self._held.pop(name, None)
         for bucket in self._buckets.values():
             bucket.pop(name, None)
