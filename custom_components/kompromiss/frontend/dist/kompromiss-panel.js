@@ -28671,7 +28671,7 @@ var root_512 = from_html(
 );
 var root_611 = from_html(`<small class="error"> </small>`);
 var root_78 = from_html(
-  `<div role="group"><span class="kmp-indoor-label"> </span> <!> <!> <!> <small class="hint"> </small></div>`,
+  `<div role="group"><span> </span> <!> <!> <!> <small class="hint"> </small></div>`,
 );
 function IndoorSensorsField($$anchor, $$props) {
   push($$props, true);
@@ -33789,7 +33789,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-hero p {
-  color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
   overflow-wrap: normal;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
@@ -33850,7 +33849,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-check {
   border-left: 3px solid var(--color-kumo-warning);
   max-width: 48rem;
-  color: var(--text-color-kumo-default);
   margin: -.5rem 0 1.25rem;
   padding: .5rem .75rem;
   font-size: .875rem;
@@ -33859,20 +33857,17 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-problems {
   border: 1px solid var(--color-kumo-warning);
   background: var(--color-kumo-warning-tint);
-  max-width: 48rem;
-  color: var(--text-color-kumo-default);
   border-radius: .625rem;
   gap: .75rem;
+  max-width: 48rem;
   margin: -.75rem 0 1.75rem;
   padding: .875rem 1rem;
   display: grid;
 }
 
 .kmp-problems h2 {
-  color: var(--text-color-kumo-strong);
   margin: 0 0 .25rem;
   font-size: .9375rem;
-  font-weight: 600;
 }
 
 .kmp-problems p {
@@ -33882,7 +33877,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-solved {
   color: var(--text-color-kumo-subtle);
-  font-variant-numeric: tabular-nums;
   margin: 1.5rem 0 0;
   font-size: .8125rem;
 }
@@ -33892,7 +33886,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-checklist h2 {
-  color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   font-weight: 400;
@@ -34037,15 +34030,10 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-option-text small {
-  color: var(--text-color-kumo-subtle);
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: .8125rem;
   overflow: hidden;
-}
-
-.kmp-option .kmp-value {
-  font-variant-numeric: tabular-nums;
 }
 
 .kmp-option .kmp-value.missing {
@@ -34109,7 +34097,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-step .kmp-step-detail {
-  color: var(--text-color-kumo-default);
   margin-top: .375rem;
 }
 
@@ -34164,7 +34151,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-spend-plot {
   --kmp-spend-label: 1.375rem;
   --kmp-spend-axis: 2.75rem;
-  font-variant-numeric: tabular-nums;
   min-width: 36rem;
   padding: 0 0 .25rem;
   position: relative;
@@ -34209,7 +34195,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-spend-label[data-line="paid"] {
   --at: var(--paid);
-  color: var(--text-color-kumo-strong);
   font-weight: 600;
 }
 
@@ -34344,7 +34329,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-spend-unit {
-  color: var(--text-color-kumo-subtle);
   position: absolute;
   bottom: 0;
   right: 0;
@@ -34389,12 +34373,10 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-cost-step h2 {
-  min-width: 12rem;
-  color: var(--text-color-kumo-strong);
   text-align: center;
   flex-direction: column;
+  min-width: 12rem;
   font-size: 1.0625rem;
-  font-weight: 600;
   line-height: 1.3;
   display: flex;
 }
@@ -34408,7 +34390,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-cost-arrow:not([data-kumo-part]) {
   width: 2.25rem;
   box-shadow: none;
-  color: var(--text-color-kumo-strong);
   background: none;
   border-radius: 50%;
   padding: 0;
@@ -34430,9 +34411,8 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-cost-headline {
   --kmp-spend: var(--kmp-ink-muted);
-  max-width: 44rem;
-  color: var(--text-color-kumo-strong);
   letter-spacing: -.01em;
+  max-width: 44rem;
   font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
   line-height: 1.35;
 }
@@ -34456,11 +34436,9 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-subtle);
   margin: .625rem 0 0;
   font-size: .875rem;
-  line-height: 1.5;
 }
 
 .kmp-cost-facts {
-  font-variant-numeric: tabular-nums;
   grid-template-columns: repeat(4, minmax(0, max-content));
   gap: .75rem 2.5rem;
   margin: 1.5rem 0 0;
@@ -34473,7 +34451,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-cost-facts dd {
-  color: var(--text-color-kumo-strong);
   white-space: nowrap;
   margin: .125rem 0 0;
   font-size: 1.125rem;
@@ -34481,16 +34458,14 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-cost-empty {
-  max-width: 36rem;
-  color: var(--text-color-kumo-default);
   justify-items: start;
   gap: 1rem;
+  max-width: 36rem;
   display: grid;
 }
 
 .kmp-cost-empty p {
   font-size: 1.0625rem;
-  line-height: 1.5;
 }
 
 .kmp-day-scroll, .kmp-ladder-scroll {
@@ -34502,7 +34477,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-day {
   min-width: 36rem;
   padding: 0 0 .25rem var(--kmp-gutter);
-  font-variant-numeric: tabular-nums;
 }
 
 .kmp-day-caption {
@@ -34779,7 +34753,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-ladder-frame {
   min-width: 36rem;
   padding: 0 0 .25rem var(--kmp-gutter);
-  font-variant-numeric: tabular-nums;
 }
 
 .kmp-ladder-unit {
@@ -35060,7 +35033,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-vote-name {
-  color: var(--text-color-kumo-default);
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -35106,8 +35078,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-vote-value {
-  color: var(--text-color-kumo-strong);
-  font-variant-numeric: tabular-nums;
   text-align: right;
   flex-direction: column;
   font-weight: 500;
@@ -35115,7 +35085,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-vote-value small {
-  color: var(--text-color-kumo-subtle);
   font-size: .75rem;
   font-weight: 400;
   line-height: 1.25;
@@ -35134,7 +35103,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-vote-axis .kmp-value {
   top: .5rem;
   left: var(--middle);
-  color: var(--text-color-kumo-strong);
   font-size: .875rem;
   position: absolute;
   translate: -50%;
@@ -35237,7 +35205,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-panel-head h3 {
   margin-right: auto;
   font-size: .8125rem;
-  font-weight: 600;
 }
 
 .kmp-legend {
@@ -35337,7 +35304,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-tooltip dt {
-  color: var(--text-color-kumo-strong);
   text-align: right;
   font-weight: 600;
 }
@@ -35478,10 +35444,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   line-height: 1.4;
 }
 
-.kmp-indoor-label {
-  color: var(--text-color-kumo-default);
-}
-
 .kmp-indoor-list {
   border: 1px solid var(--color-kumo-line);
   background: var(--color-kumo-base);
@@ -35540,7 +35502,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-input input:not([type="checkbox"]) {
   width: 100%;
   box-shadow: none;
-  font-variant-numeric: tabular-nums;
   background: none;
   flex: auto;
 }
@@ -35574,7 +35535,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-slider-head output {
   color: var(--text-color-kumo-subtle);
-  font-variant-numeric: tabular-nums;
 }
 
 .kmp-slider-ends {
@@ -35722,8 +35682,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-learned-times dd {
-  color: var(--text-color-kumo-strong);
-  font-variant-numeric: tabular-nums;
   text-align: end;
   font-weight: 500;
 }
@@ -35753,7 +35711,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-learned-score strong {
   color: var(--text-color-kumo-strong);
-  font-variant-numeric: tabular-nums;
   font-size: 1.25rem;
   font-weight: 500;
 }
@@ -35943,7 +35900,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 .kmp-confirm h4 {
   margin: 0 0 .5rem;
   font-size: 1.125rem;
-  font-weight: 600;
 }
 
 .kmp-confirm p {
