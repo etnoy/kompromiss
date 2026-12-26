@@ -28927,8 +28927,6 @@ var root_412 = from_html(
 var root_511 = from_html(`<figure class="kmp-curve"><h3> </h3> <!></figure>`);
 function HeatCurve($$anchor, $$props) {
   push($$props, true);
-  let sent = prop($$props, "sent", 3, null),
-    measured = prop($$props, "measured", 3, null);
   const WIDTH = 440;
   const HEIGHT = 160;
   const LEFT = 36;
@@ -28956,12 +28954,9 @@ function HeatCurve($$anchor, $$props) {
   });
   const usableLowest = user_derived(() => get(supplyLimit) ?? $$props.lowest);
   const reading2 = user_derived(() =>
-    sent() !== null &&
-    measured() !== null &&
-    Number.isFinite(sent()) &&
-    Number.isFinite(measured())
-      ? { sent: sent(), measured: measured() }
-      : null,
+    $$props.sent === null || $$props.measured === null
+      ? null
+      : { sent: $$props.sent, measured: $$props.measured },
   );
   const water = user_derived(() =>
     niceDomain(
