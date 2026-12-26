@@ -698,6 +698,13 @@
   {/if}
 {/snippet}
 
+{#snippet legend(label: string, color: string, kind = "")}
+  <li>
+    <span class={["kmp-key", kind]} style:color="var(--kmp-{color})"
+    ></span>{label}
+  </li>
+{/snippet}
+
 <div class="kmp-chart" style:--kmp-gutter="{GUTTER}px">
   {@render lede?.()}
 
@@ -731,28 +738,16 @@
           </h3>
           <ul class="kmp-legend">
             {#if hasPast}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-outdoor)"
-                ></span>{t("series_measured")}
-              </li>
+              {@render legend(t("series_measured"), "outdoor")}
             {/if}
-            <li>
-              <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-              ></span>{t(forecastAhead ? "series_forecast" : "series_assumed")}
-            </li>
-            <li>
-              <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-                "series_sent",
-              )}
-            </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-more)"
-              ></span>{t("series_more")}
-            </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-less)"
-              ></span>{t("series_less")}
-            </li>
+            {@render legend(
+              t(forecastAhead ? "series_forecast" : "series_assumed"),
+              "outdoor",
+              "dashed",
+            )}
+            {@render legend(t("series_sent"), "sent")}
+            {@render legend(t("series_more"), "more", "area")}
+            {@render legend(t("series_less"), "less", "area")}
           </ul>
         </figcaption>
         <svg {width} height={TALL} aria-hidden="true">
@@ -797,26 +792,19 @@
         </h3>
         <ul class="kmp-legend">
           {#if hasPast}
-            <li>
-              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
-                "series_measured",
-              )}
-            </li>
+            {@render legend(t("series_measured"), "measured")}
           {/if}
           {#if hasPredicted}
-            <li>
-              <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
-              ></span>{t("series_indoor_forecast", { lead })}
-            </li>
+            {@render legend(
+              t("series_indoor_forecast", { lead }),
+              "indoor",
+              "dashed",
+            )}
             <li>
               <span class="kmp-key miss"></span>{t("series_miss_area")}
             </li>
           {/if}
-          <li>
-            <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
-              "series_planned",
-            )}
-          </li>
+          {@render legend(t("series_planned"), "indoor")}
           <li><span class="kmp-key dashed"></span>{t("series_target")}</li>
           <li><span class="kmp-key dotted"></span>{t("series_minimum")}</li>
           <li><span class="kmp-key dotted"></span>{t("series_maximum")}</li>
@@ -890,35 +878,25 @@
           {#if hasMeasuredSupply || hasReturn || hasSetpoint || hasTank}
             <ul class="kmp-legend">
               {#if hasMeasuredSupply}
-                <li>
-                  <span class="kmp-key" style:color="var(--kmp-measured)"
-                  ></span>{t(hasReturn ? "series_supply" : "series_measured")}
-                </li>
+                {@render legend(
+                  t(hasReturn ? "series_supply" : "series_measured"),
+                  "measured",
+                )}
               {/if}
               {#if hasReturn}
-                <li>
-                  <span class="kmp-key dotted" style:color="var(--kmp-return)"
-                  ></span>{t("series_return")}
-                </li>
+                {@render legend(t("series_return"), "return", "dotted")}
               {/if}
               {#if hasSetpoint}
-                <li>
-                  <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
-                  ></span>{t("series_heat_pump_setpoint")}
-                </li>
+                {@render legend(
+                  t("series_heat_pump_setpoint"),
+                  "setpoint",
+                  "dashed",
+                )}
               {/if}
               {#if hasTank}
-                <li>
-                  <span class="kmp-key" style:color="var(--kmp-tank)"></span>{t(
-                    "series_tank",
-                  )}
-                </li>
+                {@render legend(t("series_tank"), "tank")}
               {/if}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
-                  "series_heat_curve",
-                )}
-              </li>
+              {@render legend(t("series_heat_curve"), "supply")}
             </ul>
           {/if}
         </figcaption>
@@ -983,24 +961,18 @@
           <h3>{t("panel_power")}, kW</h3>
           <ul class="kmp-legend">
             {#if hasMeasuredPower}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-measured)"
-                ></span>{t("series_measured")}
-              </li>
+              {@render legend(t("series_measured"), "measured")}
             {/if}
             {#if hasExpectedPower}
-              <li>
-                <span class="kmp-key dashed" style:color="var(--kmp-power)"
-                ></span>{t("series_expected")}
-              </li>
+              {@render legend(t("series_expected"), "power", "dashed")}
             {/if}
             {#if hasPlannedPower}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
-                  "series_planned_energy",
-                  { energy: formatNumber(plannedEnergy, locale, 0) },
-                )}
-              </li>
+              {@render legend(
+                t("series_planned_energy", {
+                  energy: formatNumber(plannedEnergy, locale, 0),
+                }),
+                "power",
+              )}
             {:else}
               <li>{t("power_learning")}</li>
             {/if}
@@ -1042,19 +1014,13 @@
         </h3>
         {#if priceEnabled && averagePrice !== null}
           <ul class="kmp-legend">
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-dear)"
-              ></span>{t("series_price_dear")}
-            </li>
+            {@render legend(t("series_price_dear"), "dear", "area")}
             <li>
               <span class="kmp-key dashed"></span>{t("series_price_average", {
                 value: formatNumber(averagePrice, locale, priceDigits),
               })}
             </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-cheap)"
-              ></span>{t("series_price_cheap")}
-            </li>
+            {@render legend(t("series_price_cheap"), "cheap", "area")}
           </ul>
         {/if}
       </figcaption>
