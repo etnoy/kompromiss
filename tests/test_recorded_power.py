@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
+from sqlalchemy.exc import OperationalError
 
 from custom_components.kompromiss.models import RecordedPower
 from custom_components.kompromiss.repositories.recorded_power import (
@@ -69,13 +70,17 @@ async def test_the_recorded_power_is_read_in_kilowatts_every_five_minutes(hass):
     [
         HomeAssistantError("not ready"),
         ValueError("bad range"),
+        OperationalError("SELECT", {}, Exception("database is locked")),
     ],
 )
-async def test_a_failed_recorder_read_gives_no_power(hass, error):
+async def test_a_failed_recorder_read_is_told_from_an_empty_one(hass, error):
     def fail(*_args):
         raise error
 
-    assert await read(hass, fail) == RecordedPower()
+    assert await read(hass, fail) is None
+    assert await read(hass, lambda *_args: {}) == RecordedPower(
+        phases={"sensor.heat_pump": {}}
+    )
 
 
 def test_five_minute_means_add_up_to_energy_per_quarter():

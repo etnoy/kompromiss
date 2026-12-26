@@ -136,6 +136,8 @@ class TemperatureController:
         )
         if list(self.planning.sensors.power) != entity_ids:
             return
+        if recorded is None:
+            recorded = self.recorded_power
         first = not self.recorded_power.energy
         self.recorded_power = recorded
         self.history.meter.use(entity_ids, recorded)
