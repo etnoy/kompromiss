@@ -186,10 +186,6 @@
   line-height: 1.45;
 }
 
-.kc-sentence + .kc-sentence::before {
-  content: " ";
-}
-
 .kc-plan + .kc-line {
   margin-top: 0.5rem;
 }
@@ -198,15 +194,6 @@
   color: var(--kc-ink);
   font-weight: 600;
   white-space: nowrap;
-}
-
-.kc-value[data-series="outdoor"] {
-  text-decoration-line: underline;
-  text-decoration-color: var(--kc-muted);
-  text-decoration-style: dashed;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.22em;
-  text-decoration-skip-ink: none;
 }
 
 .kc-plan {

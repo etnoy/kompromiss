@@ -31937,12 +31937,8 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     --text-color-kumo-subtle: light-dark(var(--color-neutral-500, oklch(55.6% 0 0)), var(--color-neutral-400, oklch(70.8% 0 0)));
     --text-color-kumo-link: light-dark(var(--color-blue-800, oklch(42.4% .199 265.638)), var(--color-blue-400, oklch(70.7% .165 254.624)));
     --text-color-kumo-info: light-dark(var(--color-blue-800, oklch(42.4% .199 265.638)), var(--color-blue-400, oklch(70.7% .165 254.624)));
-    --text-color-kumo-success: light-dark(var(--color-emerald-800, oklch(43.2% .095 166.913)), var(--color-emerald-200, oklch(90.5% .093 164.15)));
     --text-color-kumo-danger: light-dark(var(--color-red-700, oklch(50.5% .213 27.518)), var(--color-red-400, oklch(70.4% .191 22.216)));
     --text-color-kumo-warning: light-dark(oklch(59.7% .144 57.5), var(--color-orange-400, oklch(75% .183 55.934)));
-    --text-color-kumo-badge-teal-subtle: light-dark(var(--color-teal-800, oklch(43.7% .078 188.216)), var(--color-teal-200, oklch(91% .096 180.426)));
-    --text-color-kumo-badge-neutral-subtle: light-dark(var(--color-neutral-800, oklch(26.9% 0 0)), var(--color-neutral-200, oklch(92.2% 0 0)));
-    --text-color-kumo-badge-inverted: light-dark(var(--color-white, #fff), var(--color-black, #000));
     --color-kumo-canvas: light-dark(var(--color-kumo-neutral-25, oklch(98.75% 0 0)), var(--color-kumo-neutral-1000, oklch(10% 0 0)));
     --color-kumo-elevated: light-dark(var(--color-kumo-neutral-75, oklch(98% 0 0)), var(--color-kumo-neutral-975, oklch(12% 0 0)));
     --color-kumo-recessed: light-dark(var(--color-kumo-neutral-125, oklch(96% 0 0)), var(--color-kumo-neutral-950, oklch(15% 0 0)));
@@ -31963,18 +31959,7 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     --color-kumo-warning: light-dark(oklch(73.9% .177 58.2), oklch(64.5% .168 50));
     --color-kumo-danger-tint: light-dark(oklch(93.6% .032 17.7 / .42), oklch(42.9% .176 28.7 / .17));
     --color-kumo-danger: light-dark(var(--color-red-500, oklch(63.7% .237 25.331)), var(--color-red-600, oklch(57.7% .245 27.325)));
-    --color-kumo-success-tint: light-dark(oklch(96.2% .043 156.7 / .57), oklch(39.3% .096 152.3 / .2));
     --color-kumo-success: light-dark(var(--color-emerald-600, oklch(59.6% .145 163.225)), var(--color-emerald-400, oklch(76.5% .177 163.223)));
-    --color-kumo-badge-secondary: light-dark(var(--color-kumo-neutral-125, oklch(96.5% 0 0)), var(--color-neutral-800, oklch(26.9% 0 0)));
-    --color-kumo-badge-red: light-dark(var(--color-red-600, oklch(57.7% .245 27.325)), var(--color-red-700, oklch(50.5% .213 27.518)));
-    --color-kumo-badge-orange: light-dark(var(--color-orange-650, oklch(81.5% .197 76)), var(--color-orange-650, oklch(81.5% .197 76)));
-    --color-kumo-badge-purple: light-dark(var(--color-purple-600, oklch(55.8% .288 302.321)), var(--color-purple-700, oklch(49.6% .265 301.924)));
-    --color-kumo-badge-green: light-dark(var(--color-emerald-600, oklch(59.6% .145 163.225)), var(--color-emerald-700, oklch(50.8% .118 165.612)));
-    --color-kumo-badge-teal: light-dark(var(--color-teal-650, oklch(54.9% .096 184.565)), var(--color-teal-700, oklch(51.1% .096 186.391)));
-    --color-kumo-badge-teal-subtle: light-dark(var(--color-teal-100, oklch(95.3% .051 180.801)), var(--color-teal-900, oklch(38.6% .063 188.416)));
-    --color-kumo-badge-blue: light-dark(var(--color-blue-600, oklch(54.6% .245 262.881)), var(--color-blue-700, oklch(48.8% .243 264.376)));
-    --color-kumo-badge-neutral: light-dark(var(--color-neutral-600, oklch(43.9% 0 0)), var(--color-neutral-600, oklch(43.9% 0 0)));
-    --color-kumo-badge-inverted: light-dark(var(--color-neutral-950, oklch(14.5% 0 0)), var(--color-white, #fff));
   }
 }
 
@@ -32679,11 +32664,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     display: table;
   }
 
-  .size-1\\.75 {
-    width: calc(var(--spacing) * 1.75);
-    height: calc(var(--spacing) * 1.75);
-  }
-
   .size-3\\.5 {
     width: calc(var(--spacing) * 3.5);
     height: calc(var(--spacing) * 3.5);
@@ -32747,10 +32727,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     height: 1.375em;
   }
 
-  .h-lh {
-    height: 1lh;
-  }
-
   .h-px {
     height: 1px;
   }
@@ -32759,16 +32735,8 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     width: var(--skeleton-width);
   }
 
-  .w-3 {
-    width: calc(var(--spacing) * 3);
-  }
-
   .w-48 {
     width: calc(var(--spacing) * 48);
-  }
-
-  .w-fit {
-    width: fit-content;
   }
 
   .w-full {
@@ -32789,10 +32757,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .flex-1 {
     flex: 1;
-  }
-
-  .flex-none {
-    flex: none;
   }
 
   .shrink-0 {
@@ -32863,10 +32827,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     column-gap: calc(var(--spacing) * 1.5);
   }
 
-  .justify-self-start {
-    justify-self: flex-start;
-  }
-
   .overflow-hidden {
     overflow: hidden;
   }
@@ -32901,65 +32861,12 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     border-width: 0;
   }
 
-  .border-dashed {
-    --tw-border-style: dashed;
-    border-style: dashed;
-  }
-
-  .border-kumo-brand {
-    border-color: var(--color-kumo-brand);
-  }
-
-  .border-kumo-fill {
-    border-color: var(--color-kumo-fill);
-  }
-
   .border-kumo-interact {
     border-color: var(--color-kumo-interact);
   }
 
   .bg-\\(--kumo-button-emphasis-bg\\) {
     background-color: var(--kumo-button-emphasis-bg);
-  }
-
-  .bg-kumo-badge-blue {
-    background-color: var(--color-kumo-badge-blue);
-  }
-
-  .bg-kumo-badge-green {
-    background-color: var(--color-kumo-badge-green);
-  }
-
-  .bg-kumo-badge-inverted {
-    background-color: var(--color-kumo-badge-inverted);
-  }
-
-  .bg-kumo-badge-neutral {
-    background-color: var(--color-kumo-badge-neutral);
-  }
-
-  .bg-kumo-badge-orange {
-    background-color: var(--color-kumo-badge-orange);
-  }
-
-  .bg-kumo-badge-purple {
-    background-color: var(--color-kumo-badge-purple);
-  }
-
-  .bg-kumo-badge-red {
-    background-color: var(--color-kumo-badge-red);
-  }
-
-  .bg-kumo-badge-secondary {
-    background-color: var(--color-kumo-badge-secondary);
-  }
-
-  .bg-kumo-badge-teal {
-    background-color: var(--color-kumo-badge-teal);
-  }
-
-  .bg-kumo-badge-teal-subtle {
-    background-color: var(--color-kumo-badge-teal-subtle);
   }
 
   .bg-kumo-base {
@@ -32990,14 +32897,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
   .bg-kumo-recessed {
     background-color: var(--color-kumo-recessed);
-  }
-
-  .bg-kumo-success {
-    background-color: var(--color-kumo-success);
-  }
-
-  .bg-kumo-success-tint {
-    background-color: var(--color-kumo-success-tint);
   }
 
   .bg-kumo-warning-tint {
@@ -33107,10 +33006,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     padding-inline: calc(var(--spacing) * 4);
   }
 
-  .py-0\\.5 {
-    padding-block: calc(var(--spacing) * .5);
-  }
-
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
   }
@@ -33154,11 +33049,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
 
-  .text-xs\\/4 {
-    font-size: var(--text-xs);
-    line-height: calc(var(--spacing) * 4);
-  }
-
   .leading-5 {
     --tw-leading: calc(var(--spacing) * 5);
     line-height: calc(var(--spacing) * 5);
@@ -33174,10 +33064,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     font-weight: var(--font-weight-medium);
   }
 
-  .whitespace-nowrap {
-    white-space: nowrap;
-  }
-
   .\\!text-kumo-danger {
     color: var(--text-color-kumo-danger) !important;
   }
@@ -33190,24 +33076,8 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     color: var(--color-white) !important;
   }
 
-  .text-black {
-    color: var(--color-black);
-  }
-
   .text-inherit {
     color: inherit;
-  }
-
-  .text-kumo-badge-inverted {
-    color: var(--text-color-kumo-badge-inverted);
-  }
-
-  .text-kumo-badge-neutral-subtle {
-    color: var(--text-color-kumo-badge-neutral-subtle);
-  }
-
-  .text-kumo-badge-teal-subtle {
-    color: var(--text-color-kumo-badge-teal-subtle);
   }
 
   .text-kumo-danger {
@@ -33232,20 +33102,8 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     color: var(--text-color-kumo-info);
   }
 
-  .text-kumo-link {
-    color: var(--text-color-kumo-link);
-  }
-
-  .text-kumo-success {
-    color: var(--text-color-kumo-success);
-  }
-
   .text-kumo-warning {
     color: var(--text-color-kumo-warning);
-  }
-
-  .text-white {
-    color: var(--color-white);
   }
 
   .no-underline\\! {
@@ -33298,10 +33156,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     .ring-kumo-focus\\/20 {
       --tw-ring-color: color-mix(in oklab, var(--color-kumo-focus) 20%, transparent);
     }
-  }
-
-  .ring-kumo-hairline {
-    --tw-ring-color: var(--color-kumo-hairline);
   }
 
   .ring-kumo-info\\/50 {
@@ -33578,20 +33432,6 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   .\\[\\&_\\[data-kumo-component\\=Link\\]\\]\\:inline [data-kumo-component="Link"] {
     display: inline;
   }
-
-  .\\[\\&\\>svg\\]\\:size-3 > svg {
-    width: calc(var(--spacing) * 3);
-    height: calc(var(--spacing) * 3);
-  }
-
-  a:hover .\\[a\\:hover_\\&\\]\\:ring {
-    --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-
-  a:hover .\\[a\\:hover_\\&\\]\\:ring-current {
-    --tw-ring-color: currentcolor;
-  }
 }
 
 :root {
@@ -33813,41 +33653,12 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
 
 .kmp-root {
   --color-kumo-success: var(--success-color, #43a047);
-  --color-kumo-success-tint: var(--success-color, #43a047);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .kmp-root {
-    --color-kumo-success-tint: color-mix(in srgb,
-    var(--success-color, #43a047) 14%,
-    transparent);
-  }
-}
-
-.kmp-root {
-  --color-kumo-info: var(--info-color, #039be5);
-  --color-kumo-info-tint: var(--info-color, #039be5);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .kmp-root {
-    --color-kumo-info-tint: color-mix(in srgb,
-    var(--info-color, #039be5) 12%,
-    transparent);
-  }
-}
-
-.kmp-root {
   --text-color-kumo-default: var(--primary-text-color, #212121);
   --text-color-kumo-strong: var(--primary-text-color, #212121);
   --text-color-kumo-subtle: var(--secondary-text-color, #727272);
   --text-color-kumo-inverse: var(--text-primary-color, #fff);
-  --text-color-kumo-brand: var(--primary-color, #03a9f4);
   --text-color-kumo-link: var(--primary-color, #03a9f4);
   --text-color-kumo-danger: var(--error-color, #db4437);
-  --text-color-kumo-warning: var(--warning-color, #ffa600);
-  --text-color-kumo-success: var(--success-color, #43a047);
-  --text-color-kumo-info: var(--info-color, #039be5);
   display: contents;
 }
 

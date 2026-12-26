@@ -2,7 +2,7 @@
 @import "./lib/styles/kumo.css";
 
 @source "./";
-@source "../../../../node_modules/kumo-svelte/dist/components/{button,badge,banner,loader}";
+@source "../../../../node_modules/kumo-svelte/dist/components/{button,banner,loader}";
 
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
@@ -95,28 +95,13 @@
     transparent
   );
   --color-kumo-success: var(--success-color, #43a047);
-  --color-kumo-success-tint: color-mix(
-    in srgb,
-    var(--success-color, #43a047) 14%,
-    transparent
-  );
-  --color-kumo-info: var(--info-color, #039be5);
-  --color-kumo-info-tint: color-mix(
-    in srgb,
-    var(--info-color, #039be5) 12%,
-    transparent
-  );
 
   --text-color-kumo-default: var(--primary-text-color, #212121);
   --text-color-kumo-strong: var(--primary-text-color, #212121);
   --text-color-kumo-subtle: var(--secondary-text-color, #727272);
   --text-color-kumo-inverse: var(--text-primary-color, #fff);
-  --text-color-kumo-brand: var(--primary-color, #03a9f4);
   --text-color-kumo-link: var(--primary-color, #03a9f4);
   --text-color-kumo-danger: var(--error-color, #db4437);
-  --text-color-kumo-warning: var(--warning-color, #ffa600);
-  --text-color-kumo-success: var(--success-color, #43a047);
-  --text-color-kumo-info: var(--info-color, #039be5);
 
   display: contents;
 }
