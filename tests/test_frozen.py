@@ -91,6 +91,12 @@ def test_an_outdoor_sensor_is_compared_with_the_other_outdoor_sensors():
     assert check.ids == (SUNNY,)
 
 
+def test_quiet_outdoor_sensors_are_never_frozen():
+    sensors = lambda hours: {SUNNY: 2.8, SHADE: 3.0 if int(hours * 2) % 4 else 3.4}
+
+    assert run(FrozenCheck(OUTDOOR_FROZEN), 12, 0.5, sensors) == ()
+
+
 def test_a_sensor_that_goes_unavailable_starts_over():
     check = FrozenCheck(OUTDOOR_FROZEN)
     sensors = lambda hours: {
@@ -242,15 +248,3 @@ async def test_a_frozen_outdoor_sensor_is_reported_until_it_changes(hass, freeze
     hass.states.async_set(SUNNY, "0.6", named)
     await half_hour(hass, freezer)
     assert issue(hass, entry) is None
-
-
-async def test_quiet_outdoor_sensors_raise_nothing(hass, freezer):
-    hass.states.async_set(SUNNY, "2.8", TEMPERATURE)
-    hass.states.async_set(SHADE, "3.0", TEMPERATURE)
-    hass.states.async_set(KITCHEN, "21.0", TEMPERATURE)
-    entry = await setup(hass, [SUNNY, SHADE])
-
-    for step in range(24):
-        hass.states.async_set(SHADE, "3.0" if step % 4 else "3.4", TEMPERATURE)
-        await half_hour(hass, freezer)
-        assert issue(hass, entry) is None
