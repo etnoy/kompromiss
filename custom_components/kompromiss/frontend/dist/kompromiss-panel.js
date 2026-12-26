@@ -13926,9 +13926,9 @@ function ForecastChart($$anchor, $$props) {
   var node_14 = sibling(line_3);
   each(
     node_14,
-    16,
+    17,
     () => [$$props.minimum, $$props.maximum],
-    (edge) => edge,
+    index,
     ($$anchor2, edge) => {
       var line_4 = root_95();
       set_attribute2(line_4, "x1", GUTTER);
@@ -13938,7 +13938,10 @@ function ForecastChart($$anchor, $$props) {
           set_attribute2(line_4, "y1", $0);
           set_attribute2(line_4, "y2", $1);
         },
-        [() => get(indoorScale).y(edge), () => get(indoorScale).y(edge)],
+        [
+          () => get(indoorScale).y(get(edge)),
+          () => get(indoorScale).y(get(edge)),
+        ],
       );
       append($$anchor2, line_4);
     },
