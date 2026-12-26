@@ -8,6 +8,7 @@ import pytest
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.websocket_api import history
 from custom_components.kompromiss.models import RecordedPower
+from custom_components.kompromiss.regulator.identify import SupplyCurve
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):
@@ -199,6 +200,49 @@ async def test_history_keeps_the_heating_setpoint(hass, freezer):
     freezer.tick(timedelta(minutes=5))
 
     assert history(controller, 1)["rows"][-1]["setpoint"] == pytest.approx(41.1)
+
+
+async def change(hass, entry, **options):
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **options})
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_a_cleared_heating_setpoint_sensor_is_forgotten(hass, freezer):
+    hass.states.async_set(SETPOINT, "50.0", {"device_class": "temperature"})
+    entry = await setup(hass, **SETPOINT_OPTIONS)
+    controller = hass.data[const.DOMAIN][entry.entry_id]
+    freezer.tick(timedelta(minutes=20))
+    assert history(controller, 1)["rows"][-1]["setpoint"] == pytest.approx(50.0)
+
+    await change(hass, entry, **{const.HEATING_SETPOINT_SENSOR: ""})
+
+    rows = history(controller, 1)["rows"]
+    assert all(row["setpoint"] is None for row in rows)
+    assert rows[-1]["supply"] == pytest.approx(38.0)
+
+
+@pytest.mark.parametrize(("source", "kept"), [("setpoint", False), ("measured", True)])
+async def test_another_setpoint_sensor_drops_only_a_curve_learned_from_the_old_one(
+    hass, source, kept
+):
+    hass.states.async_set(SETPOINT, "50.0", {"device_class": "temperature"})
+    entry = await setup(hass, **SETPOINT_OPTIONS)
+    planning = hass.data[const.DOMAIN][entry.entry_id].planning
+    house = planning.regulator.house
+    learned = SupplyCurve(-0.3, 55.0, source)
+    house.fitted_curve = learned
+    house.curve_correction = 10.0
+
+    await change(hass, entry, **{const.PREDICTION_HORIZON: 9})
+    assert house.fitted_curve == learned
+
+    await change(hass, entry, **{const.HEATING_SETPOINT_SENSOR: "sensor.other"})
+
+    assert (house.fitted_curve == learned) is kept
+    assert (house.curve_correction > 9.0) is kept
+    base = planning.regulator.base_curve
+    assert base.source == (source if kept else "settings")
+    assert planning.water.supply.curve == (base.slope, base.intercept)
 
 
 async def test_plan_is_refreshed_on_a_schedule(hass, freezer):

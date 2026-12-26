@@ -338,6 +338,8 @@ class TemperatureController:
             self.history.forget_supply()
         if after.return_water != before.return_water:
             self.history.forget_return()
+        if after.setpoint != before.setpoint:
+            self.history.forget_setpoint()
         if after.power != before.power:
             self.history.forget_power()
             self._recorded = RecordedPower()

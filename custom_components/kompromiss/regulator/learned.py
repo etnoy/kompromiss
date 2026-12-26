@@ -99,6 +99,11 @@ class LearnedHouse:
             self.curve_correction = 0.0
         self.water_sensor = entity_id
 
+    def forget_setpoint_curve(self) -> None:
+        if self.fitted_curve is not None and self.fitted_curve.source == "setpoint":
+            self.fitted_curve = None
+            self.curve_correction = 0.0
+
     def use_power_sensors(self, entity_ids: tuple[str, ...]) -> None:
         replaced = self.power_sensors is not None and entity_ids != self.power_sensors
         if replaced or not entity_ids:

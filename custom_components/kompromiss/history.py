@@ -184,7 +184,7 @@ class SpendLedger:
         }
 
 
-class PlanHistory:
+class PlanHistory:  # pylint: disable=too-many-public-methods
     def __init__(self, store: Store | None = None) -> None:
         self._store = store
         self._buckets: dict[int, dict[str, Any]] = {}
@@ -323,6 +323,9 @@ class PlanHistory:
 
     def forget_return(self) -> None:
         self._forget(_RETURN)
+
+    def forget_setpoint(self) -> None:
+        self._forget(_SETPOINT)
 
     def forget_power(self) -> None:
         self._forget(_POWER)
