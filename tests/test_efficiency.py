@@ -8,6 +8,9 @@ from custom_components.kompromiss.regulator.efficiency import (
     ASSUMED,
     Addon,
     Electricity,
+    _gap,
+    _knee,
+    _levels,
     electricity_per_heat,
     expected_power,
     fit_electricity,
@@ -244,18 +247,62 @@ def test_power_steps_above_the_compressor_teach_where_the_add_on_starts():
 
 
 def test_the_step_is_found_past_a_tail_of_higher_compressor_peaks():
-    rows = _with_peaks(steps_from=42.0)
+    rows = _with_peaks(steps_from=42.0, steps=(2000.0,))
     ran = sum(1 for row in rows if row["peak"] > 5000.0)
     for index, row in enumerate(rows):
         row["peak"] += 150.0 * math.sin(index * 1.3)
         if index % 9 == 0:
-            row["peak"] += 300.0 + 900.0 * ((index * 5) % 7) / 7
+            row["peak"] += 300.0 + 1200.0 * ((index * 5) % 7) / 7
 
     learned = fit_electricity(rows, WATER, _identity)
 
     assert learned.addon_source == "power"
     assert learned.addon_quarters == ran
     assert learned.addon_knee == pytest.approx(42.0, abs=2.0)
+
+
+TAIL = [float(watts) for watts in range(350, 1501, 50) for _ in range(10)]
+
+
+@pytest.mark.parametrize(
+    ("above", "found"),
+    [
+        ([2000.0] * 8, (300.0, 2000.0)),
+        ([2000.0] * 7, None),
+        ([710.0] * 40, (300.0, 710.0)),
+        ([690.0] * 40, None),
+        (TAIL + [2200.0] * 9, (1500.0, 2200.0)),
+        (TAIL + [2100.0] * 9, None),
+        (TAIL + [2000.0] * 8 + [2600.0] * 40, (1500.0, 2600.0)),
+        (TAIL + [2000.0] * 9 + [2600.0] * 40, None),
+    ],
+    ids=[
+        "enough quarters",
+        "too few quarters",
+        "wider than the noise",
+        "within the noise",
+        "wide for its size",
+        "narrow for its size",
+        "a few strays",
+        "too many strays",
+    ],
+)
+def test_a_gap_in_the_power_is_wide_and_has_enough_quarters_above_it(above, found):
+    assert _gap(np.array(above), 100.0) == found
+
+
+def test_a_level_has_a_few_quarters_and_a_gap_around_it():
+    above = np.array([3000.0] * 20 + [3390.0] * 20 + [4500.0] * 3 + [6000.0] * 2)
+
+    assert _levels(above, 100.0) == (3195.0, 4500.0)
+
+
+@pytest.mark.parametrize(("coldest_run", "found"), [(40.0, False), (41.0, True)])
+def test_a_start_must_explain_the_power_of_the_add_on(coldest_run, found):
+    asked = np.linspace(30.0, 50.0, 81)
+    extra = np.where(asked < coldest_run, 1000.0, 0.0)
+
+    assert (_knee(asked, extra, extra > 0) is not None) is found
 
 
 def test_two_sizes_of_power_step_are_two_levels():
@@ -498,6 +545,19 @@ def test_the_compressor_sensor_teaches_standby_and_running_power():
     running = [row["power"] for row in rows if row["compressor"] == 1.0]
     assert fitted.running == pytest.approx(float(np.median(running)))
     assert Electricity.from_dict(fitted.as_dict()) == fitted
+
+
+def test_only_quarters_near_full_speed_teach_the_running_power():
+    speeds = {0: (0.0, 100.0), 1: (0.3, 600.0), 2: (0.3, 600.0), 3: (1.0, 2000.0)}
+    rows = []
+    for index, row in enumerate(_rows()):
+        speed, watts = speeds[index % 4]
+        rows.append(row | {"compressor": speed, "power": watts + index % 5})
+
+    fitted = fit_electricity(rows, WATER, _identity)
+
+    assert fitted.standby == pytest.approx(102.0)
+    assert fitted.running == pytest.approx(2002.0)
 
 
 def test_hot_water_and_the_add_on_do_not_count_as_standby_or_running():

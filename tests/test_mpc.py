@@ -175,6 +175,13 @@ async def test_plan_does_not_zigzag():
     assert sign_changes(power) <= 2
 
 
+async def test_a_short_plan_warms_the_house_like_a_long_one():
+    _, short, _ = await _plan(_regulator(prediction_horizon=16), TARGET - 1)
+    _, long, _ = await _plan(_regulator(prediction_horizon=96), TARGET - 1)
+
+    np.testing.assert_allclose(short, long[:16], atol=0.06)
+
+
 async def test_closed_loop_settles_at_target():
     parameters = prior("radiators")
     model = HouseModel(parameters)
@@ -1297,6 +1304,64 @@ async def test_more_passes_over_the_prices_leave_a_metered_plan_alone(
     assert later_savings == pytest.approx(savings, abs=0.01)
     np.testing.assert_allclose(later_indoor, indoor, atol=0.05)
     np.testing.assert_allclose(later_sent, sent, atol=1.0)
+
+
+async def test_a_metered_plan_saves_what_it_pays_less_after_credit_for_its_heat():
+    async def drawn(savings):
+        regulator = _metered(prior("radiators"), savings)
+        regulator.house.electricity = MEASURED
+        await _plan(regulator, TARGET)
+        plan = _last(regulator)
+        watts = np.array(plan.power) - MEASURED.base
+        per_heat = MEASURED.watts * MEASURED.per_heat(np.array(plan.supply), OUTDOOR)
+        return watts, float(np.sum(watts / per_heat)), plan.savings
+
+    prices = np.array(CHEAP_NIGHT)
+    comfort_watts, comfort_heat, _ = await drawn(0.0)
+    watts, heat, savings = await drawn(100.0)
+
+    per_heat = prices.mean() * comfort_watts.sum() / comfort_heat
+    paid = prices @ watts - per_heat * (heat - comfort_heat)
+    assert abs(heat / comfort_heat - 1) > 0.02
+    assert savings == pytest.approx(1 - paid / (prices @ comfort_watts), abs=1e-6)
+
+
+async def test_a_mild_day_with_almost_no_heat_has_no_absurd_savings():
+    regulator = _priced(PEAK, savings=100.0)
+
+    await _plan(regulator, TARGET + 1.5, outdoor=19.0)
+
+    assert _last(regulator).savings == pytest.approx(0.0, abs=0.05)
+
+
+async def test_a_settled_plan_scores_better_than_one_that_weighs_prices_otherwise(
+    monkeypatch,
+):
+    solved = problem.plan
+    calls = []
+
+    def spy(*given):
+        calls.append(given)
+        return solved(*given)
+
+    monkeypatch.setattr(problem, "plan", spy)
+    monkeypatch.setattr(problem, "PRICED_PASSES", 6)
+    regulator = _priced(PEAK * 2, savings=100.0, prediction_horizon=64)
+    await _plan(regulator, TARGET)
+    model, settings, comfort, pricing = calls[-1]
+
+    def score(weight):
+        priced = replace(pricing, weight=pricing.weight * weight)
+        plan = solved(model, settings, comfort, priced)
+        supply = np.array([regulator.curve(told) for told in plan.simulated])
+        supply += plan.idle
+        emitter = (plan.states[EMITTER, :-1] + plan.states[EMITTER, 1:]) / 2
+        heat = model.parameters.water * np.maximum(supply - emitter, 0.0)
+        bill = (pricing.prices - pricing.mean_price) @ (supply / 35.0 * heat)
+        return plan.comfort_cost + len(heat) * pricing.weight * 0.25 * bill
+
+    assert score(1.0) < score(0.8)
+    assert score(1.0) < score(1.25)
 
 
 async def test_a_priced_plan_that_scores_worse_than_comfort_is_not_used(monkeypatch):

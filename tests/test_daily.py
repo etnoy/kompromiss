@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,6 +10,7 @@ from custom_components.kompromiss.models import PlanInputs
 from custom_components.kompromiss.regulator import daily
 from custom_components.kompromiss.regulator.daily import (
     COEFFICIENTS,
+    PART_ROWS,
     DailyPattern,
     with_daily,
 )
@@ -18,6 +20,7 @@ from custom_components.kompromiss.regulator.house import (
     prior,
 )
 from custom_components.kompromiss.regulator.identify import (
+    Inputs,
     SupplyCurve,
     run_filter,
     series,
@@ -95,9 +98,13 @@ def _searched(result):
 
 
 @pytest.fixture(scope="module")
-def patterned():
-    rows = _history(COOL_NIGHTS)
-    return _fit(rows), with_daily(_fit(rows), rows, UTC)
+def cool_nights():
+    return _history(COOL_NIGHTS)
+
+
+@pytest.fixture(scope="module")
+def patterned(cool_nights):
+    return _fit(cool_nights), with_daily(_fit(cool_nights), cool_nights, UTC)
 
 
 def test_it_finds_how_the_house_cools_at_night(patterned):
@@ -110,6 +117,99 @@ def test_it_finds_how_the_house_cools_at_night(patterned):
     for lead in (1, 2):
         assert result["skill"][lead]["mean_abs"] < before["skill"][lead]["mean_abs"]
     assert result["skill"][2]["mean_abs"] == result["daily"]["left_out"][2]["mean_abs"]
+
+
+def test_the_live_filter_is_handed_what_the_pattern_leaves_unexplained(
+    cool_nights, patterned
+):
+    result = patterned[1]
+    ends = np.arange(1, len(cool_nights) + 1) / 4
+    pattern = DailyPattern(tuple(result["daily"]["coefficients"])).at_hours(ends)
+    data = replace(series(cool_nights, CURVE), daily=pattern)
+
+    _, emitter, disturbance = run_filter(HouseModel(HOUSE), data).states[-1]
+
+    assert result["emitter"] == pytest.approx(emitter)
+    assert result["disturbance"] == pytest.approx(disturbance)
+
+
+def _evidence_of(waves_by_day):
+    days = len(waves_by_day)
+    size = COEFFICIENTS + 1
+    clear = np.tile(1e9 * np.eye(size), (days, 1, 1))
+    found = np.zeros((days, size))
+    found[:, 0] = 1e9 * np.array(waves_by_day)
+    nothing_sent = np.zeros((days, size))
+    return daily._Evidence(
+        clear, found, clear, nothing_sent, np.ones(3), np.arange(days)
+    )
+
+
+@pytest.mark.parametrize(
+    "waves_by_day", [[0.1, 0.12, 0.08, 0.11, 0.09], [0.4, -0.1, 0.3, 0.0, 0.2]]
+)
+def test_a_pattern_counts_as_far_as_the_days_agree_on_it(waves_by_day):
+    estimate = daily._estimate(_evidence_of(waves_by_day))
+
+    mean = np.mean(waves_by_day)
+    doubt = np.std(waves_by_day, ddof=1) / math.sqrt(len(waves_by_day))
+    assert estimate.sizes[0] == pytest.approx(mean)
+    assert estimate.doubts[0] == pytest.approx(doubt)
+    assert estimate.pattern[0] == pytest.approx(mean * (1 - (doubt / mean) ** 2))
+
+
+def test_a_pattern_the_days_do_not_agree_on_is_dropped():
+    estimate = daily._estimate(_evidence_of([0.4, -0.3, 0.3, -0.2, 0.0]))
+
+    assert estimate.sizes[0] > 0.0
+    assert estimate.pattern[0] == 0.0
+
+
+def test_the_pattern_that_judges_a_day_has_not_seen_it(monkeypatch):
+    data = series(_history(COOL_NIGHTS, days=3), CURVE)
+    parts = np.arange(data.length // PART_ROWS)
+    evidence = replace(_evidence_of([0.1] * len(parts)), day=parts // daily.DAY_PARTS)
+    seen = []
+    estimate = daily._estimate
+
+    def spy(given):
+        seen.append(set(given.day.tolist()))
+        return estimate(given)
+
+    monkeypatch.setattr(daily, "_estimate", spy)
+    shape = daily.waves(np.arange(data.length) / 4)
+
+    list(daily._left_out_days(HouseModel(HOUSE), data, Inputs(), shape, evidence))
+
+    assert seen == [{1, 2}, {0, 2}, {0, 1}]
+
+
+@pytest.mark.parametrize(
+    ("gains", "better"),
+    [
+        ([0.05, 0.03, 0.05, 0.03, 0.05, 0.03], True),
+        ([0.3, -0.2, -0.2, 0.3, -0.2, 0.3], False),
+        ([-0.05, -0.03, -0.05, -0.03, -0.05, -0.03], False),
+    ],
+    ids=["steady", "within its doubt", "worse"],
+)
+def test_a_pattern_is_better_only_when_it_gains_more_than_its_doubt(gains, better):
+    errors = np.ones(daily.DAY_FORECASTS)
+    days = [({3: (errors,)}, {3: (errors * (1 - gain),)}) for gain in gains]
+
+    judged = daily._judge_lead(3, days)
+
+    assert judged["gain"] == pytest.approx(np.mean(gains))
+    assert judged["gain_doubt"] == pytest.approx(
+        np.std(gains, ddof=1) / math.sqrt(len(gains))
+    )
+    assert judged["better"] is better
+
+
+def test_the_search_knows_the_add_on_and_the_compressor_of_the_fit():
+    fit = {"addon": {"gain": 2.0}, "compressor": {"weight": 0.5}}
+
+    assert daily._known(fit) == Inputs(addon_gain=2.0, compressor_weight=0.5)
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
