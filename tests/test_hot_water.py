@@ -17,6 +17,14 @@ def test_without_hot_water_the_water_warms_at_its_own_rate():
     assert hot_water_rate(RADIATORS, 1e-9, 0.5) == pytest.approx(RADIATORS.water)
 
 
+@pytest.mark.parametrize("share", [1e-307, 1e-310, 5e-324])
+def test_hot_water_seen_years_ago_no_longer_changes_the_rate(share):
+    hot_water = HotWater()
+    hot_water.restore({"share": share, "run_hours": 0.5})
+
+    assert hot_water.expected(RADIATORS).water == pytest.approx(RADIATORS.water)
+
+
 @pytest.mark.parametrize("parameters", [RADIATORS, FLOOR])
 @pytest.mark.parametrize(("every", "length"), [(8.0, 0.5), (4.0, 0.5), (16.0, 1.0)])
 def test_hot_water_costs_the_room_what_its_rate_says(parameters, every, length):
