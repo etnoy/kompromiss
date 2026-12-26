@@ -102,9 +102,6 @@ MESSAGES: Final[dict[str, dict[str, str]]] = {
 }
 # pylint: enable=line-too-long
 
-_TEMPERATURES: Final = ("sent", "actual", "value", "expected", "minimum", "recovered")
-_DIFFERENCES: Final = ("offset",)
-
 
 def report(controller: TemperatureController) -> Report:
     described = _describe(controller)
@@ -123,9 +120,6 @@ def _describe(controller: TemperatureController) -> Report:
 
     planning = controller.planning
     plan = planning.plan
-    if plan is None or not plan.sent:
-        return Report(Status.WAITING, "waiting_plan")
-
     offset = plan.offset[0]
     if offset > THRESHOLD:
         direction = "less"
@@ -352,8 +346,6 @@ def _format(
     number = f"{value:.1f}"
     if language == "sv":
         number = number.replace(".", ",").replace("-", "−")
-    if name in _DIFFERENCES:
+    if name == "offset":
         return messages["degrees"].format(value=number)
-    if name in _TEMPERATURES:
-        return f"{number} °C"
-    return number
+    return f"{number} °C"

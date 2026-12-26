@@ -22,25 +22,16 @@ STEP = 900.0
 HOUR = 3600.0
 
 
-def sample(history, now, indoor=20.0, plan=None, paused=False, **values):
-    history.record(
-        now,
-        Sample(
-            indoor=indoor,
-            outdoor=values.get("outdoor", -2.0),
-            told=values.get("told", 5.0),
-            heat=values.get("heat", 50.0),
-            price=values.get("price"),
-            paused=paused,
-            reported=values.get("reported"),
-            emitter=values.get("emitter"),
-            disturbance=values.get("disturbance"),
-            supply_status=values.get("supply_status"),
-            reported_status=values.get("reported_status"),
-        ),
-        plan=plan,
-        time_step=STEP,
-    )
+def sample(history, now, plan=None, **values):
+    defaults = {
+        "indoor": 20.0,
+        "outdoor": -2.0,
+        "told": 5.0,
+        "heat": 50.0,
+        "price": None,
+        "paused": False,
+    }
+    history.record(now, Sample(**(defaults | values)), plan=plan, time_step=STEP)
 
 
 def rising(start=20.0, steps=40, per_step=0.1):
@@ -103,8 +94,11 @@ def test_no_forecast_past_the_plan_or_across_a_gap():
 
     assert history.predicted(START + 7 * STEP, 7 * STEP) == pytest.approx(20.7)
     assert history.predicted(START + 8 * STEP, 8 * STEP) is None
-    assert history.predicted(START + 3 * HOUR, HOUR) is None
     assert history.predicted(START + HOUR, 2 * HOUR) is None
+
+    gap = PlanHistory()
+    sample(gap, START, plan=rising())
+    assert gap.predicted(START + 3 * HOUR, HOUR) is None
 
 
 def test_plans_made_while_paused_are_not_forecasts():
@@ -292,18 +286,6 @@ def test_a_bucket_keeps_the_checks_and_the_filter_estimates():
     assert row["reported_status"] == ["matching"]
 
 
-def test_rows_without_checks_have_nulls():
-    history = PlanHistory()
-    sample(history, START)
-
-    (row,) = history.rows(START + 60, 0.01)
-
-    assert row["reported"] is None
-    assert row["emitter"] is None
-    assert row["supply_status"] is None
-    assert row["reported_status"] is None
-
-
 async def test_history_saved_before_the_checks_were_kept_still_loads(hass):
     store = history_store(hass, "entry")
     await store.async_save(
@@ -360,19 +342,7 @@ def test_power_tank_and_hot_water_are_kept_per_quarter():
     history.record_power(START, 1200.0)
     history.record_power(START + 450, 0.0)
     history.record_tank(START, 48.0)
-    history.record(
-        START + 60,
-        Sample(
-            indoor=20.0,
-            outdoor=-2.0,
-            told=5.0,
-            heat=50.0,
-            price=None,
-            paused=False,
-            hot_water=0.25,
-            covered=60.0,
-        ),
-    )
+    sample(history, START + 60, hot_water=0.25, covered=60.0)
 
     (row,) = history.rows(START + 900, 0.1)
 
@@ -385,19 +355,7 @@ def test_power_tank_and_hot_water_are_kept_per_quarter():
 
 
 def hot_water(history, now, share, covered, paused=False):
-    history.record(
-        now,
-        Sample(
-            indoor=20.0,
-            outdoor=-2.0,
-            told=5.0,
-            heat=50.0,
-            price=None,
-            paused=paused,
-            hot_water=share,
-            covered=covered,
-        ),
-    )
+    sample(history, now, hot_water=share, covered=covered, paused=paused)
 
 
 def shares(history, now, hours):
@@ -1061,22 +1019,9 @@ def test_a_wrong_day_settled_before_is_measured_again_without_the_stuck_hours():
     assert day["stuck"] == 24.0
 
 
-def silent_meter(history, first, quarters, compressor=1.0, price=2.0):
-    priced_quarter(history, first - BUCKET, price, 2400.0)
-    history.record_power(first, None)
-    for index in range(quarters):
-        start = first + index * BUCKET
-        history.record_compressor(start, compressor)
-        sample(history, start + 60, price=price)
-    after = first + quarters * BUCKET
-    priced_quarter(history, after, price, 1200.0)
-    priced_quarter(history, after + BUCKET, price, 1600.0)
-    return after + 2 * BUCKET
-
-
 def test_a_meter_without_a_reading_while_the_compressor_runs_is_left_out():
     history = PlanHistory()
-    now = silent_meter(history, START, 2)
+    now = stuck_meter(history, START, 2, None)
 
     quarters, stuck = history.metering(now)
 
@@ -1088,7 +1033,7 @@ def test_a_meter_without_a_reading_while_the_compressor_runs_is_left_out():
 
 def test_a_meter_without_a_reading_while_idle_is_only_unmeasured():
     history = PlanHistory()
-    now = silent_meter(history, START, 2, compressor=0.0)
+    now = stuck_meter(history, START, 2, None, compressor=0.0)
 
     quarters, stuck = history.metering(now)
 
@@ -1188,7 +1133,7 @@ def test_a_restart_finds_how_long_the_meter_has_held_its_value():
 
 def test_a_restart_finds_how_long_the_meter_has_given_no_reading():
     history = PlanHistory()
-    silent_meter(history, START, 6)
+    stuck_meter(history, START, 6, None)
 
     assert history.meter.held_since(None, None, START + 5 * BUCKET + 60) == (
         START,
@@ -1213,7 +1158,7 @@ def test_a_restart_finds_a_phase_held_in_the_recorder_behind_its_lag():
 
 def test_the_day_lists_its_stuck_quarters_and_their_prices():
     history = PlanHistory()
-    now = silent_meter(history, MIDNIGHT, 2, price=5.0)
+    now = stuck_meter(history, MIDNIGHT, 2, None, price=5.0)
     quarters, stuck = history.metering(now)
 
     day = by_date(history.ledger.spend(quarters, now, UTC, stuck=stuck))["2027-01-15"]

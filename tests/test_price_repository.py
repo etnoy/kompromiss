@@ -18,18 +18,16 @@ def _now_quarter():
     return now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
 
 
-def _nord_pool(hass, areas, currency="SEK") -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain="nordpool", data={"areas": areas, "currency": currency}
-    )
+def _nord_pool(hass, areas) -> MockConfigEntry:
+    entry = MockConfigEntry(domain="nordpool", data={"areas": areas, "currency": "SEK"})
     entry.add_to_hass(hass)
     return entry
 
 
-def _price_sensor(hass, entity_id="sensor.nordpool_kwh_se3", **attributes):
+def _price_sensor(hass):
     start = _now_quarter()
     hass.states.async_set(
-        entity_id,
+        "sensor.nordpool_kwh_se3",
         "1.5",
         {
             "friendly_name": "Nordpool SE3",
@@ -43,7 +41,6 @@ def _price_sensor(hass, entity_id="sensor.nordpool_kwh_se3", **attributes):
                 }
                 for step in range(2)
             ],
-            **attributes,
         },
     )
 

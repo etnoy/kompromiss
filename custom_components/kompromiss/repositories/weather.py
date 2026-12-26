@@ -25,10 +25,7 @@ _LOGGER: Final = logging.getLogger(__name__)
 
 
 def _supports_hourly(state: State) -> bool:
-    try:
-        features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0)
-    except (TypeError, ValueError):
-        return False
+    features = state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0
     return bool(features & WeatherEntityFeature.FORECAST_HOURLY)
 
 

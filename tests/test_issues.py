@@ -20,15 +20,13 @@ from custom_components.kompromiss.issues import (
     listed,
 )
 from custom_components.kompromiss.status import Report, Status, report, summary
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import ATTRIBUTES, DEVICE, INDOOR, OUTDOOR, mock_entry
 
 if find_spec("pytest_homeassistant"):
     from pytest_homeassistant.common import async_fire_time_changed
 else:
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-DEVICE = "number.ohmigo_temperature_set"
-ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 SWITCH = "switch.kompromiss_enabled"
 RELAY = "switch.ohmigo_relay"
 WEATHER = "weather.home"
@@ -181,17 +179,6 @@ def test_status_reasons_become_issue_keys():
         "indoor_sensor_frozen": {"entity": "Kitchen"},
         "outdoor_sensor_frozen": {"entity": "Sunny wall"},
     }
-
-
-@pytest.fixture
-async def device(hass):
-    assert await async_setup_component(hass, "number", {})
-
-    async def set_value(call: ServiceCall) -> None:
-        hass.states.async_set(call.data["entity_id"], call.data["value"], ATTRIBUTES)
-
-    hass.services.async_register("number", "set_value", set_value)
-    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
 
 
 async def setup(hass, **options):

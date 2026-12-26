@@ -54,24 +54,29 @@ def _ids(entity_id: str | None) -> tuple[str, ...]:
     return (entity_id,) if entity_id else ()
 
 
+def _same_state(event: Event[EventStateChangedData]) -> bool:
+    old, new = event.data["old_state"], event.data["new_state"]
+    return old is not None and new is not None and old.state == new.state
+
+
 class TemperatureController:
     def __init__(
         self,
         hass: HomeAssistant,
         repositories: Repositories,
         sensors: Sensors,
-        history: PlanHistory | None = None,
+        history: PlanHistory,
     ):
         self._hass = hass
         self.planning = PlanningService(repositories, sensors)
-        self._output = HeatPumpOutput(hass, repositories.heat_pump)
-        self._output.on_error_change = self._notify_subscribers
+        self.output = HeatPumpOutput(hass, repositories.heat_pump)
+        self.output.on_error_change = self._notify_subscribers
         self._issues = repositories.issues
         self._issue_tracker = IssueTracker()
         self._notifications = repositories.notifications
-        self._recorded_power = repositories.recorded_power
+        self._power_recorder = repositories.recorded_power
         self._saving = repositories.saving
-        self._recorded = RecordedPower()
+        self.recorded_power = RecordedPower()
         self._noticed: tuple[str, ...] = ()
         self._regulation_lock = asyncio.Lock()
         self._started = False
@@ -84,35 +89,23 @@ class TemperatureController:
         )
         self._subscribers: list[Callable[[], Any]] = []
         self._unsubs: dict[str, CALLBACK_TYPE] = {}
-        self._next_plan_at: float | None = None
+        self.next_plan_at: float | None = None
         self._recorded_inputs: PlanInputs | None = None
-        self.history = history or PlanHistory()
+        self.history = history
         self.planning.meter.record = self.history.meter
         self.learning = HouseLearning(
-            self.history, self.planning, recorded=lambda: self._recorded
+            self.history, self.planning, recorded=lambda: self.recorded_power
         )
 
-    @property
-    def output(self) -> HeatPumpOutput:
-        return self._output
-
-    @property
-    def next_plan_at(self) -> float | None:
-        return self._next_plan_at
-
-    @property
-    def recorded_power(self) -> RecordedPower:
-        return self._recorded
-
     def metered(self, now: float) -> list[tuple[int, float, float]]:
-        return self.history.metering(now, recorded=self._recorded.energy)[0]
+        return self.history.metering(now, recorded=self.recorded_power.energy)[0]
 
     @property
     def saving_statistic_id(self) -> str:
         return self._saving.statistic_id
 
     def spend(self, now: float, detail: bool = True) -> dict[str, Any]:
-        quarters, stuck = self._month(now, self._recorded.energy)
+        quarters, stuck = self._month(now, self.recorded_power.energy)
         return self.history.ledger.spend(
             quarters,
             now,
@@ -129,13 +122,13 @@ class TemperatureController:
     async def _async_read_recorded_power(self, _now: datetime | None = None) -> None:
         entity_ids = list(self.planning.sensors.power)
         now = time.time()
-        recorded = await self._recorded_power.async_quarter_power(
+        recorded = await self._power_recorder.async_quarter_power(
             entity_ids, now - SPEND_HOURS * 3600 - BUCKET, now
         )
         if list(self.planning.sensors.power) != entity_ids:
             return
-        first = not self._recorded.energy
-        self._recorded = recorded
+        first = not self.recorded_power.energy
+        self.recorded_power = recorded
         self.history.meter.use(entity_ids, recorded)
         zone = dt_util.get_default_time_zone()
         month, stuck = self._month(now, recorded.energy)
@@ -221,7 +214,7 @@ class TemperatureController:
     async def async_subscribe(self) -> None:
         self._started = True
         self._track_sensors()
-        self._output.start()
+        self.output.start()
         self._listen(
             "shutdown",
             self._hass.async_add_shutdown_job(
@@ -255,7 +248,7 @@ class TemperatureController:
 
     def async_unsubscribe(self) -> None:
         self._stop_planning()
-        self._output.stop()
+        self.output.stop()
         for name in list(self._unsubs):
             self._stop(name)
 
@@ -274,7 +267,7 @@ class TemperatureController:
         self._started = False
         self._sensor_debouncer.async_cancel()
         self._stop("timer")
-        self._next_plan_at = None
+        self.next_plan_at = None
 
     async def async_set_sensors(
         self, outdoor: list[str], indoor: list[str], names: Mapping[str, str]
@@ -303,17 +296,17 @@ class TemperatureController:
 
     async def update_parameters_from_options(self, options: dict) -> None:
         async with self._regulation_lock:
-            output = options.get(OUTPUT_ENTITY, self._output.entity_id or "") or None
-            switch = options.get(OUTPUT_SWITCH, self._output.switch_id or "") or None
-            if output != self._output.entity_id or switch != self._output.switch_id:
-                if self._started and output != self._output.entity_id:
+            output = options.get(OUTPUT_ENTITY, self.output.entity_id or "") or None
+            switch = options.get(OUTPUT_SWITCH, self.output.switch_id or "") or None
+            if output != self.output.entity_id or switch != self.output.switch_id:
+                if self._started and output != self.output.entity_id:
                     await self._async_send(self.planning.fallback(), hand_back=True)
                 elif self._started:
-                    await self._output.async_release_switch()
-                self._output.set_entity(output)
-                self._output.set_switch(switch)
+                    await self.output.async_release_switch()
+                self.output.set_entity(output)
+                self.output.set_switch(switch)
                 if self._started:
-                    self._output.start()
+                    self.output.start()
             tracked = self.planning.sensors
             detecting = self.planning.addon_detection
             self.planning.apply_options(options)
@@ -338,8 +331,8 @@ class TemperatureController:
             self.history.forget_setpoint()
         if after.power != before.power:
             self.history.forget_power()
-            self._recorded = RecordedPower()
-            self.history.meter.use(self.planning.sensors.power, self._recorded)
+            self.recorded_power = RecordedPower()
+            self.history.meter.use(self.planning.sensors.power, self.recorded_power)
             self._read_recorded_power_soon()
         if after.tank != before.tank:
             self.history.forget_tank()
@@ -374,8 +367,7 @@ class TemperatureController:
                 )
 
     async def _handle_sensor_change(self, event: Event[EventStateChangedData]) -> None:
-        old, new = event.data["old_state"], event.data["new_state"]
-        if old is not None and new is not None and old.state == new.state:
+        if _same_state(event):
             return
         await self._sensor_debouncer.async_call()
 
@@ -393,37 +385,27 @@ class TemperatureController:
             else:
                 await self._notify_subscribers()
 
-    async def _handle_supply_change(
-        self, _event: Event[EventStateChangedData] | None = None
-    ) -> None:
+    async def _handle_supply_change(self, _event: Event[EventStateChangedData]) -> None:
         changed = self.planning.update_supply()
         now = time.time()
         self._record_water(now)
         if changed:
             await self._notify_subscribers()
 
-    async def _handle_power_change(
-        self, _event: Event[EventStateChangedData] | None = None
-    ) -> None:
+    async def _handle_power_change(self, _event: Event[EventStateChangedData]) -> None:
         self.history.record_power(time.time(), self.planning.instruments.power)
         self.planning.update_checks()
 
-    async def _handle_tank_change(
-        self, _event: Event[EventStateChangedData] | None = None
-    ) -> None:
+    async def _handle_tank_change(self, _event: Event[EventStateChangedData]) -> None:
         changed = self.planning.update_tank()
         self.history.record_tank(time.time(), self.planning.instruments.tank)
         self.planning.update_checks()
         if changed:
             await self._notify_subscribers()
 
-    async def _handle_addon_change(
-        self, event: Event[EventStateChangedData] | None = None
-    ) -> None:
-        if event is not None:
-            old, new = event.data["old_state"], event.data["new_state"]
-            if old is not None and new is not None and old.state == new.state:
-                return
+    async def _handle_addon_change(self, event: Event[EventStateChangedData]) -> None:
+        if _same_state(event):
+            return
         self.history.record_addon(
             time.time(),
             self.planning.update_addon(),
@@ -433,25 +415,23 @@ class TemperatureController:
         await self._notify_subscribers()
 
     async def _handle_compressor_change(
-        self, event: Event[EventStateChangedData] | None = None
+        self, event: Event[EventStateChangedData]
     ) -> None:
-        if event is not None:
-            old, new = event.data["old_state"], event.data["new_state"]
-            if old is not None and new is not None and old.state == new.state:
-                return
+        if _same_state(event):
+            return
         self.history.record_compressor(time.time(), self.planning.update_compressor())
         self.planning.update_checks()
         await self._notify_subscribers()
 
     async def _handle_reported_change(
-        self, _event: Event[EventStateChangedData] | None = None
+        self, _event: Event[EventStateChangedData]
     ) -> None:
         self.planning.update_checks()
         if self.planning.update_reported(self._expected_report()):
             await self._notify_subscribers()
 
     async def _handle_weather_change(
-        self, _event: Event[EventStateChangedData] | None = None
+        self, _event: Event[EventStateChangedData]
     ) -> None:
         self.planning.weather.invalidate()
 
@@ -530,23 +510,21 @@ class TemperatureController:
     async def _async_send(
         self, command: OutputCommand, *, hand_back: bool = False
     ) -> None:
-        await self._output.async_send(
+        await self.output.async_send(
             command.value,
             command.source,
             active=self.planning.enabled and not hand_back,
         )
 
     def _expected_report(self) -> float | None:
-        if self._output.entity_id:
-            return self._output.sent
+        if self.output.entity_id:
+            return self.output.sent
         return self.planning.planned
 
     def _schedule_next_plan(self) -> None:
-        self._stop("timer")
         if not self._started:
-            self._next_plan_at = None
             return
-        self._next_plan_at = time.time() + REPLAN_INTERVAL
+        self.next_plan_at = time.time() + REPLAN_INTERVAL
         self._listen(
             "timer", async_call_later(self._hass, REPLAN_INTERVAL, self._handle_timer)
         )

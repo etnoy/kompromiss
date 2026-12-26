@@ -3,41 +3,23 @@ from importlib.util import find_spec
 
 import pytest
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
-from homeassistant.core import CoreState, ServiceCall, State
-from homeassistant.setup import async_setup_component
+from homeassistant.core import CoreState, State
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.websocket_api import snapshot
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.status import MESSAGES, Report, Status, summary
-from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry, mock_entry
+from tests.helpers import DEVICE, INDOOR, OUTDOOR, MockConfigEntry, mock_entry
 
 if find_spec("pytest_homeassistant"):
     from pytest_homeassistant.common import mock_restore_cache
 else:
     from pytest_homeassistant_custom_component.common import mock_restore_cache
 
-DEVICE = "number.ohmigo_temperature_set"
-ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 STATUS = "sensor.kompromiss_status"
 SUMMARY = "sensor.kompromiss_summary"
 SWITCH = "switch.kompromiss_enabled"
 SENT = "sensor.kompromiss_simulated_outdoor_temperature"
-
-
-@pytest.fixture
-async def device(hass):
-    calls: list[float] = []
-    assert await async_setup_component(hass, "number", {})
-
-    async def set_value(call: ServiceCall) -> None:
-        value = float(call.data["value"])
-        calls.append(value)
-        hass.states.async_set(call.data["entity_id"], str(value), ATTRIBUTES)
-
-    hass.services.async_register("number", "set_value", set_value)
-    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
-    return calls
 
 
 async def setup(hass, entry=None, indoor="20.5", **options):

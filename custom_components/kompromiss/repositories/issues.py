@@ -30,7 +30,7 @@ class IssueRepository:
                 is_fixable=False,
                 is_persistent=False,
                 severity=ir.IssueSeverity(issue.severity),
-                translation_key=issue.translation_key,
+                translation_key=issue.key,
                 translation_placeholders=issue.placeholders,
             )
         for key in self._created - keys:

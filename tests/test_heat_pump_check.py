@@ -452,9 +452,9 @@ async def test_the_first_recorded_power_is_learned_from_at_once(hass, monkeypatc
         refits.append(dict(controller.recorded_power.energy))
 
     recorder = _Recorder({0: 0.5})
-    monkeypatch.setattr(controller, "_recorded_power", recorder)
+    monkeypatch.setattr(controller, "_power_recorder", recorder)
     monkeypatch.setattr(controller.learning, "async_refit_electricity", refit)
-    controller._recorded = RecordedPower()
+    controller.recorded_power = RecordedPower()
 
     await controller._async_read_recorded_power()
     await controller._async_read_recorded_power()
@@ -481,7 +481,7 @@ async def test_a_replaced_meter_takes_its_recorded_power_with_it(hass, monkeypat
     entry = await setup(hass, **{const.POWER_SENSORS: "sensor.old"})
     controller = hass.data[const.DOMAIN][entry.entry_id]
     recorder = _HeldRecorder(old=0.5, new=2.0)
-    monkeypatch.setattr(controller, "_recorded_power", recorder)
+    monkeypatch.setattr(controller, "_power_recorder", recorder)
     recorder.free["old"].set()
     await controller._async_read_recorded_power()
     assert controller.recorded_power.energy == {0: 0.5}
@@ -508,7 +508,7 @@ async def test_recorded_power_read_from_a_meter_replaced_meanwhile_is_dropped(
     entry = await setup(hass, **{const.POWER_SENSORS: "sensor.old"})
     controller = hass.data[const.DOMAIN][entry.entry_id]
     recorder = _HeldRecorder(old=0.5, new=2.0)
-    monkeypatch.setattr(controller, "_recorded_power", recorder)
+    monkeypatch.setattr(controller, "_power_recorder", recorder)
     recorder.free["new"].set()
     reading = hass.async_create_task(controller._async_read_recorded_power())
     await asyncio.sleep(0)
@@ -564,7 +564,7 @@ async def test_the_price_timing_saving_covers_a_month_in_the_currency_of_the_pri
     saving = _Saving()
     monkeypatch.setattr(controller, "_saving", saving)
     monkeypatch.setattr(
-        controller, "_recorded_power", _Recorder(dict.fromkeys(quarters, 0.25))
+        controller, "_power_recorder", _Recorder(dict.fromkeys(quarters, 0.25))
     )
     monkeypatch.setattr(
         controller.planning.prices,
@@ -596,7 +596,7 @@ async def test_the_first_settings_ever_saved_read_the_recorded_power_at_once(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     controller = hass.data[const.DOMAIN][entry.entry_id]
-    monkeypatch.setattr(controller, "_recorded_power", _Recorder({0: 0.5}))
+    monkeypatch.setattr(controller, "_power_recorder", _Recorder({0: 0.5}))
 
     await change(hass, entry, **{const.POWER_SENSORS: PHASE_A})
 

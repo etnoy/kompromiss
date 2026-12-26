@@ -2,10 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import replace
-from math import isfinite
 from typing import Final
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -13,13 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from ..const import DOMAIN
-from ..models import (
-    CompressorSensor,
-    EntityReading,
-    OnOffEntity,
-    PowerSensor,
-    TemperatureSensor,
-)
+from ..models import EntityReading, ListedSensor, OnOffEntity
+from ..price_data import finite
 
 _CONVERTED_UNITS: Final = {UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.KELVIN}
 _TEMPERATURE_UNITS: Final = {UnitOfTemperature.CELSIUS, *_CONVERTED_UNITS}
@@ -31,13 +25,7 @@ _NOT_SPEEDS: Final = {"battery", "humidity", "moisture", "power_factor"}
 
 
 def value(state: State | None) -> float | None:
-    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-        return None
-    try:
-        number = float(state.state)
-    except ValueError:
-        return None
-    return number if isfinite(number) else None
+    return None if state is None else finite(state.state)
 
 
 def temperature_unit(state: State | None) -> str:
@@ -88,23 +76,23 @@ class EntityRepository:
     def exists(self, entity_id: str) -> bool:
         return self._state(entity_id) is not None
 
-    def temperature_sensors(self) -> list[TemperatureSensor]:
+    def temperature_sensors(self) -> list[ListedSensor]:
         return [
-            self._in_celsius(TemperatureSensor(*found))
-            for found in self._sensors("temperature", _TEMPERATURE_UNITS)
+            self._in_celsius(sensor)
+            for sensor in self._sensors("temperature", _TEMPERATURE_UNITS)
         ]
 
-    def _in_celsius(self, sensor: TemperatureSensor) -> TemperatureSensor:
+    def _in_celsius(self, sensor: ListedSensor) -> ListedSensor:
         number = self.value(sensor.entity_id)
         if number is None or sensor.unit not in _CONVERTED_UNITS:
             return sensor
         return replace(sensor, state=str(number), unit=UnitOfTemperature.CELSIUS)
 
-    def power_sensors(self) -> list[PowerSensor]:
-        return [PowerSensor(*found) for found in self._sensors("power", set(_WATTS))]
+    def power_sensors(self) -> list[ListedSensor]:
+        return self._sensors("power", set(_WATTS))
 
-    def compressor_sensors(self) -> list[CompressorSensor]:
-        speeds = self._entities(
+    def compressor_sensors(self) -> list[ListedSensor]:
+        speeds = [
             state
             for state in self._hass.states.async_all("sensor")
             if state.attributes.get("device_class") == "frequency"
@@ -112,14 +100,8 @@ class EntityRepository:
                 state.attributes.get("unit_of_measurement") in _SPEEDS
                 and state.attributes.get("device_class") not in _NOT_SPEEDS
             )
-        )
-        switches = self._entities(self._hass.states.async_all(_ON_OFF_DOMAINS))
-        return [
-            CompressorSensor(*found)
-            for found in sorted(
-                [*speeds, *switches], key=lambda entity: entity[1].casefold()
-            )
         ]
+        return self._entities([*speeds, *self._hass.states.async_all(_ON_OFF_DOMAINS)])
 
     def compressor_reading(self, entity_id: str | None) -> float | None:
         state = self._state(entity_id)
@@ -133,13 +115,11 @@ class EntityRepository:
 
     def on_off_entities(self) -> list[OnOffEntity]:
         return [
-            OnOffEntity(*found[:3], found[4])
+            OnOffEntity(found.entity_id, found.name, found.state, found.area)
             for found in self._entities(self._hass.states.async_all(_ON_OFF_DOMAINS))
         ]
 
-    def _sensors(
-        self, device_class: str, units: set[str]
-    ) -> list[tuple[str, str, str, str | None, str | None]]:
+    def _sensors(self, device_class: str, units: set[str]) -> list[ListedSensor]:
         return self._entities(
             state
             for state in self._hass.states.async_all("sensor")
@@ -147,9 +127,7 @@ class EntityRepository:
             or state.attributes.get("unit_of_measurement") in units
         )
 
-    def _entities(
-        self, states: Iterable[State]
-    ) -> list[tuple[str, str, str, str | None, str | None]]:
+    def _entities(self, states: Iterable[State]) -> list[ListedSensor]:
         entities = er.async_get(self._hass)
         devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)
@@ -164,7 +142,7 @@ class EntityRepository:
                 area_id = device.area_id if device else None
             area = areas.async_get_area(area_id) if area_id else None
             found.append(
-                (
+                ListedSensor(
                     state.entity_id,
                     state.name,
                     state.state,
@@ -172,7 +150,7 @@ class EntityRepository:
                     area.name if area else None,
                 )
             )
-        return sorted(found, key=lambda entity: entity[1].casefold())
+        return sorted(found, key=lambda sensor: sensor.name.casefold())
 
     def _state(self, entity_id: str | None) -> State | None:
         return self._hass.states.get(entity_id) if entity_id else None

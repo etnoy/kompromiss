@@ -524,17 +524,6 @@ def _midnight(day: date, zone: tzinfo) -> float:
     return datetime(day.year, day.month, day.day, tzinfo=zone).timestamp()
 
 
-def _by_day(
-    quarters: Sequence[tuple[int, float, float]], zone: tzinfo
-) -> dict[date, list[tuple[int, float, float]]]:
-    days: dict[date, list[tuple[int, float, float]]] = {}
-    for quarter in quarters:
-        days.setdefault(datetime.fromtimestamp(quarter[0], zone).date(), []).append(
-            quarter
-        )
-    return days
-
-
 def _days(
     quarters: Sequence[tuple[int, float, float]],
     stuck: Sequence[tuple[int, float]],
@@ -584,7 +573,7 @@ def hourly_savings(
     quarters: Sequence[tuple[int, float, float]], zone: tzinfo
 ) -> dict[int, float]:
     hours: dict[int, float] = {}
-    for held in _by_day(quarters, zone).values():
+    for held, _ in _days(quarters, (), zone).values():
         mean = sum(price for _, price, _ in held) / len(held)
         for start, price, used in held:
             hour = int(start // 3600 * 3600)
@@ -599,7 +588,9 @@ def measured_savings(
     if not quarters or energy <= 0:
         return None
     cost = sum(price * used for _, price, used in quarters)
-    flat = sum(day_spend(day)["flat_cost"] for day in _by_day(quarters, zone).values())
+    flat = sum(
+        day_spend(held)["flat_cost"] for held, _ in _days(quarters, (), zone).values()
+    )
     return {
         "hours": len(quarters) * BUCKET / 3600,
         "energy": energy,

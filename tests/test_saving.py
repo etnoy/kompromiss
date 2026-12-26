@@ -64,7 +64,7 @@ def test_the_first_whole_day_starts_at_the_next_local_midnight():
 
     assert first_whole_day(MIDNIGHT + 3 * DAY, zone, local) == local
     assert first_whole_day(MIDNIGHT + 3 * DAY, zone, local + 60) == local + DAY
-    assert first_whole_day(local + DAY + 60, zone, local + 60) == local + DAY
+    assert first_whole_day(local + 7200, zone, local + 60) == local
 
 
 def test_each_entry_has_its_own_statistic():

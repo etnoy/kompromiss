@@ -9,7 +9,7 @@ import voluptuous as vol
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import validate_settings
 from custom_components.kompromiss.const import DOMAIN
-from custom_components.kompromiss.models import Delivery, EntityReading, PlanInputs
+from custom_components.kompromiss.models import Delivery, PlanInputs
 from custom_components.kompromiss.regulator.efficiency import (
     Addon,
     Electricity,
@@ -30,7 +30,7 @@ from custom_components.kompromiss.regulator.identify import (
 )
 from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
-from custom_components.kompromiss.services.addon import running, stages
+from custom_components.kompromiss.repositories import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.sensors import Sensors
 from custom_components.kompromiss.services.timed import TimeWeightedMean
@@ -226,14 +226,6 @@ def test_quarters_from_before_each_heater_was_kept_teach_one_heater_alone():
     assert two.addon_quarters == 30
 
 
-def test_each_switch_that_is_on_is_a_stage():
-    assert running(["on", "off", "unavailable", None]) == (1.0, 0.0, None, None)
-    assert stages(running(["on", "off", "on"])) == 2.0
-    assert stages(running(["off", "unavailable"])) == 0.0
-    assert stages(running(["unknown", None])) is None
-    assert stages(running([])) is None
-
-
 def test_the_monitor_weighs_the_stages_by_time():
     monitor = TimeWeightedMean()
     monitor.update(0.0, 0.0)
@@ -326,24 +318,6 @@ def test_the_live_filter_adds_the_addon_while_it_runs():
     assert filters[1] > filters[0] + 0.5
 
 
-class Switches:
-    def __init__(self, **states: str) -> None:
-        self.states = {
-            entity_id.replace("__", "."): state for entity_id, state in states.items()
-        }
-
-    def value(self, entity_id):
-        return None
-
-    def watts(self, entity_id):
-        return None
-
-    def reading(self, entity_id):
-        if entity_id not in self.states:
-            return None
-        return EntityReading(entity_id, entity_id, self.states[entity_id], None)
-
-
 class Stored:
     async def async_load(self):
         return None
@@ -352,10 +326,11 @@ class Stored:
         return None
 
 
-def test_the_planning_service_counts_the_stages_that_are_on():
-    switches = Switches(switch__one="on", binary_sensor__two="off")
+async def test_the_planning_service_counts_the_stages_that_are_on(hass):
+    hass.states.async_set("switch.one", "on")
+    hass.states.async_set("binary_sensor.two", "off")
     planning = PlanningService(
-        FakeSources(switches, learned_model=Stored()),
+        FakeSources(EntityRepository(hass), learned_model=Stored()),
         Sensors(outdoor=(OUTDOOR,), indoor=(INDOOR,)),
     )
 
@@ -365,10 +340,19 @@ def test_the_planning_service_counts_the_stages_that_are_on():
     assert planning.sensors.addon == ("switch.one", "binary_sensor.two")
     assert planning.instruments.addon_stages == 1.0
     assert planning.instruments.addon_running == (1.0, 0.0)
-    switches.states["binary_sensor.two"] = "on"
+    hass.states.async_set("binary_sensor.two", "on")
     assert planning.instruments.addon_stages == 2.0
     heaters = planning.instruments.addon_heaters()
     assert [heater["state"] for heater in heaters] == ["on", "on"]
+
+    hass.states.async_set("switch.one", "unavailable")
+    hass.states.async_set("binary_sensor.two", "off")
+    assert planning.instruments.addon_running == (None, 0.0)
+    assert planning.instruments.addon_stages == 0.0
+    hass.states.async_set("switch.one", "unknown")
+    hass.states.async_remove("binary_sensor.two")
+    assert planning.instruments.addon_running == (None, None)
+    assert planning.instruments.addon_stages is None
 
 
 def test_addon_heaters_must_be_switches_or_binary_sensors():

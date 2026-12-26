@@ -114,14 +114,14 @@ def parse_time(value: Any, timezone: tzinfo) -> datetime | None:
     return moment.astimezone(UTC)
 
 
-def parse_price(value: Any) -> float | None:
+def finite(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
     try:
-        price = float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
-    return price if math.isfinite(price) else None
+    return number if math.isfinite(number) else None
 
 
 def _first(item: Mapping[str, Any], keys: Iterable[str]) -> Any:
@@ -136,7 +136,7 @@ def points_from_list(items: Any, unit: PriceUnit, timezone: tzinfo) -> list[Pric
         if not isinstance(item, Mapping):
             continue
         start = parse_time(_first(item, _START_KEYS), timezone)
-        price = parse_price(_first(item, _PRICE_KEYS))
+        price = finite(_first(item, _PRICE_KEYS))
         if start is None or price is None:
             continue
         points.append(

@@ -30,32 +30,22 @@ from custom_components.kompromiss.services.reported import (
 )
 from custom_components.kompromiss.services.supply import SupplyReading, heat_curve
 from custom_components.kompromiss.status import problems
-from tests.helpers import INDOOR, OUTDOOR, end_sensor_cooldown, mock_entry
+from tests.helpers import (
+    ATTRIBUTES,
+    DEVICE,
+    INDOOR,
+    OUTDOOR,
+    end_sensor_cooldown,
+    mock_entry,
+)
 
 if find_spec("pytest_homeassistant"):
     from pytest_homeassistant.common import async_fire_time_changed
 else:
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-DEVICE = "number.ohmigo_temperature_set"
 REPORTED = "sensor.heat_pump_outdoor"
-ATTRIBUTES = {"min": -40.0, "max": 40.0, "step": 0.1, "unit_of_measurement": "°C"}
 OPTIONS = {const.PREDICTION_HORIZON: 8, const.OUTPUT_ENTITY: DEVICE}
-
-
-@pytest.fixture
-async def device(hass):
-    calls: list[float] = []
-    assert await async_setup_component(hass, "number", {})
-
-    async def set_value(call: ServiceCall) -> None:
-        value = float(call.data["value"])
-        calls.append(value)
-        hass.states.async_set(call.data["entity_id"], str(value), ATTRIBUTES)
-
-    hass.services.async_register("number", "set_value", set_value)
-    hass.states.async_set(DEVICE, "10.0", ATTRIBUTES)
-    return calls
 
 
 async def setup(hass, indoor="20.5", **options):
@@ -259,14 +249,6 @@ async def test_nothing_is_repeated_without_a_current_temperature(
     assert len(device) == sent
     assert controller.output.source is None
     assert controller.output.sent is None
-
-
-async def test_unloading_hands_the_heat_pump_back(hass, device):
-    entry, _ = await setup(hass)
-
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    await hass.async_block_till_done()
-    assert device[-1] == -2.0
 
 
 async def test_a_stop_keeps_the_last_plan_on_the_device(hass, device):

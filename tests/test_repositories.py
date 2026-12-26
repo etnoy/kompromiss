@@ -7,12 +7,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.error import OutputError
-from custom_components.kompromiss.models import (
-    EntityReading,
-    NumberState,
-    PowerSensor,
-    TemperatureSensor,
-)
+from custom_components.kompromiss.models import EntityReading, ListedSensor, NumberState
 from custom_components.kompromiss.repositories import (
     EntityRepository,
     HeatPumpRepository,
@@ -98,8 +93,8 @@ async def test_temperature_sensors_leave_out_other_sensors_and_our_own(hass):
     hass.states.async_set(own.entity_id, "-5.0", {"device_class": "temperature"})
 
     assert EntityRepository(hass).temperature_sensors() == [
-        TemperatureSensor("sensor.attic", "Attic", "12", "°C", None),
-        TemperatureSensor("sensor.outdoor", "outdoor", "-2.0", None, None),
+        ListedSensor("sensor.attic", "Attic", "12", "°C", None),
+        ListedSensor("sensor.outdoor", "outdoor", "-2.0", None, None),
     ]
 
 
@@ -186,6 +181,6 @@ async def test_power_sensors_leave_out_other_sensors(hass):
     )
 
     assert EntityRepository(hass).power_sensors() == [
-        PowerSensor("sensor.meter", "Meter", "1.2", "kW", None),
-        PowerSensor("sensor.phase_a", "Phase A", "400", None, None),
+        ListedSensor("sensor.meter", "Meter", "1.2", "kW", None),
+        ListedSensor("sensor.phase_a", "Phase A", "400", None, None),
     ]

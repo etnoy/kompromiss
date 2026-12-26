@@ -89,7 +89,7 @@ def _plan(plan: Plan | None) -> list[dict[str, Any]]:
         "power": plan.power,
     }
     rows = []
-    for index, period in enumerate(plan.periods(plan.indoor) or []):
+    for index, period in enumerate(plan.periods(plan.indoor)):
         row: dict[str, Any] = {"start": period["start_time"], "end": period["end_time"]}
         for name, values in series.items():
             row[name] = values[index] if values and index < len(values) else None
