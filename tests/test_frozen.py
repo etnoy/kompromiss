@@ -4,7 +4,6 @@ import pytest
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.models import EntityReading
 from custom_components.kompromiss.services.frozen import (
     INDOOR_FROZEN,
@@ -12,7 +11,7 @@ from custom_components.kompromiss.services.frozen import (
     FrozenCheck,
 )
 from custom_components.kompromiss.services.indoor import Thermometers
-from tests.helpers import MockConfigEntry, async_fire_time_changed
+from tests.helpers import async_fire_time_changed, issue, mock_entry, start_entry
 
 HOUR = 3600.0
 TEMPERATURE = {"device_class": "temperature", "unit_of_measurement": "°C"}
@@ -196,25 +195,11 @@ def test_a_frozen_sensor_stays_in_the_plan_when_it_is_the_only_one_left():
 
 
 async def setup(hass, outdoor):
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Kompromiss",
-        data={
-            const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: outdoor,
-            const.INDOOR_TEMPERATURE_SENSOR: [KITCHEN],
-        },
-        options={const.PREDICTION_HORIZON: 8},
+    entry = mock_entry(
+        outdoor=outdoor, indoor=[KITCHEN], **{const.PREDICTION_HORIZON: 8}
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
-
-
-def issue(hass, entry):
-    return ir.async_get(hass).async_get_issue(
-        DOMAIN, f"outdoor_sensor_frozen_{entry.entry_id}"
-    )
 
 
 async def half_hour(hass, freezer):
@@ -233,11 +218,11 @@ async def test_a_frozen_outdoor_sensor_is_reported_until_it_changes(hass, freeze
     for step in range(1, 12):
         hass.states.async_set(SHADE, f"{2.8 - 0.2 * step:.1f}", TEMPERATURE)
         await half_hour(hass, freezer)
-        assert issue(hass, entry) is None
+        assert issue(hass, entry, "outdoor_sensor_frozen") is None
 
     hass.states.async_set(SHADE, "0.4", TEMPERATURE)
     await half_hour(hass, freezer)
-    found = issue(hass, entry)
+    found = issue(hass, entry, "outdoor_sensor_frozen")
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"entity": "Sunny wall"}
@@ -247,4 +232,4 @@ async def test_a_frozen_outdoor_sensor_is_reported_until_it_changes(hass, freeze
 
     hass.states.async_set(SUNNY, "0.6", named)
     await half_hour(hass, freezer)
-    assert issue(hass, entry) is None
+    assert issue(hass, entry, "outdoor_sensor_frozen") is None

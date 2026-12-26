@@ -14,7 +14,7 @@ from custom_components.kompromiss.diagnostics import (
     GUIDE,
     async_get_config_entry_diagnostics,
 )
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, mock_entry, start_entry
 
 OPTIONS = {const.PREDICTION_HORIZON: 8}
 REPOSITORIES = "custom_components.kompromiss.repositories"
@@ -24,9 +24,7 @@ async def setup(hass, **options):
     hass.states.async_set(OUTDOOR, "-2.0", {"unit_of_measurement": "°C"})
     hass.states.async_set(INDOOR, "20.5", {"unit_of_measurement": "°C"})
     entry = mock_entry(**(OPTIONS | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
 
 

@@ -1,4 +1,3 @@
-import asyncio
 import math
 import time
 
@@ -28,7 +27,16 @@ from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.repositories.entities import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.sensors import Sensors
-from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    FakeSources,
+    mock_entry,
+    receive,
+    save_settings,
+    start_entry,
+    subscribe,
+)
 from tests.simulated_house import HeatPump, SimulatedHouse, live_states, run, stepped
 from tests.test_planning_service import FakeEntities, FakeLearnedModel
 
@@ -368,11 +376,6 @@ async def test_only_on_off_entities_and_speeds_are_compressor_sensors(hass):
     }
 
 
-async def _receive(client):
-    async with asyncio.timeout(30):
-        return await client.receive_json()
-
-
 async def test_the_compressor_is_listened_to_and_kept_in_the_history(
     hass, hass_ws_client
 ):
@@ -382,35 +385,21 @@ async def test_the_compressor_is_listened_to_and_kept_in_the_history(
         "sensor.compressor_frequency", "0", {"unit_of_measurement": "Hz"}
     )
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     client = await hass_ws_client(hass)
 
     await client.send_json({"id": 1, "type": "kompromiss/compressor_sensors"})
-    listed = {item["entity_id"] for item in (await _receive(client))["result"]}
+    listed = {item["entity_id"] for item in (await receive(client))["result"]}
     assert "sensor.compressor_frequency" in listed
     assert OUTDOOR not in listed
 
-    await client.send_json(
-        {
-            "id": 2,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.COMPRESSOR_SENSOR: OUTDOOR},
-        }
-    )
-    assert (await _receive(client))["result"]["error"] == "not_a_compressor_sensor"
+    result = await save_settings(client, entry, 2, {const.COMPRESSOR_SENSOR: OUTDOOR})
+    assert result["error"] == "not_a_compressor_sensor"
 
-    await client.send_json(
-        {
-            "id": 3,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.COMPRESSOR_SENSOR: "sensor.compressor_frequency"},
-        }
+    result = await save_settings(
+        client, entry, 3, {const.COMPRESSOR_SENSOR: "sensor.compressor_frequency"}
     )
-    assert (await _receive(client))["result"]["saved"]
+    assert result["saved"]
     await hass.async_block_till_done(wait_background_tasks=True)
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -420,11 +409,7 @@ async def test_the_compressor_is_listened_to_and_kept_in_the_history(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert controller.planning.instruments.compressor_reading == 60.0
 
-    await client.send_json(
-        {"id": 4, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await _receive(client))["success"]
-    snapshot = (await _receive(client))["event"]
+    snapshot = await subscribe(client, entry, 4)
     assert snapshot["compressor"]["entity_id"] == "sensor.compressor_frequency"
     assert snapshot["compressor"]["unit"] == "Hz"
     assert snapshot["compressor"]["reading"] == 60.0

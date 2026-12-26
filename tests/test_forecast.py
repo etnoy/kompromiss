@@ -1,4 +1,3 @@
-import asyncio
 from datetime import UTC, datetime
 
 import numpy as np
@@ -17,7 +16,16 @@ from custom_components.kompromiss.services.forecast import (
     WeatherForecast,
     outdoor_forecast,
 )
-from tests.helpers import INDOOR, OUTDOOR, mock_entry, next_plan
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    mock_entry,
+    next_plan,
+    receive,
+    save_settings,
+    start_entry,
+    subscribe,
+)
 
 WEATHER = "weather.home"
 NOW = datetime(2026, 1, 10, 12, tzinfo=UTC).timestamp()
@@ -244,9 +252,7 @@ async def _setup(hass, **options):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "21.0")
     entry = mock_entry(**({const.PREDICTION_HORIZON: 16} | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
 
 
@@ -265,12 +271,7 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
     entry = await _setup(hass, **{const.WEATHER_ENTITY: WEATHER})
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await client.receive_json())["success"]
-    async with asyncio.timeout(30):
-        snapshot = (await client.receive_json())["event"]
+    snapshot = await subscribe(client, entry)
 
     assert calls == [{"entity_id": WEATHER, "type": "hourly"}]
     assert snapshot["weather"]["entity_id"] == WEATHER
@@ -285,9 +286,8 @@ async def test_the_plan_follows_the_weather_entity(hass, hass_ws_client):
     await client.send_json(
         {"id": 2, "type": "kompromiss/overview", "entry_id": entry.entry_id}
     )
-    assert (await client.receive_json())["success"]
-    async with asyncio.timeout(30):
-        overview = (await client.receive_json())["event"]
+    assert (await receive(client))["success"]
+    overview = (await receive(client))["event"]
     assert [row["outdoor"] for row in overview["plan"]] == outdoor
 
     await next_plan(hass)
@@ -305,12 +305,7 @@ async def test_without_a_forecast_the_plan_holds_the_reading(hass, hass_ws_clien
     entry = await _setup(hass, **{const.WEATHER_ENTITY: WEATHER})
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await client.receive_json())["success"]
-    async with asyncio.timeout(30):
-        snapshot = (await client.receive_json())["event"]
+    snapshot = await subscribe(client, entry)
 
     assert snapshot["solved_at"] is not None
     assert snapshot["weather"]["error"] == "service down"
@@ -327,16 +322,9 @@ async def test_saving_a_weather_entity_checks_its_forecast(hass, hass_ws_client)
         [("weather.missing", "no_such_entity"), (WEATHER, "no_hourly_forecast")],
         start=1,
     ):
-        await client.send_json(
-            {
-                "id": message_id,
-                "type": "kompromiss/save_settings",
-                "entry_id": entry.entry_id,
-                "settings": {const.WEATHER_ENTITY: entity_id},
-            }
-        )
-        response = await client.receive_json()
-        assert response["result"] == {
+        assert await save_settings(
+            client, entry, message_id, {const.WEATHER_ENTITY: entity_id}
+        ) == {
             "saved": False,
             "field": const.WEATHER_ENTITY,
             "error": error,
@@ -344,15 +332,8 @@ async def test_saving_a_weather_entity_checks_its_forecast(hass, hass_ws_client)
 
     _weather_state(hass)
     _register_forecast(hass, _cooling_forecast())
-    await client.send_json(
-        {
-            "id": 10,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.WEATHER_ENTITY: WEATHER},
-        }
-    )
-    assert (await client.receive_json())["result"]["saved"]
+    result = await save_settings(client, entry, 10, {const.WEATHER_ENTITY: WEATHER})
+    assert result["saved"]
     await hass.async_block_till_done(wait_background_tasks=True)
     controller = hass.data[const.DOMAIN][entry.entry_id]
     assert controller.planning.weather.entity_id == WEATHER

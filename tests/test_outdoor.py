@@ -1,18 +1,9 @@
-from datetime import timedelta
-from importlib.util import find_spec
-
 import pytest
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.status import Status
-from tests.helpers import INDOOR, MockConfigEntry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import INDOOR, issue, mock_entry, receive_result, start_entry, wait
 
 NORTH = "sensor.north_wall"
 GARAGE = "sensor.garage"
@@ -27,27 +18,8 @@ async def setup(hass, readings, sensors=None):
     hass.states.async_set(INDOOR, "21.0", TEMPERATURE)
     for entity_id, value in readings.items():
         hass.states.async_set(entity_id, value, TEMPERATURE)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Kompromiss",
-        data={
-            const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: sensors or WALLS,
-            const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
-        },
-        options={const.PREDICTION_HORIZON: 8},
-        minor_version=9,
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return entry, hass.data[DOMAIN][entry.entry_id]
-
-
-async def receive(client, message_id):
-    while True:
-        response = await client.receive_json()
-        if response.get("id") == message_id and "result" in response:
-            return response["result"]
+    entry = mock_entry(outdoor=sensors or WALLS, **{const.PREDICTION_HORIZON: 8})
+    return entry, await start_entry(hass, entry)
 
 
 async def test_a_sunny_wall_does_not_pull_the_outdoor_temperature(hass):
@@ -109,7 +81,7 @@ async def test_save_sensors_takes_several_outdoor_sensors(hass, hass_ws_client):
             "indoor": [INDOOR],
         }
     )
-    assert await receive(client, 1) == {"saved": True}
+    assert await receive_result(client, 1) == {"saved": True}
     assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == WALLS
     assert controller.planning.sensors.outdoor == tuple(WALLS)
     assert controller.planning.readings.outdoor == -3.6
@@ -139,30 +111,26 @@ async def test_save_sensors_checks_every_outdoor_sensor(
             "indoor": indoor,
         }
     )
-    assert await receive(client, 1) == {"saved": False, "field": field, "error": error}
+    assert await receive_result(client, 1) == {
+        "saved": False,
+        "field": field,
+        "error": error,
+    }
 
 
 async def test_a_silent_outdoor_sensor_is_reported_after_half_an_hour(hass, freezer):
     entry, _ = await setup(
         hass, {NORTH: "-4.0", GARAGE: "unavailable"}, [NORTH, GARAGE]
     )
-    registry = ir.async_get(hass)
-    key = f"outdoor_sensor_silent_{entry.entry_id}"
+    await wait(hass, freezer, 29)
+    assert issue(hass, entry, "outdoor_sensor_silent") is None
 
-    async def wait(minutes):
-        freezer.tick(timedelta(minutes=minutes))
-        async_fire_time_changed(hass)
-        await hass.async_block_till_done()
-
-    await wait(29)
-    assert registry.async_get_issue(DOMAIN, key) is None
-
-    await wait(2)
-    found = registry.async_get_issue(DOMAIN, key)
+    await wait(hass, freezer, 2)
+    found = issue(hass, entry, "outdoor_sensor_silent")
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"entity": "garage"}
 
     hass.states.async_set(GARAGE, "-3.8", TEMPERATURE)
-    await wait(2)
-    assert registry.async_get_issue(DOMAIN, key) is None
+    await wait(hass, freezer, 2)
+    assert issue(hass, entry, "outdoor_sensor_silent") is None

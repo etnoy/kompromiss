@@ -1,6 +1,3 @@
-from datetime import timedelta
-from importlib.util import find_spec
-
 import pytest
 from homeassistant.components.weather import WeatherEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES, STATE_UNAVAILABLE
@@ -20,12 +17,16 @@ from custom_components.kompromiss.issues import (
     listed,
 )
 from custom_components.kompromiss.status import Report, Status, report, summary
-from tests.helpers import ATTRIBUTES, DEVICE, INDOOR, OUTDOOR, mock_entry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import (
+    ATTRIBUTES,
+    DEVICE,
+    INDOOR,
+    OUTDOOR,
+    issue,
+    mock_entry,
+    start_entry,
+    wait,
+)
 
 SWITCH = "switch.kompromiss_enabled"
 RELAY = "switch.ohmigo_relay"
@@ -173,20 +174,8 @@ async def setup(hass, **options):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "20.5")
     entry = mock_entry(**({const.PREDICTION_HORIZON: 8} | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
-
-
-def issue(hass, entry, key):
-    return ir.async_get(hass).async_get_issue(DOMAIN, f"{key}_{entry.entry_id}")
-
-
-async def wait(hass, freezer, minutes):
-    freezer.tick(timedelta(minutes=minutes))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 async def test_an_unavailable_device_is_reported_after_ten_minutes(
@@ -358,9 +347,7 @@ async def test_planning_only_has_no_delivery_issues(hass, freezer):
 async def test_a_missing_sensor_is_reported_once(hass, freezer):
     hass.states.async_set(INDOOR, "20.5")
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
 
     await wait(hass, freezer, 11)
     found = issue(hass, entry, "sensor_missing")

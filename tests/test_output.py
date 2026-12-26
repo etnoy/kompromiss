@@ -1,7 +1,6 @@
 import asyncio
 import time
 from datetime import timedelta
-from importlib.util import find_spec
 
 import pytest
 from homeassistant.components.number import NumberDeviceClass, NumberEntity
@@ -35,14 +34,11 @@ from tests.helpers import (
     DEVICE,
     INDOOR,
     OUTDOOR,
+    async_fire_time_changed,
     end_sensor_cooldown,
     mock_entry,
+    start_entry,
 )
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 REPORTED = "sensor.heat_pump_outdoor"
 OPTIONS = {const.PREDICTION_HORIZON: 8, const.OUTPUT_ENTITY: DEVICE}
@@ -52,10 +48,7 @@ async def setup(hass, indoor="20.5", **options):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, indoor)
     entry = mock_entry(**(OPTIONS | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return entry, hass.data[DOMAIN][entry.entry_id]
+    return entry, await start_entry(hass, entry)
 
 
 def test_values_fit_the_entity():
@@ -129,11 +122,9 @@ async def run_house(hass, units, name):
     entry = mock_entry(
         **(OPTIONS | HOUSE_OPTIONS | {const.OUTPUT_ENTITY: simulator.entity_id})
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    planning = hass.data[DOMAIN][entry.entry_id].planning
-    output = hass.data[DOMAIN][entry.entry_id].output
+    controller = await start_entry(hass, entry)
+    planning = controller.planning
+    output = controller.output
     assert output.source is OutputSource.PLAN
     assert output.error is None
     assert output.sent == pytest.approx(simulator.native_value, abs=0.06)

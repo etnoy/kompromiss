@@ -4,7 +4,6 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import cache
-from importlib.util import find_spec
 from typing import Any
 
 import pytest
@@ -19,13 +18,14 @@ from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.regulator.house import HouseModel, prior
 from custom_components.kompromiss.regulator.identify import SupplyCurve, identify
 from custom_components.kompromiss.status import Status
-from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    MockConfigEntry,
+    async_fire_time_changed,
+    start_entry,
+)
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 SHADED = "sensor.outdoor_shaded"
 BEDROOM = "sensor.bedroom"
@@ -300,10 +300,7 @@ async def start(hass, freezer, level: str, tick: int = 300):
     entry = MockConfigEntry(
         domain=DOMAIN, title="Kompromiss", data=sensors_at(level), options=options
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return home, hass.data[DOMAIN][entry.entry_id]
+    return home, await start_entry(hass, entry)
 
 
 def issues(hass) -> list[str]:

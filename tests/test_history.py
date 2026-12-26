@@ -15,7 +15,13 @@ from custom_components.kompromiss.history import (
     measured_savings,
 )
 from custom_components.kompromiss.models import RecordedPower
-from tests.helpers import INDOOR, OUTDOOR, async_fire_time_changed, mock_entry
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    async_fire_time_changed,
+    mock_entry,
+    start_entry,
+)
 
 START = 1_800_000_000.0
 STEP = 900.0
@@ -489,10 +495,7 @@ async def running(hass, freezer):
     entry = mock_entry(
         **{const.PREDICTION_HORIZON: 8, const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY}
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return hass.data[const.DOMAIN][entry.entry_id]
+    return await start_entry(hass, entry)
 
 
 async def supply_reads(hass, value):

@@ -12,7 +12,7 @@ from custom_components.kompromiss.api.settings import (
     validate_settings,
 )
 from custom_components.kompromiss.const import DOMAIN
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, mock_entry, start_entry
 
 
 def test_defaults_are_within_their_own_bounds():
@@ -131,9 +131,7 @@ async def setup(hass):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "20.5")
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
 
 

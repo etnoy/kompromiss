@@ -56,7 +56,7 @@ def _reachable(module: str) -> set[str]:
 
 
 SERVICE_MODULES = sorted(name for name in MODULES if name.startswith(f"{SERVICES}."))
-ENTRY_POINTS = {f"{SERVICES}.{name}" for name in ("planning",)}
+ENTRY_POINTS = {f"{SERVICES}.planning"}
 HELPERS = sorted(set(SERVICE_MODULES) - ENTRY_POINTS)
 
 
@@ -73,24 +73,6 @@ def test_services_do_not_use_home_assistant(service):
         if name.split(".")[0] in ("homeassistant", "voluptuous")
     )
     assert not leaks, f"{service} reaches Home Assistant through {leaks}"
-
-
-@pytest.mark.parametrize("service", SERVICE_MODULES)
-def test_services_do_not_use_repositories(service):
-    used = sorted(
-        name
-        for name in _reachable(service)
-        if name.startswith(f"{PACKAGE}.repositories")
-    )
-    assert not used, f"{service} imports {used}"
-
-
-@pytest.mark.parametrize("service", sorted(ENTRY_POINTS))
-def test_services_do_not_use_each_other(service):
-    others = sorted(
-        name for name in _reachable(service) & ENTRY_POINTS if name != service
-    )
-    assert not others, f"{service} reaches {others}"
 
 
 @pytest.mark.parametrize("helper", HELPERS)

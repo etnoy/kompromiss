@@ -1,10 +1,6 @@
-from datetime import timedelta
-from importlib.util import find_spec
-
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.services.meter import (
     FROZEN_AFTER,
     LOADED_WATTS,
@@ -12,12 +8,7 @@ from custom_components.kompromiss.services.meter import (
     MeterCheck,
     MeterFault,
 )
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import INDOOR, OUTDOOR, issue, mock_entry, start_entry, wait
 
 METER = "sensor.heat_pump_power"
 PHASES = ("sensor.phase_one", "sensor.phase_two", "sensor.phase_three")
@@ -170,20 +161,8 @@ async def setup(hass, compressor="on"):
             const.COMPRESSOR_SENSOR: COMPRESSOR,
         }
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
-
-
-def issue(hass, entry):
-    return ir.async_get(hass).async_get_issue(DOMAIN, f"power_frozen_{entry.entry_id}")
-
-
-async def wait(hass, freezer, minutes):
-    freezer.tick(timedelta(minutes=minutes))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 async def test_a_meter_stuck_at_zero_while_the_compressor_runs_is_reported(
@@ -192,10 +171,10 @@ async def test_a_meter_stuck_at_zero_while_the_compressor_runs_is_reported(
     entry = await setup(hass)
 
     await wait(hass, freezer, 59)
-    assert issue(hass, entry) is None
+    assert issue(hass, entry, "power_frozen") is None
 
     await wait(hass, freezer, 2)
-    found = issue(hass, entry)
+    found = issue(hass, entry, "power_frozen")
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"entity": "heat pump power", "watts": "0"}
@@ -203,7 +182,7 @@ async def test_a_meter_stuck_at_zero_while_the_compressor_runs_is_reported(
     hass.states.async_set(METER, "2480.5", WATTS)
     await hass.async_block_till_done()
     await wait(hass, freezer, 1)
-    assert issue(hass, entry) is None
+    assert issue(hass, entry, "power_frozen") is None
 
 
 async def test_a_meter_at_zero_with_the_compressor_off_is_not_reported(hass, freezer):
@@ -211,11 +190,7 @@ async def test_a_meter_at_zero_with_the_compressor_off_is_not_reported(hass, fre
 
     for _ in range(4):
         await wait(hass, freezer, 30)
-    assert issue(hass, entry) is None
-
-
-def missing_issue(hass, entry):
-    return ir.async_get(hass).async_get_issue(DOMAIN, f"power_missing_{entry.entry_id}")
+    assert issue(hass, entry, "power_frozen") is None
 
 
 async def test_a_meter_without_a_reading_while_the_compressor_runs_is_reported(
@@ -228,15 +203,15 @@ async def test_a_meter_without_a_reading_while_the_compressor_runs_is_reported(
     await hass.async_block_till_done()
 
     await wait(hass, freezer, 59)
-    assert missing_issue(hass, entry) is None
+    assert issue(hass, entry, "power_missing") is None
 
     await wait(hass, freezer, 2)
-    found = missing_issue(hass, entry)
+    found = issue(hass, entry, "power_missing")
     assert found is not None
     assert found.translation_placeholders == {"entity": "heat pump power"}
-    assert issue(hass, entry) is None
+    assert issue(hass, entry, "power_frozen") is None
 
     hass.states.async_set(METER, "2480.5", WATTS)
     await hass.async_block_till_done()
     await wait(hass, freezer, 1)
-    assert missing_issue(hass, entry) is None
+    assert issue(hass, entry, "power_missing") is None
