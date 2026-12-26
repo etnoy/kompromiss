@@ -10636,10 +10636,6 @@ function periods(days, kind) {
     };
   });
 }
-function periodAt(list, kind, iso2) {
-  const key2 = periodKey(kind, iso2);
-  return list.findIndex((period) => period.key === key2);
-}
 function partial(period, today) {
   return period.kind === "day"
     ? period.first !== today && period.totals.hours < FULL_DAY_HOURS
@@ -11953,21 +11949,13 @@ function CostView($$anchor, $$props) {
     get(spend) ? periods(get(spend).days, get(kind)) : [],
   );
   const index2 = user_derived(() => {
-    if (get(list).length === 0) {
-      return -1;
-    }
     const anchor = get(picked);
-    if (anchor === null) {
-      return get(list).length - 1;
-    }
-    const found = periodAt(get(list), get(kind), anchor);
-    if (found >= 0) {
-      return found;
-    }
-    const before = get(list).findLastIndex(
-      (period2) => period2.first <= anchor,
-    );
-    return Math.max(before, 0);
+    return anchor === null
+      ? get(list).length - 1
+      : Math.max(
+          0,
+          get(list).findLastIndex((item) => item.first <= anchor),
+        );
   });
   const period = user_derived(() => get(list)[get(index2)] ?? null);
   function step(by) {

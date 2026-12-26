@@ -12,7 +12,6 @@
     PERIOD_KINDS,
     isoWeek,
     partial,
-    periodAt,
     periods,
     shiftDate,
     totals,
@@ -92,25 +91,14 @@
   const list = $derived(spend ? periods(spend.days, kind) : []);
 
   const index = $derived.by(() => {
-    if (list.length === 0) {
-      return -1;
-    }
-
     const anchor = picked;
 
-    if (anchor === null) {
-      return list.length - 1;
-    }
-
-    const found = periodAt(list, kind, anchor);
-
-    if (found >= 0) {
-      return found;
-    }
-
-    const before = list.findLastIndex((period) => period.first <= anchor);
-
-    return Math.max(before, 0);
+    return anchor === null
+      ? list.length - 1
+      : Math.max(
+          0,
+          list.findLastIndex((item) => item.first <= anchor),
+        );
   });
 
   const period = $derived<Period | null>(list[index] ?? null);

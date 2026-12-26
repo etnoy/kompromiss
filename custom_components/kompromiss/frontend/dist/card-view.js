@@ -15801,13 +15801,8 @@ function series(plan, pick) {
   }
   return points;
 }
-function upcoming(points, now, hours) {
-  const until = now + hours * 36e5;
-  return points.filter((point) => point.end > now && point.start < until);
-}
-function recent(points, now, hours) {
-  const since = now - hours * 36e5;
-  return points.filter((point) => point.end > since && point.start < now);
+function overlapping(points, from, until) {
+  return points.filter((point) => point.end > from && point.start < until);
 }
 function gapScale(outdoor, sent) {
   const low = Math.min(outdoor, sent);
@@ -17574,42 +17569,44 @@ function OverviewCard($$anchor, $$props) {
     }, 6e4);
     return () => clearInterval(timer);
   });
+  const since = user_derived(() => get(now) - historyHours() * 36e5);
+  const until = user_derived(() => get(now) + $$props.hours * 36e5);
   const plan = user_derived(() => get(overview)?.plan ?? []);
   const offsetPlan = user_derived(() =>
-    upcoming(
+    overlapping(
       series(get(plan), (step) => step.offset ?? null),
       get(now),
-      $$props.hours,
+      get(until),
     ),
   );
   const history = user_derived(() => get(overview)?.history ?? []);
   const pastOffset = user_derived(() =>
-    recent(
+    overlapping(
       series(get(history), (step) => step.offset ?? null),
+      get(since),
       get(now),
-      historyHours(),
     ),
   );
   const pastIndoor = user_derived(() =>
-    recent(
+    overlapping(
       series(get(history), (step) => step.indoor),
+      get(since),
       get(now),
-      historyHours(),
     ),
   );
   const pastForecast = user_derived(() =>
-    recent(
+    overlapping(
       series(get(history), (step) => step.predicted),
+      get(since),
       get(now),
-      historyHours(),
     ),
   );
   const prices = user_derived(() => {
     const points = [];
     for (const segment of priceSegments(
       get(overview)?.prices ?? [],
-      get(now) - historyHours() * 36e5,
-      get(now) + $$props.hours * 36e5,
+      get(since),
+      get(until),
     )) {
       if (segment.value !== null) {
         points.push({ ...segment, value: segment.value });

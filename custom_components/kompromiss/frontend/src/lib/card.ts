@@ -161,24 +161,12 @@ export function series<Step extends { start: string; end: string }>(
   return points;
 }
 
-export function upcoming(
+export function overlapping(
   points: ReadonlyArray<PlanPoint>,
-  now: number,
-  hours: number,
+  from: number,
+  until: number,
 ) {
-  const until = now + hours * 3_600_000;
-
-  return points.filter((point) => point.end > now && point.start < until);
-}
-
-export function recent(
-  points: ReadonlyArray<PlanPoint>,
-  now: number,
-  hours: number,
-) {
-  const since = now - hours * 3_600_000;
-
-  return points.filter((point) => point.end > since && point.start < now);
+  return points.filter((point) => point.end > from && point.start < until);
 }
 
 export function gapScale(outdoor: number, sent: number) {

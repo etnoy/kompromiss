@@ -7,9 +7,8 @@ import {
   direction,
   followOverview,
   gapScale,
-  recent,
+  overlapping,
   series,
-  upcoming,
 } from "@kompromiss/lib/card.js";
 import type { Overview } from "@kompromiss/lib/card.js";
 import type { Connection, OutgoingMessage } from "@kompromiss/lib/types.js";
@@ -283,7 +282,7 @@ void test("the plan window keeps steps that overlap it", () => {
   }));
 
   assert.deepEqual(
-    upcoming(points, now, 2).map((point) => point.value),
+    overlapping(points, now, now + 2 * HOUR).map((point) => point.value),
     [0, 1, 2],
   );
 });
@@ -335,10 +334,10 @@ void test("the history before now decodes, and older versions without it do", ()
     [3],
   );
   assert.deepEqual(
-    recent(
+    overlapping(
       series(history, (step) => step.indoor),
+      now - 0.75 * HOUR,
       now,
-      0.75,
     ).map((point) => point.value),
     [21.1],
   );
