@@ -21,69 +21,6 @@
       "default": "Kompromiss är tillagt. [Öppna Kompromiss](/kompromiss) för att välja dina temperaturgivare. Du hittar det också under Inställningar, Enheter och tjänster, Kompromiss."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Kompromiss-inställningar",
-        "menu_options": {
-          "comfort": "Komfort och besparing",
-          "output": "Inställningar för simulerad utetemperatur",
-          "pricing": "Elprisinställningar",
-          "advanced": "Avancerat"
-        }
-      },
-      "output": {
-        "title": "Inställningar för simulerad utetemperatur",
-        "description": "Konfigurera utdataområde och beteende för simulerad utetemperatur.",
-        "data": {
-          "lowest_simulated_temperature": "Lägsta simulerade temperatur",
-          "highest_simulated_temperature": "Högsta simulerade temperatur"
-        },
-        "data_description": {
-          "lowest_simulated_temperature": "Minimivärde för simulerad utetemperatur (°C).",
-          "highest_simulated_temperature": "Maximivärde för simulerad utetemperatur (°C)."
-        }
-      },
-      "pricing": {
-        "title": "Elprisinställningar",
-        "description": "Konfigurera inställningar för elpriser.",
-        "data": {
-          "electricity_price_enabled": "Aktivera elprisstyrning",
-          "electricity_price_source": "Priskälla"
-        },
-        "data_description": {
-          "electricity_price_enabled": "Aktivera elprisstyrning.",
-          "electricity_price_source": "Var priserna kommer från: ett elområde i den officiella Nord Pool-integrationen, den officiella Tibber-integrationen eller en sensor med dagens och morgondagens priser, som Nordpool från HACS eller Energi Data Service."
-        }
-      },
-      "comfort": {
-        "title": "Komfort och besparing",
-        "description": "Hur mycket komfort planen får byta mot billigare el. Allt om huset, även om det har radiatorer eller golvvärme, lärs in från dess historik.",
-        "data": {
-          "savings": "Besparing"
-        },
-        "data_description": {
-          "savings": "0 håller måltemperaturen vad elen än kostar; 100 låter rummet svänga över hela komfortintervallet för att flytta värme till billigare timmar. Medeltemperaturen ligger ändå kvar på målet. Priserna räknas bara så långt planen har förtjänat inflytande."
-        }
-      },
-      "advanced": {
-        "title": "Avancerat",
-        "description": "Hur långt fram och hur fint planen tittar.",
-        "data": {
-          "prediction_horizon": "Planeringshorisont",
-          "time_step": "Tidssteg",
-          "outdoor_ramp_limit": "Ändringsgräns",
-          "learning_gate": "Förtjäna inflytande"
-        },
-        "data_description": {
-          "prediction_horizon": "Antal tidssteg som planen tittar framåt.",
-          "time_step": "Längden på varje tidssteg (sekunder).",
-          "outdoor_ramp_limit": "Det mesta den simulerade temperaturen får ändras mellan två steg (°C).",
-          "learning_gate": "Låt planen styra värmepumpen bara så långt som dess prognoser har förtjänat. Av ger den hela intervallet från början."
-        }
-      }
-    }
-  },
   "entity": {
     "sensor": {
       "simulated_outdoor_temperature": {
