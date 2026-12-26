@@ -75,24 +75,28 @@ void test("a plan series skips steps without the value", () => {
   );
 });
 
+type SubscribeOptions = Parameters<Connection["subscribeMessage"]>[2];
+
 function fakeConnection(
   replies: Array<Schema.Json>,
-  fail = false,
-): Connection & { sent: Array<OutgoingMessage>; released: number } {
-  const sent: Array<OutgoingMessage> = [];
-
+  rejections: Array<unknown> = [],
+) {
   const connection = {
-    sent,
+    sent: new Array<OutgoingMessage>(),
+    options: new Array<SubscribeOptions>(),
+    ready: new Set<() => void>(),
     released: 0,
     sendMessagePromise: () => Promise.resolve(null),
     subscribeMessage(
       callback: (message: Schema.Json) => void,
       message: OutgoingMessage,
+      options?: SubscribeOptions,
     ) {
       connection.sent.push(message);
+      connection.options.push(options);
 
-      if (fail) {
-        return Promise.reject(new Error("unauthorized"));
+      if (rejections.length > 0) {
+        return Promise.reject(rejections.shift());
       }
 
       for (const reply of replies) {
@@ -105,11 +109,26 @@ function fakeConnection(
         return Promise.resolve();
       });
     },
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_event: "ready", listener: () => void) => {
+      connection.ready.add(listener);
+    },
+    removeEventListener: (_event: "ready", listener: () => void) => {
+      connection.ready.delete(listener);
+    },
+    reconnect() {
+      for (const listener of connection.ready) {
+        listener();
+      }
+    },
   };
 
-  return connection;
+  return connection satisfies Connection;
+}
+
+function settled() {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
 }
 
 void test("following the overview asks in the user's language and releases", async () => {
@@ -120,8 +139,9 @@ void test("following the overview asks in the user's language and releases", asy
     seen.push(value);
   });
 
-  await Promise.resolve();
+  await settled();
   stop();
+  await settled();
 
   assert.deepEqual(connection.sent, [
     { type: "kompromiss/overview", language: "sv" },
@@ -131,17 +151,113 @@ void test("following the overview asks in the user's language and releases", asy
   assert.equal(connection.released, 1);
 });
 
-void test("a refused subscription reads as nothing to show", async () => {
+void test("a refused subscription reads as nothing to show", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
   const seen: Array<Overview | null> = [];
-  followOverview(fakeConnection([], true), "en", (value) => {
+
+  const connection = fakeConnection(
+    [],
+    [{ code: "unauthorized", message: "Unauthorized" }],
+  );
+
+  const stop = followOverview(connection, "en", (value) => {
     seen.push(value);
   });
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await settled();
+  context.mock.timers.tick(60_000);
+  await settled();
+  stop();
 
   assert.deepEqual(seen, [null]);
+  assert.equal(connection.sent.length, 1);
+});
+
+void test("the card asks again until Kompromiss has started", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const seen: Array<string | null> = [];
+
+  const connection = fakeConnection(
+    [OVERVIEW],
+    [
+      { code: "unknown_command", message: "Unknown command." },
+      { code: "not_found", message: "Kompromiss entry is not loaded" },
+      { error: { code: 3, message: "Connection lost" } },
+    ],
+  );
+
+  const stop = followOverview(connection, "en", (value) => {
+    seen.push(value?.title ?? null);
+  });
+
+  for (const wait of [1000, 2000, 4000]) {
+    await settled();
+    context.mock.timers.tick(wait);
+  }
+
+  await settled();
+  assert.deepEqual(seen, [null, null, null, "Kompromiss"]);
+
+  stop();
+  await settled();
+  assert.equal(connection.released, 1);
+});
+
+void test("a card that is closed stops asking", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+
+  const connection = fakeConnection(
+    [OVERVIEW],
+    [{ code: "not_found", message: "Kompromiss entry is not loaded" }],
+  );
+
+  const stop = followOverview(connection, "en", () => {});
+
+  await settled();
+  stop();
+  await settled();
+  context.mock.timers.tick(60_000);
+  connection.reconnect();
+  await settled();
+
+  assert.equal(connection.sent.length, 1);
+});
+
+void test("a reconnect subscribes again, also when the first try fails", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const seen: Array<string | null> = [];
+  const rejections: Array<unknown> = [];
+  const connection = fakeConnection([OVERVIEW], rejections);
+
+  const stop = followOverview(connection, "en", (value) => {
+    seen.push(value?.title ?? null);
+  });
+
+  await settled();
+  rejections.push({ code: "unknown_command", message: "Unknown command." });
+  connection.reconnect();
+  await settled();
+  context.mock.timers.tick(1000);
+  await settled();
+
+  assert.deepEqual(seen, ["Kompromiss", null, "Kompromiss"]);
+  assert.deepEqual(
+    connection.options,
+    Array.from({ length: 3 }, () => ({ resubscribe: false })),
+  );
+
+  stop();
+  await settled();
+  assert.equal(connection.released, 2);
+});
+
+void test("a card closed before its subscription starts releases it", async () => {
+  const connection = fakeConnection([OVERVIEW]);
+
+  followOverview(connection, "en", () => {})();
+  await settled();
+
+  assert.equal(connection.released, 1);
 });
 
 void test("small offsets count as heating as usual", () => {

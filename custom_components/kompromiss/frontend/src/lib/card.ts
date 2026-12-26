@@ -1,5 +1,8 @@
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { backoff, subscription } from "./connection.js";
 import { PricePoint } from "./types.js";
 import type { Connection } from "./types.js";
 
@@ -89,36 +92,37 @@ export function followOverview(
     entryId,
   }: { historyHours?: number; entryId?: string } = {},
 ) {
-  let stop: (() => Promise<void>) | undefined;
-  let closed = false;
+  const message = {
+    type: "kompromiss/overview",
+    language,
+    ...(historyHours > 0 && { history_hours: historyHours }),
+    ...(entryId && { entry_id: entryId }),
+  };
 
-  connection
-    .subscribeMessage(
-      (reply) => {
-        onUpdate(Option.getOrNull(decodeOverview(reply)));
-      },
-      {
-        type: "kompromiss/overview",
-        language,
-        ...(historyHours > 0 && { history_hours: historyHours }),
-        ...(entryId && { entry_id: entryId }),
-      },
-      { resubscribe: true },
-    )
-    .then((unsubscribe) => {
-      if (closed) {
-        void unsubscribe().catch(() => {});
-      } else {
-        stop = unsubscribe;
-      }
-    })
-    .catch(() => {
-      onUpdate(null);
-    });
+  const follow = () =>
+    subscription(connection, message, (reply) => {
+      onUpdate(Option.getOrNull(decodeOverview(reply)));
+    }).pipe(
+      Effect.andThen(Effect.never),
+      Effect.scoped,
+      Effect.tapError(() => Effect.sync(() => onUpdate(null))),
+      Effect.retry({ schedule: backoff, while: (error) => error.transient }),
+      Effect.ignore,
+      Effect.runFork,
+    );
+
+  let fiber = follow();
+
+  const reconnected = () => {
+    Effect.runFork(Fiber.interrupt(fiber));
+    fiber = follow();
+  };
+
+  connection.addEventListener("ready", reconnected);
 
   return () => {
-    closed = true;
-    void stop?.().catch(() => {});
+    connection.removeEventListener("ready", reconnected);
+    Effect.runFork(Fiber.interrupt(fiber));
   };
 }
 
