@@ -12562,13 +12562,13 @@ function niceStep(span, count) {
   }
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const fraction = raw / magnitude;
-  if (fraction <= 1) {
+  if (fraction <= 1 + 1e-9) {
     return magnitude;
   }
-  if (fraction <= 2) {
+  if (fraction <= 2 + 1e-9) {
     return 2 * magnitude;
   }
-  return (fraction <= 5 ? 5 : 10) * magnitude;
+  return (fraction <= 5 + 1e-9 ? 5 : 10) * magnitude;
 }
 function niceDomain(values, minSpan, count = 3) {
   if (values.length === 0) {
@@ -12917,7 +12917,12 @@ function segmentAt(items, time) {
 function hourTicks(start, end, every) {
   const hour = 60 * 60 * 1e3;
   const ticks = [];
-  const first = Math.ceil(start / hour) * hour;
+  const local = new Date(start);
+  const past =
+    local.getMinutes() * 6e4 +
+    local.getSeconds() * 1e3 +
+    local.getMilliseconds();
+  const first = past === 0 ? start : start - past + hour;
   for (let tick2 = first; tick2 <= end; tick2 += hour) {
     if (new Date(tick2).getHours() % every === 0) {
       ticks.push(tick2);

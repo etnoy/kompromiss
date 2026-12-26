@@ -27,15 +27,15 @@ export function niceStep(span: number, count: number) {
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const fraction = raw / magnitude;
 
-  if (fraction <= 1) {
+  if (fraction <= 1 + 1e-9) {
     return magnitude;
   }
 
-  if (fraction <= 2) {
+  if (fraction <= 2 + 1e-9) {
     return 2 * magnitude;
   }
 
-  return (fraction <= 5 ? 5 : 10) * magnitude;
+  return (fraction <= 5 + 1e-9 ? 5 : 10) * magnitude;
 }
 
 export interface NiceDomain {
@@ -554,7 +554,14 @@ export function segmentAt(items: ReadonlyArray<Segment>, time: number) {
 export function hourTicks(start: number, end: number, every: number) {
   const hour = 60 * 60 * 1000;
   const ticks: Array<number> = [];
-  const first = Math.ceil(start / hour) * hour;
+  const local = new Date(start);
+
+  const past =
+    local.getMinutes() * 60_000 +
+    local.getSeconds() * 1000 +
+    local.getMilliseconds();
+
+  const first = past === 0 ? start : start - past + hour;
 
   for (let tick = first; tick <= end; tick += hour) {
     if (new Date(tick).getHours() % every === 0) {
