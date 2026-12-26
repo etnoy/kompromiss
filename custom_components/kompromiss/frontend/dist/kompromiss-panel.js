@@ -12543,23 +12543,8 @@ function linear(domain, range2) {
   const span = d1 - d0 || 1;
   return (value) => r0 + ((value - d0) / span) * (r1 - r0);
 }
-function niceStep(span, count) {
-  const raw = span / Math.max(count, 1);
-  if (raw <= 0 || !Number.isFinite(raw)) {
-    return 1;
-  }
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const fraction = raw / magnitude;
-  if (fraction <= 1 + 1e-9) {
-    return magnitude;
-  }
-  if (fraction <= 2 + 1e-9) {
-    return 2 * magnitude;
-  }
-  return (fraction <= 5 + 1e-9 ? 5 : 10) * magnitude;
-}
 function niceDomain(values, minSpan, count = 3) {
-  if (values.length === 0) {
+  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
     return { domain: [0, minSpan], ticks: [0, minSpan] };
   }
   let low = Math.min(...values);
@@ -12569,21 +12554,8 @@ function niceDomain(values, minSpan, count = 3) {
     low = middle - minSpan / 2;
     high = middle + minSpan / 2;
   }
-  const step = niceStep(high - low, count);
-  const start = Math.floor(low / step) * step;
-  const end = Math.ceil(high / step) * step;
-  const ticks = [];
-  for (let tick2 = start; tick2 <= end + step / 2; tick2 += step) {
-    ticks.push(Number(tick2.toFixed(10)));
-  }
-  return { domain: [start, end], ticks };
-}
-function tickDigits(ticks) {
-  const step =
-    ticks.length > 1 ? Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) : 1;
-  return step === 0 || !Number.isFinite(step)
-    ? 0
-    : Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const { values: ticks } = niceTicks(low, high, count);
+  return { domain: [Math.min(...ticks), Math.max(...ticks)], ticks };
 }
 function segments(plan, pick) {
   return plan.map((step) => ({
@@ -13086,8 +13058,16 @@ function ForecastChart($$anchor, $$props) {
             () => y()(tick2),
             () =>
               get(signed)
-                ? formatSigned(tick2, $$props.locale, tickDigits(yTicks()))
-                : formatNumber(tick2, $$props.locale, tickDigits(yTicks())),
+                ? formatSigned(
+                    tick2,
+                    $$props.locale,
+                    priceDigits(yTicks()[1] - yTicks()[0]),
+                  )
+                : formatNumber(
+                    tick2,
+                    $$props.locale,
+                    priceDigits(yTicks()[1] - yTicks()[0]),
+                  ),
           ],
         );
         append($$anchor3, fragment_1);

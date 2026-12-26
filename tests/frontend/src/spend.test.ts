@@ -86,6 +86,7 @@ void test("price digits follow the step", () => {
   assert.equal(priceDigits(0.02), 2);
   assert.equal(priceDigits(0.1), 1);
   assert.equal(priceDigits(0.5), 1);
+  assert.equal(priceDigits(0.12 - 0.1), 2);
   assert.equal(priceDigits(1), 0);
   assert.equal(priceDigits(20), 0);
 });

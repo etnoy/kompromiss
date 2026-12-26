@@ -15,7 +15,6 @@ import {
   linear,
   median,
   niceDomain,
-  niceStep,
   priceSegments,
   recordedPoints,
   recordedSegments,
@@ -24,7 +23,6 @@ import {
   stepArea,
   stepAt,
   stepPath,
-  tickDigits,
   timeline,
   timeWeightedMean,
   withoutHandBack,
@@ -62,29 +60,28 @@ void test("plan steps become segments, and only real values count", () => {
 });
 
 void test("tick steps round to 1, 2 or 5 times a power of ten", () => {
-  assert.equal(niceStep(10, 4), 5);
-  assert.equal(niceStep(3, 3), 1);
-  assert.equal(niceStep(0.3, 3), 0.1);
-  assert.equal(niceStep(14, 4), 5);
+  assert.deepEqual(niceDomain([0, 10], 1, 4).ticks, [0, 5, 10]);
+  assert.deepEqual(niceDomain([0, 3], 1).ticks, [0, 1, 2, 3]);
+  assert.deepEqual(niceDomain([0, 0.3], 0.1).ticks, [0, 0.1, 0.2, 0.3]);
+  assert.deepEqual(niceDomain([0, 14], 1, 4).ticks, [0, 5, 10, 15]);
 });
 
 void test("a span with a rounding error keeps its tick step", () => {
-  assert.equal(niceStep(8.3 - 2.3, 3), 2);
-  assert.equal(niceStep(1.3 - 1, 3), 0.1);
-  assert.equal(niceStep(17.1 - 2.1, 3), 5);
   assert.deepEqual(niceDomain([2.3, 8.3], 1).ticks, [2, 4, 6, 8, 10]);
+  assert.deepEqual(niceDomain([1, 1.3], 0.1).ticks, [1, 1.1, 1.2, 1.3]);
+  assert.deepEqual(niceDomain([2.1, 17.1], 1).ticks, [0, 5, 10, 15, 20]);
+  assert.deepEqual(niceDomain([31.2, 37.2], 1).ticks, [30, 32, 34, 36, 38]);
+});
+
+void test("a missing limit leaves the smallest scale", () => {
+  assert.deepEqual(niceDomain([21, NaN], 2), { domain: [0, 2], ticks: [0, 2] });
+  assert.deepEqual(niceDomain([], 2), { domain: [0, 2], ticks: [0, 2] });
 });
 
 void test("a flat series still gets the minimum span", () => {
   const { domain, ticks } = niceDomain([21, 21, 21], 2);
   assert.deepEqual(domain, [20, 22]);
   assert.deepEqual(ticks, [20, 21, 22]);
-});
-
-void test("tick decimals follow the tick step", () => {
-  assert.equal(tickDigits([0, 5, 10]), 0);
-  assert.equal(tickDigits([0, 0.5, 1]), 1);
-  assert.equal(tickDigits([0.1, 0.12]), 2);
 });
 
 void test("step paths join neighbours and break at gaps", () => {
