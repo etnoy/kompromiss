@@ -1,11 +1,18 @@
-import pytest
+from types import SimpleNamespace
+from unittest.mock import patch
 
+import pytest
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.kompromiss.models import RecordedPower
 from custom_components.kompromiss.repositories.recorded_power import (
+    RecordedPowerRepository,
     quarter_energy,
     quarter_peak,
     quarter_watts,
 )
 
+REPOSITORIES = "custom_components.kompromiss.repositories"
 QUARTER = 900
 START = 1_800_000_000 // QUARTER * QUARTER
 
@@ -15,6 +22,60 @@ def rows(*means, start=START):
         {"start": float(start + index * 300), "mean": mean}
         for index, mean in enumerate(means)
     ]
+
+
+async def read(hass, statistics):
+    hass.config.components.add("recorder")
+    with (
+        patch(f"{REPOSITORIES}.recorded_power.statistics_during_period", statistics),
+        patch(
+            f"{REPOSITORIES}.recorder.get_instance",
+            return_value=SimpleNamespace(
+                async_add_executor_job=hass.async_add_executor_job
+            ),
+        ),
+    ):
+        return await RecordedPowerRepository(hass).async_quarter_power(
+            ["sensor.heat_pump"], START, START + QUARTER
+        )
+
+
+async def test_the_recorded_power_is_read_in_kilowatts_every_five_minutes(hass):
+    asked = []
+
+    def statistics(_hass, start, end, *options):
+        asked.append((start.timestamp(), end.timestamp(), *options))
+        return {"sensor.heat_pump": rows(1.2, 6.0, 2.4)}
+
+    recorded = await read(hass, statistics)
+
+    assert asked == [
+        (
+            START,
+            START + QUARTER,
+            {"sensor.heat_pump"},
+            "5minute",
+            {"power": "kW"},
+            {"mean"},
+        )
+    ]
+    assert recorded.energy == {START: pytest.approx(0.8)}
+    assert recorded.peak == {START: pytest.approx(6000.0)}
+    assert recorded.phases == {"sensor.heat_pump": {START: pytest.approx(3200.0)}}
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        HomeAssistantError("not ready"),
+        ValueError("bad range"),
+    ],
+)
+async def test_a_failed_recorder_read_gives_no_power(hass, error):
+    def fail(*_args):
+        raise error
+
+    assert await read(hass, fail) == RecordedPower()
 
 
 def test_five_minute_means_add_up_to_energy_per_quarter():

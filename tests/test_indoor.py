@@ -16,7 +16,7 @@ from custom_components.kompromiss.services.indoor import (
     entity_ids,
     outlier,
 )
-from custom_components.kompromiss.status import Status
+from custom_components.kompromiss.status import MESSAGES, Status
 from tests.helpers import OUTDOOR, MockConfigEntry
 
 if find_spec("pytest_homeassistant"):
@@ -375,6 +375,22 @@ async def test_a_cold_room_turns_on_the_sensor_and_notifies(hass, freezer):
 
     assert hass.states.get(COLD_ROOM_ENTITY).state == "off"
     assert _notifications(hass, entry) == {}
+
+
+async def test_the_cold_room_notification_is_in_the_language_of_home_assistant(
+    hass, freezer
+):
+    hass.config.language = "sv"
+    entry, _ = await setup(
+        hass,
+        {LIVING_ROOM: "23.5", BEDROOM: "23.4", FIREPLACE: "19.6"},
+        **{const.MINIMUM_INDOOR_TEMPERATURE: 20.0},
+    )
+    await _wait(hass, freezer, 31)
+
+    (notification,) = _notifications(hass, entry).values()
+    assert notification["title"] == MESSAGES["sv"]["cold_room_title"]
+    assert notification["title"] != MESSAGES["en"]["cold_room_title"]
 
 
 async def test_unloading_takes_back_the_notification(hass, freezer):

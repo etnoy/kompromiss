@@ -1,6 +1,8 @@
 import pytest
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.kompromiss.const import DOMAIN
@@ -15,6 +17,7 @@ from custom_components.kompromiss.repositories import (
     EntityRepository,
     HeatPumpRepository,
 )
+from tests.helpers import MockConfigEntry
 
 DEVICE = "number.ohmigo_temperature_set"
 
@@ -98,6 +101,37 @@ async def test_temperature_sensors_leave_out_other_sensors_and_our_own(hass):
         TemperatureSensor("sensor.attic", "Attic", "12", "°C", None),
         TemperatureSensor("sensor.outdoor", "outdoor", "-2.0", None, None),
     ]
+
+
+async def test_a_sensor_is_listed_in_its_own_area_or_else_its_devices(hass):
+    entry = MockConfigEntry(domain="thermometers")
+    entry.add_to_hass(hass)
+    areas = ar.async_get(hass)
+    kitchen, hallway = areas.async_create("Kitchen"), areas.async_create("Hallway")
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("thermometers", "1")}
+    )
+    devices.async_update_device(device.id, area_id=kitchen.id)
+    entities = er.async_get(hass)
+    for name, area_id in (("inherited", None), ("own", hallway.id)):
+        sensor = entities.async_get_or_create(
+            "sensor",
+            "thermometers",
+            name,
+            suggested_object_id=name,
+            original_name=name.capitalize(),
+            device_id=device.id,
+        )
+        entities.async_update_entity(sensor.entity_id, area_id=area_id)
+        hass.states.async_set(sensor.entity_id, "20", {"device_class": "temperature"})
+
+    listed = EntityRepository(hass).temperature_sensors()
+
+    assert {sensor.entity_id: sensor.area for sensor in listed} == {
+        "sensor.inherited": "Kitchen",
+        "sensor.own": "Hallway",
+    }
 
 
 async def test_the_device_is_read_with_its_range(hass):

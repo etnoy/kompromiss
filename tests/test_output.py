@@ -13,6 +13,7 @@ from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.error import OutputError
 from custom_components.kompromiss.models import NumberState
 from custom_components.kompromiss.output import (
     REPEAT_INTERVAL,
@@ -533,18 +534,39 @@ async def test_choosing_another_relay_releases_the_old_one(hass, device, relay):
     assert hass.states.get(other).state == "on"
 
 
+async def test_a_relay_chosen_while_paused_is_turned_off(hass, device, relay):
+    entry, controller = await setup(hass, **{const.OUTPUT_SWITCH: RELAY})
+    await controller.async_set_enabled(False)
+    other = "switch.other_relay"
+    hass.states.async_set(other, "on")
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.OUTPUT_SWITCH: other}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert hass.states.get(other).state == "off"
+
+
 class Relay:
-    def __init__(self, state: str) -> None:
+    def __init__(self, state: str, minimum: float = -40.0) -> None:
         self.state = state
+        self.minimum = minimum
+        self.refuses_number = False
+        self.refuses_switch = False
         self.value: float | None = 10.0
         self.turned: list[bool] = []
 
     def read(self, _entity_id: str) -> NumberState | None:
         if self.value is None:
             return None
-        return NumberState(value=self.value, minimum=-40.0, maximum=40.0, step=0.1)
+        return NumberState(
+            value=self.value, minimum=self.minimum, maximum=40.0, step=0.1
+        )
 
     async def async_set(self, _entity_id: str, value: float) -> None:
+        if self.refuses_number:
+            raise OutputError("Device is offline")
         self.value = value
 
     def switch_on(self, _entity_id: str) -> bool | None:
@@ -557,6 +579,8 @@ class Relay:
 
     async def async_switch(self, _entity_id: str, on: bool) -> None:
         self.turned.append(on)
+        if self.refuses_switch:
+            raise OutputError("Relay is offline")
 
 
 @pytest.fixture
@@ -571,6 +595,44 @@ def relay_output(hass, relay: Relay) -> HeatPumpOutput:
     output.set_entity(DEVICE)
     output.set_switch(RELAY)
     return output
+
+
+async def test_a_plan_beyond_the_range_of_the_device_is_not_stuck(hass, clock):
+    output = relay_output(hass, Relay("on", minimum=-20.0))
+
+    await output.async_send(-25.0, OutputSource.PLAN)
+    await output.async_send(-25.0, OutputSource.PLAN)
+    clock[0] += 2 * STUCK_AFTER
+    await output.async_send(-25.0, OutputSource.PLAN)
+
+    assert output.sent == -20.0
+    assert not output.stuck(clock[0])
+
+
+async def test_a_refused_temperature_leaves_the_relay_off(hass):
+    relay = Relay("off")
+    relay.refuses_number = True
+    output = relay_output(hass, relay)
+
+    await output.async_send(1.0, OutputSource.PLAN)
+
+    assert relay.turned == []
+    assert output.error == "Device is offline"
+
+
+async def test_a_relay_that_could_not_be_turned_off_is_tried_again(hass):
+    relay = Relay("on")
+    relay.refuses_switch = True
+    output = relay_output(hass, relay)
+
+    await output.async_send(-2.0, OutputSource.FALLBACK, active=False)
+    assert relay.turned == [False]
+    assert output.error == f"{RELAY}: Relay is offline"
+
+    relay.refuses_switch = False
+    await output._handle_repeat(dt_util.utcnow())
+    assert relay.turned == [False, False]
+    assert output.error is None
 
 
 async def test_a_relay_that_stays_off_is_stuck_after_ten_minutes(hass, clock):

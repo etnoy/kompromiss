@@ -81,15 +81,17 @@ async def test_without_a_chosen_source_there_are_no_prices(hass):
         await PriceRepository(hass).async_next_24h("nordpool:DK1")
 
 
-async def test_nord_pool_prices_are_read_per_kwh(hass):
+async def test_nord_pool_prices_are_read_per_kwh(hass, freezer):
+    freezer.move_to("2027-01-15T20:00:00+00:00")
     entry = _nord_pool(hass, ["SE3"])
     start = _now_quarter()
+    today = dt_util.now().date()
+    days = [str(today), str(today + timedelta(days=1))]
     calls = []
 
     async def prices(call):
         calls.append(dict(call.data))
-        if len(calls) > 1:
-            return {"SE3": []}
+        step = days.index(call.data["date"])
         return {
             "SE3": [
                 {
@@ -97,7 +99,6 @@ async def test_nord_pool_prices_are_read_per_kwh(hass):
                     "end": (start + (step + 1) * QUARTER).isoformat(),
                     "price": 1500.0 + 100 * step,
                 }
-                for step in range(2)
             ]
         }
 
@@ -112,6 +113,7 @@ async def test_nord_pool_prices_are_read_per_kwh(hass):
 
     assert [point.price for point in result] == [1.5, 1.6]
     assert result[0].start_time == start.isoformat()
+    assert [call["date"] for call in calls] == days
     assert calls[0]["config_entry"] == entry.entry_id
     assert calls[0]["areas"] == "SE3"
     assert calls[0]["currency"] == "SEK"
