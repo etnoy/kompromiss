@@ -14,7 +14,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from .history import BUCKET, RETENTION, PlanHistory, accuracy
 from .models import RecordedPower
 from .regulator.daily import with_daily
-from .regulator.efficiency import Addon, fit_electricity
+from .regulator.efficiency import Addon, Electricity, fit_electricity
 from .regulator.identify import MINIMUM_HOURS, MINIMUM_SWING, identify
 from .regulator.stops import Stop, find_stops, without_stops
 from .regulator.weights import DEFAULT_MARGIN
@@ -214,6 +214,7 @@ class HouseLearning:
         try:
             now = time.time()
             rows = self._rows(now)
+            meters = self._planning.sensors.power
             regulator = self._planning.regulator
             start = regulator.house.fitted
             curve = regulator.settings.curve
@@ -229,7 +230,7 @@ class HouseLearning:
             self.result = result
             if result.get("status") == "ok":
                 await self._planning.async_apply_fit(result)
-            await self._async_fit_electricity(hass, rows)
+            await self._async_fit_electricity(hass, rows, meters)
             self.update_confidence(now)
             return result
         finally:
@@ -251,15 +252,27 @@ class HouseLearning:
             return
         self._running = True
         try:
-            await self._async_fit_electricity(hass, self._rows(time.time()))
+            await self._async_fit_electricity(
+                hass, self._rows(time.time()), self._planning.sensors.power
+            )
         finally:
             self._running = False
 
     async def _async_fit_electricity(
-        self, hass: HomeAssistant, rows: list[dict[str, Any]]
+        self, hass: HomeAssistant, rows: list[dict[str, Any]], meters: tuple[str, ...]
     ) -> None:
-        if not self._planning.sensors.power:
-            return
+        while current := self._planning.sensors.power:
+            if current != meters:
+                rows, meters = self._rows(time.time()), current
+            electricity = await self._async_fitted_electricity(hass, rows)
+            if self._planning.sensors.power == meters:
+                if electricity is not None:
+                    await self._planning.async_apply_electricity(electricity)
+                return
+
+    async def _async_fitted_electricity(
+        self, hass: HomeAssistant, rows: list[dict[str, Any]]
+    ) -> Electricity | None:
         regulator = self._planning.regulator
         water = regulator.house.parameters.water
         curve = regulator.curve
@@ -270,13 +283,12 @@ class HouseLearning:
             known=regulator.house.electricity,
         )
         try:
-            electricity = await hass.async_add_executor_job(
+            return await hass.async_add_executor_job(
                 lambda: fit_electricity(rows, water, curve, addon)
             )
         except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
             _LOGGER.warning("Could not fit the heat pump's electricity: %s", err)
-            return
-        await self._planning.async_apply_electricity(electricity)
+            return None
 
     def start(self, hass: HomeAssistant) -> CALLBACK_TYPE:
         async def refresh(_now: datetime) -> None:
