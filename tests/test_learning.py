@@ -20,6 +20,8 @@ from custom_components.kompromiss.learning import (
 )
 from custom_components.kompromiss.models import RecordedPower
 from custom_components.kompromiss.regulator.efficiency import Electricity
+from custom_components.kompromiss.regulator.house import HouseParameters
+from custom_components.kompromiss.regulator.identify import SupplyCurve
 from custom_components.kompromiss.regulator.mpc import MPCRegulator
 from custom_components.kompromiss.regulator.weights import DEFAULT_MARGIN, authority
 from custom_components.kompromiss.services.sensors import Sensors
@@ -230,7 +232,7 @@ class FakePlanning:
         self.electricity.append(electricity)
 
 
-def _steady_history(hours):
+def _steady_history(hours, told=lambda _quarter: -2.0, error=None):
     history = PlanHistory()
     for quarter in range(int(hours * 4)):
         history.record(
@@ -238,12 +240,12 @@ def _steady_history(hours):
             Sample(
                 indoor=21.0,
                 outdoor=-2.0,
-                told=-2.0,
+                told=told(quarter),
                 heat=100.0,
                 price=None,
                 paused=False,
             ),
-            plan=None,
+            plan=None if error is None else [21.0 + error(quarter)] * 30,
             time_step=900,
         )
     return history
@@ -257,6 +259,61 @@ def test_a_house_told_the_same_all_along_is_probed():
 
     assert judged["swing"] == 0.0
     assert planning.regulator.confidence == (0.0, True)
+
+
+def test_a_swing_that_ended_days_ago_does_not_stop_the_probe():
+    planning = FakePlanning()
+    history = _steady_history(
+        5 * 24,
+        told=lambda quarter: 8.0 if quarter < 2 * 96 and quarter % 2 else -2.0,
+    )
+
+    judged = HouseLearning(history, planning).update_confidence(START + 5 * 24 * 3600)
+
+    assert judged["swing"] == 0.0
+    assert planning.regulator.confidence[1] is True
+
+
+def test_a_well_learned_house_is_not_probed():
+    planning = FakePlanning()
+    learning = HouseLearning(_steady_history(12), planning)
+    learning.result = {"confidence": "high"}
+
+    judged = learning.update_confidence(START + 12 * 3600)
+
+    assert judged["swing"] == 0.0
+    assert planning.regulator.confidence[1] is False
+
+
+def test_the_cap_reflects_only_the_last_days_forecasts():
+    bad_from = 6 * 96 - 24
+    history = _steady_history(
+        7 * 24, error=lambda quarter: 2 * FULL if quarter >= bad_from else 0.0
+    )
+
+    judged = HouseLearning(history, FakePlanning()).update_confidence(
+        START + 7 * 24 * 3600
+    )
+
+    assert judged["live_confidence"] == 1.0
+    assert judged["recent_cap"] == pytest.approx(0.0)
+    assert judged["confidence"] == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize(("live", "fitted"), [(0.2, 0.7), (0.7, 0.2)])
+def test_the_larger_of_the_live_and_the_fitted_confidence_counts(
+    monkeypatch, live, fitted
+):
+    planning = FakePlanning()
+    monkeypatch.setattr(learning_module, "confidence_from", lambda *_: live)
+    monkeypatch.setattr(learning_module, "fit_confidence", lambda *_: fitted)
+
+    judged = HouseLearning(_steady_history(12), planning).update_confidence(
+        START + 12 * 3600
+    )
+
+    assert judged["recent_cap"] is None
+    assert planning.regulator.confidence[0] == 0.7
 
 
 async def test_too_little_history_is_not_fitted(hass, monkeypatch):
@@ -426,6 +483,72 @@ async def test_a_meter_removed_during_a_fit_leaves_no_electricity(
     await swap.learning.async_refresh(hass)
 
     assert swap.planning.electricity == []
+
+
+def _stopped_history(hours, stopped):
+    history = PlanHistory()
+    for quarter in range(int(hours * 4)):
+        at = START + quarter * 900
+        stands = quarter in stopped
+        history.record_return(at, 22.0 if stands else 38.0)
+        history.record_power(at, 10.0 if stands else 2000.0 + quarter)
+        history.record(
+            at,
+            Sample(
+                indoor=21.0,
+                outdoor=-2.0,
+                told=-2.0,
+                heat=100.0,
+                price=None,
+                paused=False,
+            ),
+        )
+    return history
+
+
+async def test_the_fits_get_the_chosen_water_their_curves_and_no_stops(
+    hass, monkeypatch
+):
+    monkeypatch.setattr("time.time", lambda: START + 30 * 3600)
+    asked = {}
+
+    def identify(rows, curve, *, start):
+        asked["house"] = (rows, curve, start)
+        return {"status": "failed"}
+
+    def fit(rows, water, curve, _addon):
+        asked["electricity"] = (rows, water, curve)
+        return Electricity()
+
+    monkeypatch.setattr(learning_module, "identify", identify)
+    monkeypatch.setattr(learning_module, "fit_electricity", fit)
+    planning = FakePlanning()
+    planning.sensors = Sensors(return_water="sensor.return", power=("sensor.meter",))
+    regulator = planning.regulator
+    house = regulator.house
+    house.fitted = HouseParameters(0.1, 0.2, 0.5, 0.06)
+    house.fitted_curve = SupplyCurve(-0.5, 37.0, "measured")
+    house.curve_correction = 1.0
+    stopped = range(60, 76)
+
+    await HouseLearning(_stopped_history(30, stopped), planning).async_refresh(hass)
+
+    rows, curve, start = asked["house"]
+    assert curve == regulator.settings.curve
+    assert start == house.fitted
+    measured = [row for row in rows if row["return"] is not None]
+    assert len(measured) == 30 * 4
+    assert all(row["supply"] == row["return"] for row in measured)
+    assert [row["power"] for row in measured[60:76]] == [10.0] * 16
+
+    rows, water, curve = asked["electricity"]
+    assert water == house.fitted.water
+    assert curve == SupplyCurve(-0.5, 38.0, "measured")
+    measured = [row for row in rows if row["return"] is not None]
+    assert [index for index, row in enumerate(measured) if row["power"] is None] == (
+        list(stopped)
+    )
+    assert all(row["supply"] == row["return"] for row in measured)
 
 
 async def test_without_a_meter_no_electricity_is_fitted(hass, monkeypatch):

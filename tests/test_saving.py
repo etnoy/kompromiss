@@ -3,7 +3,10 @@ from datetime import UTC, datetime, timedelta, timezone
 from importlib.util import find_spec
 
 import pytest
-from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.components.recorder.statistics import (
+    get_metadata,
+    statistics_during_period,
+)
 
 from custom_components.kompromiss.history import first_whole_day, hourly_savings
 from custom_components.kompromiss.repositories.saving import (
@@ -103,6 +106,10 @@ async def test_the_saving_is_backfilled_then_only_the_last_days_are_rewritten(
     )
     first = await read(hass, saving.statistic_id)
 
+    metadata = await hass.async_add_executor_job(
+        lambda: get_metadata(hass, statistic_ids={saving.statistic_id})
+    )
+    assert metadata[saving.statistic_id][1]["unit_of_measurement"] == "SEK"
     assert len(first) == 10 * 24
     assert first[MIDNIGHT - HOUR] == pytest.approx(10.0)
 

@@ -126,6 +126,16 @@ def test_rows_carry_a_forecast_for_each_lead():
     assert row["predicted"]["6"] is None
 
 
+def test_a_plan_made_a_little_into_its_quarter_forecasts_six_hours_ahead():
+    history = PlanHistory()
+    for quarter in range(33):
+        sample(history, START + quarter * BUCKET + 60, plan=rising())
+
+    row = history.rows(START + 33 * BUCKET, 0.1)[-1]
+
+    assert row["predicted"]["6"] == pytest.approx(22.4 + 0.1 * 390 / STEP)
+
+
 def test_accuracy_compares_measured_with_forecast():
     rows = [
         {"indoor": 21.0, "predicted": {"1": 20.5, "3": None, "6": None}},
@@ -212,6 +222,7 @@ def test_old_history_is_dropped():
     rows = history.rows(later, RETENTION / HOUR + 100)
 
     assert len(rows) == RETENTION // BUCKET
+    assert min(map(int, history._serialize()["buckets"])) >= later - RETENTION
     assert history.predicted(START + HOUR, HOUR) is None
 
 
@@ -980,6 +991,22 @@ def test_supply_getting_warmer_shows_a_stuck_meter_without_a_compressor_sensor()
     for index in range(6):
         start = START + index * BUCKET
         history.record_supply(start, 25.0 + 2.0 * index)
+        sample(history, start + 60, price=1.0)
+    history.record_power(START + 6 * BUCKET, 900.0)
+
+    stuck = history.metering(START + 7 * BUCKET)[1]
+
+    assert [start for start, _ in stuck] == [
+        START + index * BUCKET for index in range(6)
+    ]
+
+
+def test_a_running_add_on_shows_a_stuck_meter_without_a_compressor_sensor():
+    history = PlanHistory()
+    history.record_power(START - 1, 0.0)
+    for index in range(6):
+        start = START + index * BUCKET
+        history.record_addon(start, 1.0)
         sample(history, start + 60, price=1.0)
     history.record_power(START + 6 * BUCKET, 900.0)
 
