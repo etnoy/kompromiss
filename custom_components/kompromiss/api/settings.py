@@ -6,8 +6,8 @@ from typing import Any
 import voluptuous as vol
 
 from .. import const
+from ..regulator.identify import SupplyCurve
 from ..services.sensors import power_sensor_ids
-from ..services.supply import coldest_for_supply
 
 
 @dataclass(frozen=True)
@@ -272,11 +272,12 @@ def _check_simulated(resolved: dict[str, Any]) -> None:
 
 
 def _check_supply(resolved: dict[str, Any]) -> None:
-    coldest = coldest_for_supply(
+    curve = SupplyCurve(
         resolved[const.HEAT_CURVE_SLOPE],
         resolved[const.HEAT_CURVE_INTERCEPT],
-        resolved[const.MAXIMUM_SUPPLY_TEMPERATURE],
+        "settings",
     )
+    coldest = curve.told_for(resolved[const.MAXIMUM_SUPPLY_TEMPERATURE])
     if coldest is not None and coldest >= resolved[const.HIGHEST_SIMULATED_TEMPERATURE]:
         raise vol.Invalid(
             "supply_limit_above_highest", path=[const.MAXIMUM_SUPPLY_TEMPERATURE]

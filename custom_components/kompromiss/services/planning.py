@@ -64,13 +64,12 @@ class PlanningService:
         sources: Sources,
         sensors: Sensors | None = None,
         *,
-        regulator: MPCRegulator | None = None,
         clock: Callable[[], float] = _now,
     ) -> None:
         self._entities = sources.entities
         self._learned_model = sources.learned_model
         self._clock = clock
-        self.regulator = regulator or MPCRegulator(clock=clock)
+        self.regulator = MPCRegulator(clock=clock)
         self.instruments = Instruments(sources.entities)
         self.weather = WeatherForecast(sources.weather)
         self.thermometers = Thermometers(sources.entities, self.weather.current)
@@ -194,11 +193,10 @@ class PlanningService:
         self.regulator.house.electricity = electricity
         await self._async_store_learned(force=True)
 
-    async def async_apply_fit(self, result: dict[str, Any]) -> bool:
-        changed = self.regulator.house.apply_fit(result)
+    async def async_apply_fit(self, result: dict[str, Any]) -> None:
+        self.regulator.house.apply_fit(result)
         self._follow_curve()
         await self._async_store_learned(force=True)
-        return changed
 
     async def async_clear_learned(self) -> None:
         self.regulator.house.clear()
@@ -270,7 +268,6 @@ class PlanningService:
             water=instruments.water,
         )
         house = self.regulator.house
-        heaters = bool(sensors.addon)
         self.compressor_check.update(
             now,
             Sample(
@@ -278,9 +275,9 @@ class PlanningService:
                 share=house.compressor.share_of(reading),
                 power=instruments.power,
                 addon=instruments.addon_stages,
-                heaters=heaters,
+                heaters=bool(sensors.addon),
             ),
-            levels(house.electricity, heaters),
+            levels(house.electricity),
             frozen=self.meter.frozen(now),
         )
         power = self.power_running.update(instruments.power)

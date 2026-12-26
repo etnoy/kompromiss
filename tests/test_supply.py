@@ -219,15 +219,6 @@ def test_the_interval_is_the_mean_supply_between_plans():
     assert interval.hot_water == 0.0
 
 
-def test_hot_water_above_the_heat_curve_spoils_the_interval():
-    def supply(now):
-        return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
-
-    monitor, _now = _watch(supply)
-
-    assert not monitor.take_interval().plausible
-
-
 def test_hot_water_is_time_without_heat_not_warmer_supply():
     def supply(now):
         return 55.0 if 20 * 60 <= now < 35 * 60 else AIMED
@@ -235,6 +226,7 @@ def test_hot_water_is_time_without_heat_not_warmer_supply():
     monitor, _now = _watch(supply)
 
     interval = monitor.take_interval()
+    assert not interval.plausible
     assert interval.supply == pytest.approx(AIMED)
     assert interval.hot_water == pytest.approx(0.25)
 

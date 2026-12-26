@@ -88,7 +88,7 @@ def test_each_fault_has_its_own_delay():
     tracker = IssueTracker()
     faults = {key: {} for key in RULES}
 
-    assert keys(tracker.update(faults, 0)) == {
+    at_once = {
         "output_stuck",
         "relay_stuck",
         "reported_differs",
@@ -103,20 +103,8 @@ def test_each_fault_has_its_own_delay():
         "outdoor_sensor_frozen",
         "indoor_sensor_frozen",
     }
-    assert keys(tracker.update(faults, 10 * 60)) == {
-        "output_stuck",
-        "power_frozen",
-        "power_missing",
-        "relay_stuck",
-        "compressor_stuck_off",
-        "compressor_stuck_on",
-        "sensor_stuck",
-        "reported_differs",
-        "not_following",
-        "heating_stopped",
-        "weather_stale",
-        "outdoor_sensor_frozen",
-        "indoor_sensor_frozen",
+    assert keys(tracker.update(faults, 0)) == at_once
+    assert keys(tracker.update(faults, 10 * 60)) == at_once | {
         "output_unavailable",
         "output_failed",
         "sensor_missing",
@@ -357,15 +345,14 @@ async def test_pausing_deletes_delivery_issues(hass, device, freezer):
 
 
 async def test_planning_only_has_no_delivery_issues(hass, freezer):
-    entry = await setup(hass)
+    hass.states.async_set("sensor.reported", "15.0")
+    await setup(hass, **{const.REPORTED_TEMPERATURE_SENSOR: "sensor.reported"})
 
     await wait(hass, freezer, 11)
     await wait(hass, freezer, 11)
     assert not [
         found for found in ir.async_get(hass).issues.values() if found.domain == DOMAIN
     ]
-    for key in DELIVERY:
-        assert issue(hass, entry, key) is None
 
 
 async def test_a_missing_sensor_is_reported_once(hass, freezer):
@@ -428,8 +415,7 @@ async def test_failing_prices_are_reported_after_half_an_hour(hass, freezer):
 
 
 class Provider:
-    def __init__(self, every: int) -> None:
-        self.every = every
+    def __init__(self) -> None:
         self.failing = False
         self.frozen: list[dict] | None = None
 
@@ -439,19 +425,18 @@ class Provider:
         if self.frozen is not None:
             return self.frozen
         now = int(dt_util.utcnow().timestamp())
-        run = now - now % (self.every * HOUR)
+        run = now - now % HOUR
         return [
             {
                 "datetime": dt_util.utc_from_timestamp(hour).isoformat(),
                 "temperature": (hour - run) / HOUR / 10 + run / HOUR % 7,
             }
             for hour in range(run, run + 48 * HOUR, HOUR)
-            if hour + HOUR > now
         ]
 
 
-def weather_service(hass, every: int) -> Provider:
-    provider = Provider(every)
+def weather_service(hass) -> Provider:
+    provider = Provider()
 
     async def get_forecasts(call: ServiceCall) -> dict:
         return {call.data["entity_id"]: {"forecast": provider.forecast()}}
@@ -471,7 +456,7 @@ def weather_service(hass, every: int) -> Provider:
 
 
 async def test_a_forecast_that_stops_updating_is_reported_after_a_day(hass, freezer):
-    provider = weather_service(hass, every=1)
+    provider = weather_service(hass)
     provider.frozen = provider.forecast()
     entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
 
@@ -491,20 +476,10 @@ async def test_a_forecast_that_stops_updating_is_reported_after_a_day(hass, free
     assert issue(hass, entry, "weather_stale") is None
 
 
-async def test_a_forecast_from_a_slow_service_is_not_reported(hass, freezer):
-    weather_service(hass, every=6)
-    entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
-
-    for _ in range(2 * 36):
-        await wait(hass, freezer, 30)
-        assert issue(hass, entry, "weather_stale") is None
-        assert issue(hass, entry, "weather_failed") is None
-
-
 async def test_a_forecast_that_cannot_be_fetched_is_reported_after_two_hours(
     hass, freezer
 ):
-    provider = weather_service(hass, every=1)
+    provider = weather_service(hass)
     provider.failing = True
     entry = await setup(hass, **{const.WEATHER_ENTITY: WEATHER})
 

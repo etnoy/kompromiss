@@ -4,6 +4,7 @@ import math
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
+from statistics import linear_regression
 from typing import Any, NamedTuple
 
 from ..const import DEFAULT_HEAT_CURVE_INTERCEPT, DEFAULT_HEAT_CURVE_SLOPE
@@ -44,14 +45,6 @@ def heat_curve(slope: float, intercept: float, outdoor: float) -> float:
     return intercept + slope * outdoor
 
 
-def coldest_for_supply(
-    slope: float, intercept: float, maximum_supply: float
-) -> float | None:
-    if slope >= 0:
-        return None
-    return (maximum_supply - intercept) / slope
-
-
 def fit_heat_curve(rows: list[dict[str, Any]]) -> dict[str, Any]:
     points = [
         (float(row["told"]), float(row["setpoint"]))
@@ -69,24 +62,14 @@ def fit_heat_curve(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "intercept": None,
         "residual": None,
     }
-    if len(points) < FIT_ROWS:
+    if len(points) < FIT_ROWS or (
+        fit["told_range"][1] - fit["told_range"][0] < FIT_SPAN
+    ):
         return fit
-    count = len(points)
-    mean_told = sum(told for told, _ in points) / count
-    mean_setpoint = sum(setpoint for _, setpoint in points) / count
-    spread = sum((told - mean_told) ** 2 for told, _ in points)
-    if fit["told_range"][1] - fit["told_range"][0] < FIT_SPAN or spread == 0:
-        return fit
-    slope = (
-        sum(
-            (told - mean_told) * (setpoint - mean_setpoint) for told, setpoint in points
-        )
-        / spread
-    )
-    intercept = mean_setpoint - slope * mean_told
+    slope, intercept = linear_regression(*zip(*points, strict=True))
     residual = math.sqrt(
         sum((setpoint - intercept - slope * told) ** 2 for told, setpoint in points)
-        / count
+        / len(points)
     )
     return fit | {"slope": slope, "intercept": intercept, "residual": residual}
 
@@ -146,17 +129,7 @@ class SupplyReading:
 
 
 class SupplyMonitor:
-    def __init__(
-        self,
-        lag: float = LAG,
-        tolerance: float = TOLERANCE,
-        settle: float = SETTLE,
-        persist: float = PERSIST,
-    ) -> None:
-        self._lag = lag
-        self._tolerance = tolerance
-        self._settle = settle
-        self._persist = persist
+    def __init__(self) -> None:
         self.curve = (DEFAULT_HEAT_CURVE_SLOPE, DEFAULT_HEAT_CURVE_INTERCEPT)
         self.reset_setpoint()
         self.reset()
@@ -211,7 +184,7 @@ class SupplyMonitor:
                 self._computed,
                 self._expected_real,
             ):
-                lag.advance(dt, self._lag)
+                lag.advance(dt, LAG)
             self._weigh(dt)
             if dt > 0 and self.latest is not None:
                 self._covered += dt
@@ -273,8 +246,8 @@ class SupplyMonitor:
         if (
             self._candidate is not None
             and self._since is not None
-            and now - self._since >= self._settle
-            and now - self._candidate_since >= self._persist
+            and now - self._since >= SETTLE
+            and now - self._candidate_since >= PERSIST
         ):
             self._stable = self._candidate
 
@@ -310,13 +283,11 @@ class SupplyMonitor:
         target, computed, real = self.expected, self._computed.value, self.expected_real
         if not self._from_setpoint or None in (target, computed, real):
             return False
-        return abs(computed - real) > self._tolerance and abs(target - real) < abs(
+        return abs(computed - real) > TOLERANCE and abs(target - real) < abs(
             target - computed
         )
 
     def _remember(self, now: float) -> None:
-        if self.measured is None:
-            return
         self._history.append((now, self.measured, self.expected_real))
         while len(self._history) > 1 and self._history[1][0] <= now - TREND:
             self._history.popleft()
@@ -338,12 +309,9 @@ class SupplyMonitor:
         measured = self.measured
         if measured is None or (self.expected is None and self.expected_real is None):
             return None
-        if not self._from_setpoint and self._evidence.on_real(self._tolerance):
+        if not self._from_setpoint and self._evidence.on_real(TOLERANCE):
             return SupplyStatus.REAL_OUTDOOR
-        if (
-            self.expected is not None
-            and abs(measured - self.expected) <= self._tolerance
-        ):
+        if self.expected is not None and abs(measured - self.expected) <= TOLERANCE:
             return (
                 SupplyStatus.REAL_OUTDOOR if self._on_real() else SupplyStatus.FOLLOWING
             )

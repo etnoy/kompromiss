@@ -31,16 +31,13 @@ class Levels:
         return self.standby + BUSY_SHARE * (self.running - self.standby)
 
 
-def levels(electricity: Electricity, heaters: bool) -> Levels | None:
+def levels(electricity: Electricity) -> Levels | None:
     standby, running = electricity.standby, electricity.running
     if electricity.watts is None or standby is None or running is None:
         return None
     if running <= 0 or running < APART * max(standby, 0.0):
         return None
-    addon = None
-    if not heaters and electricity.addon_levels:
-        addon = min(electricity.addon_levels)
-    return Levels(standby, running, addon)
+    return Levels(standby, running, min(electricity.addon_levels, default=None))
 
 
 @dataclass(frozen=True)

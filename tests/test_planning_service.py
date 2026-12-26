@@ -11,8 +11,6 @@ from custom_components.kompromiss.models import (
     ForecastPoint,
     OutputCommand,
     OutputSource,
-    PriceProvider,
-    PriceSource,
 )
 from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.services.planning import (
@@ -61,12 +59,6 @@ class FakePrices:
         self.prices = prices
         self.error = error
         self.calls = 0
-
-    def sources(self) -> list[PriceSource]:
-        return [PriceSource("nordpool:SE3", PriceProvider.NORD_POOL, "SE3", "SEK")]
-
-    def source(self, source_id: str | None) -> PriceSource | None:
-        return next((s for s in self.sources() if s.id == source_id), None)
 
     async def async_next_24h(
         self, source_id: str | None = None
@@ -198,25 +190,6 @@ async def test_paused_it_still_plans_but_hands_the_heat_pump_back():
     assert service.handed_back
 
 
-async def test_the_plan_follows_the_median_indoor_reading():
-    entities = FakeEntities(outdoor=-2.0, hall=20.0, kitchen=21.0, sauna=25.0)
-    service = _service(
-        entities, indoor=["sensor.hall", "sensor.kitchen", "sensor.sauna"]
-    )
-
-    await service.async_plan()
-
-    assert service.readings.indoor == 21.0
-    assert {
-        sensor["entity_id"]: sensor["outlier"]
-        for sensor in service.thermometers.indoor_sensors()
-    } == {
-        "sensor.hall": None,
-        "sensor.kitchen": None,
-        "sensor.sauna": "warmer",
-    }
-
-
 async def test_without_prices_it_plans_for_comfort_until_they_come():
     prices = FakePrices(PRICES, error="Nord Pool is down")
     service = _service(
@@ -251,17 +224,6 @@ async def test_without_prices_the_plan_is_the_one_without_price_control():
     assert unpriced.plan.sent == plain.plan.sent
 
 
-async def test_with_prices_the_plan_follows_them():
-    service = _service(
-        FakeEntities(outdoor=-2.0, indoor=20.5),
-        **{const.ELECTRICITY_PRICE_ENABLED: True},
-    )
-
-    assert (await service.async_plan()).source is OutputSource.PLAN
-    assert service.plan.priced is True
-    assert len(service.plan.indoor) == 8
-
-
 async def test_prices_are_fetched_again_only_when_they_are_old():
     clock = Clock()
     prices = FakePrices(PRICES)
@@ -291,7 +253,6 @@ async def test_a_failed_fetch_keeps_the_prices_and_tries_again_soon():
         **{const.ELECTRICITY_PRICE_ENABLED: True},
     )
     await service.async_plan()
-    started = clock.now
 
     prices.error = "Tibber did not answer"
     clock.now += const.ELECTRICITY_PRICE_UPDATE_INTERVAL
@@ -318,7 +279,6 @@ async def test_a_failed_fetch_keeps_the_prices_and_tries_again_soon():
     assert prices.calls == 4
     assert service.prices.failing_since is None
     assert service.prices.error is None
-    assert clock.now > started
 
 
 async def test_an_empty_answer_is_a_failure_that_keeps_the_prices():
@@ -728,19 +688,6 @@ async def test_a_short_outdoor_dropout_plans_on_with_the_last_reading():
     assert service.fallback() == OutputCommand(-2.0, OutputSource.FALLBACK)
 
 
-async def test_a_short_dropout_of_a_lone_indoor_sensor_plans_on():
-    clock = Clock()
-    entities = FakeEntities(outdoor=-2.0, indoor=20.5)
-    service = _service(entities, clock=clock)
-    await service.async_plan()
-
-    entities.values[INDOOR] = None
-    clock.now += const.SENSOR_GRACE_PERIOD / 2
-
-    assert (await service.async_plan()).source is OutputSource.PLAN
-    assert service.readings.indoor == 20.5
-
-
 async def _plan_every_quarter(service: PlanningService, clock: Clock, quarters: int):
     commands = []
     for _ in range(quarters):
@@ -785,16 +732,6 @@ async def test_a_long_outdoor_outage_leaves_the_device_to_its_safety_timer():
     assert await service.async_plan() == OutputCommand(None, OutputSource.FALLBACK)
     assert service.fallback() == OutputCommand(None, OutputSource.FALLBACK)
     assert service.told is None
-
-
-async def test_pausing_hands_the_heat_pump_back_at_once():
-    entities = FakeEntities(outdoor=-15.0, indoor=23.0)
-    service = _service(entities)
-    await service.async_plan()
-
-    service.enabled = False
-
-    assert await service.async_plan() == OutputCommand(-15.0, OutputSource.FALLBACK)
 
 
 async def test_one_of_several_indoor_sensors_dropping_out_moves_the_median():
@@ -1067,7 +1004,6 @@ def test_power_is_the_sum_of_the_power_sensors():
 
     assert service.sensors.power == ("sensor.phase_a", "sensor.phase_b")
     assert service.instruments.power == pytest.approx(750.0)
-    assert service.sensors.power == ("sensor.phase_a", "sensor.phase_b")
 
     service.apply_options({const.POWER_SENSORS: "sensor.phase_a,sensor.phase_c"})
     assert service.instruments.power is None

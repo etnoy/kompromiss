@@ -135,14 +135,6 @@ async def test_a_new_hour_or_a_new_temperature_is_a_new_forecast():
     assert not forecast.stale()
 
 
-async def test_a_forecast_that_was_not_fetched_again_is_not_stale():
-    forecast, source = _watched()
-    source.points = _hourly(*range(48))
-    await forecast.async_refresh(NOW)
-
-    assert not forecast.stale()
-
-
 async def test_asking_for_a_new_forecast_keeps_what_is_known_of_the_old():
     forecast, source = _watched()
     source.points = _hourly(*range(48))

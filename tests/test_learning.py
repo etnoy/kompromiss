@@ -226,7 +226,6 @@ class FakePlanning:
 
     async def async_apply_fit(self, result):
         self.applied.append(result)
-        return True
 
     async def async_apply_electricity(self, electricity):
         self.electricity.append(electricity)
