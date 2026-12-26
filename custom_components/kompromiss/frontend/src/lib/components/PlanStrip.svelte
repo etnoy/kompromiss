@@ -277,7 +277,7 @@
   </div>
   <ul class="kc-plan-legend" aria-hidden="true">
     {#each legend as item (item.kind)}
-      <li data-kind={item.kind}><span></span>{item.text}</li>
+      <li class={`kc-plan-${item.kind}`}><span></span>{item.text}</li>
     {/each}
   </ul>
 </figure>

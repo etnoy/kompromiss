@@ -305,22 +305,6 @@
   background: color-mix(in srgb, var(--kc-series) 22%, transparent);
 }
 
-.kc-plan-legend [data-kind="more"] {
-  --kc-series: var(--kc-more);
-}
-
-.kc-plan-legend [data-kind="less"] {
-  --kc-series: var(--kc-less);
-}
-
-.kc-plan-legend [data-kind="dear"] {
-  --kc-series: var(--kc-dear);
-}
-
-.kc-plan-legend [data-kind="cheap"] {
-  --kc-series: var(--kc-cheap);
-}
-
 .kc-footer {
   margin-top: 1rem;
   padding-top: 0.75rem;
