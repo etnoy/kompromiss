@@ -207,12 +207,7 @@
     <defs>
       {#each [...halves, ...priceHalves] as half (half.id)}
         <clipPath id={half.id}>
-          <rect
-            x="0"
-            y={half.y}
-            width="100"
-            height={Math.max(half.height, 0)}
-          />
+          <rect x="0" y={half.y} width="100" height={half.height} />
         </clipPath>
       {/each}
     </defs>

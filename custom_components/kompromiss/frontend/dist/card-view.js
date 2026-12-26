@@ -16132,14 +16132,11 @@ function PlanStrip($$anchor, $$props) {
     ($$anchor2, half) => {
       var clipPath = root2();
       var rect = only_child(clipPath);
-      template_effect(
-        ($0) => {
-          set_attribute2(clipPath, "id", get(half).id);
-          set_attribute2(rect, "y", get(half).y);
-          set_attribute2(rect, "height", $0);
-        },
-        [() => Math.max(get(half).height, 0)],
-      );
+      template_effect(() => {
+        set_attribute2(clipPath, "id", get(half).id);
+        set_attribute2(rect, "y", get(half).y);
+        set_attribute2(rect, "height", get(half).height);
+      });
       append($$anchor2, clipPath);
     },
   );
