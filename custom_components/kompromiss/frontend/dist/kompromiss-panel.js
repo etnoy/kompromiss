@@ -10343,19 +10343,22 @@ function formatNumber(value, locale, digits = 1) {
   if (value === null || value === void 0 || !Number.isFinite(value)) {
     return "\u2013";
   }
-  const text2 = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(Math.abs(value));
-  const negative = value < 0 && Number(text2.replaceAll(/\D/g, "")) !== 0;
-  return negative ? `${MINUS}${text2}` : text2;
+  });
+  const text2 = formatter.format(Math.abs(value));
+  return value < 0 && text2 !== formatter.format(0)
+    ? `${MINUS}${text2}`
+    : text2;
 }
 function formatSigned(value, locale, digits = 1) {
   const text2 = formatNumber(value, locale, digits);
-  if (value === null || value === void 0 || text2.startsWith(MINUS)) {
-    return text2;
-  }
-  return Number(text2.replaceAll(/\D/g, "")) === 0 ? text2 : `+${text2}`;
+  const positive =
+    Number.isFinite(value) &&
+    Number(value) > 0 &&
+    text2 !== formatNumber(0, locale, digits);
+  return positive ? `+${text2}` : text2;
 }
 function formatTemperature(value, locale) {
   return `${formatNumber(value, locale, 1)}\xA0\xB0C`;
