@@ -52,36 +52,30 @@ def outlier(value: float | None, middle: float | None) -> str | None:
 class ColdRooms:
     def __init__(self) -> None:
         self._below_since: dict[str, float] = {}
-        self._cold: set[str] = set()
-        self._order: list[str] = []
-
-    @property
-    def rooms(self) -> tuple[str, ...]:
-        return tuple(entity_id for entity_id in self._order if entity_id in self._cold)
+        self.rooms: tuple[str, ...] = ()
 
     def update(
         self, now: float, readings: Mapping[str, float | None], minimum: float
     ) -> None:
-        self._order = list(readings)
         below_since = {}
-        cold = set()
+        cold = []
         for entity_id, value in readings.items():
             if value is None:
                 if entity_id in self._below_since:
                     below_since[entity_id] = self._below_since[entity_id]
-                if entity_id in self._cold:
-                    cold.add(entity_id)
+                if entity_id in self.rooms:
+                    cold.append(entity_id)
                 continue
-            if entity_id in self._cold and value < minimum + COLD_ROOM_RECOVERY:
-                cold.add(entity_id)
+            if entity_id in self.rooms and value < minimum + COLD_ROOM_RECOVERY:
+                cold.append(entity_id)
                 below_since[entity_id] = self._below_since[entity_id]
             elif value < minimum:
                 since = self._below_since.get(entity_id, now)
                 below_since[entity_id] = since
                 if now - since >= COLD_ROOM_DELAY:
-                    cold.add(entity_id)
+                    cold.append(entity_id)
         self._below_since = below_since
-        self._cold = cold
+        self.rooms = tuple(cold)
 
 
 class Thermometers:
