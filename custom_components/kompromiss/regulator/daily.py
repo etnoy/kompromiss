@@ -321,9 +321,7 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
     }
 
 
-def _row_ends(rows: Sequence[dict[str, Any]], zone: tzinfo) -> np.ndarray | None:
-    if any(not row.get("start") for row in rows):
-        return None
+def _row_ends(rows: Sequence[dict[str, Any]], zone: tzinfo) -> np.ndarray:
     starts = [datetime.fromisoformat(row["start"]).timestamp() for row in rows]
     return np.array([local_hour(at + STEP_HOURS * 3600, zone) for at in starts])
 
@@ -341,14 +339,11 @@ def with_daily(  # pylint: disable=too-many-locals
     if result.get("status") != "ok" or "parameters" not in result:
         return result
     daily: dict[str, Any] = {"used": False, "coefficients": []}
-    ends = _row_ends(rows, zone)
-    if ends is None:
-        return result | {"daily": daily | {"reason": "times"}}
     curve = SupplyCurve.from_dict(result["supply_curve"])
     data = series(without_stops(rows, find_stops(rows, curve)), curve)
     parameters = HouseParameters.from_dict(result["parameters"])
     model, known = HouseModel(parameters), _known(result)
-    shape = waves(ends)
+    shape = waves(_row_ends(rows, zone))
     evidence = _evidence(parameters, data, known, shape)
     found = _estimate(evidence)
     searched = DailyPattern(tuple(float(value) for value in found.pattern))

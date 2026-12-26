@@ -295,12 +295,6 @@ def test_a_few_days_are_not_enough():
     assert not result["daily"]["used"]
 
 
-def test_a_history_without_times_has_no_pattern():
-    rows = [row | {"start": None} for row in _history(COOL_NIGHTS, days=2)]
-
-    assert with_daily(_fit(rows), rows, UTC)["daily"]["reason"] == "times"
-
-
 def test_a_fit_that_failed_is_left_alone():
     failed = {"status": "not_enough_data"}
 
