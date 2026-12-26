@@ -250,13 +250,7 @@
       <h2>{title}</h2>
     </header>
 
-    <p
-      class="kc-heading"
-      data-mode={planning ? mode : "idle"}
-      aria-live="polite"
-    >
-      {heading}
-    </p>
+    <p class="kc-heading" aria-live="polite">{heading}</p>
     {#if detail}
       <p class="kc-detail">{detail}</p>
     {/if}

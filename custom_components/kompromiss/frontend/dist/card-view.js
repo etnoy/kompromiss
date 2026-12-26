@@ -17718,7 +17718,6 @@ function OverviewCard($$anchor, $$props) {
   template_effect(() => {
     set_attribute2(div, "data-mode", get(dark) ? "dark" : "light");
     set_text(text_2, $$props.title);
-    set_attribute2(p, "data-mode", get(planning) ? get(mode) : "idle");
     set_text(text_3, get(heading));
   });
   append($$anchor, ha_card);
