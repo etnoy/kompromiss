@@ -114,9 +114,9 @@ def test_the_weather_forecast_is_a_witness_without_other_outdoor_sensors():
 
 def test_the_weather_forecast_is_ignored_while_another_sensor_reports():
     check = FrozenCheck(OUTDOOR_FROZEN)
-    sensors = lambda _hours: {SUNNY: 2.8, SHADE: 3.1}
+    sensors = lambda hours: {SUNNY: 2.8, SHADE: cooling(2.8, 0.4)(hours)}
 
-    assert run(check, 12, 0.25, sensors, cooling(2.8, 1.0)) == ()
+    assert run(check, 6, 0.25, sensors, lambda _hours: 2.8) == (SUNNY,)
 
 
 class Entities:
