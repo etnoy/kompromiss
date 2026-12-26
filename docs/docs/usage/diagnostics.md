@@ -1,5 +1,4 @@
 ---
-title: Diagnostics
 description: What the Kompromiss diagnostics file holds and how to use it.
 ---
 

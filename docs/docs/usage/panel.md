@@ -1,5 +1,4 @@
 ---
-title: Admin panel
 description: The Kompromiss admin panel, its forecast view and its settings.
 ---
 

@@ -1,5 +1,4 @@
 ---
-title: The house model
 description: The grey-box house model, how Kompromiss fits it and how each plan is solved.
 ---
 

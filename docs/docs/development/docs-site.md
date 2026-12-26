@@ -1,5 +1,4 @@
 ---
-title: This site
 description: How the documentation site is built and deployed to Cloudflare Workers.
 ---
 

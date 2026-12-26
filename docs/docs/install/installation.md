@@ -1,5 +1,4 @@
 ---
-title: Installation
 description: Install Kompromiss from HACS, choose sensors and hand it the heat pump.
 ---
 

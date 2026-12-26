@@ -1,5 +1,4 @@
 ---
-title: Requirements
 description: What Kompromiss needs before you install it.
 ---
 

@@ -1,7 +1,6 @@
 ---
 sidebar_label: Introduction
 slug: /
-title: Kompromiss
 description: Kompromiss plans a heat pump's hours ahead in Home Assistant and moves heat to cheap hours.
 ---
 
