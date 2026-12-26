@@ -1,10 +1,12 @@
 import asyncio
+from dataclasses import replace
 from unittest.mock import patch
 
 import pytest
 from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
+from homeassistant.setup import async_setup_component
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
@@ -85,6 +87,17 @@ async def test_dashboard_card_loads_on_every_page_until_the_entry_is_removed(has
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert card_url not in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+
+
+async def test_the_panel_and_the_card_stay_while_the_entry_is_not_loaded(hass):
+    entry = await setup(hass)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert DOMAIN in hass.data[frontend.DATA_PANELS]
+    card_url = hass.data[DOMAIN]["card_url"]
+    assert card_url in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
 
 
 async def test_the_panel_lists_price_sources_and_shows_the_chosen_one(
@@ -186,10 +199,98 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     assert len(snapshot["plan"]) == 8
 
 
+async def test_the_snapshot_shows_prices_the_heat_pump_and_what_was_sent(
+    hass, hass_ws_client
+):
+    hass.states.async_set("sensor.power", "1200", {"unit_of_measurement": "W"})
+    hass.states.async_set("switch.addon", "on")
+    hass.states.async_set("sensor.compressor", "45", {"unit_of_measurement": "Hz"})
+    device = {"outdoor": {"min": -40, "max": 40, "step": 0.1}}
+    assert await async_setup_component(hass, "input_number", {"input_number": device})
+    hass.states.async_set("sensor.reported", "7.5", {"unit_of_measurement": "°C"})
+    prices = [
+        ElectricityPriceData(f"start {index}", f"end {index}", 1.0 + index % 3)
+        for index in range(32)
+    ]
+    with patch.object(PriceRepository, "async_next_24h", return_value=prices):
+        entry = await setup(
+            hass,
+            electricity_price_enabled=True,
+            electricity_price_source="nordpool:SE3",
+            power_sensors="sensor.power",
+            addon_heaters="switch.addon",
+            compressor_sensor="sensor.compressor",
+            output_entity="input_number.outdoor",
+            reported_temperature_sensor="sensor.reported",
+        )
+    controller = hass.data[DOMAIN][entry.entry_id]
+    planning = controller.planning
+    planning.plan = replace(planning.plan, power=(1000.0,) * 8)
+    controller.metered = lambda _now: [(0, 2.0, 0.0), (900, 0.5, 1.0)]
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
+    )
+    assert (await receive(client))["success"]
+    snapshot = (await receive(client))["event"]
+
+    assert snapshot["energy"] == pytest.approx(8 * const.DEFAULT_TIME_STEP / 3600)
+    assert planning.plan.offset[0] != 0
+    assert snapshot["now"]["offset"] == pytest.approx(planning.plan.offset[0])
+    assert snapshot["prices"][:2] == [
+        {"start": "start 0", "end": "end 0", "price": 1.0},
+        {"start": "start 1", "end": "end 1", "price": 2.0},
+    ]
+    assert snapshot["measured_savings"]["cost"] == 0.5
+    assert snapshot["measured_savings"]["flat_cost"] == 1.25
+    assert [heater["entity_id"] for heater in snapshot["addon"]["heaters"]] == [
+        "switch.addon"
+    ]
+    assert snapshot["compressor"]["reading"] == 45.0
+    assert snapshot["compressor"]["share"] == pytest.approx(
+        planning.regulator.house.compressor.share_of(45.0)
+    )
+    assert controller.output.sent is not None
+    assert snapshot["output"]["value"] == pytest.approx(controller.output.sent)
+    assert snapshot["reported"]["value"] == 7.5
+    assert planning.reported.expected not in (None, 7.5)
+    assert snapshot["reported"]["expected"] == pytest.approx(planning.reported.expected)
+
+
+ADMIN_COMMANDS = {
+    "entries": {},
+    "subscribe": {"entry_id": "x"},
+    "history": {"entry_id": "x"},
+    "spend": {"entry_id": "x"},
+    "save_settings": {"entry_id": "x", "settings": {}},
+    "temperature_sensors": {},
+    "power_sensors": {},
+    "addon_heaters": {},
+    "compressor_sensors": {},
+    "save_sensors": {"entry_id": "x", "outdoor": OUTDOOR, "indoor": INDOOR},
+    "clear_learned": {"entry_id": "x"},
+}
+
+
+@pytest.mark.parametrize("command", ADMIN_COMMANDS)
+async def test_admin_commands_refuse_other_users(
+    hass, hass_ws_client, hass_read_only_access_token, command
+):
+    await setup(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    await client.send_json(
+        {"id": 1, "type": f"kompromiss/{command}", **ADMIN_COMMANDS[command]}
+    )
+
+    assert (await receive(client))["error"]["code"] == "unauthorized"
+
+
 async def test_overview_is_open_to_users_who_are_not_admins(
     hass, hass_ws_client, hass_read_only_access_token
 ):
-    await setup(hass, indoor="18.0")
+    entry = await setup(hass, indoor="18.0", minimum_indoor_temperature=17.5)
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
     await client.send_json({"id": 1, "type": "kompromiss/subscribe", "entry_id": "x"})
@@ -204,7 +305,14 @@ async def test_overview_is_open_to_users_who_are_not_admins(
     assert overview["enabled"] is True
     assert overview["now"]["indoor"] == 18.0
     assert overview["now"]["outdoor"] == -2.0
-    assert overview["comfort"]["target"] == const.DEFAULT_TARGET_TEMPERATURE
+    assert overview["comfort"] == {
+        "target": const.DEFAULT_TARGET_TEMPERATURE,
+        "minimum": 17.5,
+        "maximum": const.DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
+    }
+    next_plan_at = hass.data[DOMAIN][entry.entry_id].next_plan_at
+    assert next_plan_at is not None
+    assert overview["next_plan_at"] == pytest.approx(next_plan_at)
     assert len(overview["plan"]) == 8
     assert set(overview["plan"][0]) == {
         "start",
@@ -247,11 +355,17 @@ async def test_history_reports_what_was_measured_and_sent(hass, hass_ws_client):
     assert [item["count"] for item in history["accuracy"]] == [0, 0, 0]
     assert 8 <= len(history["rows"]) <= 9
 
+    controller = hass.data[DOMAIN][entry.entry_id]
+    controller.history.predicted = lambda _at, lead: 20.0 + lead / 36000
     await client.send_json({"id": 2, "type": "kompromiss/overview", "history_hours": 3})
     assert (await receive(client))["success"]
     overview = (await receive(client))["event"]
     assert overview["history"][-1]["indoor"] == 20.5
-    assert overview["history"][-1]["offset"] is not None
+    assert overview["history"][-1]["predicted"] == pytest.approx(20.3)
+    assert now["told"] != now["outdoor"]
+    assert overview["history"][-1]["offset"] == pytest.approx(
+        now["told"] - now["outdoor"]
+    )
     assert set(overview["history"][-1]) == {
         "start",
         "end",
@@ -626,6 +740,36 @@ async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):
     assert response["result"]["saved"]
     assert response["result"]["settings"][const.TARGET_TEMPERATURE] == 21.5
     assert entry.options == {**OPTIONS, const.TARGET_TEMPERATURE: 21.5}
+
+
+@pytest.mark.parametrize(
+    ("field", "missing"),
+    [
+        (const.OUTPUT_ENTITY, "number.missing"),
+        (const.OUTPUT_SWITCH, "switch.missing"),
+    ],
+)
+async def test_an_output_that_does_not_exist_is_refused(
+    hass, hass_ws_client, field, missing
+):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "kompromiss/save_settings",
+            "entry_id": entry.entry_id,
+            "settings": {field: missing},
+        }
+    )
+
+    assert (await receive(client))["result"] == {
+        "saved": False,
+        "field": field,
+        "error": "no_such_entity",
+    }
+    assert entry.options == OPTIONS
 
 
 async def test_unknown_entries_are_not_found(hass, hass_ws_client):

@@ -88,27 +88,32 @@ async def test_plan_times_are_timestamps_of_the_last_and_next_plan(hass, monkeyp
     )
 
 
-async def test_the_renamed_thermal_power_sensor_is_removed(hass):
-    registry = er.async_get(hass)
-    entry = mock_entry()
-    entry.add_to_hass(hass)
-    registry.async_get_or_create(
-        "sensor",
-        DOMAIN,
-        "kompromiss_projected_thermal_power",
-        config_entry=entry,
-    )
-    hass.states.async_set(OUTDOOR, "-2.0")
-    hass.states.async_set(INDOOR, "20.5")
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+async def test_sensors_show_the_plan_and_no_offset_while_paused(hass):
+    entry = await setup(hass)
+    await next_plan(hass)
+    plan = hass.data[DOMAIN][entry.entry_id].planning.plan
 
-    assert (
-        registry.async_get_entity_id(
-            "sensor", DOMAIN, "kompromiss_projected_thermal_power"
-        )
-        is None
+    def state(name):
+        return hass.states.get(f"sensor.kompromiss_{name}")
+
+    for name, series in (
+        ("projected_indoor_temperature", plan.indoor),
+        ("projected_heat", plan.heat),
+    ):
+        assert float(state(name).state) == pytest.approx(series[0])
+        assert state(name).attributes["data"] == plan.periods(series)
+    assert plan.computation_ms > 0
+    assert float(state("mpc_computation_time").state) == pytest.approx(
+        plan.computation_ms
     )
+    assert plan.offset[0] != 0
+    assert float(state("temperature_offset").state) == pytest.approx(plan.offset[0])
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.kompromiss_enabled"}, blocking=True
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert float(state("temperature_offset").state) == 0
 
 
 async def test_cost_is_unknown_until_heating_is_metered(hass):
@@ -118,15 +123,15 @@ async def test_cost_is_unknown_until_heating_is_metered(hass):
 
 
 @pytest.mark.parametrize(
-    ("quarters", "percent"),
+    ("quarters", "percent", "flat_cost", "average_price"),
     [
-        ([(0, 2.0, 0.0), (900, 0.5, 1.0)], -60.0),
-        ([(0, 2.0, 1.0), (900, 0.5, 0.0)], 60.0),
-        ([(0, 1.0, 1.0), (900, 1.0, 1.0)], 0.0),
+        ([(0, 2.0, 0.0), (900, 0.5, 1.0)], -60.0, 1.25, 1.25),
+        ([(0, 2.0, 1.0), (900, 0.5, 0.0)], 60.0, 1.25, 1.25),
+        ([(0, 1.0, 1.0), (900, 1.0, 1.0)], 0.0, 2.0, 1.0),
     ],
 )
 async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price(
-    hass, quarters, percent
+    hass, quarters, percent, flat_cost, average_price
 ):
     entry = await setup(hass)
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -138,6 +143,10 @@ async def test_cost_is_negative_when_heating_cost_less_than_at_the_average_price
     assert float(state.state) == pytest.approx(percent)
     assert state.attributes["unit_of_measurement"] == "%"
     assert state.attributes["hours"] == 0.5
+    assert state.attributes["energy"] == sum(used for _, _, used in quarters)
+    assert state.attributes["cost"] == sum(price * used for _, price, used in quarters)
+    assert state.attributes["flat_cost"] == flat_cost
+    assert state.attributes["average_price"] == average_price
 
 
 async def test_model_confidence_is_the_plans_confidence_in_percent(hass):
