@@ -181,7 +181,7 @@ def test_a_setpoint_without_a_curve_is_left_alone():
 
 def test_old_setpoints_are_forgotten():
     check = SetpointCheck()
-    check.update(0, 30.0, expected=30.0)
+    check.update(0, 40.0, expected=40.0)
     check.update(SEEN_FOR + MINUTE, 35.0, expected=35.0)
     check.update(SEEN_FOR + 2 * MINUTE, 35.0, expected=40.0)
 
