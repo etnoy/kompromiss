@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from math import isfinite
 from typing import Final
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 from ..const import DOMAIN
 from ..models import (
@@ -19,7 +21,8 @@ from ..models import (
     TemperatureSensor,
 )
 
-_TEMPERATURE_UNITS: Final = {"°C", "°F", "K"}
+_CONVERTED_UNITS: Final = {UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.KELVIN}
+_TEMPERATURE_UNITS: Final = {UnitOfTemperature.CELSIUS, *_CONVERTED_UNITS}
 _WATTS: Final = {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0}
 _ON_OFF_DOMAINS: Final = ("binary_sensor", "switch", "input_boolean")
 _SPEEDS: Final = {"%": 0.01, "Hz": 1.0, "kHz": 1000.0, "rpm": 1.0, "RPM": 1.0}
@@ -37,12 +40,27 @@ def value(state: State | None) -> float | None:
     return number if isfinite(number) else None
 
 
+def temperature_unit(state: State | None) -> str:
+    unit = state.attributes.get("unit_of_measurement") if state else None
+    return unit if unit in _CONVERTED_UNITS else UnitOfTemperature.CELSIUS
+
+
+def celsius(state: State | None) -> float | None:
+    number = value(state)
+    unit = temperature_unit(state)
+    if number is None or unit == UnitOfTemperature.CELSIUS:
+        return number
+    return round(
+        TemperatureConverter.convert(number, unit, UnitOfTemperature.CELSIUS), 2
+    )
+
+
 class EntityRepository:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
     def value(self, entity_id: str | None) -> float | None:
-        return value(self._state(entity_id))
+        return celsius(self._state(entity_id))
 
     def watts(self, entity_id: str | None) -> float | None:
         number = value(self._state(entity_id))
@@ -63,7 +81,7 @@ class EntityRepository:
             state.entity_id,
             state.name,
             state.state,
-            value(state),
+            celsius(state),
             state.attributes.get("unit_of_measurement"),
         )
 
@@ -72,9 +90,15 @@ class EntityRepository:
 
     def temperature_sensors(self) -> list[TemperatureSensor]:
         return [
-            TemperatureSensor(*found)
+            self._in_celsius(TemperatureSensor(*found))
             for found in self._sensors("temperature", _TEMPERATURE_UNITS)
         ]
+
+    def _in_celsius(self, sensor: TemperatureSensor) -> TemperatureSensor:
+        number = self.value(sensor.entity_id)
+        if number is None or sensor.unit not in _CONVERTED_UNITS:
+            return sensor
+        return replace(sensor, state=str(number), unit=UnitOfTemperature.CELSIUS)
 
     def power_sensors(self) -> list[PowerSensor]:
         return [PowerSensor(*found) for found in self._sensors("power", set(_WATTS))]

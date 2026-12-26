@@ -4,10 +4,12 @@ from datetime import timedelta
 from importlib.util import find_spec
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.components.number import NumberDeviceClass, NumberEntity
+from homeassistant.const import STATE_UNAVAILABLE, UnitOfTemperature
 from homeassistant.core import ServiceCall
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
@@ -19,6 +21,7 @@ from custom_components.kompromiss.output import (
     OutputSource,
     fit,
 )
+from custom_components.kompromiss.repositories import HeatPumpRepository
 from custom_components.kompromiss.services.reported import (
     PERSIST,
     ReportedCheck,
@@ -81,6 +84,128 @@ async def test_the_plan_is_sent_to_the_device(hass, device):
     assert controller.output.source is OutputSource.PLAN
     assert controller.output.sent == device[-1]
     assert float(hass.states.get(DEVICE).state) == device[-1]
+
+
+HOUSE = {
+    OUTDOOR: ("-5", "23"),
+    INDOOR: ("20", "68"),
+    "sensor.supply": ("40", "104"),
+    "sensor.return": ("35", "95"),
+    "sensor.tank": ("50", "122"),
+    "sensor.setpoint": ("45", "113"),
+    REPORTED: ("-10", "14"),
+}
+HOUSE_OPTIONS = {
+    const.SUPPLY_TEMPERATURE_SENSOR: "sensor.supply",
+    const.RETURN_TEMPERATURE_SENSOR: "sensor.return",
+    const.HOT_WATER_TANK_SENSOR: "sensor.tank",
+    const.HEATING_SETPOINT_SENSOR: "sensor.setpoint",
+    const.REPORTED_TEMPERATURE_SENSOR: REPORTED,
+}
+
+
+class Simulator(NumberEntity):
+    _attr_should_poll = False
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = -40.0
+    _attr_native_max_value = 40.0
+    _attr_native_step = 0.1
+    _attr_native_value = 10.0
+
+    def __init__(self, name: str) -> None:
+        self.entity_id = f"number.{name}"
+
+    async def async_set_native_value(self, value: float) -> None:
+        self._attr_native_value = round(value, 1)
+        self.async_write_ha_state()
+
+
+async def run_house(hass, units, name):
+    hass.config.units = units
+    unit = units.temperature_unit
+    for entity_id, (celsius, fahrenheit) in HOUSE.items():
+        hass.states.async_set(
+            entity_id,
+            celsius if unit == UnitOfTemperature.CELSIUS else fahrenheit,
+            {"device_class": "temperature", "unit_of_measurement": unit},
+        )
+    simulator = Simulator(name)
+    await hass.data["number"].async_add_entities([simulator])
+    assert hass.states.get(simulator.entity_id).attributes["unit_of_measurement"] == (
+        unit
+    )
+    entry = mock_entry(
+        **(OPTIONS | HOUSE_OPTIONS | {const.OUTPUT_ENTITY: simulator.entity_id})
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    planning = hass.data[DOMAIN][entry.entry_id].planning
+    output = hass.data[DOMAIN][entry.entry_id].output
+    assert output.source is OutputSource.PLAN
+    assert output.error is None
+    assert output.sent == pytest.approx(simulator.native_value, abs=0.06)
+    readings = {
+        "used": planning.thermometers.readings,
+        "outdoor": planning.thermometers.outdoor_sensors(),
+        "indoor": planning.thermometers.indoor_sensors(),
+        "supply": planning.instruments.supply,
+        "return": planning.instruments.return_water,
+        "tank": planning.instruments.tank,
+        "setpoint": planning.instruments.setpoint,
+        "reported": planning.reported.value,
+    }
+    sent = simulator.native_value
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return readings, sent, simulator.native_value
+
+
+async def test_a_house_in_fahrenheit_is_run_like_the_same_house_in_celsius(hass):
+    assert await async_setup_component(hass, "number", {})
+
+    celsius = await run_house(hass, METRIC_SYSTEM, "celsius")
+    fahrenheit = await run_house(hass, US_CUSTOMARY_SYSTEM, "fahrenheit")
+
+    assert celsius[0]["used"].outdoor == -5.0
+    assert celsius[0]["used"].indoor == 20.0
+    assert fahrenheit[0] == celsius[0]
+    assert fahrenheit[1] == pytest.approx(celsius[1], abs=0.1)
+    assert fahrenheit[2] == celsius[2] == -5.0
+
+
+@pytest.mark.parametrize(
+    ("unit", "low", "high", "sent"),
+    [
+        ("°C", -10, 20, [-10.0, 20.0, 3.0]),
+        ("°F", 14, 68, [14.0, 68.0, 37.4]),
+        ("K", 263.15, 293.15, [263.15, 293.15, 276.15]),
+    ],
+)
+@pytest.mark.parametrize("domain", ["number", "input_number"])
+async def test_the_device_gets_the_temperature_in_its_own_unit_and_range(
+    hass, domain, unit, low, high, sent
+):
+    simulator = f"{domain}.simulator"
+    attributes = {"min": low, "max": high, "step": 0.1, "unit_of_measurement": unit}
+    calls = []
+
+    async def set_value(call: ServiceCall) -> None:
+        calls.append(call.data["value"])
+        hass.states.async_set(simulator, str(call.data["value"]), attributes)
+
+    hass.services.async_register(domain, "set_value", set_value)
+    hass.states.async_set(simulator, str(low + 1), attributes)
+    output = HeatPumpOutput(hass, HeatPumpRepository(hass))
+    output.set_entity(simulator)
+
+    for wanted, placed in ((-30.0, -10.0), (30.0, 20.0), (3.0, 3.0), (3.0, 3.0)):
+        await output.async_send(wanted, OutputSource.PLAN)
+        assert output.sent == pytest.approx(placed)
+        assert output.error is None
+
+    assert calls == sent
 
 
 async def test_without_a_plan_the_device_gets_the_real_temperature(hass, device):

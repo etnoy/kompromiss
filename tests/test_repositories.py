@@ -36,6 +36,31 @@ async def test_readings_are_finite_numbers_or_none(hass, state, expected):
     assert EntityRepository(hass).value("sensor.indoor") == expected
 
 
+@pytest.mark.parametrize(
+    ("unit", "state"), [("°C", "21.5"), ("°F", "70.7"), ("K", "294.65"), (None, "21.5")]
+)
+async def test_temperatures_are_read_and_listed_in_celsius(hass, unit, state):
+    hass.states.async_set(
+        "sensor.indoor",
+        state,
+        {"device_class": "temperature", "unit_of_measurement": unit},
+    )
+    entities = EntityRepository(hass)
+
+    assert entities.value("sensor.indoor") == 21.5
+    assert entities.reading("sensor.indoor").value == 21.5
+    [listed] = entities.temperature_sensors()
+    assert (listed.state, listed.unit or "°C") == ("21.5", "°C")
+
+
+async def test_an_unavailable_fahrenheit_sensor_is_listed_as_it_is(hass):
+    hass.states.async_set("sensor.indoor", "unavailable", {"unit_of_measurement": "°F"})
+
+    [listed] = EntityRepository(hass).temperature_sensors()
+
+    assert listed.state == "unavailable"
+
+
 async def test_a_reading_carries_the_name_and_raw_state(hass):
     hass.states.async_set("sensor.indoor", "unknown", {"friendly_name": "Hallway"})
     entities = EntityRepository(hass)
