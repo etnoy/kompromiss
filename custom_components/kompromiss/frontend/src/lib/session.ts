@@ -223,158 +223,74 @@ export class PanelSession {
   }
 
   save(changes: Settings) {
-    const connection = this.connection;
-    const entryId = get(this.state).selected;
-    const state = this.state;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-
-        const result = yield* request(
-          connection,
-          {
-            type: "kompromiss/save_settings",
-            entry_id: entryId,
-            settings: changes,
-          },
-          SaveResult,
-        );
-
-        if (result.saved) {
-          yield* update(state, (current) =>
-            current.snapshot
-              ? {
-                  ...current,
-                  snapshot: { ...current.snapshot, settings: result.settings },
-                }
-              : current,
-          );
-        }
-
-        return result;
-      }),
+      this.askSelected(
+        { type: "kompromiss/save_settings", settings: changes },
+        SaveResult,
+      ).pipe(
+        Effect.tap((result) =>
+          result.saved
+            ? update(this.state, (current) =>
+                current.snapshot
+                  ? {
+                      ...current,
+                      snapshot: {
+                        ...current.snapshot,
+                        settings: result.settings,
+                      },
+                    }
+                  : current,
+              )
+            : Effect.void,
+        ),
+      ),
     );
   }
 
   temperatureSensors() {
-    const connection = this.connection;
-
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/temperature_sensors" },
-              Schema.Array(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/temperature_sensors", TemperatureSensor);
   }
 
   powerSensors() {
-    const connection = this.connection;
-
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/power_sensors" },
-              Schema.Array(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/power_sensors", TemperatureSensor);
   }
 
   addonHeaters() {
-    const connection = this.connection;
-
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/addon_heaters" },
-              Schema.Array(OnOffEntity),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/addon_heaters", OnOffEntity);
   }
 
   compressorSensors() {
-    const connection = this.connection;
-
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/compressor_sensors" },
-              Schema.Array(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/compressor_sensors", TemperatureSensor);
   }
 
   history(entryId: string, hours: number) {
-    const connection = this.connection;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/history", entry_id: entryId, hours },
-              History,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        { type: "kompromiss/history", entry_id: entryId, hours },
+        History,
+      ),
     );
   }
 
   spend(entryId: string) {
-    const connection = this.connection;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/spend", entry_id: entryId },
-              Spend,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask({ type: "kompromiss/spend", entry_id: entryId }, Spend),
     );
   }
 
   recorded(entityIds: ReadonlyArray<string>, start: Date) {
-    const connection = this.connection;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              {
-                type: "history/history_during_period",
-                start_time: start.toISOString(),
-                entity_ids: entityIds,
-                minimal_response: true,
-                no_attributes: true,
-                significant_changes_only: false,
-              },
-              RecordedStates,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        {
+          type: "history/history_during_period",
+          start_time: start.toISOString(),
+          entity_ids: entityIds,
+          minimal_response: true,
+          no_attributes: true,
+          significant_changes_only: false,
+        },
+        RecordedStates,
+      ),
     );
   }
 
@@ -383,45 +299,22 @@ export class PanelSession {
     indoor: ReadonlyArray<string>,
     names?: Readonly<Record<string, string>>,
   ) {
-    const connection = this.connection;
-    const entryId = get(this.state).selected;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-
-        const message: OutgoingMessage = {
+      this.askSelected(
+        {
           type: "kompromiss/save_sensors",
-          entry_id: entryId,
           outdoor,
           indoor,
-        };
-
-        if (names !== undefined) {
-          message.names = names;
-        }
-
-        return yield* request(connection, message, SaveSensorsResult);
-      }),
+          ...(names && { names }),
+        },
+        SaveSensorsResult,
+      ),
     );
   }
 
   clearLearned() {
-    const connection = this.connection;
-    const entryId = get(this.state).selected;
-
     return Effect.runPromise(
-      Effect.gen(function* () {
-        return connection && entryId
-          ? yield* request(
-              connection,
-              { type: "kompromiss/clear_learned", entry_id: entryId },
-              Schema.Null,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.askSelected({ type: "kompromiss/clear_learned" }, Schema.Null),
     );
   }
 
@@ -434,6 +327,30 @@ export class PanelSession {
     if (fiber) {
       await Effect.runPromise(Fiber.interrupt(fiber));
     }
+  }
+
+  private ask<A>(
+    message: OutgoingMessage,
+    schema: Schema.Codec<A, unknown>,
+  ): Effect.Effect<A, SessionError> {
+    return this.connection
+      ? request(this.connection, message, schema)
+      : Effect.fail(new NotConnected({ message: "Not connected" }));
+  }
+
+  private askSelected<A>(
+    message: OutgoingMessage,
+    schema: Schema.Codec<A, unknown>,
+  ) {
+    const selected = get(this.state).selected;
+
+    return selected
+      ? this.ask({ ...message, entry_id: selected }, schema)
+      : Effect.fail(new NotConnected({ message: "Not connected" }));
+  }
+
+  private list<A>(type: string, item: Schema.Codec<A, unknown>) {
+    return Effect.runPromise(this.ask({ type }, Schema.Array(item)));
   }
 
   private run(program: Effect.Effect<void, SessionError>) {

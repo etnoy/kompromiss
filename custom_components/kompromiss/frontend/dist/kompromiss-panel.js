@@ -37938,176 +37938,85 @@ var PanelSession = class {
     }
   }
   save(changes) {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
-    const state2 = this.state;
     return runPromise2(
-      gen2(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-        const result2 = yield* request(
-          connection,
-          {
-            type: "kompromiss/save_settings",
-            entry_id: entryId,
-            settings: changes,
-          },
-          SaveResult,
-        );
-        if (result2.saved) {
-          yield* update2(state2, (current) =>
-            current.snapshot
-              ? {
-                  ...current,
-                  snapshot: { ...current.snapshot, settings: result2.settings },
-                }
-              : current,
-          );
-        }
-        return result2;
-      }),
+      this.askSelected(
+        { type: "kompromiss/save_settings", settings: changes },
+        SaveResult,
+      ).pipe(
+        tap2((result2) =>
+          result2.saved
+            ? update2(this.state, (current) =>
+                current.snapshot
+                  ? {
+                      ...current,
+                      snapshot: {
+                        ...current.snapshot,
+                        settings: result2.settings,
+                      },
+                    }
+                  : current,
+              )
+            : void_3,
+        ),
+      ),
     );
   }
   temperatureSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/temperature_sensors" },
-              ArraySchema(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/temperature_sensors", TemperatureSensor);
   }
   powerSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/power_sensors" },
-              ArraySchema(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/power_sensors", TemperatureSensor);
   }
   addonHeaters() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/addon_heaters" },
-              ArraySchema(OnOffEntity),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/addon_heaters", OnOffEntity);
   }
   compressorSensors() {
-    const connection = this.connection;
-    return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/compressor_sensors" },
-              ArraySchema(TemperatureSensor),
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
-    );
+    return this.list("kompromiss/compressor_sensors", TemperatureSensor);
   }
   history(entryId, hours) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/history", entry_id: entryId, hours },
-              History,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        { type: "kompromiss/history", entry_id: entryId, hours },
+        History,
+      ),
     );
   }
   spend(entryId) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              { type: "kompromiss/spend", entry_id: entryId },
-              Spend,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask({ type: "kompromiss/spend", entry_id: entryId }, Spend),
     );
   }
   recorded(entityIds, start) {
-    const connection = this.connection;
     return runPromise2(
-      gen2(function* () {
-        return connection
-          ? yield* request(
-              connection,
-              {
-                type: "history/history_during_period",
-                start_time: start.toISOString(),
-                entity_ids: entityIds,
-                minimal_response: true,
-                no_attributes: true,
-                significant_changes_only: false,
-              },
-              RecordedStates,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.ask(
+        {
+          type: "history/history_during_period",
+          start_time: start.toISOString(),
+          entity_ids: entityIds,
+          minimal_response: true,
+          no_attributes: true,
+          significant_changes_only: false,
+        },
+        RecordedStates,
+      ),
     );
   }
   saveSensors(outdoor, indoor, names) {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
     return runPromise2(
-      gen2(function* () {
-        if (!connection || !entryId) {
-          return yield* new NotConnected({ message: "Not connected" });
-        }
-        const message = {
+      this.askSelected(
+        {
           type: "kompromiss/save_sensors",
-          entry_id: entryId,
           outdoor,
           indoor,
-        };
-        if (names !== void 0) {
-          message.names = names;
-        }
-        return yield* request(connection, message, SaveSensorsResult);
-      }),
+          ...(names && { names }),
+        },
+        SaveSensorsResult,
+      ),
     );
   }
   clearLearned() {
-    const connection = this.connection;
-    const entryId = get2(this.state).selected;
     return runPromise2(
-      gen2(function* () {
-        return connection && entryId
-          ? yield* request(
-              connection,
-              { type: "kompromiss/clear_learned", entry_id: entryId },
-              Null2,
-            )
-          : yield* new NotConnected({ message: "Not connected" });
-      }),
+      this.askSelected({ type: "kompromiss/clear_learned" }, Null2),
     );
   }
   async dispose() {
@@ -38118,6 +38027,20 @@ var PanelSession = class {
     if (fiber2) {
       await runPromise2(interrupt2(fiber2));
     }
+  }
+  ask(message, schema) {
+    return this.connection
+      ? request(this.connection, message, schema)
+      : fail5(new NotConnected({ message: "Not connected" }));
+  }
+  askSelected(message, schema) {
+    const selected = get2(this.state).selected;
+    return selected
+      ? this.ask({ ...message, entry_id: selected }, schema)
+      : fail5(new NotConnected({ message: "Not connected" }));
+  }
+  list(type, item) {
+    return runPromise2(this.ask({ type }, ArraySchema(item)));
   }
   run(program) {
     const previous = this.fiber;
