@@ -1,3 +1,4 @@
+from dataclasses import replace
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -471,6 +472,83 @@ async def test_a_meter_changed_during_a_fit_is_fitted_on_its_own_power(
 
     assert swap.fitted == fitted
     assert [found.watts for found in swap.planning.electricity] == [0.0]
+
+
+@pytest.mark.parametrize("during", ["identify", "fit_electricity"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"supply": "sensor.new_supply"},
+        {"return_water": "sensor.new_return"},
+        {"setpoint": "sensor.new_setpoint"},
+        {"tank": "sensor.new_tank"},
+        {"compressor": "sensor.new_compressor"},
+        {"addon": ("switch.new_addon",)},
+        {"addon_detection": False},
+    ],
+)
+async def test_a_setup_changed_during_a_fit_is_fitted_again(
+    hass, monkeypatch, during, change
+):
+    planning = FakePlanning()
+    planning.sensors = Sensors(power=("sensor.meter",))
+    calls = []
+
+    def step(name, found):
+        def run(*_args, **_options):
+            calls.append(name)
+            if name == during and calls.count(name) == 1:
+                sensors = {k: v for k, v in change.items() if k != "addon_detection"}
+                planning.sensors = replace(planning.sensors, **sensors)
+                planning.addon_detection = change.get("addon_detection", True)
+            return found(calls.count(name))
+
+        return run
+
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    monkeypatch.setattr(
+        learning_module,
+        "identify",
+        step("identify", lambda count: {"status": "ok", "fit": count}),
+    )
+    monkeypatch.setattr(learning_module, "with_daily", lambda found, *_args: found)
+    monkeypatch.setattr(
+        learning_module,
+        "fit_electricity",
+        step(
+            "fit_electricity",
+            lambda count: Electricity(source="measured", watts=float(count)),
+        ),
+    )
+    learning = HouseLearning(_steady_history(12), planning)
+
+    result = await learning.async_refresh(hass)
+
+    last = {"identify": 1, "fit_electricity": 1} | {during: 2}
+    assert [calls.count(name) for name in last] == list(last.values())
+    assert [found["fit"] for found in planning.applied] == [last["identify"]]
+    assert learning.result is result
+    assert result["fit"] == last["identify"]
+    assert [found.watts for found in planning.electricity] == [last["fit_electricity"]]
+
+
+async def test_other_sensors_changed_during_a_fit_do_not_repeat_it(hass, monkeypatch):
+    planning = FakePlanning()
+    calls = []
+
+    def identified(*_args, **_options):
+        calls.append(planning.sensors)
+        planning.sensors = replace(
+            planning.sensors, indoor=("sensor.room",), weather="weather.home"
+        )
+        return {"status": "failed"}
+
+    monkeypatch.setattr("time.time", lambda: START + 12 * 3600)
+    monkeypatch.setattr(learning_module, "identify", identified)
+
+    await HouseLearning(_steady_history(12), planning).async_refresh(hass)
+
+    assert len(calls) == 1
 
 
 @pytest.mark.parametrize("during", ["identify", "fit_electricity"])
