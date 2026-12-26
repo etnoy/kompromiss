@@ -58,22 +58,12 @@ class Heating:
     running: float = 1.0
     daily: float = 0.0
 
-    @property
-    def boost(self) -> float:
-        return max(self.addon, 0.0)
-
-    @property
-    def share_running(self) -> float:
-        return min(max(self.running, 0.0), 1.0)
-
 
 class HouseFilter:
-    def __init__(self, noise: FilterNoise = NOISE) -> None:
-        self.noise = noise
+    def __init__(self) -> None:
         self.mean: np.ndarray | None = None
         self.covariance: np.ndarray | None = None
         self.innovation: float | None = None
-        self.innovation_variance: float | None = None
 
     @property
     def started(self) -> bool:
@@ -97,7 +87,6 @@ class HouseFilter:
         self.mean = np.array([room, emitter, disturbance])
         self.covariance = np.diag(_START_SPREAD**2)
         self.innovation = None
-        self.innovation_variance = None
 
     def adopt(self, emitter: float | None, disturbance: float | None) -> None:
         if self.mean is None or emitter is None or disturbance is None:
@@ -107,8 +96,6 @@ class HouseFilter:
         self.mean[DISTURBANCE_STATE] = disturbance
 
     def shift_disturbance(self, change: float) -> None:
-        if self.mean is None:
-            return
         self.mean = self.mean.copy()
         self.mean[DISTURBANCE_STATE] += change
 
@@ -119,8 +106,6 @@ class HouseFilter:
         self.covariance = np.maximum(self.covariance, floor * 0.25)
 
     def predict(self, model: HouseModel, hours: float, heating: Heating) -> None:
-        if self.mean is None or self.covariance is None or hours <= 0:
-            return
         share = min(max(heating.hot_water, 0.0), 1.0)
         self._advance(model, hours * share, replace(heating, supply=None))
         self._advance(model, hours * (1 - share), heating)
@@ -128,7 +113,7 @@ class HouseFilter:
     def _advance(self, model: HouseModel, hours: float, heating: Heating) -> None:
         if self.mean is None or self.covariance is None or hours <= 0:
             return
-        supply, boost, running = heating.supply, heating.boost, heating.share_running
+        supply, boost, running = heating.supply, heating.addon, heating.running
         if supply is None:
             model = HouseModel(replace(model.parameters, water=0.0))
             supply, boost, running = 0.0, 0.0, 1.0
@@ -141,26 +126,21 @@ class HouseFilter:
         self.mean[:DISTURBANCE_STATE] += (
             transition[:DISTURBANCE_STATE, DISTURBANCE_STATE] * heating.daily
         )
-        self.covariance = (
-            transition @ self.covariance @ transition.T
-            + self.noise.process(hours, heating.trusted)
+        self.covariance = transition @ self.covariance @ transition.T + NOISE.process(
+            hours, heating.trusted
         )
 
     def update(self, room: float) -> float:
-        if self.mean is None or self.covariance is None:
-            raise RuntimeError("The filter has not started")
         innovation = room - float(self.mean[ROOM])
-        variance = float(self.covariance[ROOM, ROOM]) + self.noise.reading**2
+        variance = float(self.covariance[ROOM, ROOM]) + NOISE.reading**2
         gain = self.covariance[:, ROOM] / variance
         self.mean = self.mean + gain * innovation
         keep = np.eye(FILTER_STATES)
         keep[:, ROOM] -= gain
         self.covariance = (
-            keep @ self.covariance @ keep.T
-            + np.outer(gain, gain) * self.noise.reading**2
+            keep @ self.covariance @ keep.T + np.outer(gain, gain) * NOISE.reading**2
         )
         self.innovation = innovation
-        self.innovation_variance = variance
         return innovation
 
     @property

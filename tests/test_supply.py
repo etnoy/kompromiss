@@ -16,7 +16,7 @@ OUTDOOR = -5.0
 SENT = 5.0
 
 
-def _watch(  # pylint: disable=too-many-arguments
+def _watch(
     supply_for, minutes=60, sent=SENT, step=60.0, outdoor_for=None, setpoint=None
 ):
     monitor = SupplyMonitor()

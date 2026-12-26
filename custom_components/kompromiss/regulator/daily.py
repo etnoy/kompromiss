@@ -162,7 +162,7 @@ def _summed(
     return information, score
 
 
-def _evidence(  # pylint: disable=too-many-locals
+def _evidence(
     parameters: HouseParameters, data: Series, known: Inputs, shape: np.ndarray
 ) -> _Evidence:
     model = HouseModel(parameters)
@@ -212,7 +212,7 @@ def _heat_per_degree(parameters: HouseParameters) -> np.ndarray:
 
 def _settled(data: Series, run: FilterRun) -> np.ndarray:
     running = np.isfinite(run.states[:, 0])
-    started = running & (data.restart | ~np.roll(running, 1))
+    started = running & ~np.roll(running, 1)
     started[0] = running[0]
     rows = np.arange(data.length)
     since = rows - np.maximum.accumulate(np.where(started, rows, 0))
@@ -308,7 +308,6 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
         "lead": lead,
         "count": len(plain),
         "days": len(gains),
-        "days_better": int(np.sum(gains > 0)),
         "mean_abs": mean_abs,
         "mean_abs_without": without,
         "bias": float(np.mean(shaped)),
@@ -321,9 +320,7 @@ def _judge_lead(lead: int, days: Sequence[tuple[Errors, Errors]]) -> dict[str, A
     }
 
 
-def _row_ends(rows: Sequence[dict[str, Any]], zone: tzinfo) -> np.ndarray | None:
-    if any(not row.get("start") for row in rows):
-        return None
+def _row_ends(rows: Sequence[dict[str, Any]], zone: tzinfo) -> np.ndarray:
     starts = [datetime.fromisoformat(row["start"]).timestamp() for row in rows]
     return np.array([local_hour(at + STEP_HOURS * 3600, zone) for at in starts])
 
@@ -335,20 +332,17 @@ def _known(result: dict[str, Any]) -> Inputs:
     )
 
 
-def with_daily(  # pylint: disable=too-many-locals
+def with_daily(
     result: dict[str, Any], rows: Sequence[dict[str, Any]], zone: tzinfo
 ) -> dict[str, Any]:
     if result.get("status") != "ok" or "parameters" not in result:
         return result
     daily: dict[str, Any] = {"used": False, "coefficients": []}
-    ends = _row_ends(rows, zone)
-    if ends is None:
-        return result | {"daily": daily | {"reason": "times"}}
     curve = SupplyCurve.from_dict(result["supply_curve"])
     data = series(without_stops(rows, find_stops(rows, curve)), curve)
     parameters = HouseParameters.from_dict(result["parameters"])
     model, known = HouseModel(parameters), _known(result)
-    shape = waves(ends)
+    shape = waves(_row_ends(rows, zone))
     evidence = _evidence(parameters, data, known, shape)
     found = _estimate(evidence)
     searched = DailyPattern(tuple(float(value) for value in found.pattern))

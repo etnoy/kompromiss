@@ -23,10 +23,8 @@ from custom_components.kompromiss.services.reported import PERSIST, ReportedStat
 from custom_components.kompromiss.services.sensors import Sensors
 from custom_components.kompromiss.services.stuck import CURVE_FOR, WATER_AFTER
 from custom_components.kompromiss.services.supply import SupplyStatus
-from tests.helpers import FakeSources
+from tests.helpers import INDOOR, OUTDOOR, FakeSources
 
-OUTDOOR = "sensor.outdoor"
-INDOOR = "sensor.indoor"
 OPTIONS = {const.PREDICTION_HORIZON: 8, const.LEARNING_GATE: False}
 PRICES = [ElectricityPriceData("", "", 1.0)] * 32
 

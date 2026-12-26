@@ -10,6 +10,7 @@ from custom_components.kompromiss.regulator.house import (
     HouseModel,
     HouseParameters,
 )
+from custom_components.kompromiss.regulator.kalman import Heating, HouseFilter
 
 MINUTE = 1 / 60
 
@@ -34,7 +35,7 @@ class HeatPump:
 
 
 @dataclass
-class SimulatedHouse:  # pylint: disable=too-many-instance-attributes
+class SimulatedHouse:
     parameters: HouseParameters
     pump: HeatPump = field(default_factory=HeatPump)
     outdoor_mean: float = 0.0
@@ -180,6 +181,35 @@ def run(
         row["paused"] = False
         rows.append(row)
     return rows
+
+
+def live_states(model, data, also=lambda _previous: {}):
+    live = HouseFilter()
+    states = np.full((data.length, 3), np.nan)
+    for index in range(data.length):
+        if np.isnan(data.outdoor[index]):
+            live = HouseFilter()
+            continue
+        room = data.indoor[index]
+        if not live.started:
+            live.start(model, room, data.supply[index])
+        else:
+            previous = index - 1
+            live.predict(
+                model,
+                0.25,
+                Heating(
+                    data.supply[previous],
+                    data.outdoor[previous],
+                    trusted=not data.hot_water[previous],
+                    hot_water=float(data.hot_water[previous]),
+                    **also(previous),
+                ),
+            )
+            if not np.isnan(room):
+                live.update(room)
+        states[index] = live.mean
+    return states
 
 
 def stepped(amplitude: float, hours: float, seed: int = 2):

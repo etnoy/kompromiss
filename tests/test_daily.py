@@ -39,7 +39,7 @@ MONDAY = datetime(2026, 1, 5, tzinfo=UTC)
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 COOL_NIGHTS = DailyPattern((-0.08, 0.0, 0.0, 0.0, 0.0, 0.0))
 HOURS = np.arange(24.0)
-CHANGES_AT = 9 * 24
+CHANGES_AT = 13 * 24
 
 
 class PatternedHouse(SimulatedHouse):
@@ -51,7 +51,7 @@ class PatternedHouse(SimulatedHouse):
         return float(pattern.at_hours(np.array([self.hours % 24]))[0])
 
 
-def _history(  # pylint: disable=too-many-arguments
+def _history(
     pattern, days=10, seed=1, *, rhythm=0.0, later=None, follows=1.0, varies=3.0
 ):
     house = PatternedHouse(HOUSE, pump=HeatPump(response=60.0), seed=seed)
@@ -276,10 +276,10 @@ def test_hours_with_the_heat_pump_stopped_are_left_out(monkeypatch):
 
 def test_a_pattern_that_has_changed_is_dropped():
     warm_nights = DailyPattern(tuple(-value for value in COOL_NIGHTS.coefficients))
-    rows = _history(COOL_NIGHTS, days=12, later=warm_nights)
+    rows = _history(COOL_NIGHTS, days=16, later=warm_nights)
 
     changed = with_daily(_fit(rows), rows, UTC)
-    before = with_daily(_fit(rows[: 9 * 96]), rows[: 9 * 96], UTC)
+    before = with_daily(_fit(rows[: 13 * 96]), rows[: 13 * 96], UTC)
 
     assert before["daily"]["used"]
     assert not changed["daily"]["used"]
@@ -293,12 +293,6 @@ def test_a_few_days_are_not_enough():
 
     assert result["daily"]["reason"] == "days"
     assert not result["daily"]["used"]
-
-
-def test_a_history_without_times_has_no_pattern():
-    rows = [row | {"start": None} for row in _history(COOL_NIGHTS, days=2)]
-
-    assert with_daily(_fit(rows), rows, UTC)["daily"]["reason"] == "times"
 
 
 def test_a_fit_that_failed_is_left_alone():

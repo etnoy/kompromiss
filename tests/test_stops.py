@@ -79,7 +79,7 @@ def test_a_heat_pump_that_cycles_has_no_stops():
 def test_water_colder_than_the_curve_asks_for_shows_a_stop():
     rows = with_stop(16, supply=30.0, told=6.0)
 
-    assert find_stops(rows, CURVE) == [Stop(FIRST, FIRST + 16, 4.0, 6.0, 5.0)]
+    assert find_stops(rows, CURVE) == [Stop(FIRST, FIRST + 16, 6.0, 5.0)]
 
 
 def test_a_stopped_circulation_pump_shows_a_stop_though_the_pipe_stays_warm():
@@ -107,7 +107,8 @@ def test_hot_water_does_not_end_a_stop(hot):
     rows[FIRST + 8] = quarter(**hot)
 
     (stop,) = find_stops(rows, CURVE)
-    assert (stop.first, stop.end, stop.hours) == (FIRST, FIRST + 16, 3.75)
+    assert (stop.first, stop.end) == (FIRST, FIRST + 16)
+    assert find_stops(rows[: FIRST + 12], CURVE) == []
 
 
 def test_heating_ends_a_stop():
@@ -151,16 +152,16 @@ def test_a_compressor_sensor_shows_a_stop_without_a_meter():
 def test_without_evidence_nothing_is_a_stop():
     rows = with_stop(24, supply=30.0)
 
-    assert find_stops(rows, SETTINGS) == []
+    assert find_stops(rows, replace(CURVE, source="settings")) == []
     assert find_stops([row | {"power": None} for row in rows], CURVE) == []
     assert find_stops(rows[-60:], CURVE) == []
 
 
 def test_only_a_stop_at_a_mild_temperature_that_is_not_real_is_told_mild():
-    assert Stop(0, 16, 4.0, 17.0, 5.0).told_mild
-    assert not Stop(0, 16, 4.0, 17.0, 16.0).told_mild
-    assert not Stop(0, 16, 4.0, 6.0, -2.0).told_mild
-    assert not Stop(0, 16, 4.0, 17.0, None).told_mild
+    assert Stop(0, 16, 17.0, 5.0).told_mild
+    assert not Stop(0, 16, 17.0, 16.0).told_mild
+    assert not Stop(0, 16, 6.0, -2.0).told_mild
+    assert not Stop(0, 16, 17.0, None).told_mild
 
 
 def test_stops_are_left_out_and_the_rest_is_kept():
@@ -227,7 +228,7 @@ def test_the_house_is_forecast_better_once_stops_are_left_out(stopped_house):
 async def test_a_stop_at_a_mild_temperature_is_reported_until_the_setting_is_lower(
     hass, freezer, monkeypatch
 ):
-    found = [Stop(0, 16, 4.0, 17.2, 5.0), Stop(40, 56, 4.0, 18.0, 5.0)]
+    found = [Stop(0, 16, 17.2, 5.0), Stop(40, 56, 18.0, 5.0)]
     monkeypatch.setattr(learning_module, "find_stops", lambda *_: found)
 
     async def accept(_call) -> None:

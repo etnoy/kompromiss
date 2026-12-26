@@ -17,7 +17,6 @@ def hot_water_rate(parameters: HouseParameters, share: float, run: float) -> flo
     water, release = parameters.water, parameters.emitter_room
     if share < SMALLEST_SHARE or run <= 0:
         return water
-    share = min(share, 0.99)
     heating = run * (1 - share) / share
     settled = water / (water + release)
     cooled = math.exp(-release * run)
@@ -50,8 +49,6 @@ class HotWater:
             self._current = 0.0
 
     def expected(self, parameters: HouseParameters) -> HouseParameters:
-        if self.share <= 0:
-            return parameters
         water = hot_water_rate(parameters, self.share, self.run_hours)
         return replace(parameters, water=water)
 
