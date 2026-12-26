@@ -143,6 +143,24 @@ async def test_a_forecast_that_was_not_fetched_again_is_not_stale():
     assert not forecast.stale()
 
 
+async def test_asking_for_a_new_forecast_keeps_what_is_known_of_the_old():
+    forecast, source = _watched()
+    source.points = _hourly(*range(48))
+    await forecast.async_refresh(NOW)
+    await forecast.async_refresh(NOW + STALE_AFTER)
+    assert not forecast.due(NOW + STALE_AFTER)
+
+    forecast.invalidate()
+
+    assert forecast.due(NOW + STALE_AFTER)
+    assert forecast.stale()
+    assert forecast.current(NOW + STALE_AFTER) is None
+    assert forecast.status()["updated_at"] == NOW + STALE_AFTER
+
+    await forecast.async_refresh(NOW + STALE_AFTER + 1)
+    assert not forecast.due(NOW + STALE_AFTER + 1)
+
+
 async def test_a_failed_fetch_keeps_the_age_of_the_forecast():
     forecast, source = _watched()
     source.points = _hourly(*range(48))

@@ -37,6 +37,8 @@ class WaterMonitor:
             self.supply.reset()
             self._notified = None
         self.supply.curve = curve
+        if after.setpoint != before.setpoint:
+            self.supply.reset_setpoint()
         if after.tank != before.tank:
             self.tank.reset()
         if after.addon != before.addon:

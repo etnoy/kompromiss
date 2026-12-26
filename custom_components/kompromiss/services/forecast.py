@@ -25,6 +25,7 @@ class WeatherForecast:
         self.renewed_at: float | None = None
         self.error: str | None = None
         self._latest: list[ForecastPoint] = []
+        self._refetch = False
 
     def set_entity(self, entity_id: str | None) -> bool:
         if entity_id == self.entity_id:
@@ -35,19 +36,23 @@ class WeatherForecast:
         self.renewed_at = None
         self.error = None
         self._latest = []
+        self._refetch = False
         return True
 
     def invalidate(self) -> None:
-        self.fetched_at = None
+        self._refetch = True
 
     def due(self, now: float) -> bool:
         return self.entity_id is not None and (
-            self.fetched_at is None or now - self.fetched_at >= WEATHER_UPDATE_INTERVAL
+            self._refetch
+            or self.fetched_at is None
+            or now - self.fetched_at >= WEATHER_UPDATE_INTERVAL
         )
 
     async def async_refresh(self, now: float) -> None:
         if self.entity_id is None:
             return
+        self._refetch = False
         try:
             points = await self._repository.async_hourly(self.entity_id)
         except WeatherError as err:
