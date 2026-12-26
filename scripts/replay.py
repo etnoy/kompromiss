@@ -2,8 +2,7 @@
 
     python scripts/replay.py diagnostics.json [--json]
 
-Reads the history from a Kompromiss diagnostics download (the month in
-history.columns, or the two days in history.rows from older versions), fits
+Reads the month in history.columns of a Kompromiss diagnostics download, fits
 the supply curve, the house and its daily pattern as Kompromiss does every
 six hours, and prints how the fitted model, the prior and assuming nothing
 changes forecast the same history 1, 3 and 6 hours ahead.
@@ -49,21 +48,18 @@ _COLUMNS = (
 
 
 def rows_from(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
-    history = diagnostics["data"]["history"]
-    columns = history.get("columns")
-    if columns:
-        start = datetime.fromisoformat(columns["start"]).timestamp()
-        step = float(columns["step"])
-        count = len(columns["indoor"])
-        return [
-            {
-                "start": datetime.fromtimestamp(start + i * step, UTC).isoformat(),
-                "paused": columns["paused"][i],
-                **{name: columns.get(name, [None] * count)[i] for name in _COLUMNS},
-            }
-            for i in range(count)
-        ]
-    return history["rows"]
+    columns = diagnostics["data"]["history"]["columns"]
+    start = datetime.fromisoformat(columns["start"]).timestamp()
+    step = float(columns["step"])
+    count = len(columns["indoor"])
+    return [
+        {
+            "start": datetime.fromtimestamp(start + i * step, UTC).isoformat(),
+            "paused": columns["paused"][i],
+            **{name: columns.get(name, [None] * count)[i] for name in _COLUMNS},
+        }
+        for i in range(count)
+    ]
 
 
 def water_rows(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
@@ -72,13 +68,6 @@ def water_rows(diagnostics: dict[str, Any]) -> list[dict[str, Any]]:
     if supply.get("input") != "return":
         return rows
     return [row | {"supply": row["return"]} for row in rows]
-
-
-def _setting(diagnostics: dict[str, Any], key: str, default: Any) -> Any:
-    for setting in diagnostics["data"].get("settings", []):
-        if setting["key"] == key:
-            return setting["value"]
-    return default
 
 
 def _format(value: float | None, digits: int = 2) -> str:
@@ -125,9 +114,10 @@ def report(result: dict[str, Any]) -> str:
 
 
 def replay(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    settings = {row["key"]: row["value"] for row in diagnostics["data"]["settings"]}
     curve = SupplyCurve(
-        float(_setting(diagnostics, "heat_curve_slope", -0.7)),
-        float(_setting(diagnostics, "heat_curve_intercept", 35.0)),
+        float(settings["heat_curve_slope"]),
+        float(settings["heat_curve_intercept"]),
         "settings",
     )
     learned = diagnostics["data"]["learning"]
