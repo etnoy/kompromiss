@@ -443,6 +443,10 @@
   );
 
   const selectedPriceText = $derived.by(() => {
+    if (selectedPrice === null) {
+      return null;
+    }
+
     const number = formatNumber(selectedPrice, locale, priceDigits);
 
     return currency ? `${number}\u{A0}${currency}/kWh` : number;
@@ -450,12 +454,10 @@
 
   const selectedPriceColor = $derived.by(() => {
     if (selectedPrice === null || averagePrice === null) {
-      return "var(--kmp-price)";
+      return "price";
     }
 
-    return selectedPrice > averagePrice
-      ? "var(--kmp-dear)"
-      : "var(--kmp-cheap)";
+    return selectedPrice > averagePrice ? "dear" : "cheap";
   });
 
   const priceDigits = $derived(
@@ -569,85 +571,110 @@
     none: "series_none",
   } as const;
 
-  const selectedLabel = $derived(t(changeKey[selectedWay ?? "none"]));
-
-  const readout = $derived.by(() => {
+  const selectedTitle = $derived.by(() => {
     if (!selected || selectedTime === null) {
-      return t("chart_hint");
+      return null;
     }
 
-    const price =
-      selectedPrice === null
-        ? []
-        : [`${t("series_price")} ${selectedPriceText}`];
+    const time = clock(selectedTime);
 
-    if (selected.past) {
+    return selected.past ? time : t("tooltip_forecast", { time });
+  });
+
+  function row(label: string, value: string | null, color: string, kind = "") {
+    return { label, value, color, kind };
+  }
+
+  function rowsFor(step: TimelineStep) {
+    const degrees = (value: number | null) => formatTemperature(value, locale);
+
+    const known = (value: number | null) =>
+      value === null ? null : degrees(value);
+
+    const watts = (value: number | null) =>
+      value === null ? null : formatPower(value, locale);
+
+    const curve = known(step.supply ?? null);
+    const price = row(t("series_price"), selectedPriceText, selectedPriceColor);
+
+    if (step.past) {
       return [
-        clock(selectedTime),
-        `${t("step_outdoor_sensor")} ${formatTemperature(selectedOutdoor, locale)}`,
-        `${t(selected.paused ? "series_sent_paused" : "series_sent")} ${formatTemperature(selectedSent, locale)}`,
-        `${t("panel_indoor")} ${formatTemperature(selectedIndoor, locale)}`,
-        ...(hasPredicted
-          ? [
-              `${t("series_indoor_forecast", { lead })} ${formatTemperature(selected.predicted, locale)}`,
-            ]
-          : []),
-        ...(hasMeasuredSupply
-          ? [
-              `${t("series_supply_measured")} ${formatTemperature(selectedSupply, locale)}`,
-            ]
-          : []),
-        ...(hasReturn
-          ? [
-              `${t("series_return_measured")} ${formatTemperature(selectedReturn, locale)}`,
-            ]
-          : []),
-        ...(hasSetpoint
-          ? [
-              `${t("series_heat_pump_setpoint")} ${formatTemperature(selectedSetpoint, locale)}`,
-            ]
-          : []),
-        ...(hasTank
-          ? [`${t("series_tank")} ${formatTemperature(selectedTank, locale)}`]
-          : []),
-        ...(selected.supply === undefined || selected.supply === null
-          ? []
-          : [
-              `${t("series_supply_curve")} ${formatTemperature(selected.supply, locale)}`,
-            ]),
-        ...(hasMeasuredPower
-          ? [
-              `${t("series_power_measured")} ${formatPower(selectedPower, locale)}`,
-            ]
-          : []),
-        ...(selectedExpectedPower === null
-          ? []
-          : [
-              `${t("series_power_expected")} ${formatPower(selectedExpectedPower, locale)}`,
-            ]),
-        ...price,
-      ].join(", ");
+        row(
+          t("step_outdoor_sensor"),
+          hasForecast ? degrees(selectedOutdoor) : null,
+          "outdoor",
+        ),
+        row(
+          t(step.paused ? "series_sent_paused" : "series_sent"),
+          degrees(selectedSent),
+          "sent",
+        ),
+        row(t("panel_indoor"), degrees(selectedIndoor), "measured"),
+        row(
+          t("series_indoor_forecast", { lead }),
+          hasPredicted ? degrees(step.predicted) : null,
+          "indoor",
+          "dashed",
+        ),
+        row(t("series_supply_measured"), known(selectedSupply), "measured"),
+        row(
+          t("series_return_measured"),
+          known(selectedReturn),
+          "return",
+          "dotted",
+        ),
+        row(
+          t("series_heat_pump_setpoint"),
+          known(selectedSetpoint),
+          "setpoint",
+          "dashed",
+        ),
+        row(t("series_tank"), known(selectedTank), "tank"),
+        row(t("series_supply_curve"), curve, "supply"),
+        row(t("series_power_measured"), watts(selectedPower), "measured"),
+        row(
+          t("series_power_expected"),
+          watts(selectedExpectedPower),
+          "power",
+          "dashed",
+        ),
+        price,
+      ];
     }
 
     return [
-      t("tooltip_forecast", { time: clock(selectedTime) }),
-      `${selectedLabel} ${formatSigned(selectedChange, locale)} °C`,
-      `${t("series_sent")} ${formatTemperature(selected.simulated_outdoor, locale)}`,
-      ...(forecastAhead
-        ? [
-            `${t("series_outdoors")} ${formatTemperature(selected.outdoor ?? null, locale)}`,
-          ]
-        : []),
-      `${t("panel_indoor")} ${formatTemperature(selected.indoor, locale)}`,
-      `${t("series_supply")} ${formatTemperature(selected.supply ?? null, locale)}`,
-      ...(selectedPower === null
-        ? []
-        : [
-            `${t("series_power_planned")} ${formatPower(selectedPower, locale)}`,
-          ]),
-      ...price,
-    ].join(", ");
-  });
+      row(
+        t(changeKey[selectedWay ?? "none"]),
+        `${formatSigned(selectedChange, locale)}\u{A0}°C`,
+        selectedWay ?? "axis",
+        "area",
+      ),
+      row(
+        t("series_sent"),
+        degrees(selectedSent),
+        "sent",
+        hasForecast ? "" : "none",
+      ),
+      row(t("series_outdoors"), known(selectedOutdoor), "outdoor", "dashed"),
+      row(t("panel_indoor"), degrees(selectedIndoor), "indoor"),
+      row(t("series_supply"), curve, "supply"),
+      row(t("series_power_planned"), watts(selectedPower), "power"),
+      price,
+    ];
+  }
+
+  const rows = $derived(
+    selected ? rowsFor(selected).filter((item) => item.value !== null) : [],
+  );
+
+  const readout = $derived(
+    selectedTitle === null
+      ? t("chart_hint")
+      : [
+          selectedTitle,
+          ...rows.map((item) => `${item.label} ${item.value}`),
+        ].join(", "),
+  );
 
   function clock(time: number) {
     return formatClock(time, locale, hour12);
@@ -1044,161 +1071,24 @@
       ></div>
     {/if}
 
-    {#if selected && selectedTime !== null}
+    {#if selectedTitle !== null}
       <div
         class="kmp-tooltip"
         style:left="{tooltipLeft}px"
         bind:offsetWidth={tooltipWidth}
       >
-        <strong
-          >{selected.past
-            ? clock(selectedTime)
-            : t("tooltip_forecast", { time: clock(selectedTime) })}</strong
-        >
-        {#if selected.past}
-          <dl>
-            {#if hasForecast}
-              <dt>{formatTemperature(selectedOutdoor, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-outdoor)"
-                ></span>{t("step_outdoor_sensor")}
-              </dd>
-            {/if}
-            <dt>{formatTemperature(selectedSent, locale)}</dt>
-            <dd>
-              <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-                selected.paused ? "series_sent_paused" : "series_sent",
-              )}
-            </dd>
-            <dt>{formatTemperature(selectedIndoor, locale)}</dt>
-            <dd>
-              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
-                "panel_indoor",
-              )}
-            </dd>
-            {#if hasPredicted}
-              <dt>{formatTemperature(selected.predicted, locale)}</dt>
-              <dd>
-                <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
-                ></span>{t("series_indoor_forecast", { lead })}
-              </dd>
-            {/if}
-            {#if selectedSupply !== null}
-              <dt>{formatTemperature(selectedSupply, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-measured)"
-                ></span>{t("series_supply_measured")}
-              </dd>
-            {/if}
-            {#if selectedReturn !== null}
-              <dt>{formatTemperature(selectedReturn, locale)}</dt>
-              <dd>
-                <span class="kmp-key dotted" style:color="var(--kmp-return)"
-                ></span>{t("series_return_measured")}
-              </dd>
-            {/if}
-            {#if selectedSetpoint !== null}
-              <dt>{formatTemperature(selectedSetpoint, locale)}</dt>
-              <dd>
-                <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
-                ></span>{t("series_heat_pump_setpoint")}
-              </dd>
-            {/if}
-            {#if selectedTank !== null}
-              <dt>{formatTemperature(selectedTank, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-tank)"></span>{t(
-                  "series_tank",
-                )}
-              </dd>
-            {/if}
-            {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
-              <dt>{formatTemperature(selected.supply, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
-                  "series_supply_curve",
-                )}
-              </dd>
-            {/if}
-            {#if selectedPower !== null}
-              <dt>{formatPower(selectedPower, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-measured)"
-                ></span>{t("series_power_measured")}
-              </dd>
-            {/if}
-            {#if selectedExpectedPower !== null}
-              <dt>{formatPower(selectedExpectedPower, locale)}</dt>
-              <dd>
-                <span class="kmp-key dashed" style:color="var(--kmp-power)"
-                ></span>{t("series_power_expected")}
-              </dd>
-            {/if}
-            {#if selectedPrice !== null}
-              <dt>{selectedPriceText}</dt>
-              <dd>
-                <span class="kmp-key" style:color={selectedPriceColor}
-                ></span>{t("series_price")}
-              </dd>
-            {/if}
-          </dl>
-        {:else}
-          <dl>
-            <dt>{formatSigned(selectedChange, locale)}&nbsp;°C</dt>
+        <strong>{selectedTitle}</strong>
+        <dl>
+          {#each rows as item, index (index)}
+            <dt>{item.value}</dt>
             <dd>
               <span
-                class="kmp-key area"
-                style:color={selectedWay
-                  ? `var(--kmp-${selectedWay})`
-                  : "var(--kmp-axis)"}
-              ></span>{selectedLabel}
+                class={["kmp-key", item.kind]}
+                style:color="var(--kmp-{item.color})"
+              ></span>{item.label}
             </dd>
-            <dt>{formatTemperature(selected.simulated_outdoor, locale)}</dt>
-            <dd>
-              <span
-                class="kmp-key"
-                class:none={!hasForecast}
-                style:color="var(--kmp-sent)"
-              ></span>{t("series_sent")}
-            </dd>
-            {#if forecastAhead && selected.outdoor !== undefined && selected.outdoor !== null}
-              <dt>{formatTemperature(selected.outdoor, locale)}</dt>
-              <dd>
-                <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-                ></span>{t("series_outdoors")}
-              </dd>
-            {/if}
-            <dt>{formatTemperature(selected.indoor, locale)}</dt>
-            <dd>
-              <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
-                "panel_indoor",
-              )}
-            </dd>
-            {#if hasSupply && selected.supply !== undefined && selected.supply !== null}
-              <dt>{formatTemperature(selected.supply, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
-                  "series_supply",
-                )}
-              </dd>
-            {/if}
-            {#if selectedPower !== null}
-              <dt>{formatPower(selectedPower, locale)}</dt>
-              <dd>
-                <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
-                  "series_power_planned",
-                )}
-              </dd>
-            {/if}
-            {#if selectedPrice !== null}
-              <dt>{selectedPriceText}</dt>
-              <dd>
-                <span class="kmp-key" style:color={selectedPriceColor}
-                ></span>{t("series_price")}
-              </dd>
-            {/if}
-          </dl>
-        {/if}
+          {/each}
+        </dl>
       </div>
     {/if}
   </div>
