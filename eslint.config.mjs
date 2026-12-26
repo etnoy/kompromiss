@@ -138,7 +138,6 @@ export default typescriptEslint.config([
       "unicorn/no-computed-property-existence-check": "off",
       "unicorn/no-declarations-before-early-exit": "off",
       "unicorn/no-for-loop": "off",
-      "unicorn/no-nested-ternary": "error",
       "unicorn/no-non-function-verb-prefix": "off",
       "unicorn/no-null": "off",
       "unicorn/no-unnecessary-global-this": "off",
@@ -167,7 +166,10 @@ export default typescriptEslint.config([
   {
     files: [...sourceFiles, "tests/frontend/**/*.ts", "scripts/*.mjs"],
     plugins: { kompromiss: noComments },
-    rules: { "kompromiss/no-comments": "error" },
+    rules: {
+      "kompromiss/no-comments": "error",
+      "unicorn/no-nested-ternary": "error",
+    },
   },
   {
     files: typescriptFiles,
