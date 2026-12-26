@@ -120,3 +120,11 @@ void test("ticks cover the whole range on round prices", () => {
   assert.deepEqual(niceTicks(0, 2.7, 3), { step: 1, values: [0, 1, 2, 3] });
   assert.deepEqual(niceTicks(0.35, 0.8, 4).values, [0.2, 0.4, 0.6, 0.8]);
 });
+
+void test("a single price still gets an axis around it", () => {
+  assert.deepEqual(niceTicks(2.5, 2.5, 4).values, [2, 3]);
+  assert.deepEqual(niceTicks(1.5, 1.5, 4).values, [1.5, 2]);
+  assert.deepEqual(niceTicks(150, 150, 4).values, [150, 200]);
+  assert.deepEqual(niceTicks(0, 0, 4).values, [0, 0.5]);
+  assert.deepEqual(niceTicks(-0.2, -0.2, 4).values, [-0.5, 0]);
+});
