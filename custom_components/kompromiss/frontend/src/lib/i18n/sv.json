@@ -346,6 +346,8 @@
   "problem_heating_stopped_text": "Värmepumpen gav huset ingen värme på flera timmar, med början när Kompromiss sa till den att det var {value} ute. Den gick troligen över i sommarläge. Sätt högsta simulerade temperatur under Inställningar några grader under värmepumpens gräns för sommarläge, eller några grader under {value} om du inte hittar den.",
   "problem_sensor_missing_title": "En temperaturgivare saknas",
   "problem_sensor_missing_text": "{entity} finns inte, så Kompromiss kan inte planera och värmepumpen går på sin egen värmekurva. Välj en annan givare under Inställningar.",
+  "problem_outdoor_sensor_silent_title": "En utegivare rapporterar inte",
+  "problem_outdoor_sensor_silent_text": "Ingen temperatur har kommit från {entity} på ett tag. Planen följer de utegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inställningar.",
   "problem_indoor_sensor_silent_title": "En innegivare rapporterar inte",
   "problem_indoor_sensor_silent_text": "Ingen temperatur har kommit från {entity} på ett tag. Planen följer de innegivare som rapporterar. Kontrollera givarens batteri och anslutning, eller ta bort den under Inställningar.",
   "problem_power_frozen_title": "Värmepumpens elmätare har fastnat",

@@ -346,6 +346,8 @@
   "problem_heating_stopped_text": "The heat pump gave the house no heat for hours, starting when Kompromiss told it that it was {value} outside. It most likely switched to summer mode. Set the highest simulated temperature under Settings a few degrees below the heat pump's summer mode limit, or a few degrees below {value} if you cannot find it.",
   "problem_sensor_missing_title": "A temperature sensor is missing",
   "problem_sensor_missing_text": "{entity} does not exist, so Kompromiss cannot plan and the heat pump runs on its own heat curve. Choose another sensor under Settings.",
+  "problem_outdoor_sensor_silent_title": "An outdoor sensor is not reporting",
+  "problem_outdoor_sensor_silent_text": "No temperature has come from {entity} for a while. The plan follows the outdoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
   "problem_indoor_sensor_silent_title": "An indoor sensor is not reporting",
   "problem_indoor_sensor_silent_text": "No temperature has come from {entity} for a while. The plan follows the indoor sensors that do report. Check the sensor's battery and connection, or remove it under Settings.",
   "problem_power_frozen_title": "The heat pump's power meter is stuck",

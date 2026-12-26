@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.kompromiss.const import DOMAIN
+from custom_components.kompromiss.issues import RULES
 from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / DOMAIN
@@ -44,6 +45,13 @@ def test_translations_match_english(catalog, language):
     for key, text in translated.items():
         assert text.strip(), key
         assert placeholders(text) == placeholders(english[key]), key
+
+
+@pytest.mark.parametrize("key", RULES)
+def test_the_panel_has_texts_for_every_problem(key):
+    texts = load("panel", "en")
+    assert texts.get(f"problem_{key}_title")
+    assert texts.get(f"problem_{key}_text")
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
