@@ -2,8 +2,7 @@
   import { onMount } from "svelte";
   import { Button } from "kumo-svelte/components/button";
   import { Loader } from "kumo-svelte/components/loader";
-  import IndoorVote from "./IndoorVote.svelte";
-  import OutdoorVote from "./OutdoorVote.svelte";
+  import SensorVote from "./SensorVote.svelte";
   import { formatNumber, formatTemperature } from "../format.js";
   import { isMessageKey } from "../i18n/translations.js";
   import type { Translate } from "../i18n/translations.js";
@@ -37,9 +36,6 @@
   let saveError = $state<string | null>(null);
 
   const ready = $derived(outdoor.length > 0 && indoor.length > 0);
-
-  const outdoorOpen = $derived(!outdoorChosen);
-  const indoorOpen = $derived(outdoorChosen);
 
   const outdoorPreview = $derived(
     vote(outdoor.map((entityId) => readingOf(entityId))),
@@ -112,10 +108,6 @@
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
-
-    if (outdoor.length === 0 || indoor.length === 0) {
-      return;
-    }
 
     saving = true;
     saveError = null;
@@ -193,7 +185,7 @@
           <fieldset class="kmp-step">
             <legend class="kmp-step-label">{t("setup_outdoor_question")}</legend
             >
-            {#if !outdoorOpen}
+            {#if outdoorChosen}
               {@const sensor = outdoor.length === 1 ? find(outdoor[0]) : null}
               <div class="kmp-choice">
                 {#if sensor}
@@ -246,7 +238,8 @@
               </div>
 
               {#if outdoor.length > 1 && outdoorPreview.middle !== null}
-                <OutdoorVote
+                <SensorVote
+                  place="outdoor"
                   readings={outdoorPreview.readings}
                   middle={outdoorPreview.middle}
                   {t}
@@ -273,7 +266,7 @@
 
           <fieldset class="kmp-step">
             <legend class="kmp-step-label">{t("setup_indoor_question")}</legend>
-            {#if indoorOpen}
+            {#if outdoorChosen}
               <p class="kmp-step-hint">{t("setup_indoor_help")}</p>
               {@render searchBox("indoor")}
 
@@ -299,7 +292,8 @@
               </div>
 
               {#if indoor.length > 1 && preview.middle !== null}
-                <IndoorVote
+                <SensorVote
+                  place="indoor"
                   readings={preview.readings}
                   middle={preview.middle}
                   {t}

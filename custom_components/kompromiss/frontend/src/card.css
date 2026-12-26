@@ -39,10 +39,6 @@
 }
 
 .kc-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   margin-bottom: 0.625rem;
 }
 
@@ -186,10 +182,6 @@
   line-height: 1.45;
 }
 
-.kc-sentence + .kc-sentence::before {
-  content: " ";
-}
-
 .kc-plan + .kc-line {
   margin-top: 0.5rem;
 }
@@ -198,15 +190,6 @@
   color: var(--kc-ink);
   font-weight: 600;
   white-space: nowrap;
-}
-
-.kc-value[data-series="outdoor"] {
-  text-decoration-line: underline;
-  text-decoration-color: var(--kc-muted);
-  text-decoration-style: dashed;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.22em;
-  text-decoration-skip-ink: none;
 }
 
 .kc-plan {
@@ -320,22 +303,6 @@
   height: 0.5rem;
   border-top: 2px solid var(--kc-series);
   background: color-mix(in srgb, var(--kc-series) 22%, transparent);
-}
-
-.kc-plan-legend [data-kind="more"] {
-  --kc-series: var(--kc-more);
-}
-
-.kc-plan-legend [data-kind="less"] {
-  --kc-series: var(--kc-less);
-}
-
-.kc-plan-legend [data-kind="dear"] {
-  --kc-series: var(--kc-dear);
-}
-
-.kc-plan-legend [data-kind="cheap"] {
-  --kc-series: var(--kc-cheap);
 }
 
 .kc-footer {

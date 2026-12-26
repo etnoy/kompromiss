@@ -8,7 +8,9 @@
     SPEND_TICKS,
     TICK_PIXELS,
     TIP_GAP,
+    columnAt,
     labelSide,
+    movedTo,
     priceBins,
     priceDigits,
   } from "../spend.js";
@@ -111,17 +113,9 @@
   }
 
   function track(event: PointerEvent & { currentTarget: HTMLElement }) {
-    if (!plot) {
-      return;
+    if (plot) {
+      active = columnAt(event, plot.bins.length);
     }
-
-    const box = event.currentTarget.getBoundingClientRect();
-    const share = (event.clientX - box.left) / box.width;
-
-    active =
-      share < 0 || share > 1
-        ? null
-        : Math.min(plot.bins.length - 1, Math.floor(share * plot.bins.length));
   }
 
   function leave(event: PointerEvent) {
@@ -135,44 +129,16 @@
       return;
     }
 
-    const last = plot.bins.length - 1;
-    const current = active ?? -1;
+    const next = movedTo(event.key, active, plot.bins.length);
 
-    let next: number;
-
-    switch (event.key) {
-      case "ArrowRight": {
-        next = Math.min(current + 1, last);
-        break;
-      }
-
-      case "ArrowLeft": {
-        next = current < 0 ? last : Math.max(current - 1, 0);
-        break;
-      }
-
-      case "Home": {
-        next = 0;
-        break;
-      }
-
-      case "End": {
-        next = last;
-        break;
-      }
-
-      case "Escape": {
-        active = null;
-
-        return;
-      }
-
-      default: {
-        return;
-      }
+    if (next === undefined) {
+      return;
     }
 
-    event.preventDefault();
+    if (next !== null) {
+      event.preventDefault();
+    }
+
     active = next;
   }
 </script>

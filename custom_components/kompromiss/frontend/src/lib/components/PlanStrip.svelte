@@ -1,14 +1,14 @@
 <script lang="ts">
   import type { PlanPoint } from "../card.js";
-  import { timeWeightedMean } from "../chart.js";
+  import { stepArea, stepPath, timeWeightedMean } from "../chart.js";
   import { formatClock } from "../format.js";
   import type { Translate } from "../i18n/translations.js";
 
   let {
     offsets,
     prices,
-    past = [],
-    pastHours = 0,
+    past,
+    pastHours,
     now,
     hours,
     t,
@@ -17,8 +17,8 @@
   }: {
     offsets: Array<PlanPoint>;
     prices: Array<PlanPoint>;
-    past?: Array<PlanPoint>;
-    pastHours?: number;
+    past: Array<PlanPoint>;
+    pastHours: number;
     now: number;
     hours: number;
     t: Translate;
@@ -53,12 +53,11 @@
   const nowAt = $derived(x(now));
 
   const steps = $derived([
-    ...past
-      .filter((point) => point.start < now)
-      .map((point) => ({ ...point, end: Math.min(point.end, now) })),
-    ...offsets
-      .filter((point) => point.end > now)
-      .map((point) => ({ ...point, start: Math.max(point.start, now) })),
+    ...past.map((point) => ({ ...point, end: Math.min(point.end, now) })),
+    ...offsets.map((point) => ({
+      ...point,
+      start: Math.max(point.start, now),
+    })),
   ]);
 
   const reach = $derived(
@@ -71,39 +70,10 @@
     return zero - (value / reach) * (zero - OFFSET_TOP);
   }
 
-  function trace(
-    points: ReadonlyArray<PlanPoint>,
-    level: (value: number) => number,
-    base: number,
-  ) {
-    let line = "";
-    let area = "";
-    let previous: number | undefined;
-
-    for (const point of points) {
-      const left = x(point.start);
-      const right = x(point.end);
-      const top = level(point.value);
-
-      if (previous === point.start) {
-        line += `V${top}H${right}`;
-        area += `V${top}H${right}`;
-      } else {
-        if (area) {
-          area += `V${base}Z`;
-        }
-
-        line += `M${left} ${top}H${right}`;
-        area += `M${left} ${base}V${top}H${right}`;
-      }
-
-      previous = point.end;
-    }
-
-    return { line, area: area ? `${area}V${base}Z` : "" };
-  }
-
-  const offsetTrace = $derived(trace(steps, offsetY, zero));
+  const offsetTrace = $derived({
+    line: stepPath(steps, x, offsetY),
+    area: stepArea(steps, x, offsetY, 0),
+  });
 
   const priceShown = $derived(
     prices
@@ -128,9 +98,14 @@
 
   const averageY = $derived(average === null ? null : priceLevel(average));
 
-  const priceTrace = $derived.by(() => {
-    return averageY === null ? null : trace(priceShown, priceLevel, averageY);
-  });
+  const priceTrace = $derived(
+    average === null
+      ? null
+      : {
+          line: stepPath(priceShown, x, priceLevel),
+          area: stepArea(priceShown, x, priceLevel, average),
+        },
+  );
 
   const hasPrices = $derived(priceTrace !== null);
   const height = $derived((hasPrices ? PRICE_BOTTOM : OFFSET_BOTTOM) + 2);
@@ -232,12 +207,7 @@
     <defs>
       {#each [...halves, ...priceHalves] as half (half.id)}
         <clipPath id={half.id}>
-          <rect
-            x="0"
-            y={half.y}
-            width="100"
-            height={Math.max(half.height, 0)}
-          />
+          <rect x="0" y={half.y} width="100" height={half.height} />
         </clipPath>
       {/each}
     </defs>
@@ -277,7 +247,7 @@
   </div>
   <ul class="kc-plan-legend" aria-hidden="true">
     {#each legend as item (item.kind)}
-      <li data-kind={item.kind}><span></span>{item.text}</li>
+      <li class={`kc-plan-${item.kind}`}><span></span>{item.text}</li>
     {/each}
   </ul>
 </figure>

@@ -34,6 +34,16 @@ export function formatSigned(
   return positive ? `+${text}` : text;
 }
 
+export function formatAmount(
+  value: number | null,
+  locale: string,
+  unit: string | null,
+) {
+  const text = formatNumber(value, locale, 2);
+
+  return unit ? `${text}\u{A0}${unit}` : text;
+}
+
 export function formatTemperature(
   value: number | null | undefined,
   locale: string,

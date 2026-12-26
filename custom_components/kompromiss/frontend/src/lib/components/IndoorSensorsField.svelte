@@ -135,7 +135,7 @@
   aria-labelledby="{id}-label"
   aria-describedby="{id}-help{error === null ? '' : ` ${id}-error`}"
 >
-  <span id="{id}-label" class="kmp-indoor-label">{label}</span>
+  <span id="{id}-label">{label}</span>
 
   {#if chosen.length > 0}
     <ul class="kmp-indoor-list">

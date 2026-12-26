@@ -16,7 +16,6 @@
     median,
     niceDomain,
     priceSegments,
-    recordedSegments,
     segmentAt,
     segments,
     stepArea,
@@ -122,17 +121,8 @@
     ),
   );
 
-  function pastSeries(
-    recorded: ReadonlyArray<RecordedPoint>,
-    pick: (step: TimelineStep) => number | null,
-  ) {
-    return hasPast && recorded.length > 0
-      ? recordedSegments(recorded, start, now)
-      : segments(
-          steps.filter((step) => step.past),
-          pick,
-        );
-  }
+  const pastSteps = $derived(steps.filter((step) => step.past));
+  const planned = $derived(steps.filter((step) => !step.past));
 
   function pastCombined(
     sensors: ReadonlyArray<ReadonlyArray<RecordedPoint>>,
@@ -143,13 +133,8 @@
       sensors.length > 0 &&
       sensors.every((points) => points.length > 0)
       ? combinedSegments(sensors, combine, start, now)
-      : segments(
-          steps.filter((step) => step.past),
-          pick,
-        );
+      : segments(pastSteps, pick);
   }
-
-  const planned = $derived(steps.filter((step) => !step.past));
 
   const measured = $derived(
     pastCombined(recordedIndoor, median, (step) => step.indoor),
@@ -157,12 +142,7 @@
 
   const indoor = $derived(segments(planned, (step) => step.indoor));
 
-  const predicted = $derived(
-    segments(
-      steps.filter((step) => step.past),
-      (step) => step.predicted,
-    ),
-  );
+  const predicted = $derived(segments(pastSteps, (step) => step.predicted));
 
   const hasPredicted = $derived(definedValues(predicted).length > 0);
 
@@ -185,7 +165,11 @@
   const outdoorAhead = $derived(segments(planned, outdoorAt));
 
   const sentPast = $derived(
-    pastSeries(withoutHandBack(recordedSent), (step) => step.simulated_outdoor),
+    pastCombined(
+      [withoutHandBack(recordedSent)],
+      median,
+      (step) => step.simulated_outdoor,
+    ),
   );
 
   const sentAhead = $derived(
@@ -200,25 +184,24 @@
 
   const plannedSupply = $derived([
     ...(supplyNow === null ? [] : [{ start: now, end: now, value: supplyNow }]),
-    ...segments(
-      steps.filter((step) => !step.past),
-      (step) => step.supply ?? null,
-    ),
+    ...segments(planned, (step) => step.supply ?? null),
   ]);
 
   const measuredSupply = $derived(
-    pastSeries(recordedSupply, (step) => step.supply_measured),
+    pastCombined([recordedSupply], median, (step) => step.supply_measured),
   );
 
   const setpointSupply = $derived(
-    pastSeries(recordedSetpoint, (step) => step.supply_setpoint),
+    pastCombined([recordedSetpoint], median, (step) => step.supply_setpoint),
   );
 
   const returnSupply = $derived(
-    pastSeries(recordedReturn, (step) => step.supply_return),
+    pastCombined([recordedReturn], median, (step) => step.supply_return),
   );
 
-  const tankWater = $derived(pastSeries(recordedTank, (step) => step.tank));
+  const tankWater = $derived(
+    pastCombined([recordedTank], median, (step) => step.tank),
+  );
 
   const hasTank = $derived(definedValues(tankWater).length > 0);
 
@@ -266,10 +249,7 @@
   );
 
   const price = $derived([
-    ...segments(
-      steps.filter((step) => step.past),
-      (step) => step.price,
-    ),
+    ...segments(pastSteps, (step) => step.price),
     ...priceSegments(prices, now, end),
   ]);
 
@@ -456,13 +436,11 @@
     selected?.past ? (selected.power_expected ?? null) : null,
   );
 
-  const selectedPrice = $derived.by(() => {
-    if (selectedTime === null) {
-      return;
-    }
-
-    return segmentAt(price, selectedTime)?.value ?? undefined;
-  });
+  const selectedPrice = $derived(
+    selectedTime === null
+      ? null
+      : (segmentAt(price, selectedTime)?.value ?? null),
+  );
 
   const selectedPriceText = $derived.by(() => {
     const number = formatNumber(selectedPrice, locale, priceDigits);
@@ -471,11 +449,7 @@
   });
 
   const selectedPriceColor = $derived.by(() => {
-    if (
-      selectedPrice === undefined ||
-      selectedPrice === null ||
-      averagePrice === null
-    ) {
+    if (selectedPrice === null || averagePrice === null) {
       return "var(--kmp-price)";
     }
 
@@ -603,7 +577,7 @@
     }
 
     const price =
-      selectedPrice === undefined || selectedPrice === null
+      selectedPrice === null
         ? []
         : [`${t("series_price")} ${selectedPriceText}`];
 
@@ -680,12 +654,7 @@
   }
 </script>
 
-{#snippet grid(
-  yTicks: number[],
-  y: (value: number) => number,
-  height: number,
-  signed = false,
-)}
+{#snippet grid(yTicks: number[], y: (value: number) => number, height: number)}
   {#each ticks as tick (tick)}
     <line
       x1={x(tick)}
@@ -704,9 +673,7 @@
       stroke="var(--kmp-grid)"
     />
     <text x={GUTTER - 8} y={y(tick)} dy="0.32em" text-anchor="end"
-      >{signed
-        ? formatSigned(tick, locale, stepDigits(yTicks[1] - yTicks[0]))
-        : formatNumber(tick, locale, stepDigits(yTicks[1] - yTicks[0]))}</text
+      >{formatNumber(tick, locale, stepDigits(yTicks[1] - yTicks[0]))}</text
     >
   {/each}
 {/snippet}
@@ -729,6 +696,33 @@
       stroke-dasharray="2 2"
     />
   {/if}
+{/snippet}
+
+{#snippet legend(label: string, color: string, kind = "")}
+  <li>
+    <span class={["kmp-key", kind]} style:color="var(--kmp-{color})"
+    ></span>{label}
+  </li>
+{/snippet}
+
+{#snippet trace(
+  d: string,
+  color: string,
+  {
+    dash,
+    width = 2,
+    cap,
+  }: { dash?: string; width?: number; cap?: "round" } = {},
+)}
+  <path
+    {d}
+    fill="none"
+    stroke="var(--kmp-{color})"
+    stroke-width={width}
+    stroke-dasharray={dash}
+    stroke-linejoin="round"
+    stroke-linecap={cap}
+  />
 {/snippet}
 
 <div class="kmp-chart" style:--kmp-gutter="{GUTTER}px">
@@ -764,28 +758,16 @@
           </h3>
           <ul class="kmp-legend">
             {#if hasPast}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-outdoor)"
-                ></span>{t("series_measured")}
-              </li>
+              {@render legend(t("series_measured"), "outdoor")}
             {/if}
-            <li>
-              <span class="kmp-key dashed" style:color="var(--kmp-outdoor)"
-              ></span>{t(forecastAhead ? "series_forecast" : "series_assumed")}
-            </li>
-            <li>
-              <span class="kmp-key" style:color="var(--kmp-sent)"></span>{t(
-                "series_sent",
-              )}
-            </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-more)"
-              ></span>{t("series_more")}
-            </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-less)"
-              ></span>{t("series_less")}
-            </li>
+            {@render legend(
+              t(forecastAhead ? "series_forecast" : "series_assumed"),
+              "outdoor",
+              "dashed",
+            )}
+            {@render legend(t("series_sent"), "sent")}
+            {@render legend(t("series_more"), "more", "area")}
+            {@render legend(t("series_less"), "less", "area")}
           </ul>
         </figcaption>
         <svg {width} height={TALL} aria-hidden="true">
@@ -797,28 +779,11 @@
           {#each gapPaths(selectedGaps) as gap (gap.way)}
             <path d={gap.d} fill="var(--kmp-{gap.way})" opacity="0.25" />
           {/each}
-          <path
-            d={stepPath(outdoor, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-outdoor)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(outdoorAhead, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-outdoor)"
-            stroke-width="2"
-            stroke-dasharray="5 4"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(sent, x, outdoorScale.y)}
-            fill="none"
-            stroke="var(--kmp-sent)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
+          {@render trace(stepPath(outdoor, x, outdoorScale.y), "outdoor")}
+          {@render trace(stepPath(outdoorAhead, x, outdoorScale.y), "outdoor", {
+            dash: "5 4",
+          })}
+          {@render trace(stepPath(sent, x, outdoorScale.y), "sent")}
         </svg>
       </figure>
     {/if}
@@ -830,26 +795,19 @@
         </h3>
         <ul class="kmp-legend">
           {#if hasPast}
-            <li>
-              <span class="kmp-key" style:color="var(--kmp-measured)"></span>{t(
-                "series_measured",
-              )}
-            </li>
+            {@render legend(t("series_measured"), "measured")}
           {/if}
           {#if hasPredicted}
-            <li>
-              <span class="kmp-key dashed" style:color="var(--kmp-indoor)"
-              ></span>{t("series_indoor_forecast", { lead })}
-            </li>
+            {@render legend(
+              t("series_indoor_forecast", { lead }),
+              "indoor",
+              "dashed",
+            )}
             <li>
               <span class="kmp-key miss"></span>{t("series_miss_area")}
             </li>
           {/if}
-          <li>
-            <span class="kmp-key" style:color="var(--kmp-indoor)"></span>{t(
-              "series_planned",
-            )}
-          </li>
+          {@render legend(t("series_planned"), "indoor")}
           <li><span class="kmp-key dashed"></span>{t("series_target")}</li>
           <li><span class="kmp-key dotted"></span>{t("series_minimum")}</li>
           <li><span class="kmp-key dotted"></span>{t("series_maximum")}</li>
@@ -887,30 +845,16 @@
           />
         {/each}
         <path d={difference} fill="var(--kmp-indoor)" opacity="0.22" />
-        <path
-          d={linePath(predicted, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-indoor)"
-          stroke-width="1.5"
-          stroke-dasharray="4 3"
-          stroke-linejoin="round"
-        />
-        <path
-          d={linePath(measured, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-measured)"
-          stroke-width="2"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-        <path
-          d={linePath(indoor, x, indoorScale.y)}
-          fill="none"
-          stroke="var(--kmp-indoor)"
-          stroke-width="2"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
+        {@render trace(linePath(predicted, x, indoorScale.y), "indoor", {
+          dash: "4 3",
+          width: 1.5,
+        })}
+        {@render trace(linePath(measured, x, indoorScale.y), "measured", {
+          cap: "round",
+        })}
+        {@render trace(linePath(indoor, x, indoorScale.y), "indoor", {
+          cap: "round",
+        })}
       </svg>
     </figure>
 
@@ -923,89 +867,52 @@
           {#if hasMeasuredSupply || hasReturn || hasSetpoint || hasTank}
             <ul class="kmp-legend">
               {#if hasMeasuredSupply}
-                <li>
-                  <span class="kmp-key" style:color="var(--kmp-measured)"
-                  ></span>{t(hasReturn ? "series_supply" : "series_measured")}
-                </li>
+                {@render legend(
+                  t(hasReturn ? "series_supply" : "series_measured"),
+                  "measured",
+                )}
               {/if}
               {#if hasReturn}
-                <li>
-                  <span class="kmp-key dotted" style:color="var(--kmp-return)"
-                  ></span>{t("series_return")}
-                </li>
+                {@render legend(t("series_return"), "return", "dotted")}
               {/if}
               {#if hasSetpoint}
-                <li>
-                  <span class="kmp-key dashed" style:color="var(--kmp-setpoint)"
-                  ></span>{t("series_heat_pump_setpoint")}
-                </li>
+                {@render legend(
+                  t("series_heat_pump_setpoint"),
+                  "setpoint",
+                  "dashed",
+                )}
               {/if}
               {#if hasTank}
-                <li>
-                  <span class="kmp-key" style:color="var(--kmp-tank)"></span>{t(
-                    "series_tank",
-                  )}
-                </li>
+                {@render legend(t("series_tank"), "tank")}
               {/if}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-supply)"></span>{t(
-                  "series_heat_curve",
-                )}
-              </li>
+              {@render legend(t("series_heat_curve"), "supply")}
             </ul>
           {/if}
         </figcaption>
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(supplyScale.ticks, supplyScale.y, SHORT)}
           {@render past(SHORT)}
-          <path
-            d={stepPath(supply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-supply)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={linePath(plannedSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-supply)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(setpointSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-setpoint)"
-            stroke-width="2"
-            stroke-dasharray="5 3"
-            stroke-linejoin="round"
-          />
-          <path
-            d={linePath(returnSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-return)"
-            stroke-width="2"
-            stroke-dasharray="0.1 4"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(tankWater, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-tank)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <path
-            d={linePath(measuredSupply, x, supplyScale.y)}
-            fill="none"
-            stroke="var(--kmp-measured)"
-            stroke-width="2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
+          {@render trace(stepPath(supply, x, supplyScale.y), "supply")}
+          {@render trace(linePath(plannedSupply, x, supplyScale.y), "supply", {
+            cap: "round",
+          })}
+          {@render trace(
+            linePath(setpointSupply, x, supplyScale.y),
+            "setpoint",
+            { dash: "5 3" },
+          )}
+          {@render trace(linePath(returnSupply, x, supplyScale.y), "return", {
+            dash: "0.1 4",
+            cap: "round",
+          })}
+          {@render trace(linePath(tankWater, x, supplyScale.y), "tank", {
+            cap: "round",
+          })}
+          {@render trace(
+            linePath(measuredSupply, x, supplyScale.y),
+            "measured",
+            { cap: "round" },
+          )}
         </svg>
       </figure>
     {/if}
@@ -1016,24 +923,18 @@
           <h3>{t("panel_power")}, kW</h3>
           <ul class="kmp-legend">
             {#if hasMeasuredPower}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-measured)"
-                ></span>{t("series_measured")}
-              </li>
+              {@render legend(t("series_measured"), "measured")}
             {/if}
             {#if hasExpectedPower}
-              <li>
-                <span class="kmp-key dashed" style:color="var(--kmp-power)"
-                ></span>{t("series_expected")}
-              </li>
+              {@render legend(t("series_expected"), "power", "dashed")}
             {/if}
             {#if hasPlannedPower}
-              <li>
-                <span class="kmp-key" style:color="var(--kmp-power)"></span>{t(
-                  "series_planned_energy",
-                  { energy: formatNumber(plannedEnergy, locale, 0) },
-                )}
-              </li>
+              {@render legend(
+                t("series_planned_energy", {
+                  energy: formatNumber(plannedEnergy, locale, 0),
+                }),
+                "power",
+              )}
             {:else}
               <li>{t("power_learning")}</li>
             {/if}
@@ -1042,28 +943,12 @@
         <svg {width} height={SHORT} aria-hidden="true">
           {@render grid(powerScale.ticks, powerScale.y, SHORT)}
           {@render past(SHORT)}
-          <path
-            d={stepPath(measuredPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-measured)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(expectedPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-power)"
-            stroke-width="1.5"
-            stroke-dasharray="5 4"
-            stroke-linejoin="round"
-          />
-          <path
-            d={stepPath(plannedPower, x, powerScale.y)}
-            fill="none"
-            stroke="var(--kmp-power)"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
+          {@render trace(stepPath(measuredPower, x, powerScale.y), "measured")}
+          {@render trace(stepPath(expectedPower, x, powerScale.y), "power", {
+            dash: "5 4",
+            width: 1.5,
+          })}
+          {@render trace(stepPath(plannedPower, x, powerScale.y), "power")}
         </svg>
       </figure>
     {/if}
@@ -1075,19 +960,13 @@
         </h3>
         {#if priceEnabled && averagePrice !== null}
           <ul class="kmp-legend">
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-dear)"
-              ></span>{t("series_price_dear")}
-            </li>
+            {@render legend(t("series_price_dear"), "dear", "area")}
             <li>
               <span class="kmp-key dashed"></span>{t("series_price_average", {
                 value: formatNumber(averagePrice, locale, priceDigits),
               })}
             </li>
-            <li>
-              <span class="kmp-key area" style:color="var(--kmp-cheap)"
-              ></span>{t("series_price_cheap")}
-            </li>
+            {@render legend(t("series_price_cheap"), "cheap", "area")}
           </ul>
         {/if}
       </figcaption>
@@ -1112,20 +991,14 @@
           </defs>
           {@render grid(priceScale.ticks, priceScale.y, SHORT)}
           {@render past(SHORT)}
-          {#each [{ side: "dear", color: "var(--kmp-dear)" }, { side: "cheap", color: "var(--kmp-cheap)" }] as half (half.side)}
-            <g clip-path="url(#{uid}-{half.side})">
+          {#each ["dear", "cheap"] as side (side)}
+            <g clip-path="url(#{uid}-{side})">
               <path
                 d={stepArea(price, x, priceScale.y, averagePrice)}
-                fill={half.color}
+                fill="var(--kmp-{side})"
                 opacity="0.22"
               />
-              <path
-                d={stepPath(price, x, priceScale.y)}
-                fill="none"
-                stroke={half.color}
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
+              {@render trace(stepPath(price, x, priceScale.y), side)}
             </g>
           {/each}
           <line
@@ -1261,7 +1134,7 @@
                 ></span>{t("series_power_expected")}
               </dd>
             {/if}
-            {#if selectedPrice !== undefined && selectedPrice !== null}
+            {#if selectedPrice !== null}
               <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}
@@ -1317,7 +1190,7 @@
                 )}
               </dd>
             {/if}
-            {#if selectedPrice !== undefined && selectedPrice !== null}
+            {#if selectedPrice !== null}
               <dt>{selectedPriceText}</dt>
               <dd>
                 <span class="kmp-key" style:color={selectedPriceColor}

@@ -289,12 +289,6 @@
       ?.focus({ preventScroll: true });
   }
 
-  function groupTitle(group: string) {
-    const key = `group_${group}`;
-
-    return isMessageKey(key) ? t(key) : group;
-  }
-
   function weatherNote(weather: Snapshot["weather"]) {
     if (!weather.entity_id) {
       return "";
@@ -327,7 +321,7 @@
     {#each GROUPS as group (group)}
       <li>
         <button type="button" onclick={() => jump(group)}
-          >{groupTitle(group)}</button
+          >{t(`group_${group}`)}</button
         >
       </li>
     {/each}
@@ -353,7 +347,7 @@
         aria-labelledby="kmp-group-{group}-title"
       >
         <header>
-          <h2 id="kmp-group-{group}-title">{groupTitle(group)}</h2>
+          <h2 id="kmp-group-{group}-title">{t(`group_${group}`)}</h2>
           {#if groupHelp(group)}
             <p>{groupHelp(group)}</p>
           {/if}

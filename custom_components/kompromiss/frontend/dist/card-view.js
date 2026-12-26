@@ -6449,7 +6449,7 @@ function fromStore(store) {
 
 // custom_components/kompromiss/frontend/src/card.css
 var card_default =
-  ':host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-cheap: #00b894;\n  --kc-dear: #9c8a00;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-cheap: #00a888;\n  --kc-dear: #b39a10;\n}\n\n@media (forced-colors: active) {\n  .kc-root[data-mode] {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-cheap: CanvasText;\n    --kc-dear: Highlight;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n.kc-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-sentence + .kc-sentence::before {\n  content: " ";\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-value[data-series="outdoor"] {\n  text-decoration-line: underline;\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 3rem;\n  overflow: visible;\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.25rem;\n}\n\n.kc-plan-more {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-less {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-dear {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-cheap {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-plan-area {\n  fill: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-step {\n  fill: none;\n  stroke: var(--kc-series);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-zero {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-average {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 4 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 0.875rem;\n  margin: 0.375rem 0 0;\n  padding: 0;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n  list-style: none;\n}\n\n.kc-plan-legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.375rem;\n}\n\n.kc-plan-legend span {\n  width: 0.75rem;\n  height: 0.5rem;\n  border-top: 2px solid var(--kc-series);\n  background: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-legend [data-kind="more"] {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-legend [data-kind="less"] {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-legend [data-kind="dear"] {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-legend [data-kind="cheap"] {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n';
+  ':host {\n  display: block;\n}\n\n.kc-root {\n  --kc-less: #0e93c9;\n  --kc-more: #d6393f;\n  --kc-cheap: #00b894;\n  --kc-dear: #9c8a00;\n  --kc-ink: var(--primary-text-color, #212121);\n  --kc-muted: var(--secondary-text-color, #666);\n  --kc-surface: var(--ha-card-background, var(--card-background-color, #fff));\n  --kc-rule: color-mix(in srgb, var(--kc-ink) 12%, transparent);\n\n  padding: 16px;\n  color: var(--kc-ink);\n  font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);\n  font-variant-numeric: tabular-nums;\n}\n\n.kc-root[data-mode="dark"] {\n  --kc-less: #147cbb;\n  --kc-more: #ec4f52;\n  --kc-cheap: #00a888;\n  --kc-dear: #b39a10;\n}\n\n@media (forced-colors: active) {\n  .kc-root[data-mode] {\n    --kc-less: Highlight;\n    --kc-more: CanvasText;\n    --kc-cheap: CanvasText;\n    --kc-dear: Highlight;\n  }\n}\n\n:where(.kc-root) p {\n  margin: 0;\n}\n\n.kc-header {\n  margin-bottom: 0.625rem;\n}\n\n.kc-header h2 {\n  margin: 0;\n  color: var(--kc-muted);\n  font-size: 0.875rem;\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.kc-footer a:focus-visible {\n  outline: 2px solid var(--primary-color, #03a9f4);\n  outline-offset: 2px;\n}\n\n.kc-heading {\n  font-size: 1.375rem;\n  font-weight: 500;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n  text-wrap: balance;\n}\n\n.kc-detail {\n  margin-top: 0.375rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-gap {\n  --kc-direction: var(--kc-less);\n\n  margin: 1.25rem 0 0.25rem;\n}\n\n.kc-gap[data-mode="more"] {\n  --kc-direction: var(--kc-more);\n}\n\n.kc-gap-track {\n  position: relative;\n  height: 1rem;\n}\n\n.kc-gap-track::before {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  left: 0;\n  height: 1px;\n  background: var(--kc-rule);\n  content: "";\n}\n\n.kc-gap-band {\n  position: absolute;\n  top: calc(50% - 3px);\n  height: 6px;\n  border-radius: 3px;\n  background: color-mix(in srgb, var(--kc-direction) 45%, transparent);\n}\n\n.kc-gap-mark {\n  position: absolute;\n  top: 50%;\n  box-sizing: border-box;\n  border-radius: 50%;\n  transform: translate(-50%, -50%);\n}\n\n.kc-gap-mark[data-kind="outdoor"] {\n  width: 0.75rem;\n  height: 0.75rem;\n  border: 2px solid var(--kc-muted);\n  background: var(--kc-surface);\n}\n\n.kc-gap-mark[data-kind="sent"] {\n  width: 1rem;\n  height: 1rem;\n  border: 2px solid var(--kc-surface);\n  background: var(--kc-direction);\n}\n\n.kc-gap-labels {\n  display: grid;\n  margin-top: 0.25rem;\n}\n\n.kc-gap-label {\n  display: flex;\n  flex-direction: column;\n  gap: 0.125rem;\n}\n\n.kc-gap-label[data-side="left"] {\n  grid-column: 1;\n  align-items: flex-end;\n  padding-right: 0.25rem;\n  text-align: right;\n}\n\n.kc-gap-label[data-side="right"] {\n  grid-column: 3;\n  align-items: flex-start;\n  padding-left: 0.25rem;\n}\n\n.kc-gap-value {\n  font-size: 1rem;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration-line: underline;\n  text-decoration-thickness: 3px;\n  text-underline-offset: 0.22em;\n  text-decoration-skip-ink: none;\n}\n\n.kc-gap-label[data-kind="sent"] .kc-gap-value {\n  text-decoration-color: var(--kc-direction);\n}\n\n.kc-gap-label[data-kind="outdoor"] .kc-gap-value {\n  text-decoration-color: var(--kc-muted);\n  text-decoration-style: dashed;\n  text-decoration-thickness: 2px;\n}\n\n.kc-gap-caption {\n  color: var(--kc-muted);\n  font-size: 0.8125rem;\n  line-height: 1.3;\n}\n\n.kc-line {\n  margin-top: 1rem;\n  color: var(--kc-muted);\n  font-size: 0.9375rem;\n  line-height: 1.45;\n}\n\n.kc-plan + .kc-line {\n  margin-top: 0.5rem;\n}\n\n.kc-value {\n  color: var(--kc-ink);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.kc-plan {\n  margin: 0.75rem 0 0;\n}\n\n.kc-plan svg {\n  display: block;\n  width: 100%;\n  height: 3rem;\n  overflow: visible;\n}\n\n.kc-plan svg[data-prices="true"] {\n  height: 5.25rem;\n}\n\n.kc-plan-more {\n  --kc-series: var(--kc-more);\n}\n\n.kc-plan-less {\n  --kc-series: var(--kc-less);\n}\n\n.kc-plan-dear {\n  --kc-series: var(--kc-dear);\n}\n\n.kc-plan-cheap {\n  --kc-series: var(--kc-cheap);\n}\n\n.kc-plan-area {\n  fill: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-plan-step {\n  fill: none;\n  stroke: var(--kc-series);\n  stroke-linejoin: round;\n  stroke-width: 2px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-zero {\n  stroke: var(--kc-rule);\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-average {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 4 3;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-ticks {\n  position: relative;\n  height: 1rem;\n  margin-top: 0.25rem;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n}\n\n.kc-plan-ticks span {\n  position: absolute;\n  top: 0;\n  white-space: nowrap;\n}\n\n.kc-plan-ticks span[data-align="middle"] {\n  transform: translateX(-50%);\n}\n\n.kc-plan-ticks span[data-align="end"] {\n  transform: translateX(-100%);\n}\n\n.kc-plan-past {\n  fill: color-mix(in srgb, var(--kc-ink) 4%, transparent);\n}\n\n.kc-plan-now {\n  stroke: var(--kc-muted);\n  stroke-dasharray: 2 2;\n  stroke-width: 1px;\n  vector-effect: non-scaling-stroke;\n}\n\n.kc-plan-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 0.875rem;\n  margin: 0.375rem 0 0;\n  padding: 0;\n  color: var(--kc-muted);\n  font-size: 0.75rem;\n  list-style: none;\n}\n\n.kc-plan-legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.375rem;\n}\n\n.kc-plan-legend span {\n  width: 0.75rem;\n  height: 0.5rem;\n  border-top: 2px solid var(--kc-series);\n  background: color-mix(in srgb, var(--kc-series) 22%, transparent);\n}\n\n.kc-footer {\n  margin-top: 1rem;\n  padding-top: 0.75rem;\n  border-top: 1px solid var(--kc-rule);\n  font-size: 0.875rem;\n}\n\n.kc-footer a {\n  border-radius: 2px;\n  color: var(--primary-color, #03a9f4);\n  font-weight: 500;\n  text-decoration: none;\n}\n\n.kc-footer a:hover {\n  text-decoration: underline;\n}\n';
 
 // node_modules/.pnpm/svelte@5.57.2_@typescript-eslint+types@8.68.0/node_modules/svelte/src/version.js
 var PUBLIC_VERSION = "5";
@@ -15883,6 +15883,52 @@ function timeWeightedMean(items) {
   }
   return duration > 0 ? total / duration : null;
 }
+function stepPath(items, x, y) {
+  let path = "";
+  let previousEnd;
+  for (const item of items) {
+    if (item.value === null) {
+      previousEnd = void 0;
+      continue;
+    }
+    const left = x(item.start).toFixed(1);
+    const right = x(item.end).toFixed(1);
+    const top = y(item.value).toFixed(1);
+    path +=
+      previousEnd === item.start
+        ? `V${top}H${right}`
+        : `M${left},${top}H${right}`;
+    previousEnd = item.end;
+  }
+  return path;
+}
+function stepArea(items, x, y, baseline) {
+  const base = y(baseline).toFixed(1);
+  let path = "";
+  let previousEnd;
+  for (const item of items) {
+    if (item.value === null) {
+      if (previousEnd !== void 0) {
+        path += `V${base}Z`;
+      }
+      previousEnd = void 0;
+      continue;
+    }
+    const left = x(item.start).toFixed(1);
+    const right = x(item.end).toFixed(1);
+    const top = y(item.value).toFixed(1);
+    if (previousEnd === item.start) {
+      path += `V${top}H${right}`;
+    } else {
+      if (previousEnd !== void 0) {
+        path += `V${base}Z`;
+      }
+      path += `M${left},${base}V${top}H${right}`;
+    }
+    previousEnd = item.end;
+  }
+  return previousEnd === void 0 ? path : `${path}V${base}Z`;
+}
 
 // custom_components/kompromiss/frontend/src/lib/components/PlanStrip.svelte
 var root2 = from_svg(`<clipPath><rect x="0" width="100"></rect></clipPath>`);
@@ -15905,8 +15951,6 @@ var root_6 = from_html(
 function PlanStrip($$anchor, $$props) {
   const uid2 = props_id();
   push($$props, true);
-  let past = prop($$props, "past", 19, () => []),
-    pastHours = prop($$props, "pastHours", 3, 0);
   const OFFSET_TOP = 2;
   const OFFSET_BOTTOM = 30;
   const PRICE_TOP = 38;
@@ -15921,8 +15965,8 @@ function PlanStrip($$anchor, $$props) {
     ),
   );
   const begin = user_derived(() =>
-    past().length > 0 && pastHours() > 0
-      ? $$props.now - pastHours() * 36e5
+    $$props.past.length > 0 && $$props.pastHours > 0
+      ? $$props.now - $$props.pastHours * 36e5
       : $$props.now,
   );
   function x(time) {
@@ -15934,15 +15978,14 @@ function PlanStrip($$anchor, $$props) {
   }
   const nowAt = user_derived(() => x($$props.now));
   const steps = user_derived(() => [
-    ...past()
-      .filter((point) => point.start < $$props.now)
-      .map((point) => ({ ...point, end: Math.min(point.end, $$props.now) })),
-    ...$$props.offsets
-      .filter((point) => point.end > $$props.now)
-      .map((point) => ({
-        ...point,
-        start: Math.max(point.start, $$props.now),
-      })),
+    ...$$props.past.map((point) => ({
+      ...point,
+      end: Math.min(point.end, $$props.now),
+    })),
+    ...$$props.offsets.map((point) => ({
+      ...point,
+      start: Math.max(point.start, $$props.now),
+    })),
   ]);
   const reach = user_derived(
     () =>
@@ -15952,29 +15995,10 @@ function PlanStrip($$anchor, $$props) {
   function offsetY(value) {
     return zero2 - (value / get(reach)) * (zero2 - OFFSET_TOP);
   }
-  function trace2(points, level, base) {
-    let line = "";
-    let area = "";
-    let previous;
-    for (const point of points) {
-      const left = x(point.start);
-      const right = x(point.end);
-      const top = level(point.value);
-      if (previous === point.start) {
-        line += `V${top}H${right}`;
-        area += `V${top}H${right}`;
-      } else {
-        if (area) {
-          area += `V${base}Z`;
-        }
-        line += `M${left} ${top}H${right}`;
-        area += `M${left} ${base}V${top}H${right}`;
-      }
-      previous = point.end;
-    }
-    return { line, area: area ? `${area}V${base}Z` : "" };
-  }
-  const offsetTrace = user_derived(() => trace2(get(steps), offsetY, zero2));
+  const offsetTrace = user_derived(() => ({
+    line: stepPath(get(steps), x, offsetY),
+    area: stepArea(get(steps), x, offsetY, 0),
+  }));
   const priceShown = user_derived(() =>
     $$props.prices
       .filter((point) => point.end > get(begin) && point.start < get(end))
@@ -15995,11 +16019,14 @@ function PlanStrip($$anchor, $$props) {
   const averageY = user_derived(() =>
     get(average) === null ? null : get(priceLevel)(get(average)),
   );
-  const priceTrace = user_derived(() => {
-    return get(averageY) === null
+  const priceTrace = user_derived(() =>
+    get(average) === null
       ? null
-      : trace2(get(priceShown), get(priceLevel), get(averageY));
-  });
+      : {
+          line: stepPath(get(priceShown), x, get(priceLevel)),
+          area: stepArea(get(priceShown), x, get(priceLevel), get(average)),
+        },
+  );
   const hasPrices = user_derived(() => get(priceTrace) !== null);
   const height = user_derived(
     () => (get(hasPrices) ? PRICE_BOTTOM : OFFSET_BOTTOM) + 2,
@@ -16089,7 +16116,7 @@ function PlanStrip($$anchor, $$props) {
       ),
       get(begin) === $$props.now
         ? ""
-        : $$props.t("card_chart_past", { past: pastHours() }),
+        : $$props.t("card_chart_past", { past: $$props.pastHours }),
     ]
       .join(" ")
       .trim(),
@@ -16105,14 +16132,11 @@ function PlanStrip($$anchor, $$props) {
     ($$anchor2, half) => {
       var clipPath = root2();
       var rect = only_child(clipPath);
-      template_effect(
-        ($0) => {
-          set_attribute2(clipPath, "id", get(half).id);
-          set_attribute2(rect, "y", get(half).y);
-          set_attribute2(rect, "height", $0);
-        },
-        [() => Math.max(get(half).height, 0)],
-      );
+      template_effect(() => {
+        set_attribute2(clipPath, "id", get(half).id);
+        set_attribute2(rect, "y", get(half).y);
+        set_attribute2(rect, "height", get(half).height);
+      });
       append($$anchor2, clipPath);
     },
   );
@@ -16122,13 +16146,13 @@ function PlanStrip($$anchor, $$props) {
     var consequent = ($$anchor2) => {
       var fragment = root_12();
       var rect_1 = first_child(fragment);
-      var line_1 = sibling(rect_1);
+      var line = sibling(rect_1);
       template_effect(() => {
         set_attribute2(rect_1, "width", get(nowAt));
         set_attribute2(rect_1, "height", get(height));
-        set_attribute2(line_1, "x1", get(nowAt));
-        set_attribute2(line_1, "x2", get(nowAt));
-        set_attribute2(line_1, "y2", get(height));
+        set_attribute2(line, "x1", get(nowAt));
+        set_attribute2(line, "x2", get(nowAt));
+        set_attribute2(line, "y2", get(height));
       });
       append($$anchor2, fragment);
     };
@@ -16136,10 +16160,10 @@ function PlanStrip($$anchor, $$props) {
       if (get(begin) !== $$props.now) $$render(consequent);
     });
   }
-  var line_2 = sibling(node);
-  set_attribute2(line_2, "y1", zero2);
-  set_attribute2(line_2, "y2", zero2);
-  var node_1 = sibling(line_2);
+  var line_1 = sibling(node);
+  set_attribute2(line_1, "y1", zero2);
+  set_attribute2(line_1, "y2", zero2);
+  var node_1 = sibling(line_1);
   each(
     node_1,
     17,
@@ -16183,10 +16207,10 @@ function PlanStrip($$anchor, $$props) {
           append($$anchor3, g_1);
         },
       );
-      var line_3 = sibling(node_3);
+      var line_2 = sibling(node_3);
       template_effect(() => {
-        set_attribute2(line_3, "y1", get(averageY));
-        set_attribute2(line_3, "y2", get(averageY));
+        set_attribute2(line_2, "y1", get(averageY));
+        set_attribute2(line_2, "y2", get(averageY));
       });
       append($$anchor2, fragment_1);
     };
@@ -16224,7 +16248,7 @@ function PlanStrip($$anchor, $$props) {
       var text_1 = sibling(child(li), 1, true);
       reset(li);
       template_effect(() => {
-        set_attribute2(li, "data-kind", get(item).kind);
+        set_class(li, 1, `kc-plan-${get(item).kind}`);
         set_text(text_1, get(item).text);
       });
       append($$anchor2, li);
@@ -17348,10 +17372,7 @@ function OverviewCard($$anchor, $$props) {
           var consequent = ($$anchor4) => {
             var span = root3();
             var text2 = only_child(span, true);
-            template_effect(() => {
-              set_attribute2(span, "data-series", values()[get(part)].series);
-              set_text(text2, values()[get(part)].text);
-            });
+            template_effect(() => set_text(text2, values()[get(part)]));
             append($$anchor4, span);
           };
           var alternate = ($$anchor4) => {
@@ -17616,14 +17637,11 @@ function OverviewCard($$anchor, $$props) {
       {
         let $0 = user_derived(() => get(t)("hero_indoor"));
         let $1 = user_derived(() => ({
-          "{indoor}": {
-            text: formatTemperature(get(overview).now.indoor, get(locale)),
-            series: "",
-          },
-          "{target}": {
-            text: formatTemperature(get(overview).comfort.target, get(locale)),
-            series: "",
-          },
+          "{indoor}": formatTemperature(get(overview).now.indoor, get(locale)),
+          "{target}": formatTemperature(
+            get(overview).comfort.target,
+            get(locale),
+          ),
         }));
         sentence(
           node_6,
@@ -17686,10 +17704,7 @@ function OverviewCard($$anchor, $$props) {
           get(t)("card_history_close", { hours: historyHours() }),
         );
         let $1 = user_derived(() => ({
-          "{error}": {
-            text: formatTemperature(get(forecastMiss), get(locale)),
-            series: "",
-          },
+          "{error}": formatTemperature(get(forecastMiss), get(locale)),
         }));
         sentence(
           node_9,
@@ -17727,7 +17742,6 @@ function OverviewCard($$anchor, $$props) {
   template_effect(() => {
     set_attribute2(div, "data-mode", get(dark) ? "dark" : "light");
     set_text(text_2, $$props.title);
-    set_attribute2(p, "data-mode", get(planning) ? get(mode) : "idle");
     set_text(text_3, get(heading));
   });
   append($$anchor, ha_card);

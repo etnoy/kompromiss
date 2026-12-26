@@ -2,9 +2,8 @@
   import { Banner } from "kumo-svelte/components/banner";
   import ForecastChart from "./ForecastChart.svelte";
   import ForecastTable from "./ForecastTable.svelte";
-  import IndoorVote from "./IndoorVote.svelte";
   import LearnedModel from "./LearnedModel.svelte";
-  import OutdoorVote from "./OutdoorVote.svelte";
+  import SensorVote from "./SensorVote.svelte";
   import StartupChecklist from "./StartupChecklist.svelte";
   import {
     formatClock,
@@ -15,6 +14,7 @@
   import { isMessageKey } from "../i18n/translations.js";
   import type { MessageKey, Translate } from "../i18n/translations.js";
   import type { PanelSession } from "../session.js";
+  import { direction } from "../card.js";
   import { recordedPoints } from "../chart.js";
   import type {
     History,
@@ -126,8 +126,6 @@
     }
   }
 
-  const THRESHOLD = 0.2;
-
   const ROUNDING = 0.5;
 
   const now = $derived(snapshot.now);
@@ -147,31 +145,17 @@
     snapshot.plan.length > 0 && now.simulated_outdoor !== null,
   );
 
-  const heroKey = $derived.by(() => {
-    if (paused) {
-      return "hero_paused";
-    }
+  const way = $derived(paused ? "same" : direction(now.offset));
 
-    const offset = now.offset ?? 0;
+  const heroes = {
+    more: "hero_colder",
+    less: "hero_warmer",
+    same: "hero_same",
+  } as const;
 
-    if (offset < -THRESHOLD) {
-      return "hero_colder";
-    }
-
-    return offset > THRESHOLD ? "hero_warmer" : "hero_same";
-  });
-
-  function parts(template: string) {
-    return template.split(/(\{\w+\})/).filter((part) => part !== "");
-  }
-
-  const sentMark = $derived.by(() => {
-    if (heroKey === "hero_colder") {
-      return "more";
-    }
-
-    return heroKey === "hero_warmer" ? "less" : "";
-  });
+  const hero = $derived(
+    t(paused ? "hero_paused" : heroes[way]).split("{offset}"),
+  );
 
   const supply = $derived(snapshot.supply);
 
@@ -189,7 +173,6 @@
           water: t(supply.input === "return" ? "water_return" : "water_supply"),
           measured: formatTemperature(supply.measured, locale),
           expected: formatTemperature(supply.expected, locale),
-          real: formatTemperature(supply.expected_real, locale),
         })
       : null;
   });
@@ -267,8 +250,6 @@
       .filter((problem) => problem !== null),
   );
 
-  const heroParts = $derived(parts(t(heroKey)));
-
   const power = $derived(snapshot.power ?? null);
 
   function recordedFor(entityId: string | null | undefined) {
@@ -289,28 +270,7 @@
   );
 
   const tank = $derived(snapshot.tank ?? null);
-
-  const values = $derived<Record<string, { text: string; mark: string }>>({
-    "{offset}": {
-      text: formatTemperature(Math.abs(now.offset ?? 0), locale),
-      mark: sentMark,
-    },
-  });
 </script>
-
-{#snippet sentence(items: string[])}
-  {#each items as part, index (index)}
-    {#if values[part]}
-      <span
-        class="kmp-value"
-        class:mark={values[part].mark !== ""}
-        data-series={values[part].mark}>{values[part].text}</span
-      >
-    {:else}
-      {part}
-    {/if}
-  {/each}
-{/snippet}
 
 {#snippet problemBox()}
   {#if problems.length > 0}
@@ -327,7 +287,13 @@
 
 {#if hasPlan}
   <section class="kmp-hero" aria-live="polite">
-    <p>{@render sentence(heroParts)}</p>
+    <p>
+      {hero[0]}{#if way !== "same"}<span
+          class="kmp-value mark"
+          data-series={way}
+          >{formatTemperature(Math.abs(now.offset ?? 0), locale)}</span
+        >{hero[1]}{/if}
+    </p>
   </section>
 
   {@render problemBox()}
@@ -385,7 +351,8 @@
   </ForecastChart>
 
   {#if snapshot.indoor_sensors.length > 1 && now.indoor !== null}
-    <IndoorVote
+    <SensorVote
+      place="indoor"
       readings={snapshot.indoor_sensors}
       middle={now.indoor}
       minimum={Number.isFinite(minimum) ? minimum : null}
@@ -396,7 +363,8 @@
   {/if}
 
   {#if snapshot.outdoor_sensors.length > 1 && now.outdoor !== null}
-    <OutdoorVote
+    <SensorVote
+      place="outdoor"
       readings={snapshot.outdoor_sensors}
       middle={now.outdoor}
       forecast={snapshot.weather.now ?? null}

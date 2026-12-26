@@ -10,8 +10,8 @@
     maximumSupply,
     lowest,
     highest,
-    sent = null,
-    measured = null,
+    sent,
+    measured,
     t,
     locale,
   }: {
@@ -20,8 +20,8 @@
     maximumSupply: number;
     lowest: number;
     highest: number;
-    sent?: number | null;
-    measured?: number | null;
+    sent: number | null;
+    measured: number | null;
     t: Translate;
     locale: string;
   } = $props();
@@ -50,12 +50,7 @@
   const usableLowest = $derived(supplyLimit ?? lowest);
 
   const reading = $derived(
-    sent !== null &&
-      measured !== null &&
-      Number.isFinite(sent) &&
-      Number.isFinite(measured)
-      ? { sent, measured }
-      : null,
+    sent === null || measured === null ? null : { sent, measured },
   );
 
   const water = $derived(

@@ -234,15 +234,10 @@
   }
 </script>
 
-{#snippet sentence(
-  template: string,
-  values: Record<string, { text: string; series: string }>,
-)}
+{#snippet sentence(template: string, values: Record<string, string>)}
   {#each parts(template) as part, index (index)}
     {#if values[part]}
-      <span class="kc-value" data-series={values[part].series}
-        >{values[part].text}</span
-      >
+      <span class="kc-value">{values[part]}</span>
     {:else}
       {part}
     {/if}
@@ -255,13 +250,7 @@
       <h2>{title}</h2>
     </header>
 
-    <p
-      class="kc-heading"
-      data-mode={planning ? mode : "idle"}
-      aria-live="polite"
-    >
-      {heading}
-    </p>
+    <p class="kc-heading" aria-live="polite">{heading}</p>
     {#if detail}
       <p class="kc-detail">{detail}</p>
     {/if}
@@ -276,14 +265,8 @@
     {#if overview && overview.now.indoor !== null}
       <p class="kc-line">
         {@render sentence(t("hero_indoor"), {
-          "{indoor}": {
-            text: formatTemperature(overview.now.indoor, locale),
-            series: "",
-          },
-          "{target}": {
-            text: formatTemperature(overview.comfort.target, locale),
-            series: "",
-          },
+          "{indoor}": formatTemperature(overview.now.indoor, locale),
+          "{target}": formatTemperature(overview.comfort.target, locale),
         })}
       </p>
     {/if}
@@ -304,10 +287,7 @@
     {#if forecastMiss !== null}
       <p class="kc-line">
         {@render sentence(t("card_history_close", { hours: historyHours }), {
-          "{error}": {
-            text: formatTemperature(forecastMiss, locale),
-            series: "",
-          },
+          "{error}": formatTemperature(forecastMiss, locale),
         })}
       </p>
     {/if}
