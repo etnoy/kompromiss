@@ -121,6 +121,9 @@
     ),
   );
 
+  const pastSteps = $derived(steps.filter((step) => step.past));
+  const planned = $derived(steps.filter((step) => !step.past));
+
   function pastCombined(
     sensors: ReadonlyArray<ReadonlyArray<RecordedPoint>>,
     combine: (values: Array<number>, sensors: number) => number | null,
@@ -130,13 +133,8 @@
       sensors.length > 0 &&
       sensors.every((points) => points.length > 0)
       ? combinedSegments(sensors, combine, start, now)
-      : segments(
-          steps.filter((step) => step.past),
-          pick,
-        );
+      : segments(pastSteps, pick);
   }
-
-  const planned = $derived(steps.filter((step) => !step.past));
 
   const measured = $derived(
     pastCombined(recordedIndoor, median, (step) => step.indoor),
@@ -144,12 +142,7 @@
 
   const indoor = $derived(segments(planned, (step) => step.indoor));
 
-  const predicted = $derived(
-    segments(
-      steps.filter((step) => step.past),
-      (step) => step.predicted,
-    ),
-  );
+  const predicted = $derived(segments(pastSteps, (step) => step.predicted));
 
   const hasPredicted = $derived(definedValues(predicted).length > 0);
 
@@ -191,10 +184,7 @@
 
   const plannedSupply = $derived([
     ...(supplyNow === null ? [] : [{ start: now, end: now, value: supplyNow }]),
-    ...segments(
-      steps.filter((step) => !step.past),
-      (step) => step.supply ?? null,
-    ),
+    ...segments(planned, (step) => step.supply ?? null),
   ]);
 
   const measuredSupply = $derived(
@@ -259,10 +249,7 @@
   );
 
   const price = $derived([
-    ...segments(
-      steps.filter((step) => step.past),
-      (step) => step.price,
-    ),
+    ...segments(pastSteps, (step) => step.price),
     ...priceSegments(prices, now, end),
   ]);
 

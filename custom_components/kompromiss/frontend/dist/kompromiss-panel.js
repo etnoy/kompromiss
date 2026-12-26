@@ -13112,17 +13112,15 @@ function ForecastChart($$anchor, $$props) {
       (tick2) => !get(hasPast) || Math.abs(get(x)(tick2) - get(nowX)) > 28,
     ),
   );
+  const pastSteps = user_derived(() => get(steps).filter((step) => step.past));
+  const planned = user_derived(() => get(steps).filter((step) => !step.past));
   function pastCombined(sensors, combine4, pick) {
     return get(hasPast) &&
       sensors.length > 0 &&
       sensors.every((points) => points.length > 0)
       ? combinedSegments(sensors, combine4, get(start), get(now))
-      : segments(
-          get(steps).filter((step) => step.past),
-          pick,
-        );
+      : segments(get(pastSteps), pick);
   }
-  const planned = user_derived(() => get(steps).filter((step) => !step.past));
   const measured = user_derived(() =>
     pastCombined(recordedIndoor(), median, (step) => step.indoor),
   );
@@ -13130,10 +13128,7 @@ function ForecastChart($$anchor, $$props) {
     segments(get(planned), (step) => step.indoor),
   );
   const predicted = user_derived(() =>
-    segments(
-      get(steps).filter((step) => step.past),
-      (step) => step.predicted,
-    ),
+    segments(get(pastSteps), (step) => step.predicted),
   );
   const hasPredicted = user_derived(
     () => definedValues(get(predicted)).length > 0,
@@ -13173,10 +13168,7 @@ function ForecastChart($$anchor, $$props) {
     ...(supplyNow() === null
       ? []
       : [{ start: get(now), end: get(now), value: supplyNow() }]),
-    ...segments(
-      get(steps).filter((step) => !step.past),
-      (step) => step.supply ?? null,
-    ),
+    ...segments(get(planned), (step) => step.supply ?? null),
   ]);
   const measuredSupply = user_derived(() =>
     pastCombined([recordedSupply()], median, (step) => step.supply_measured),
@@ -13235,10 +13227,7 @@ function ForecastChart($$anchor, $$props) {
     ),
   );
   const price = user_derived(() => [
-    ...segments(
-      get(steps).filter((step) => step.past),
-      (step) => step.price,
-    ),
+    ...segments(get(pastSteps), (step) => step.price),
     ...priceSegments($$props.prices, get(now), get(end)),
   ]);
   const hasForecast = user_derived(
