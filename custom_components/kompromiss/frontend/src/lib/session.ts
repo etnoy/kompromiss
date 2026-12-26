@@ -5,11 +5,12 @@ import { flow } from "effect/Function";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
-import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { get, writable } from "svelte/store";
 import type { Writable } from "svelte/store";
+import { backoff, rejected, subscription } from "./connection.js";
+import type { HomeAssistantError } from "./connection.js";
 import {
   EntrySummary,
   History,
@@ -37,11 +38,6 @@ export interface SessionState {
   outdated: string | null;
 }
 
-export class HomeAssistantError extends Data.TaggedError("HomeAssistantError")<{
-  readonly message: string;
-  readonly transient: boolean;
-}> {}
-
 export class InvalidReply extends Data.TaggedError("InvalidReply")<{
   readonly command: string;
   readonly message: string;
@@ -58,39 +54,6 @@ export class OutdatedPanel extends Data.TaggedError("OutdatedPanel")<{
 
 export type SessionError =
   HomeAssistantError | InvalidReply | NotConnected | OutdatedPanel;
-
-const RejectionReason = Schema.Struct({
-  code: Schema.Union([Schema.String, Schema.Number]),
-  message: Schema.String,
-});
-
-const Rejection = Schema.Union([
-  RejectionReason,
-  Schema.Struct({ error: RejectionReason }),
-]);
-
-const decodeRejection = Schema.decodeUnknownOption(Rejection);
-
-const TRANSIENT_CODES: ReadonlySet<string | number> = new Set([
-  3,
-  "unknown_command",
-  "not_found",
-]);
-
-function rejected(cause: unknown) {
-  return Option.match(decodeRejection(cause), {
-    onNone: () =>
-      new HomeAssistantError({ message: String(cause), transient: false }),
-    onSome: (rejection) => {
-      const reason = "error" in rejection ? rejection.error : rejection;
-
-      return new HomeAssistantError({
-        message: reason.message,
-        transient: TRANSIENT_CODES.has(reason.code),
-      });
-    },
-  });
-}
 
 function decodeReply<A>(schema: Schema.Codec<A, unknown>, command: string) {
   return flow(
@@ -145,20 +108,9 @@ function snapshots(
 
   return Stream.callback<Schema.Json, HomeAssistantError>(
     (queue) =>
-      Effect.acquireRelease(
-        Effect.tryPromise({
-          try: () =>
-            connection.subscribeMessage(
-              (reply) => {
-                Queue.offerUnsafe(queue, reply);
-              },
-              message,
-              { resubscribe: false },
-            ),
-          catch: rejected,
-        }),
-        (unsubscribe) => Effect.ignore(Effect.tryPromise(unsubscribe)),
-      ),
+      subscription(connection, message, (reply) => {
+        Queue.offerUnsafe(queue, reply);
+      }),
     { bufferSize: 1, strategy: "sliding" },
   ).pipe(
     Stream.mapEffect((reply) =>
@@ -225,11 +177,6 @@ function load(
 }
 
 const QUIET_FAILURES = 5;
-
-const backoff = Schedule.min([
-  Schedule.exponential("1 second"),
-  Schedule.spaced("30 seconds"),
-]);
 
 export class PanelSession {
   readonly state = writable<SessionState>({

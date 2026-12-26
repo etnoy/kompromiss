@@ -37442,6 +37442,44 @@ var runForEach2 = /* @__PURE__ */ dual(2, (self2, f) =>
   }),
 );
 
+// custom_components/kompromiss/frontend/src/lib/connection.ts
+var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
+var RejectionReason = Struct({
+  code: Union2([String5, Number5]),
+  message: String5,
+});
+var Rejection = Union2([RejectionReason, Struct({ error: RejectionReason })]);
+var decodeRejection = decodeUnknownOption2(Rejection);
+var TRANSIENT_CODES = /* @__PURE__ */ new Set([
+  3,
+  "unknown_command",
+  "not_found",
+]);
+function rejected(cause) {
+  return match2(decodeRejection(cause), {
+    onNone: () =>
+      new HomeAssistantError({ message: String(cause), transient: false }),
+    onSome: (rejection) => {
+      const reason = "error" in rejection ? rejection.error : rejection;
+      return new HomeAssistantError({
+        message: reason.message,
+        transient: TRANSIENT_CODES.has(reason.code),
+      });
+    },
+  });
+}
+function subscription(connection, message, onReply) {
+  return acquireRelease2(
+    tryPromise2({
+      try: () =>
+        connection.subscribeMessage(onReply, message, { resubscribe: false }),
+      catch: rejected,
+    }),
+    (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
+  );
+}
+var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
+
 // custom_components/kompromiss/frontend/src/lib/types.ts
 var SettingKind = Literals([
   "number",
@@ -37851,34 +37889,9 @@ var SaveSensorsResult = Union2([
 ]);
 
 // custom_components/kompromiss/frontend/src/lib/session.ts
-var HomeAssistantError = class extends TaggedError2("HomeAssistantError") {};
 var InvalidReply = class extends TaggedError2("InvalidReply") {};
 var NotConnected = class extends TaggedError2("NotConnected") {};
 var OutdatedPanel = class extends TaggedError2("OutdatedPanel") {};
-var RejectionReason = Struct({
-  code: Union2([String5, Number5]),
-  message: String5,
-});
-var Rejection = Union2([RejectionReason, Struct({ error: RejectionReason })]);
-var decodeRejection = decodeUnknownOption2(Rejection);
-var TRANSIENT_CODES = /* @__PURE__ */ new Set([
-  3,
-  "unknown_command",
-  "not_found",
-]);
-function rejected(cause) {
-  return match2(decodeRejection(cause), {
-    onNone: () =>
-      new HomeAssistantError({ message: String(cause), transient: false }),
-    onSome: (rejection) => {
-      const reason = "error" in rejection ? rejection.error : rejection;
-      return new HomeAssistantError({
-        message: reason.message,
-        transient: TRANSIENT_CODES.has(reason.code),
-      });
-    },
-  });
-}
 function decodeReply(schema, command) {
   return flow(
     decodeUnknownEffect2(schema),
@@ -37917,20 +37930,9 @@ function snapshots(connection, entryId, version) {
   const decodeSnapshot = decodeReply(Snapshot, message.type);
   return callback2(
     (queue) =>
-      acquireRelease2(
-        tryPromise2({
-          try: () =>
-            connection.subscribeMessage(
-              (reply) => {
-                offerUnsafe(queue, reply);
-              },
-              message,
-              { resubscribe: false },
-            ),
-          catch: rejected,
-        }),
-        (unsubscribe) => ignore2(tryPromise2(unsubscribe)),
-      ),
+      subscription(connection, message, (reply) => {
+        offerUnsafe(queue, reply);
+      }),
     { bufferSize: 1, strategy: "sliding" },
   ).pipe(
     mapEffect2((reply) =>
@@ -37977,7 +37979,6 @@ function load2(state2, connection, version) {
   });
 }
 var QUIET_FAILURES = 5;
-var backoff = min3([exponential("1 second"), spaced("30 seconds")]);
 var PanelSession = class {
   constructor(version = null) {
     this.version = version;
