@@ -14,11 +14,7 @@ _LOGGER: Final = logging.getLogger(__name__)
 def recorder_keep_days(hass: HomeAssistant) -> float | None:
     if "recorder" not in hass.config.components:
         return None
-    try:
-        days = getattr(get_instance(hass), "keep_days", None)
-    except (HomeAssistantError, KeyError):
-        return None
-    return None if days is None else float(days)
+    return float(get_instance(hass).keep_days)
 
 
 async def async_read_recorder[T](

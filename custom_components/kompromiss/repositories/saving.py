@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
@@ -17,12 +16,9 @@ from homeassistant.components.recorder.statistics import (
     statistics_during_period,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 
 from ..const import DOMAIN
 from .recorder import async_read_recorder
-
-_LOGGER: Final = logging.getLogger(__name__)
 
 HOUR: Final = 3600
 LOOK_BACK: Final = timedelta(days=40)
@@ -104,14 +100,10 @@ class SavingStatisticsRepository:
         refresh_from: float,
         until: float,
     ) -> None:
-        if "recorder" not in self._hass.config.components:
-            return
         begin = await self._start(backfill_from, refresh_from)
         if begin is None:
             return
         rows = saving_rows(hours, begin[0], until, begin[1])
-        if not rows:
-            return
         metadata = StatisticMetaData(
             mean_type=StatisticMeanType.NONE,
             has_sum=True,
@@ -124,9 +116,5 @@ class SavingStatisticsRepository:
         async_add_external_statistics(self._hass, metadata, rows)
 
     def async_remove(self) -> None:
-        if "recorder" not in self._hass.config.components:
-            return
-        try:
+        if "recorder" in self._hass.config.components:
             get_instance(self._hass).async_clear_statistics([self.statistic_id])
-        except (HomeAssistantError, KeyError) as err:
-            _LOGGER.debug("Could not remove the price timing saving: %s", err)

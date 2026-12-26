@@ -77,10 +77,6 @@ class Issue:
     severity: Severity
     placeholders: dict[str, str] = field(default_factory=dict)
 
-    @property
-    def translation_key(self) -> str:
-        return self.key
-
 
 def active(problems: Iterable[Report]) -> dict[str, dict[str, str]]:
     found: dict[str, dict[str, str]] = {}
@@ -120,12 +116,8 @@ def _placeholders(key: str, problem: Report) -> dict[str, str]:
     return placeholders
 
 
-def _temperature(value: float | str | None) -> str:
-    if value is None:
-        return "?"
-    if isinstance(value, str):
-        return value
-    return f"{value:.1f}"
+def _temperature(value: float | None) -> str:
+    return "?" if value is None else f"{value:.1f}"
 
 
 class IssueTracker:

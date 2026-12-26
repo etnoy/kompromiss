@@ -2,10 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import replace
-from math import isfinite
 from typing import Final
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperature
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -14,6 +13,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from ..const import DOMAIN
 from ..models import EntityReading, ListedSensor, OnOffEntity
+from ..price_data import finite
 
 _CONVERTED_UNITS: Final = {UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.KELVIN}
 _TEMPERATURE_UNITS: Final = {UnitOfTemperature.CELSIUS, *_CONVERTED_UNITS}
@@ -25,13 +25,7 @@ _NOT_SPEEDS: Final = {"battery", "humidity", "moisture", "power_factor"}
 
 
 def value(state: State | None) -> float | None:
-    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-        return None
-    try:
-        number = float(state.state)
-    except ValueError:
-        return None
-    return number if isfinite(number) else None
+    return None if state is None else finite(state.state)
 
 
 def temperature_unit(state: State | None) -> str:

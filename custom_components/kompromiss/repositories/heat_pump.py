@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from math import isfinite
-
 import voluptuous as vol
 from homeassistant.const import (
     STATE_OFF,
@@ -9,21 +7,14 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     UnitOfTemperature,
 )
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from ..error import OutputError
 from ..models import NumberState
+from ..price_data import finite
 from .entities import temperature_unit, value
-
-
-def _attribute(state: State, name: str) -> float | None:
-    try:
-        number = float(state.attributes[name])
-    except (KeyError, TypeError, ValueError):
-        return None
-    return number if isfinite(number) else None
 
 
 class HeatPumpRepository:
@@ -37,11 +28,11 @@ class HeatPumpRepository:
         to_celsius = TemperatureConverter.converter_factory_allow_none(
             temperature_unit(state), UnitOfTemperature.CELSIUS
         )
-        step = _attribute(state, "step")
+        step = finite(state.attributes.get("step"))
         return NumberState(
             value=to_celsius(value(state)),
-            minimum=to_celsius(_attribute(state, "min")),
-            maximum=to_celsius(_attribute(state, "max")),
+            minimum=to_celsius(finite(state.attributes.get("min"))),
+            maximum=to_celsius(finite(state.attributes.get("max"))),
             step=None if step is None else to_celsius(step) - to_celsius(0.0),
         )
 
