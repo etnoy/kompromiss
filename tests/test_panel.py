@@ -297,6 +297,98 @@ async def test_overview_follows_the_pause_switch(hass, hass_ws_client):
     assert overview["status"] == "paused"
 
 
+def _followers(entry, controller):
+    return (
+        len(controller._subscribers),
+        len(entry.update_listeners),
+        len(entry._on_state_change or []),
+    )
+
+
+@pytest.mark.parametrize("command", ["kompromiss/subscribe", "kompromiss/overview"])
+async def test_a_subscription_follows_the_entry_through_a_reload(
+    hass, hass_ws_client, command
+):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+    before = hass.data[DOMAIN][entry.entry_id]
+    await client.send_json({"id": 1, "type": command, "entry_id": entry.entry_id})
+    assert (await receive(client))["success"]
+    assert (await receive(client))["event"]["now"]["outdoor"] == -2.0
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    assert controller is not before
+
+    hass.states.async_set(OUTDOOR, "-7.0")
+    await end_sensor_cooldown(hass)
+    assert controller.planning.readings.outdoor == -7.0
+    while (await receive(client))["event"]["now"]["outdoor"] != -7.0:
+        pass
+
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, const.TARGET_TEMPERATURE: 21.5}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await client.send_json({"id": 2, "type": "ping"})
+    updates = []
+    while (message := await receive(client))["type"] != "pong":
+        updates.append(message["event"])
+    assert updates
+    assert {update["now"]["outdoor"] for update in updates} == {-7.0}
+    assert before._subscribers == []
+
+
+@pytest.mark.parametrize("command", ["kompromiss/subscribe", "kompromiss/overview"])
+@pytest.mark.parametrize("reload", [False, True])
+async def test_unsubscribing_stops_the_updates(hass, hass_ws_client, command, reload):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass)
+    before = _followers(entry, hass.data[DOMAIN][entry.entry_id])
+    await client.send_json({"id": 1, "type": command, "entry_id": entry.entry_id})
+    assert (await receive(client))["success"]
+    if reload:
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    subscribers, listeners, _ = _followers(entry, controller)
+    assert (subscribers, listeners) == (before[0] + 1, before[1] + 1)
+
+    await client.send_json({"id": 2, "type": "unsubscribe_events", "subscription": 1})
+    while (response := await receive(client))["id"] != 2:
+        pass
+    assert response["success"]
+    assert _followers(entry, controller) == before
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _followers(entry, hass.data[DOMAIN][entry.entry_id]) == before
+    await client.send_json({"id": 3, "type": "ping"})
+    assert (await receive(client))["type"] == "pong"
+
+
+@pytest.mark.parametrize("command", ["kompromiss/subscribe", "kompromiss/overview"])
+async def test_removing_the_entry_lets_go_of_its_subscribers(
+    hass, hass_ws_client, command
+):
+    entry = await setup(hass)
+    controller = hass.data[DOMAIN][entry.entry_id]
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": command, "entry_id": entry.entry_id})
+    assert (await receive(client))["success"]
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert controller._subscribers == []
+
+    await client.send_json({"id": 2, "type": "unsubscribe_events", "subscription": 1})
+    while (response := await receive(client))["id"] != 2:
+        pass
+    assert response["success"]
+    assert _followers(entry, controller) == (0, 0, 0)
+
+
 async def test_overview_without_a_loaded_entry_is_not_found(hass, hass_ws_client):
     await setup(hass)
     client = await hass_ws_client(hass)
