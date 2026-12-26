@@ -79,10 +79,6 @@ def prior_penalty(log_rates: np.ndarray) -> float:
     return least - math.log(float(np.mean(np.exp(least - squared))))
 
 
-def nearest_heating(parameters: HouseParameters) -> str:
-    return min(PRIORS, key=lambda name: log_distance(parameters, PRIORS[name]))
-
-
 @dataclass(frozen=True, eq=False)
 class HouseModel:
     parameters: HouseParameters

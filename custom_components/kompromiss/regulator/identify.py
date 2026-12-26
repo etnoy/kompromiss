@@ -12,7 +12,7 @@ from .house import (
     PRIORS,
     HouseModel,
     HouseParameters,
-    nearest_heating,
+    log_distance,
     prior_penalty,
 )
 from .kalman import NOISE, FilterNoise, augmented, balanced_emitter
@@ -542,7 +542,13 @@ def identify(
 
     searched = HouseParameters.from_array(np.exp(best))
     typical = {name: _judge(parameters, data) for name, parameters in PRIORS.items()}
-    heating = _best_heating(typical, searched)
+    heating = min(
+        typical,
+        key=lambda name: (
+            typical[name].six_hours,
+            log_distance(searched, PRIORS[name]),
+        ),
+    )
     prior = PRIORS[heating]
     candidates = {"search": searched}
     if start is not None and start not in (searched, prior):
@@ -772,17 +778,6 @@ def _refine(
 
     best, _ = _nelder_mead(score, np.log(start.as_array()), REFINE_STEP, budget)
     return HouseParameters.from_array(np.exp(best))
-
-
-def _best_heating(typical: dict[str, Judged], fitted: HouseParameters) -> str:
-    errors = {
-        name: judged.six_hours
-        for name, judged in typical.items()
-        if judged.six_hours != math.inf
-    }
-    if not errors:
-        return nearest_heating(fitted)
-    return min(errors, key=lambda name: errors[name])
 
 
 def _rms(values: np.ndarray) -> float | None:
