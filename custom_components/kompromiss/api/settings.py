@@ -281,6 +281,23 @@ SETTINGS_SCHEMA = vol.Schema(
 )
 
 
+_COMFORT_LIMITS = {
+    const.TARGET_TEMPERATURE,
+    const.MINIMUM_INDOOR_TEMPERATURE,
+    const.MAXIMUM_INDOOR_TEMPERATURE,
+}
+_SIMULATED_LIMITS = {
+    const.LOWEST_SIMULATED_TEMPERATURE,
+    const.HIGHEST_SIMULATED_TEMPERATURE,
+}
+_SUPPLY_LIMITS = {
+    const.HEAT_CURVE_SLOPE,
+    const.HEAT_CURVE_INTERCEPT,
+    const.MAXIMUM_SUPPLY_TEMPERATURE,
+    const.HIGHEST_SIMULATED_TEMPERATURE,
+}
+
+
 def current_settings(options: dict[str, Any]) -> dict[str, Any]:
     return {
         setting.key: options.get(setting.key, setting.default) for setting in SETTINGS
@@ -298,6 +315,17 @@ def validate_settings(
     merged = {**options, **cleaned}
     resolved = current_settings(merged)
 
+    if cleaned.keys() & _COMFORT_LIMITS:
+        _check_comfort(resolved)
+    if cleaned.keys() & _SIMULATED_LIMITS:
+        _check_simulated(resolved)
+    if cleaned.keys() & _SUPPLY_LIMITS:
+        _check_supply(resolved)
+
+    return merged
+
+
+def _check_comfort(resolved: dict[str, Any]) -> None:
     if resolved[const.MINIMUM_INDOOR_TEMPERATURE] > resolved[const.TARGET_TEMPERATURE]:
         raise vol.Invalid(
             "minimum_above_target", path=[const.MINIMUM_INDOOR_TEMPERATURE]
@@ -306,6 +334,9 @@ def validate_settings(
         raise vol.Invalid(
             "maximum_below_target", path=[const.MAXIMUM_INDOOR_TEMPERATURE]
         )
+
+
+def _check_simulated(resolved: dict[str, Any]) -> None:
     if (
         resolved[const.LOWEST_SIMULATED_TEMPERATURE]
         >= resolved[const.HIGHEST_SIMULATED_TEMPERATURE]
@@ -313,6 +344,9 @@ def validate_settings(
         raise vol.Invalid(
             "lowest_above_highest", path=[const.LOWEST_SIMULATED_TEMPERATURE]
         )
+
+
+def _check_supply(resolved: dict[str, Any]) -> None:
     coldest = coldest_for_supply(
         resolved[const.HEAT_CURVE_SLOPE],
         resolved[const.HEAT_CURVE_INTERCEPT],
@@ -322,5 +356,3 @@ def validate_settings(
         raise vol.Invalid(
             "supply_limit_above_highest", path=[const.MAXIMUM_SUPPLY_TEMPERATURE]
         )
-
-    return merged

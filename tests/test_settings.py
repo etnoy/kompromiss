@@ -1,5 +1,6 @@
 import pytest
 import voluptuous as vol
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.api.settings import (
@@ -8,6 +9,7 @@ from custom_components.kompromiss.api.settings import (
     describe_settings,
     validate_settings,
 )
+from tests.helpers import INDOOR, OUTDOOR, mock_entry
 
 
 def test_defaults_are_within_their_own_bounds():
@@ -109,3 +111,52 @@ def test_power_sensors_are_a_tidy_list():
     assert validate_settings({const.POWER_SENSORS: ""}, {}) == {const.POWER_SENSORS: ""}
     with pytest.raises(vol.Invalid):
         validate_settings({const.POWER_SENSORS: "number.phase_a"}, {})
+
+
+@pytest.mark.parametrize(
+    ("options", "change"),
+    [
+        ({const.TARGET_TEMPERATURE: 19.0}, {const.SAVINGS: 10}),
+        ({const.TARGET_TEMPERATURE: 45.0}, {const.SAVINGS: 10}),
+        ({const.LOWEST_SIMULATED_TEMPERATURE: 50}, {const.TARGET_TEMPERATURE: 21.5}),
+        ({const.HEAT_CURVE_INTERCEPT: 200}, {const.TARGET_TEMPERATURE: 21.5}),
+    ],
+)
+def test_stored_limits_that_clash_do_not_block_other_settings(options, change):
+    assert validate_settings(change, options) == {**options, **change}
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "error"),
+    [
+        ("target_temperature", 19.0, "minimum_above_target"),
+        ("target_temperature", 23.0, "maximum_below_target"),
+        ("minimum_indoor_temperature", 21.5, "minimum_above_target"),
+        ("maximum_indoor_temperature", 20.5, "maximum_below_target"),
+        ("maximum_indoor_temperature", 30.5, "out_of_range"),
+        ("minimum_indoor_temperature", 4.5, "out_of_range"),
+    ],
+)
+async def test_number_entities_refuse_what_the_panel_refuses(hass, name, value, error):
+    hass.states.async_set(OUTDOOR, "-2.0")
+    hass.states.async_set(INDOOR, "20.5")
+    entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def choose(chosen):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": f"number.kompromiss_{name}", "value": chosen},
+            blocking=True,
+        )
+
+    with pytest.raises(ServiceValidationError) as failure:
+        await choose(value)
+    assert failure.value.translation_key == error
+    assert name not in entry.options
+
+    await choose(21.0)
+    assert entry.options[name] == 21.0

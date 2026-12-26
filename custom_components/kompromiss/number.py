@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import voluptuous as vol
 from homeassistant.components.number import NumberEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.settings import SETTINGS_BY_KEY, validate_settings
 from .const import (
     DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
     DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
@@ -21,8 +24,6 @@ class NumberConfig:
     unique_id: str
     storage_key: str
     default_value: float
-    min_value: float
-    max_value: float
     step: float
     translation_key: str
     unit_of_measurement: str | None = None
@@ -34,8 +35,6 @@ NUMBER_ENTITIES = [
         unique_id="kompromiss_target_temperature",
         storage_key="target_temperature",
         default_value=DEFAULT_TARGET_TEMPERATURE,
-        min_value=5.0,
-        max_value=50.0,
         step=0.1,
         translation_key="target_temperature",
         unit_of_measurement="°C",
@@ -44,8 +43,6 @@ NUMBER_ENTITIES = [
         unique_id="kompromiss_minimum_indoor_temperature",
         storage_key="minimum_indoor_temperature",
         default_value=DEFAULT_MINIMUM_INDOOR_TEMPERATURE,
-        min_value=5.0,
-        max_value=50.0,
         step=0.1,
         translation_key="minimum_indoor_temperature",
         unit_of_measurement="°C",
@@ -54,8 +51,6 @@ NUMBER_ENTITIES = [
         unique_id="kompromiss_maximum_indoor_temperature",
         storage_key="maximum_indoor_temperature",
         default_value=DEFAULT_MAXIMUM_INDOOR_TEMPERATURE,
-        min_value=5.0,
-        max_value=50.0,
         step=0.1,
         translation_key="maximum_indoor_temperature",
         unit_of_measurement="°C",
@@ -90,8 +85,9 @@ class KompromissNumber(NumberEntity):
         self._config = config
 
         self._attr_unique_id = entry_unique_id(config_entry.entry_id, config.unique_id)
-        self._attr_native_min_value = config.min_value
-        self._attr_native_max_value = config.max_value
+        limits = SETTINGS_BY_KEY[config.storage_key]
+        self._attr_native_min_value = limits.minimum
+        self._attr_native_max_value = limits.maximum
         self._attr_native_step = config.step
         self._attr_mode = config.mode
         if config.unit_of_measurement:
@@ -123,8 +119,14 @@ class KompromissNumber(NumberEntity):
         )
 
     async def async_set_native_value(self, value: float) -> None:
-        new_options = dict(self._config_entry.options)
-        new_options[self._config.storage_key] = value
+        try:
+            new_options = validate_settings(
+                {self._config.storage_key: value}, dict(self._config_entry.options)
+            )
+        except vol.Invalid as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=err.error_message
+            ) from err
 
         self.hass.config_entries.async_update_entry(
             self._config_entry, options=new_options
