@@ -33649,11 +33649,9 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
     --kmp-indoor: CanvasText;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
-    --kmp-cheap: CanvasText;
     --kmp-dear: Highlight;
     --kmp-supply: CanvasText;
     --kmp-tank: CanvasText;
-    --kmp-power: CanvasText;
     --kmp-measured: CanvasText;
     --kmp-past: transparent;
     --kmp-sent: CanvasText;
@@ -33686,14 +33684,10 @@ var app_default = `/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.co
   height: 48px;
   box-shadow: none;
   color: inherit;
-  cursor: pointer;
   background: none;
   border-radius: 50%;
   flex: none;
-  justify-content: center;
-  align-items: center;
   padding: 12px;
-  display: inline-flex;
 }
 
 .kmp-back:hover {
@@ -33753,7 +33747,7 @@ nav, .kmp-segmented {
   display: inline-flex;
 }
 
-nav button, nav button:not([data-kumo-part]), .kmp-segmented button:not([data-kumo-part]) {
+nav button, .kmp-segmented button:not([data-kumo-part]) {
   min-height: 2rem;
   box-shadow: none;
   color: var(--text-color-kumo-subtle);
@@ -34143,7 +34137,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 
 .kmp-spend {
   --kmp-spend: var(--kmp-ink-muted);
-  margin: 2rem 0;
+  margin: 2.5rem 0 0;
 }
 
 .kmp-spend:has([data-direction="less"]) {
@@ -34354,12 +34348,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   position: absolute;
   bottom: 0;
   right: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kmp-spend-bar {
-    transition: none;
-  }
 }
 
 @media (forced-colors: active) {
@@ -34814,7 +34802,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   height: 100%;
   min-height: 0;
   box-shadow: none;
-  cursor: pointer;
   background: none;
   border-radius: 4px 4px 0 0;
   flex: 1;
@@ -34897,10 +34884,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   color: var(--text-color-kumo-strong);
   white-space: nowrap;
   font-weight: 500;
-}
-
-.kmp-cost .kmp-spend {
-  margin: 2.5rem 0 0;
 }
 
 @media not all and (min-width: 40rem) {
@@ -35207,12 +35190,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kmp-vote-dot {
-    transition: none;
-  }
-}
-
 @media (forced-colors: active) {
   .kmp-vote-guide:after, .kmp-vote-dot, .kmp-vote li[data-middle] .kmp-vote-dot {
     background: canvastext;
@@ -35243,11 +35220,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   border-radius: .75rem;
   padding: 1.25rem 1.25rem .75rem;
   position: relative;
-}
-
-.kmp-plot:focus-visible {
-  outline: 2px solid var(--color-kumo-focus);
-  outline-offset: 2px;
 }
 
 .kmp-panel + .kmp-panel {
@@ -35436,7 +35408,7 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
   position: sticky;
 }
 
-.kmp-toc button, .kmp-toc button:not([data-kumo-part]) {
+.kmp-toc button {
   width: 100%;
   min-height: 2rem;
   box-shadow: none;
@@ -35529,11 +35501,8 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-rename input {
-  background: var(--color-kumo-control);
-  width: 100%;
-  min-width: 0;
-  box-shadow: 0 0 0 1px var(--color-kumo-line);
   border-radius: .375rem;
+  width: 100%;
   padding: .25rem .5rem;
 }
 
@@ -35631,8 +35600,6 @@ nav button[aria-current="page"], nav button[aria-current="page"]:not(:disabled):
 }
 
 .kmp-slider input[type="range"]:focus-visible {
-  outline: 2px solid var(--color-kumo-focus);
-  outline-offset: 2px;
   border-radius: .75rem;
 }
 

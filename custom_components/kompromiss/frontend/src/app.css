@@ -309,11 +309,9 @@
     --kmp-indoor: CanvasText;
     --kmp-heat: CanvasText;
     --kmp-price: CanvasText;
-    --kmp-cheap: CanvasText;
     --kmp-dear: Highlight;
     --kmp-supply: CanvasText;
     --kmp-tank: CanvasText;
-    --kmp-power: CanvasText;
     --kmp-measured: CanvasText;
     --kmp-past: transparent;
     --kmp-sent: CanvasText;
@@ -342,10 +340,7 @@
 }
 
 .kmp-back {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: 48px;
   height: 48px;
   padding: 12px;
@@ -353,7 +348,6 @@
   background: none;
   box-shadow: none;
   color: inherit;
-  cursor: pointer;
 }
 
 .kmp-back:hover {
@@ -409,7 +403,6 @@ nav,
 }
 
 nav button,
-nav button:not([data-kumo-part]),
 .kmp-segmented button:not([data-kumo-part]) {
   min-height: 2rem;
   padding: 0 0.875rem;
@@ -791,7 +784,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
 .kmp-spend {
   --kmp-spend: var(--kmp-ink-muted);
 
-  margin: 2rem 0;
+  margin: 2.5rem 0 0;
 }
 
 .kmp-spend:has([data-direction="less"]) {
@@ -983,12 +976,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   right: 0;
   bottom: 0;
   color: var(--text-color-kumo-subtle);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kmp-spend-bar {
-    transition: none;
-  }
 }
 
 @media (forced-colors: active) {
@@ -1409,7 +1396,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   border-radius: 4px 4px 0 0;
   background: transparent;
   box-shadow: none;
-  cursor: pointer;
 }
 
 .kmp-ladder-day:not([data-kumo-part]):disabled {
@@ -1482,10 +1468,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   color: var(--text-color-kumo-strong);
   font-weight: 500;
   white-space: nowrap;
-}
-
-.kmp-cost .kmp-spend {
-  margin: 2.5rem 0 0;
 }
 
 @media (width < 40rem) {
@@ -1802,12 +1784,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kmp-vote-dot {
-    transition: none;
-  }
-}
-
 @media (forced-colors: active) {
   .kmp-vote-guide::after,
   .kmp-vote-dot,
@@ -1840,11 +1816,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
   background: var(--color-kumo-base);
   box-shadow: 0 0 0 1px var(--color-kumo-hairline);
   touch-action: pan-y;
-}
-
-.kmp-plot:focus-visible {
-  outline: 2px solid var(--color-kumo-focus);
-  outline-offset: 2px;
 }
 
 .kmp-panel + .kmp-panel {
@@ -2025,8 +1996,7 @@ nav button[aria-current="page"]:not(:disabled):hover,
   gap: 0.125rem;
 }
 
-.kmp-toc button,
-.kmp-toc button:not([data-kumo-part]) {
+.kmp-toc button {
   justify-content: flex-start;
   width: 100%;
   min-height: 2rem;
@@ -2121,11 +2091,8 @@ nav button[aria-current="page"]:not(:disabled):hover,
 
 .kmp-rename input {
   width: 100%;
-  min-width: 0;
   padding: 0.25rem 0.5rem;
   border-radius: 0.375rem;
-  background: var(--color-kumo-control);
-  box-shadow: 0 0 0 1px var(--color-kumo-line);
 }
 
 .kmp-rename input:focus-visible {
@@ -2223,8 +2190,6 @@ nav button[aria-current="page"]:not(:disabled):hover,
 }
 
 .kmp-slider input[type="range"]:focus-visible {
-  outline: 2px solid var(--color-kumo-focus);
-  outline-offset: 2px;
   border-radius: 0.75rem;
 }
 
