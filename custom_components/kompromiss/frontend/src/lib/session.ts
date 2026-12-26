@@ -14,9 +14,7 @@ import type { HomeAssistantError } from "./connection.js";
 import {
   EntrySummary,
   History,
-  PowerSensor,
   OnOffEntity,
-  CompressorSensor,
   RecordedStates,
   SaveResult,
   SaveSensorsResult,
@@ -286,7 +284,7 @@ export class PanelSession {
           ? yield* request(
               connection,
               { type: "kompromiss/power_sensors" },
-              Schema.Array(PowerSensor),
+              Schema.Array(TemperatureSensor),
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),
@@ -318,7 +316,7 @@ export class PanelSession {
           ? yield* request(
               connection,
               { type: "kompromiss/compressor_sensors" },
-              Schema.Array(CompressorSensor),
+              Schema.Array(TemperatureSensor),
             )
           : yield* new NotConnected({ message: "Not connected" });
       }),

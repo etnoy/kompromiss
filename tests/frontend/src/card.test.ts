@@ -18,27 +18,24 @@ const HOUR = 3_600_000;
 const OVERVIEW = {
   title: "Kompromiss",
   status: "active",
-  reason: "active_less",
   summary: "Holding back heating by 3.0 degrees.",
-  enabled: true,
-  solved_at: 1_796_666_000,
-  next_plan_at: 1_796_666_900,
-  now: { indoor: 21.2, outdoor: 2, simulated_outdoor: 5, heat: 80 },
-  comfort: { target: 21, minimum: 19.5, maximum: 22 },
+  now: { indoor: 21.2, outdoor: 2, simulated_outdoor: 5 },
+  comfort: { target: 21 },
   plan: [
     {
       start: "2026-12-07T10:00:00+00:00",
       end: "2026-12-07T11:00:00+00:00",
-      indoor: 21.2,
-      heat: 1200,
-      simulated_outdoor: 5,
+      offset: null,
     },
     {
       start: "2026-12-07T11:00:00+00:00",
       end: "2026-12-07T12:00:00+00:00",
-      indoor: null,
-      heat: 0,
-      simulated_outdoor: 6,
+      offset: 0,
+    },
+    {
+      start: "2026-12-07T12:00:00+00:00",
+      end: "2026-12-07T13:00:00+00:00",
+      offset: 3,
     },
   ],
   prices: [
@@ -48,7 +45,6 @@ const OVERVIEW = {
       price: 0.42,
     },
   ],
-  currency: "SEK",
 };
 
 function decoded(): Overview {
@@ -65,18 +61,19 @@ void test("a plan series skips steps without the value", () => {
   const plan = decoded().plan;
 
   assert.deepEqual(
-    series(plan, (step) => step.indoor),
+    series(plan, (step) => step.offset ?? null),
     [
       {
-        start: Date.parse("2026-12-07T10:00:00Z"),
-        end: Date.parse("2026-12-07T11:00:00Z"),
-        value: 21.2,
+        start: Date.parse("2026-12-07T11:00:00Z"),
+        end: Date.parse("2026-12-07T12:00:00Z"),
+        value: 0,
+      },
+      {
+        start: Date.parse("2026-12-07T12:00:00Z"),
+        end: Date.parse("2026-12-07T13:00:00Z"),
+        value: 3,
       },
     ],
-  );
-  assert.deepEqual(
-    series(plan, (step) => step.heat).map((point) => point.value),
-    [1200, 0],
   );
 });
 

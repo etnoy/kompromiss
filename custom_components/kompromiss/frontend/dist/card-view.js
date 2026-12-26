@@ -15338,8 +15338,6 @@ var PlanStep = Struct({
   simulated_outdoor: NullableNumber,
   offset: NullableNumber,
   outdoor: optional2(NullableNumber),
-  // The radiators' or the floor slab's temperature, as the filter estimates
-  // it. Absent from older versions.
   emitter: optional2(NullableNumber),
   supply: optional2(NullableNumber),
   power: optional2(NullableNumber),
@@ -15374,58 +15372,24 @@ var Supply = Struct({
   expected: NullableNumber,
   expected_real: NullableNumber,
   setpoint_entity_id: optional2(NullableString),
-  setpoint: optional2(NullableNumber),
   return_entity_id: optional2(NullableString),
-  return: optional2(NullableNumber),
   input: optional2(NullOr(Literals(["supply", "return"]))),
 });
-var Reported = Struct({
-  entity_id: NullableString,
-  status: Literals([
-    "no_sensor",
-    "unavailable",
-    "waiting",
-    "matching",
-    "differs",
-  ]),
-  value: NullableNumber,
-  expected: NullableNumber,
-});
-var Accuracy = Struct({
-  lead: Number5,
-  count: Number5,
-  bias: NullableNumber,
-  mean_abs: NullableNumber,
-  // The mean error of assuming the reading `lead` hours earlier holds, and
-  // one minus the ratio of the two. Older backends leave them out.
-  no_change_mean_abs: optional2(NullableNumber),
-  skill: optional2(NullableNumber),
-});
 var HouseDescription = Struct({
-  supply_gain: Number5,
   fast_hours: Number5,
   slow_hours: Number5,
 });
 var Fit = Struct({
   status: String5,
-  fitted_at: optional2(NullableNumber),
-  hours: optional2(Number5),
   confidence: optional2(String5),
-  model: optional2(HouseDescription),
-  skill: optional2(ArraySchema(Accuracy)),
-  prior_skill: optional2(ArraySchema(Accuracy)),
   addon: optional2(
     Struct({
       hours: Number5,
-      gain: Number5,
-      used: Boolean3,
     }),
   ),
   compressor: optional2(
     Struct({
       hours: Number5,
-      weight: Number5,
-      used: Boolean3,
     }),
   ),
 });
@@ -15441,14 +15405,6 @@ var LearningProgress = Struct({
   next_fit_at: NullableNumber,
 });
 var Electricity = Struct({
-  supply: Number5,
-  outdoor: Number5,
-  constant: Number5,
-  watts: NullableNumber,
-  base: NullableNumber,
-  source: Literals(["assumed", "scaled", "measured"]),
-  count: Number5,
-  residual: NullableNumber,
   addon_source: optional2(NullOr(Literals(["entity", "power"]))),
   heater_watts: optional2(ArraySchema(NullableNumber)),
   addon_levels: optional2(ArraySchema(Number5)),
@@ -15458,55 +15414,32 @@ var Electricity = Struct({
 });
 var Learning = Struct({
   fitted: Boolean3,
-  heating: optional2(NullOr(Literals(["radiators", "floor"]))),
   model: HouseDescription,
-  supply_curve: Struct({
-    slope: Number5,
-    intercept: Number5,
-    source: Literals(["measured", "setpoint", "settings"]),
-  }),
   electricity: optional2(Electricity),
   addon: optional2(Struct({ gain: Number5 })),
   compressor: optional2(
     Struct({
       weight: Number5,
       share: NullableNumber,
-      planned: Number5,
     }),
   ),
   confidence: Number5,
   authority: NullableNumber,
   price_share: Number5,
   probing: Boolean3,
-  filter: Struct({
-    emitter: NullableNumber,
-    disturbance: Number5,
-  }),
   fit: NullOr(Fit),
-  accuracy: NullOr(ArraySchema(Accuracy)),
   progress: LearningProgress,
 });
 var IndoorSensor = Struct({
   entity_id: String5,
   name: NullableString,
   value: NullableNumber,
-  // Stayed below the lowest allowed long enough that the plan holds back no
-  // heat. Older backends leave it out.
   too_cold: optional2(Boolean3),
 });
 var OutdoorSensor = Struct({
   entity_id: String5,
   name: NullableString,
   value: NullableNumber,
-});
-var MeasuredSavings = Struct({
-  hours: Number5,
-  energy: Number5,
-  cost: Number5,
-  average_price: Number5,
-  flat_cost: Number5,
-  saved: Number5,
-  share: NullableNumber,
 });
 var SpendDay = Struct({
   date: String5,
@@ -15529,14 +15462,10 @@ var Spend = Struct({
 });
 var Problem = Struct({
   key: String5,
-  severity: String5,
   values: Record(String5, String5),
 });
 var Snapshot = Struct({
-  panel_version: optional2(NullableString),
   entry_id: String5,
-  title: String5,
-  // False while paused with the Enabled switch. Older backends leave it out.
   enabled: optional2(Boolean3),
   solved_at: NullableNumber,
   next_plan_at: NullableNumber,
@@ -15554,18 +15483,13 @@ var Snapshot = Struct({
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
     offset: NullableNumber,
-    heat: NullableNumber,
   }),
   plan: ArraySchema(PlanStep),
   supply: Supply,
-  reported: Reported,
   learning: Learning,
-  measured_savings: optional2(NullOr(MeasuredSavings)),
-  energy: optional2(NullableNumber),
   power: optional2(
     Struct({
       entity_ids: ArraySchema(String5),
-      watts: NullableNumber,
       scales: optional2(Record(String5, Number5)),
     }),
   ),
@@ -15585,20 +15509,15 @@ var Snapshot = Struct({
   compressor: optional2(
     NullOr(
       Struct({
-        entity_id: String5,
-        name: NullableString,
         state: NullableString,
         unit: NullableString,
         reading: NullableNumber,
-        share: NullableNumber,
       }),
     ),
   ),
   tank: optional2(
     Struct({
       entity_id: NullableString,
-      temperature: NullableNumber,
-      heating: NullOr(Boolean3),
     }),
   ),
   readiness: ArraySchema(ReadinessStep),
@@ -15638,9 +15557,6 @@ var HistoryRow = Struct({
   return: optional2(NullableNumber),
   power: optional2(NullableNumber),
   tank: optional2(NullableNumber),
-  addon: optional2(NullableNumber),
-  compressor: optional2(NullableNumber),
-  hot_water: optional2(NullableNumber),
   supply_expected: optional2(NullableNumber),
   power_expected: optional2(NullableNumber),
   predicted: Record(String5, NullableNumber),
@@ -15650,9 +15566,7 @@ var RecordedStates = Record(
   ArraySchema(Struct({ s: String5, lu: Number5 })),
 );
 var History = Struct({
-  leads: ArraySchema(Number5),
   rows: ArraySchema(HistoryRow),
-  accuracy: ArraySchema(Accuracy),
 });
 var EntrySummary = Struct({
   entry_id: String5,
@@ -15702,40 +15616,23 @@ var Status = Literals([
 var Overview = Struct({
   title: String5,
   status: Status,
-  reason: String5,
   summary: String5,
-  enabled: Boolean3,
-  solved_at: NullableNumber2,
-  next_plan_at: NullableNumber2,
   now: Struct({
     indoor: NullableNumber2,
     outdoor: NullableNumber2,
     simulated_outdoor: NullableNumber2,
-    heat: NullableNumber2,
   }),
   comfort: Struct({
     target: Number5,
-    minimum: Number5,
-    maximum: Number5,
   }),
   plan: ArraySchema(
     Struct({
       start: String5,
       end: String5,
-      indoor: NullableNumber2,
-      heat: NullableNumber2,
-      simulated_outdoor: NullableNumber2,
-      // Positive when the heat pump is told it is warmer than it is. Absent
-      // from older versions.
       offset: optional2(NullableNumber2),
-      outdoor: optional2(NullableNumber2),
     }),
   ),
   prices: ArraySchema(PricePoint),
-  currency: NullOr(String5),
-  // The quarter hours before now: the measured indoor temperature, what the
-  // plan made three hours earlier expected and the offset the heat pump got.
-  // Empty unless asked for, and absent from older versions.
   history: optional2(
     ArraySchema(
       Struct({

@@ -14,18 +14,14 @@ function learning(
   return {
     fitted: false,
     model: {
-      supply_gain: 0.4,
       fast_hours: 1,
       slow_hours: 30,
     },
-    supply_curve: { slope: -0.5, intercept: 35, source: "settings" },
     confidence: 0,
     authority: 6,
     price_share: 0,
     probing: false,
-    filter: { emitter: null, disturbance: 0 },
     fit: null,
-    accuracy: null,
     progress: {
       history_hours: 0,
       history_needed: 24,

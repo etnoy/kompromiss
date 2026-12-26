@@ -32,40 +32,23 @@ export type Status = typeof Status.Type;
 export const Overview = Schema.Struct({
   title: Schema.String,
   status: Status,
-  reason: Schema.String,
   summary: Schema.String,
-  enabled: Schema.Boolean,
-  solved_at: NullableNumber,
-  next_plan_at: NullableNumber,
   now: Schema.Struct({
     indoor: NullableNumber,
     outdoor: NullableNumber,
     simulated_outdoor: NullableNumber,
-    heat: NullableNumber,
   }),
   comfort: Schema.Struct({
     target: Schema.Number,
-    minimum: Schema.Number,
-    maximum: Schema.Number,
   }),
   plan: Schema.Array(
     Schema.Struct({
       start: Schema.String,
       end: Schema.String,
-      indoor: NullableNumber,
-      heat: NullableNumber,
-      simulated_outdoor: NullableNumber,
-      // Positive when the heat pump is told it is warmer than it is. Absent
-      // from older versions.
       offset: Schema.optional(NullableNumber),
-      outdoor: Schema.optional(NullableNumber),
     }),
   ),
   prices: Schema.Array(PricePoint),
-  currency: Schema.NullOr(Schema.String),
-  // The quarter hours before now: the measured indoor temperature, what the
-  // plan made three hours earlier expected and the offset the heat pump got.
-  // Empty unless asked for, and absent from older versions.
   history: Schema.optional(
     Schema.Array(
       Schema.Struct({

@@ -250,11 +250,11 @@ void test("a burst of updates ends on the last one", async () => {
 
   await subscribed(connection, "a");
 
-  for (const title of ["First", "Second", "Third"]) {
-    connection.push("a", { ...snapshot("a"), title });
+  for (const time of [1, 2, 3]) {
+    connection.push("a", { ...snapshot("a"), solved_at: time });
   }
 
-  await until(session, (current) => current.snapshot?.title === "Third");
+  await until(session, (current) => current.snapshot?.solved_at === 3);
   await session.dispose();
 });
 

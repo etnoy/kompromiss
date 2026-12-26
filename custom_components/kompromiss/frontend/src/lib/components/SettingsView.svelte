@@ -34,8 +34,6 @@
     SettingDefinition,
     SettingValue,
     OnOffEntity,
-    CompressorSensor,
-    PowerSensor,
     Snapshot,
     TemperatureSensor,
   } from "../types.js";
@@ -64,11 +62,11 @@
 
   let sensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
-  let powerSensors = $state<ReadonlyArray<PowerSensor> | null>(null);
+  let powerSensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
   let addonHeaters = $state<ReadonlyArray<OnOffEntity> | null>(null);
 
-  let compressorSensors = $state<ReadonlyArray<CompressorSensor> | null>(null);
+  let compressorSensors = $state<ReadonlyArray<TemperatureSensor> | null>(null);
 
   let loadError = $state<string | null>(null);
 
