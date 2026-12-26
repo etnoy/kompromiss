@@ -2,7 +2,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.kompromiss import const
 from custom_components.kompromiss.const import DOMAIN
-from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry
+from tests.helpers import INDOOR, OUTDOOR, MockConfigEntry, receive
 
 ATTIC_INDOOR = "sensor.attic_indoor"
 ATTIC_OUTDOOR = "sensor.attic_outdoor"
@@ -108,8 +108,8 @@ async def test_the_overview_follows_the_entry_it_asks_for(hass, hass_ws_client):
     await client.send_json(
         {"id": 1, "type": "kompromiss/overview", "entry_id": attic.entry_id}
     )
-    assert (await client.receive_json())["success"]
-    overview = (await client.receive_json())["event"]
+    assert (await receive(client))["success"]
+    overview = (await receive(client))["event"]
     assert overview["now"]["indoor"] == 18.0
 
 

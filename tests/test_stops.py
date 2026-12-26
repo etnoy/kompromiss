@@ -1,6 +1,4 @@
 from dataclasses import replace
-from datetime import timedelta
-from importlib.util import find_spec
 
 import numpy as np
 import pytest
@@ -27,13 +25,8 @@ from custom_components.kompromiss.regulator.stops import (
     find_stops,
     without_stops,
 )
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
+from tests.helpers import INDOOR, OUTDOOR, issue, mock_entry, start_entry, wait
 from tests.simulated_house import HeatPump, SimulatedHouse, run, stepped
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 CURVE = SupplyCurve(-1.0, 45.0, "measured")
 SETTINGS = SupplyCurve(-0.7, 35.0, "settings")
@@ -239,17 +232,11 @@ async def test_a_stop_at_a_mild_temperature_is_reported_until_the_setting_is_low
     hass.states.async_set(INDOOR, "20.5")
     hass.states.async_set(DEVICE, "5.0", {"min": -40.0, "max": 40.0, "step": 0.1})
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8, const.OUTPUT_ENTITY: DEVICE})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
 
     async def shown():
-        freezer.tick(timedelta(minutes=1))
-        async_fire_time_changed(hass)
-        await hass.async_block_till_done()
-        return ir.async_get(hass).async_get_issue(
-            DOMAIN, f"heating_stopped_{entry.entry_id}"
-        )
+        await wait(hass, freezer, 1)
+        return issue(hass, entry, "heating_stopped")
 
     raised = await shown()
     assert raised is not None

@@ -102,10 +102,8 @@ class SimulatedHouse:
     def measured_supply(self) -> float:
         if self.hot_water():
             return self.pump.maximum_supply
-        return (
-            min(self.supply, self.emitter + self.pump.capacity / self.parameters.water)
-            if self.supply > self.emitter
-            else self.supply
+        return min(
+            self.supply, self.emitter + self.pump.capacity / self.parameters.water
         )
 
 

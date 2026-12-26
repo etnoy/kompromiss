@@ -1,7 +1,3 @@
-import asyncio
-from datetime import timedelta
-from importlib.util import find_spec
-
 import pytest
 from homeassistant.components.persistent_notification import (
     _async_get_or_create_notifications,
@@ -17,12 +13,14 @@ from custom_components.kompromiss.services.indoor import (
     outlier,
 )
 from custom_components.kompromiss.status import MESSAGES, Status
-from tests.helpers import OUTDOOR, MockConfigEntry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import (
+    OUTDOOR,
+    MockConfigEntry,
+    mock_entry,
+    receive_result,
+    start_entry,
+    wait,
+)
 
 LIVING_ROOM = "sensor.living_room"
 BEDROOM = "sensor.bedroom"
@@ -37,19 +35,10 @@ async def setup(hass, readings, sensors=None, **options):
     hass.states.async_set(OUTDOOR, "-2.0", TEMPERATURE)
     for entity_id, value in readings.items():
         hass.states.async_set(entity_id, value, TEMPERATURE)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Kompromiss",
-        data={
-            const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
-            const.INDOOR_TEMPERATURE_SENSOR: sensors or ROOMS,
-        },
-        options={const.PREDICTION_HORIZON: 8} | options,
+    entry = mock_entry(
+        indoor=sensors or ROOMS, **({const.PREDICTION_HORIZON: 8} | options)
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return entry, hass.data[DOMAIN][entry.entry_id]
+    return entry, await start_entry(hass, entry)
 
 
 def test_the_median_ignores_one_warm_room():
@@ -140,10 +129,7 @@ async def test_a_display_name_replaces_the_home_assistant_name(hass, hass_ws_cli
             "names": {BEDROOM: "  Upstairs  ", OUTDOOR: "Garden", "sensor.gone": "Old"},
         }
     )
-    response = await client.receive_json()
-    while response.get("id") != 1 or "result" not in response:
-        response = await client.receive_json()
-    assert response["result"] == {"saved": True}
+    assert await receive_result(client, 1) == {"saved": True}
 
     names = {BEDROOM: "Upstairs", OUTDOOR: "Garden"}
     assert entry.data[const.SENSOR_NAMES] == names
@@ -165,9 +151,7 @@ async def test_a_display_name_replaces_the_home_assistant_name(hass, hass_ws_cli
             "indoor": [LIVING_ROOM, FIREPLACE],
         }
     )
-    response = await client.receive_json()
-    while response.get("id") != 2 or "result" not in response:
-        response = await client.receive_json()
+    await receive_result(client, 2)
     assert entry.data[const.SENSOR_NAMES] == {OUTDOOR: "Garden"}
 
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -257,23 +241,13 @@ async def test_an_entry_with_one_indoor_sensor_is_upgraded(hass):
         options={const.PREDICTION_HORIZON: 8},
         minor_version=3,
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
 
     assert entry.minor_version == 9
     assert entry.data[const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR] == [OUTDOOR]
     assert entry.data[const.INDOOR_TEMPERATURE_SENSOR] == [LIVING_ROOM]
     controller = hass.data[DOMAIN][entry.entry_id]
     assert controller.planning.readings.indoor == 21.0
-
-
-async def receive(client, message_id):
-    async with asyncio.timeout(30):
-        while True:
-            response = await client.receive_json()
-            if response.get("id") == message_id and "result" in response:
-                return response["result"]
 
 
 @pytest.mark.parametrize(
@@ -300,7 +274,7 @@ async def test_save_sensors_checks_every_indoor_sensor(
             "indoor": indoor,
         }
     )
-    assert await receive(client, 1) == {
+    assert await receive_result(client, 1) == {
         "saved": False,
         "field": "indoor",
         "error": error,
@@ -322,7 +296,7 @@ async def test_save_sensors_takes_several_indoor_sensors(hass, hass_ws_client):
             "indoor": [BEDROOM, FIREPLACE, LIVING_ROOM],
         }
     )
-    assert await receive(client, 1) == {"saved": True}
+    assert await receive_result(client, 1) == {"saved": True}
     assert entry.data[const.INDOOR_TEMPERATURE_SENSOR] == [
         BEDROOM,
         FIREPLACE,
@@ -346,9 +320,7 @@ def _notifications(hass, entry) -> dict:
 
 async def _wait(hass, freezer, minutes):
     for _ in range(minutes):
-        freezer.tick(timedelta(minutes=1))
-        async_fire_time_changed(hass)
-        await hass.async_block_till_done()
+        await wait(hass, freezer, 1)
 
 
 async def test_a_cold_room_turns_on_the_sensor_and_notifies(hass, freezer):

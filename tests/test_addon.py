@@ -1,4 +1,3 @@
-import asyncio
 import math
 import time
 
@@ -33,7 +32,16 @@ from custom_components.kompromiss.repositories import EntityRepository
 from custom_components.kompromiss.services.planning import PlanningService
 from custom_components.kompromiss.services.sensors import Sensors
 from custom_components.kompromiss.services.timed import TimeWeightedMean
-from tests.helpers import INDOOR, OUTDOOR, FakeSources, mock_entry
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    FakeSources,
+    mock_entry,
+    receive,
+    save_settings,
+    start_entry,
+    subscribe,
+)
 from tests.simulated_house import HeatPump, SimulatedHouse, live_states, run, stepped
 from tests.test_planning_service import FakeLearnedModel
 
@@ -333,48 +341,32 @@ def test_addon_heaters_are_a_tidy_list():
     assert options[const.ADDON_HEATERS] == "binary_sensor.a,input_boolean.b,switch.c"
 
 
-async def _receive(client):
-    async with asyncio.timeout(30):
-        return await client.receive_json()
-
-
 async def test_the_addon_is_listened_to_and_kept_in_the_history(hass, hass_ws_client):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, "20.5")
     hass.states.async_set("switch.addon_one", "off")
     hass.states.async_set("binary_sensor.addon_two", "off")
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     client = await hass_ws_client(hass)
 
     await client.send_json({"id": 1, "type": "kompromiss/addon_heaters"})
-    listed = {item["entity_id"] for item in (await _receive(client))["result"]}
+    listed = {item["entity_id"] for item in (await receive(client))["result"]}
     assert {"switch.addon_one", "binary_sensor.addon_two"} <= listed
     assert OUTDOOR not in listed
 
-    await client.send_json(
-        {
-            "id": 2,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.ADDON_HEATERS: "switch.addon_one,switch.missing"},
-        }
+    result = await save_settings(
+        client, entry, 2, {const.ADDON_HEATERS: "switch.addon_one,switch.missing"}
     )
-    assert (await _receive(client))["result"]["error"] == "not_an_on_off_entity"
+    assert result["error"] == "not_an_on_off_entity"
 
-    await client.send_json(
-        {
-            "id": 3,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {
-                const.ADDON_HEATERS: "switch.addon_one,binary_sensor.addon_two"
-            },
-        }
+    result = await save_settings(
+        client,
+        entry,
+        3,
+        {const.ADDON_HEATERS: "switch.addon_one,binary_sensor.addon_two"},
     )
-    assert (await _receive(client))["result"]["saved"]
+    assert result["saved"]
     await hass.async_block_till_done(wait_background_tasks=True)
 
     controller = hass.data[DOMAIN][entry.entry_id]
@@ -382,11 +374,7 @@ async def test_the_addon_is_listened_to_and_kept_in_the_history(hass, hass_ws_cl
     await hass.async_block_till_done(wait_background_tasks=True)
     assert controller.planning.instruments.addon_stages == 1.0
 
-    await client.send_json(
-        {"id": 4, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await _receive(client))["success"]
-    snapshot = (await _receive(client))["event"]
+    snapshot = await subscribe(client, entry, 4)
     assert snapshot["addon"]["stages"] == 1.0
     assert snapshot["addon"]["entity_ids"] == [
         "switch.addon_one",
@@ -404,10 +392,7 @@ async def test_a_new_source_for_the_add_on_is_learned_from_at_once(
     hass.states.async_set(INDOOR, "20.5")
     hass.states.async_set("switch.addon_one", "off")
     entry = mock_entry(**{const.PREDICTION_HORIZON: 8})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    controller = hass.data[DOMAIN][entry.entry_id]
+    controller = await start_entry(hass, entry)
     client = await hass_ws_client(hass)
     refits = []
 
@@ -422,15 +407,7 @@ async def test_a_new_source_for_the_add_on_is_learned_from_at_once(
         {const.ADDON_HEATERS: "switch.addon_one"},
     )
     for number, settings in enumerate(changes, start=1):
-        await client.send_json(
-            {
-                "id": number,
-                "type": "kompromiss/save_settings",
-                "entry_id": entry.entry_id,
-                "settings": settings,
-            }
-        )
-        assert (await _receive(client))["result"]["saved"]
+        assert (await save_settings(client, entry, number, settings))["saved"]
         await hass.async_block_till_done(wait_background_tasks=True)
 
     assert refits == [((), False), (("switch.addon_one",), False)]

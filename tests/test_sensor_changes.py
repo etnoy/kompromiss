@@ -1,6 +1,5 @@
 from custom_components.kompromiss import const
-from custom_components.kompromiss.const import DOMAIN
-from tests.helpers import OUTDOOR, MockConfigEntry, end_sensor_cooldown
+from tests.helpers import OUTDOOR, end_sensor_cooldown, mock_entry, start_entry
 
 ROOMS = [f"sensor.room_{number}" for number in range(6)]
 TEMPERATURE = {"device_class": "temperature", "unit_of_measurement": "°C"}
@@ -10,19 +9,8 @@ async def setup(hass, monkeypatch):
     hass.states.async_set(OUTDOOR, "-2.0", TEMPERATURE)
     for room in ROOMS:
         hass.states.async_set(room, "20.5", TEMPERATURE)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Kompromiss",
-        data={
-            const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: OUTDOOR,
-            const.INDOOR_TEMPERATURE_SENSOR: ROOMS,
-        },
-        options={const.PREDICTION_HORIZON: 8},
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    controller = hass.data[DOMAIN][entry.entry_id]
+    entry = mock_entry(indoor=ROOMS, **{const.PREDICTION_HORIZON: 8})
+    controller = await start_entry(hass, entry)
 
     plans = []
     plan = controller.planning.async_plan

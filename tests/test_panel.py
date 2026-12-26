@@ -1,4 +1,3 @@
-import asyncio
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -20,23 +19,21 @@ from tests.helpers import (
     end_sensor_cooldown,
     mock_entry,
     next_plan,
+    receive,
+    receive_result,
+    save_settings,
+    start_entry,
+    subscribe,
 )
 
 OPTIONS = {const.PREDICTION_HORIZON: 8}
-
-
-async def receive(client):
-    async with asyncio.timeout(30):
-        return await client.receive_json()
 
 
 async def setup(hass, indoor="20.5", **options):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, indoor)
     entry = mock_entry(**(OPTIONS | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
 
 
@@ -118,11 +115,7 @@ async def test_the_panel_lists_price_sources_and_shows_the_chosen_one(
     entry = await setup(hass, electricity_price_source="sensor.energi_data_service")
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    price = (await receive(client))["event"]["price"]
+    price = (await subscribe(client, entry))["price"]
 
     sensor = {
         "id": "sensor.energi_data_service",
@@ -150,11 +143,7 @@ async def test_subscribe_sends_a_plan(hass, hass_ws_client):
     response = await receive(client)
     assert response["result"] == [{"entry_id": entry.entry_id, "title": "Kompromiss"}]
 
-    await client.send_json(
-        {"id": 2, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    snapshot = (await receive(client))["event"]
+    snapshot = await subscribe(client, entry, 2)
     assert snapshot["panel_version"] == hass.data[DOMAIN]["panel_version"]
     assert len(snapshot["panel_version"]) == 16
     assert snapshot["sensors"] == {
@@ -229,11 +218,7 @@ async def test_the_snapshot_shows_prices_the_heat_pump_and_what_was_sent(
     controller.metered = lambda _now: [(0, 2.0, 0.0), (900, 0.5, 1.0)]
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    snapshot = (await receive(client))["event"]
+    snapshot = await subscribe(client, entry)
 
     assert snapshot["energy"] == pytest.approx(8 * const.DEFAULT_TIME_STEP / 3600)
     assert planning.plan.offset[0] != 0
@@ -516,11 +501,7 @@ async def test_overview_without_a_loaded_entry_is_not_found(hass, hass_ws_client
 async def test_subscribe_waits_for_an_unavailable_sensor(hass, hass_ws_client):
     entry = await setup(hass, indoor="unavailable")
     client = await hass_ws_client(hass)
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    snapshot = (await receive(client))["event"]
+    snapshot = await subscribe(client, entry)
     assert snapshot["now"]["outdoor"] == -2.0
     assert snapshot["now"]["indoor"] is None
     assert snapshot["plan"] == []
@@ -655,11 +636,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     assert [sensor["entity_id"] for sensor in sensors] == [INDOOR, OUTDOOR]
     assert sensors[1]["state"] == "-2.0"
 
-    await client.send_json(
-        {"id": 2, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    snapshot = (await receive(client))["event"]
+    snapshot = await subscribe(client, entry, 2)
     assert snapshot["sensors"] == {"outdoor": [], "indoor": [], "names": {}}
 
     save = {"type": "kompromiss/save_sensors", "entry_id": entry.entry_id}
@@ -676,10 +653,7 @@ async def test_sensors_are_chosen_in_the_panel(hass, hass_ws_client):
     assert (await receive(client))["result"]["error"] == "not_a_sensor"
 
     await client.send_json({"id": 5, **save, "outdoor": OUTDOOR, "indoor": INDOOR})
-    response = None
-    while response is None or response.get("id") != 5 or "result" not in response:
-        response = await receive(client)
-    assert response["result"] == {"saved": True}
+    assert await receive_result(client, 5) == {"saved": True}
     assert entry.data == {
         const.ACTUAL_OUTDOOR_TEMPERATURE_SENSOR: [OUTDOOR],
         const.INDOOR_TEMPERATURE_SENSOR: [INDOOR],
@@ -698,33 +672,18 @@ async def test_save_settings_reports_the_offending_field(hass, hass_ws_client):
     entry = await setup(hass)
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {
-            "id": 1,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.MINIMUM_INDOOR_TEMPERATURE: 23},
-        }
-    )
-    response = await receive(client)
-    assert response["result"] == {
+    assert await save_settings(
+        client, entry, 1, {const.MINIMUM_INDOOR_TEMPERATURE: 23}
+    ) == {
         "saved": False,
         "field": const.MINIMUM_INDOOR_TEMPERATURE,
         "error": "minimum_above_target",
     }
     assert entry.options == OPTIONS
 
-    await client.send_json(
-        {
-            "id": 2,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.TARGET_TEMPERATURE: 21.5},
-        }
-    )
-    response = await receive(client)
-    assert response["result"]["saved"]
-    assert response["result"]["settings"][const.TARGET_TEMPERATURE] == 21.5
+    result = await save_settings(client, entry, 2, {const.TARGET_TEMPERATURE: 21.5})
+    assert result["saved"]
+    assert result["settings"][const.TARGET_TEMPERATURE] == 21.5
     assert entry.options == {**OPTIONS, const.TARGET_TEMPERATURE: 21.5}
 
 
@@ -741,16 +700,7 @@ async def test_an_output_that_does_not_exist_is_refused(
     entry = await setup(hass)
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {
-            "id": 1,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {field: missing},
-        }
-    )
-
-    assert (await receive(client))["result"] == {
+    assert await save_settings(client, entry, 1, {field: missing}) == {
         "saved": False,
         "field": field,
         "error": "no_such_entity",

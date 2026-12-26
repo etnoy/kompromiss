@@ -1,7 +1,6 @@
 import asyncio
 import time
 from datetime import UTC, datetime, timedelta
-from importlib.util import find_spec
 
 import pytest
 from homeassistant.util import dt as dt_util
@@ -15,22 +14,21 @@ from custom_components.kompromiss.models import (
     RecordedPower,
 )
 from custom_components.kompromiss.regulator.identify import SupplyCurve
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    async_fire_time_changed,
+    mock_entry,
+    receive,
+    save_settings,
+    start_entry,
+    subscribe,
+)
 
 SUPPLY = "sensor.supply"
 SETPOINT = "sensor.heating_setpoint"
 RETURN = "sensor.return_water"
 OPTIONS = {const.PREDICTION_HORIZON: 8}
-
-
-async def receive(client):
-    async with asyncio.timeout(30):
-        return await client.receive_json()
 
 
 async def setup(hass, **options):
@@ -39,19 +37,13 @@ async def setup(hass, **options):
     hass.states.async_set(SUPPLY, "38.0", {"device_class": "temperature"})
     hass.states.async_set("sensor.humidity", "45", {"unit_of_measurement": "%"})
     entry = mock_entry(**(OPTIONS | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await start_entry(hass, entry)
     return entry
 
 
 async def snapshot(hass, hass_ws_client, entry):
     client = await hass_ws_client(hass)
-    await client.send_json(
-        {"id": 1, "type": "kompromiss/subscribe", "entry_id": entry.entry_id}
-    )
-    assert (await receive(client))["success"]
-    return (await receive(client))["event"]
+    return await subscribe(client, entry)
 
 
 def _learning(hass, entry):
@@ -77,29 +69,18 @@ async def test_supply_sensor_is_chosen_in_settings(hass, hass_ws_client):
     entry = await setup(hass)
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {
-            "id": 1,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.SUPPLY_TEMPERATURE_SENSOR: "sensor.humidity"},
-        }
-    )
-    assert (await receive(client))["result"] == {
+    assert await save_settings(
+        client, entry, 1, {const.SUPPLY_TEMPERATURE_SENSOR: "sensor.humidity"}
+    ) == {
         "saved": False,
         "field": const.SUPPLY_TEMPERATURE_SENSOR,
         "error": "not_a_sensor",
     }
 
-    await client.send_json(
-        {
-            "id": 2,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY},
-        }
+    result = await save_settings(
+        client, entry, 2, {const.SUPPLY_TEMPERATURE_SENSOR: SUPPLY}
     )
-    assert (await receive(client))["result"]["saved"]
+    assert result["saved"]
     await hass.async_block_till_done()
 
     result = await snapshot(hass, hass_ws_client, entry)
@@ -115,15 +96,10 @@ async def test_a_return_sensor_is_chosen_in_settings(hass, hass_ws_client):
     controller.history.record_return(0.0, 30.0)
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {
-            "id": 1,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.RETURN_TEMPERATURE_SENSOR: RETURN},
-        }
+    result = await save_settings(
+        client, entry, 1, {const.RETURN_TEMPERATURE_SENSOR: RETURN}
     )
-    assert (await receive(client))["result"]["saved"]
+    assert result["saved"]
     await hass.async_block_till_done()
     hass.states.async_set(RETURN, "34.0", {"device_class": "temperature"})
     await hass.async_block_till_done()
@@ -379,29 +355,17 @@ async def test_power_sensors_are_chosen_in_settings(hass, hass_ws_client):
     listed = (await receive(client))["result"]
     assert [sensor["entity_id"] for sensor in listed] == [PHASE_A, PHASE_B]
 
-    await client.send_json(
-        {
-            "id": 2,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.POWER_SENSORS: f"{PHASE_A},{SUPPLY}"},
-        }
-    )
-    assert (await receive(client))["result"] == {
+    assert await save_settings(
+        client, entry, 2, {const.POWER_SENSORS: f"{PHASE_A},{SUPPLY}"}
+    ) == {
         "saved": False,
         "field": const.POWER_SENSORS,
         "error": "not_a_power_sensor",
     }
 
-    await client.send_json(
-        {
-            "id": 3,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.POWER_SENSORS: f" {PHASE_A}, {PHASE_B}"},
-        }
+    saved = await save_settings(
+        client, entry, 3, {const.POWER_SENSORS: f" {PHASE_A}, {PHASE_B}"}
     )
-    saved = (await receive(client))["result"]
     assert saved["settings"][const.POWER_SENSORS] == f"{PHASE_A},{PHASE_B}"
     await hass.async_block_till_done()
 
@@ -628,15 +592,8 @@ async def test_the_hot_water_tank_is_chosen_in_settings(hass, hass_ws_client):
     hass.states.async_set(TANK, "48.0", {"device_class": "temperature"})
     client = await hass_ws_client(hass)
 
-    await client.send_json(
-        {
-            "id": 1,
-            "type": "kompromiss/save_settings",
-            "entry_id": entry.entry_id,
-            "settings": {const.HOT_WATER_TANK_SENSOR: TANK},
-        }
-    )
-    assert (await receive(client))["result"]["saved"]
+    result = await save_settings(client, entry, 1, {const.HOT_WATER_TANK_SENSOR: TANK})
+    assert result["saved"]
     await hass.async_block_till_done()
     hass.states.async_set(TANK, "50.0", {"device_class": "temperature"})
     await hass.async_block_till_done()

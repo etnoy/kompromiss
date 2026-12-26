@@ -9,7 +9,14 @@ from custom_components.kompromiss import const
 from custom_components.kompromiss.api.websocket_api import snapshot
 from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.status import MESSAGES, Report, Status, summary
-from tests.helpers import DEVICE, INDOOR, OUTDOOR, MockConfigEntry, mock_entry
+from tests.helpers import (
+    DEVICE,
+    INDOOR,
+    OUTDOOR,
+    MockConfigEntry,
+    mock_entry,
+    start_entry,
+)
 
 if find_spec("pytest_homeassistant"):
     from pytest_homeassistant.common import mock_restore_cache
@@ -26,10 +33,7 @@ async def setup(hass, entry=None, indoor="20.5", **options):
     hass.states.async_set(OUTDOOR, "-2.0")
     hass.states.async_set(INDOOR, indoor)
     entry = entry or mock_entry(**({const.PREDICTION_HORIZON: 8} | options))
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return entry, hass.data[DOMAIN][entry.entry_id]
+    return entry, await start_entry(hass, entry)
 
 
 async def test_status_asks_for_sensors_before_setup(hass):

@@ -1,11 +1,9 @@
 from dataclasses import replace
 from datetime import timedelta
-from importlib.util import find_spec
 
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.kompromiss import const
-from custom_components.kompromiss.const import DOMAIN
 from custom_components.kompromiss.regulator.efficiency import Electricity
 from custom_components.kompromiss.services.compressor_check import (
     STUCK_AFTER,
@@ -15,12 +13,14 @@ from custom_components.kompromiss.services.compressor_check import (
     Stuck,
     levels,
 )
-from tests.helpers import INDOOR, OUTDOOR, mock_entry
-
-if find_spec("pytest_homeassistant"):
-    from pytest_homeassistant.common import async_fire_time_changed
-else:
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from tests.helpers import (
+    INDOOR,
+    OUTDOOR,
+    async_fire_time_changed,
+    issue,
+    mock_entry,
+    start_entry,
+)
 
 METER = "sensor.heat_pump_power"
 COMPRESSOR = "binary_sensor.compressor"
@@ -195,17 +195,9 @@ async def setup(hass, monkeypatch):
             const.ADDON_HEATERS: HEATER,
         }
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    hass.data[DOMAIN][entry.entry_id].planning.regulator.house.electricity = LEARNED
+    controller = await start_entry(hass, entry)
+    controller.planning.regulator.house.electricity = LEARNED
     return entry
-
-
-def issue(hass, entry, way):
-    return ir.async_get(hass).async_get_issue(
-        DOMAIN, f"compressor_stuck_{way}_{entry.entry_id}"
-    )
 
 
 async def wait(hass, freezer, minutes, watts):
@@ -223,19 +215,19 @@ async def test_a_compressor_sensor_stuck_off_is_reported_until_it_moves(
 
     for step in range(12):
         await wait(hass, freezer, 10, 2800 + step)
-    assert issue(hass, entry, "off") is None
+    assert issue(hass, entry, "compressor_stuck_off") is None
 
     await wait(hass, freezer, 30, 2790)
-    found = issue(hass, entry, "off")
+    found = issue(hass, entry, "compressor_stuck_off")
     assert found is not None
     assert found.severity is ir.IssueSeverity.WARNING
     assert found.translation_placeholders == {"entity": "compressor"}
-    assert issue(hass, entry, "on") is None
+    assert issue(hass, entry, "compressor_stuck_on") is None
 
     hass.states.async_set(COMPRESSOR, "on")
     await hass.async_block_till_done()
     await wait(hass, freezer, 1, 2810)
-    assert issue(hass, entry, "off") is None
+    assert issue(hass, entry, "compressor_stuck_off") is None
 
 
 async def test_a_heat_pump_at_standby_with_the_sensor_off_raises_nothing(
@@ -245,5 +237,5 @@ async def test_a_heat_pump_at_standby_with_the_sensor_off_raises_nothing(
 
     for step in range(30):
         await wait(hass, freezer, 10, 120 + step % 3)
-    assert issue(hass, entry, "off") is None
-    assert issue(hass, entry, "on") is None
+    assert issue(hass, entry, "compressor_stuck_off") is None
+    assert issue(hass, entry, "compressor_stuck_on") is None
