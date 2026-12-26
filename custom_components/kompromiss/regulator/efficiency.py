@@ -9,7 +9,6 @@ import numpy as np
 
 from .identify import compressor_scale, stopped
 
-COLD_SIDE: Final = 0.0
 REFERENCE_SUPPLY: Final = 35.0
 REFERENCE_OUTDOOR: Final = 0.0
 LOWEST_SUPPLY: Final = 15.0
@@ -44,11 +43,16 @@ KNEE_GAIN: Final = 0.1
 FULL_SHARE: Final = 0.9
 
 
+def _optional(values: dict[str, Any], name: str) -> float | None:
+    value = values.get(name)
+    return None if value is None else float(value)
+
+
 @dataclass(frozen=True)
 class Electricity:
-    supply: float = 1.0 / (REFERENCE_SUPPLY - COLD_SIDE)
+    supply: float = 1.0 / REFERENCE_SUPPLY
     outdoor: float = 0.0
-    constant: float = -COLD_SIDE / (REFERENCE_SUPPLY - COLD_SIDE)
+    constant: float = 0.0
     watts: float | None = None
     base: float | None = None
     source: str = "assumed"
@@ -113,29 +117,21 @@ class Electricity:
         source = str(values.get("source", "assumed"))
         if source not in SOURCES:
             raise ValueError(f"Unknown electricity source {source}")
-        watts = values.get("watts")
-        base = values.get("base")
-        residual = values.get("residual")
-        ceiling = values.get("ceiling")
-        ceiling_margin = values.get("ceiling_margin")
         addon_source = values.get("addon_source")
         if addon_source is not None and addon_source not in ADDON_SOURCES:
             raise ValueError(f"Unknown add-on source {addon_source}")
-        addon_knee = values.get("addon_knee")
-        standby = values.get("standby")
-        running = values.get("running")
         return cls(
             supply=float(values["supply"]),
             outdoor=float(values["outdoor"]),
             constant=float(values["constant"]),
-            watts=None if watts is None else float(watts),
-            base=None if base is None else float(base),
+            watts=_optional(values, "watts"),
+            base=_optional(values, "base"),
             source=source,
             count=int(values.get("count", 0)),
-            residual=None if residual is None else float(residual),
-            ceiling=None if ceiling is None else float(ceiling),
+            residual=_optional(values, "residual"),
+            ceiling=_optional(values, "ceiling"),
             ceiling_slope=float(values.get("ceiling_slope") or 0.0),
-            ceiling_margin=None if ceiling_margin is None else float(ceiling_margin),
+            ceiling_margin=_optional(values, "ceiling_margin"),
             addon_source=addon_source,
             heater_watts=tuple(
                 None if watts is None else float(watts)
@@ -144,20 +140,16 @@ class Electricity:
             addon_levels=tuple(
                 float(level) for level in values.get("addon_levels") or ()
             ),
-            addon_knee=None if addon_knee is None else float(addon_knee),
+            addon_knee=_optional(values, "addon_knee"),
             addon_rate=float(values.get("addon_rate") or 0.0),
             addon_quarters=int(values.get("addon_quarters", 0)),
             addon_kept=bool(values.get("addon_kept", False)),
-            standby=None if standby is None else float(standby),
-            running=None if running is None else float(running),
+            standby=_optional(values, "standby"),
+            running=_optional(values, "running"),
         )
 
 
 ASSUMED: Final = Electricity()
-
-
-def electricity_per_heat(supply, outdoor=REFERENCE_OUTDOOR):
-    return ASSUMED.per_heat(supply, outdoor)
 
 
 @dataclass(frozen=True)
@@ -235,14 +227,10 @@ def _expected_addon(
     if not row["addon"]:
         return 0.0
     shares = heater_shares(row, len(electricity.heater_watts))
-    if shares is None or not shares:
+    if not shares:
         return None
-    drawn = 0.0
-    for watts, share in zip(electricity.heater_watts, shares, strict=True):
-        if share and watts is None:
-            return None
-        drawn += (watts or 0.0) * share
-    return drawn
+    drawn = _drawn(shares, electricity.heater_watts)
+    return None if math.isnan(drawn) else drawn
 
 
 def heater_shares(row: dict[str, Any], heaters: int) -> list[float] | None:
@@ -428,10 +416,8 @@ def _quarters(
         if row.get("hot_water") or stopped(row):
             continue
         power, told, peak = row.get("power"), row.get("told"), row.get("peak")
-        if any(value is None or not math.isfinite(value) for value in (power, told)):
+        if power is None or told is None:
             continue
-        if peak is not None and not math.isfinite(peak):
-            peak = None
         quarters.append(
             _Quarter(
                 float(curve(float(told))),
@@ -695,9 +681,7 @@ def _drawn(shares: list[float] | None, watts: tuple[float | None, ...]) -> float
 def _kept_watts(
     watts: tuple[float | None, ...], known: Electricity | None
 ) -> tuple[float | None, ...]:
-    if known is None or known.addon_source != "entity":
-        return watts
-    if len(known.heater_watts) != len(watts):
+    if known is None or len(known.heater_watts) != len(watts):
         return watts
     return tuple(
         earlier if learned is None else learned
